@@ -1,0 +1,68 @@
+# Content
+
+Real text and sample data per screen. No placeholder copy.
+
+## Sample data
+
+| Deck | Cards | Due today | New today |
+|---|---|---|---|
+| Norsk ord | 1,240 | 37 | 10 |
+| World capitals | 197 | 12 | 0 |
+| Go stdlib | 86 | 0 | 5 |
+
+Sample cards (Norsk ord):
+
+| Front | Back |
+|---|---|
+| huske | to remember |
+| kanskje | maybe |
+| selvfølgelig | of course |
+| å glede seg til | to look forward to |
+| vanskelig | difficult |
+
+## 1. Decks (home)
+- Title: **Decks**
+- Line: **49 cards due today**
+- Each row: deck name · "37 due · 10 new" · button **Study**
+- A deck with nothing due: "Nothing due · 5 new"
+- Actions: **Import deck** · **New deck**
+- Empty state (first run): **No decks yet.** "Bring your Anki decks over, progress and all." Buttons: **Import from Anki** · **Start a new deck**
+
+## 2. Review
+- Top: deck name "Norsk ord" · "12 of 47" · **Exit** (Esc)
+- Front: **huske**
+- Before flip: **Show answer** (Space)
+- After flip: front stays, back shows: **to remember**
+- Rate buttons, with when you'll see it next:
+  - **Again** · 1m · key 1
+  - **Hard** · 6m · key 2
+  - **Good** · 10m · key 3
+  - **Easy** · 4d · key 4
+- Small actions: **Edit card** (E) · **Undo** (Z)
+
+## 3. Done for today
+- Title: **Done for today.**
+- Line: "47 cards in 14 minutes."
+- Line: "Next up: 23 cards tomorrow."
+- Buttons: **Back to decks** · **Study 10 more new cards**
+
+## 4. Import
+- Title: **Import from Anki**
+- Drop zone: "Drop an .apkg file here, or **choose a file**."
+- Help line: "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress."
+- While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
+- Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
+- Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
+
+## 5. Deck
+- Title: **Norsk ord** · "1,240 cards · 37 due"
+- Search: "Search cards"
+- Table: Front · Back · Next review ("today", "in 3 days", "new")
+- Actions: **Study** · **Add card** · **Rename** · **Delete deck**
+
+## 6. Add / edit card
+- Title: **Add card** (or **Edit card**)
+- Deck picker: "Norsk ord"
+- Fields: **Front** · **Back**
+- Buttons: **Save** (Ctrl+Enter) · **Save and add another** · **Cancel**
+- Edit only: **Delete card** · "Last seen 2 days ago · next review in 5 days"
