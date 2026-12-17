@@ -1,4 +1,4 @@
-# Flashcards: plan
+# banki: plan
 
 ## Why
 

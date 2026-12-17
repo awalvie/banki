@@ -1,5 +1,5 @@
-# flashcards
+# banki
 
-A simpler spaced-repetition flashcard app than Anki. Working name only.
+Better Anki: a simpler spaced-repetition flashcard app.
 
 Nothing is built or designed yet.
