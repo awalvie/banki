@@ -4,7 +4,7 @@
 |---|---|---|
 | 0. Should it exist | docs/design/00-should-it-exist.md | 2026-12-18 |
 | 1. Brief | docs/design/01-brief.md, docs/design/content.md | 2026-12-18 |
-| 2. References | | |
+| 2. References | docs/design/02-references.md | 2026-12-18 |
 | 3. Style tiles | | |
 | 4. System | | |
 | 5. Key widget | | |
