@@ -78,9 +78,8 @@
   .bk-face { height: auto; min-height: 260px; padding: var(--space-6) var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
-  /* A tall strip so the sun is seen to set, the text in the middle, the buttons at the bottom. */
+  /* A tall strip so the sun is seen to set; the text and buttons follow right under it. */
   .bk-done .bk-strip-box { aspect-ratio: 5 / 2; }
-  .bk-panel.bk-done { grid-template-rows: auto 1fr; }
-  .bk-done-main { align-content: center; }
+  .bk-done-main { align-content: start; padding-top: var(--space-6); }
   .bk-done-body .bk-h1 { font-size: var(--text-2xl); }
 }

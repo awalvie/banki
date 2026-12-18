@@ -66,14 +66,14 @@ export function Decks() {
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
             <RestoreError error={restore.error} />
-            {rescue && <div className="bk-actions is-center"><RestoreButton restore={restore} variant="primary" /></div>}
+            {rescue && <div className="bk-actions"><RestoreButton restore={restore} variant="primary" /></div>}
             <RestoreConfirm restore={restore} />
           </section>
         ) : ready && decks.length === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No decks yet.</h2>
             <p className="bk-sub">Bring your Anki decks over, progress and all.</p>
-            <div className="bk-actions is-center">
+            <div className="bk-actions">
               <Button onPress={() => go({ name: "import" })}>Import from Anki</Button>
               <Button variant="secondary" onPress={() => setNaming(true)}>Start a new deck</Button>
             </div>

@@ -149,10 +149,9 @@ export function ImportedScreen() {
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
   if (!result) return null;
 
-  const { decks, hasScheduling, update, keptBoth } = result;
+  const { decks, hasScheduling, update } = result;
   const total = (pick: (d: ImportedDeck) => number) => decks.reduce((n, d) => n + pick(d), 0);
   const withHistory = total((d) => d.withHistory);
-  const media = total((d) => d.media);
   const missingImages = total((d) => d.missingImages);
   const missingSounds = total((d) => d.missingSounds);
   const hidden = total((d) => d.cannotShow);
@@ -162,10 +161,10 @@ export function ImportedScreen() {
   const first = listed[0];
   const [only] = listed.length === 1 ? listed : [];
   const notes = [
-    hidden > 0 && `${formatCount(hidden)} ${hidden === 1 ? "card" : "cards"} banki can't show yet. They are kept and will come back in an export.`,
-    skipped > 0 && `${formatCount(skipped)} ${skipped === 1 ? "card was" : "cards were"} left alone: the card type is not the same as in banki.`,
-    missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image was" : "images were"} missing from the file.`,
-    missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound was" : "sounds were"} missing from the file.`,
+    hidden > 0 && `${cardCount(hidden)} banki can't show yet (kept for export).`,
+    skipped > 0 && `${cardCount(skipped)} skipped: a different card type.`,
+    missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image" : "images"} missing.`,
+    missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound" : "sounds"} missing.`,
   ].filter(Boolean);
   const stat = (n: number, label: string) => <div><dd>{formatCount(n)}</dd><dt>{label}</dt></div>;
 
@@ -173,12 +172,13 @@ export function ImportedScreen() {
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         {first && <span className="bk-arrive-emoji" aria-hidden="true">{first.emoji}</span>}
-        {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${listed.length} decks.`}
+        {only ? `${pathLabel(only.name)} ${update ? "updated" : "is in"}.` : `${listed.length} decks ${update ? "updated" : "are in"}.`}
       </h1>
-      {keptBoth && only && <p className="bk-kept">You already had a deck called {pathLabel(only.name).replace(/ \(\d+\)(?= ›|$)/, "")}.</p>}
-      <ul className="bk-arrive-decks">
-        {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
-      </ul>
+      {!only && (
+        <ul className="bk-arrive-decks">
+          {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
+        </ul>
+      )}
       {update ? (
         <>
           <dl className="bk-bignums">
@@ -186,17 +186,15 @@ export function ImportedScreen() {
             {stat(update.added, "added")}
             {stat(update.kept, "kept")}
           </dl>
-          <p className="bk-kept">Text from the file where it was newer. Your newer progress stays.</p>
+          <p className="bk-kept">Your progress stays.</p>
         </>
       ) : (
         <>
-          {media > 0 && <p className="bk-kept">{formatCount(media)} media {media === 1 ? "file" : "files"}.</p>}
-          <p className="bk-kept">{hasScheduling && withHistory > 0 ? `Due dates and review history kept for ${cardCount(withHistory)}.` : "No review history, so every card starts as new."}</p>
+          {only ? (
+            <p className="bk-kept">{cardCount(only.cards)} · {hasScheduling && withHistory > 0 ? "progress kept" : "all new"}</p>
+          ) : hasScheduling && withHistory > 0 && <p className="bk-kept">Progress kept</p>}
           {!(hasScheduling && withHistory > 0) && (
-            <p className="bk-tip">
-              Next time, tick ‘Include scheduling information’ when you export, to keep your progress.{" "}
-              <a className="bk-quietlink" href={EXPORT_HELP} target="_blank" rel="noopener">How do I export from Anki?</a>
-            </p>
+            <a className="bk-quietlink bk-tip" href={EXPORT_HELP} target="_blank" rel="noopener">Keep your progress next time</a>
           )}
         </>
       )}

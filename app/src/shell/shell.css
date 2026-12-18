@@ -21,7 +21,8 @@
 
 .bk-page { max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-8) var(--gutter) var(--space-16); display: grid; gap: var(--space-6); align-content: start; grid-template-columns: minmax(0, 1fr); }
 
-.bk-page.is-empty { flex: 1; align-content: center; padding-top: var(--space-6); padding-bottom: var(--space-16); }
+/* The empty state starts right under the band, like any page: never floating in the middle. */
+.bk-page.is-empty { padding-top: var(--space-8); }
 
 .bk-h1 { margin: 0; font: 800 var(--text-2xl) / var(--leading-tight) var(--font-display); letter-spacing: -0.01em; }
 
@@ -38,7 +39,7 @@
 }
 /* Under the page content: a quiet note, not a banner. Centred under an empty state. */
 .bk-notice.is-foot { background: none; padding: 0; color: var(--text-muted); }
-.bk-empty ~ .bk-notice.is-foot { justify-content: center; text-align: center; max-width: 36ch; margin-inline: auto; }
+
 .bk-notice svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
 
 /* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */
@@ -125,7 +126,8 @@
 
 .bk-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
-.bk-empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: 0; }
+/* Left-aligned, on the same edge as the page title above it. */
+.bk-empty { display: grid; justify-items: start; gap: var(--space-3); text-align: left; padding: 0; }
 
 .bk-empty .bk-sub { margin: 0; }
 
@@ -236,9 +238,14 @@
 
 .bk-h1 { font-size: 30px; }
 
-.bk-row { gap: var(--space-2); min-height: 68px; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
+/* Even inset on both sides, so the play button sits as far from the edge as the icon. */
+.bk-row { gap: var(--space-3); min-height: 72px; padding: var(--space-3) var(--space-4); }
 
-.bk-row-body { gap: var(--space-2); }
+.bk-row-body { gap: var(--space-3); }
+
+.bk-row-text { gap: var(--space-2); }
+
+.bk-row-name { line-height: 1.2; }
 
 /* Study is a round play button here, so the counts get the room. */
 .bk-row-actions .btn { width: var(--control-h-sm); padding: 0; }
@@ -456,9 +463,9 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 @media (max-width: 400px) {
   .bk-row .bk-emoji { width: 32px; height: 32px; font-size: 20px; }
 
-  .bk-row { padding-left: var(--space-2); }
+  .bk-row { padding-inline: var(--space-3); }
 
-  .bk-row-actions { gap: 0; }
+  .bk-row-actions { gap: var(--space-1); }
 
   .bk-row-counts { column-gap: var(--space-2); font-size: var(--text-xs); }
   .bk-row-counts > * + *::before { margin-right: var(--space-2); }

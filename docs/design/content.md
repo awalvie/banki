@@ -56,8 +56,8 @@ Sample cards (Norsk ord):
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
 - Drop zone (as built): "Drop an .apkg file here" (on a phone or touch screen: "Choose an .apkg file") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
-- Result (as built): **Imported Norsk ord.** then one line, "Norsk ord · 1,240 cards" (the same list for one deck or several), "38 media files." and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk › Verb · 3 cards". When the name was taken: **Imported Norsk (2).** then "You already had a deck called Norsk." _(new)_. Everything is centred. The nav keeps **Import** marked.
-- Result with no history: "1,240 cards · no review history. All cards start as new." and the help line above.
+- Result (as built): **Norsk ord is in.** then "1,240 cards · progress kept". Several decks: **3 decks are in.** and one line each, "Norsk › Verb · 3 cards", then "Progress kept" when there was history. A taken name shows as **Norsk ord (2) is in.** Update: **Norsk ord updated.** with the three counts and "Your progress stays." Everything is centred. The nav keeps **Import** marked.
+- Result with no history: "1,240 cards · all new" and one link, **Keep your progress next time** (to the Anki export help).
 - Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
   - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg files exported from Anki."
@@ -191,6 +191,6 @@ All strings below are new.
 - Deck card rows on a phone: no tag for a new card; tags "due", "learning", "paused", or "in 3 days". A back that starts with the front shows only the rest.
 - A new import whose top deck has the name of another deck: named "Norsk (2)", "Norsk (3)", like **Keep both**.
 - A deck with sub-decks, closed: "2 sub-decks" in its counts line. The chevron button is on the right, before Study.
-- Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, the big count (only for one deck; a list of decks has its counts already), one short line. With no history: "No review history, so every card starts as new." and a quiet note: "Next time, tick ‘Include scheduling information’ when you export, to keep your progress." with the link **How do I export from Anki?**
+- Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, one line, the buttons. With no history, the one link **Keep your progress next time**.
 - A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
 - About: the version is the one in `package.json`.

@@ -7,11 +7,10 @@ import "./RateButtons.css";
 export function RateButtons({ intervals, onRate }: { intervals: Record<Rating, number>; onRate: (rating: Rating) => void }) {
   return (
     <div className="rate" role="group" aria-label="Rate this card">
-      {RATINGS.map((r, i) => (
+      {RATINGS.map((r) => (
         <Button key={r} className={`rate-btn${r === "good" ? " rate-good" : ""}`} onPress={() => onRate(r)}>
           <span className="rate-label">{RATING_LABEL[r]}</span>
           <span className="rate-interval">{formatInterval(intervals[r])}</span>
-          <kbd className="bk-keyhint" aria-hidden="true">{i + 1}</kbd>
         </Button>
       ))}
     </div>

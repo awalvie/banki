@@ -13,8 +13,20 @@ Headspace's system, banki's own drawings. Drawn but calm. A tool, a bit serious,
 2. **Every drawing means something.** A deck's cover, the import box, the done-for-today window. No decoration for its own sake, and never the same drawing twice on one screen.
 3. **One warm colour owns a surface.** Flat colour, edge to edge, behind a drawing. No gradients.
 4. **Plain ground, lots of room.** One idea per surface. Colour goes in drawings and fields; the working parts stay quiet.
-5. **Little text.** Show, don't label. No help lines on the main screens. Small key hints (Space, 1–4) are allowed on desktop review only.
+5. **Little text.** Show, don't label. No help lines on the main screens. The keys live in the `?` list, not on the buttons.
 6. **Every element has a job.** If you can't say why it's there, remove it.
+
+## The owner's bar
+
+Check every screen and state against this list, phone and desktop, before the owner sees it. Each line is a flaw the owner found.
+
+- **Nothing floats.** Content starts under the band, on the title's left edge. No block alone in the middle of empty space.
+- **No empty bands.** A band is as tall as its text and drawing need.
+- **Room between parts.** Icon, name and count never touch. A row's inset is the same on the left and the right.
+- **Two lines per button at most.** Name, then one small fact. No third row.
+- **Few words.** Say a thing once. A result is a title, one line, and the buttons.
+- **One layout per kind.** The same kind of screen looks the same every time.
+- **Notes sit under the content they are about,** never above it.
 
 ## Colour
 
