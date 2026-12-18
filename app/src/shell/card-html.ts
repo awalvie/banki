@@ -45,15 +45,30 @@ export const imageNames = (clean: string): string[] =>
     return src.startsWith("data:") ? [] : [mediaName(src)];
   });
 
-/** Cleaned card text with each stored image name swapped for its object URL. An image that is not stored loses its source, so the browser fetches nothing. */
-export function withMedia(clean: string, urls: Map<string, string>): string {
+/** The small picture on the placeholder of a missing image: a frame with a slash. */
+const IMAGE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L7 19M3 3l18 18"/></svg>';
+
+/**
+ * Cleaned card text with each stored image name swapped for its object URL. A local image that is not stored becomes a
+ * small placeholder, "Image missing: " and its alt text or file name, so nothing is fetched. `loaded` is false while the
+ * store has not answered yet: such an image only loses its source.
+ */
+export function withMedia(clean: string, urls: Map<string, string>, loaded = true): string {
   const body = parse(clean);
   for (const img of body.querySelectorAll("img[src]")) {
     const src = img.getAttribute("src") ?? "";
     if (src.startsWith("data:")) continue;
-    const url = urls.get(mediaName(src));
+    const name = mediaName(src);
+    const url = urls.get(name);
     if (url) img.setAttribute("src", url);
-    else img.removeAttribute("src");
+    else if (!loaded) img.removeAttribute("src");
+    else {
+      const box = body.ownerDocument.createElement("span");
+      box.className = "bk-missing";
+      box.innerHTML = IMAGE_OFF;
+      box.append(`Image missing: ${img.getAttribute("alt")?.trim() || name}`);
+      img.replaceWith(box);
+    }
   }
   return body.innerHTML;
 }

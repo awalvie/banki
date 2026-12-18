@@ -21,9 +21,9 @@ export interface Run {
   intervals(): Record<Rating, number> | null;
   /**
    * What the run did so far. `cards` counts each card once, `answers` every rating (a card that came back counts twice),
-   * `ms` is the sum of the answer times, each capped at 60 s. Undo takes a rating off all three.
+   * `ms` is the sum of the answer times, each capped at 60 s. Undo takes a rating off these three. `skipped` counts the Skips.
    */
-  summary(): { cards: number; answers: number; ms: number };
+  summary(): { cards: number; answers: number; ms: number; skipped: number };
   canUndo(): boolean;
   /**
    * Save a rating at once. A card that is still due soon comes back later in the run.
@@ -89,6 +89,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
   async function makeRun(deckId: number, queue: number[]): Promise<Run> {
     let shown: Shown | null = null;
     const done: Done[] = [];
+    let skipped = 0;
     // One write at a time. A call that comes while one runs does nothing: a double key press must not rate two cards.
     let working = false;
     const exclusive = async <T>(work: () => Promise<T>, whenBusy: T): Promise<T> => {
@@ -133,7 +134,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         const gap = (r: Rating) => out[r].due! - now;
         return { again: gap("again"), hard: gap("hard"), good: gap("good"), easy: gap("easy") };
       },
-      summary: () => ({ cards: new Set(done.map((d) => d.cardId)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0) }),
+      summary: () => ({ cards: new Set(done.map((d) => d.cardId)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
       canUndo: () => done.length > 0,
 
       rate: (rating) =>
@@ -179,6 +180,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       skip: () =>
         exclusive(async () => {
           queue.shift();
+          skipped++;
           await load();
         }, undefined),
 

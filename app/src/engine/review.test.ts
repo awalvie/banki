@@ -156,6 +156,7 @@ describe("a run", () => {
     expect(await store.all("SELECT * FROM review")).toEqual([]);
     expect((await engine.listDecks())[0].new).toBe(2);
     await run.skip();
+    expect(run.summary()).toMatchObject({ cards: 0, answers: 0, skipped: 2 });
     expect(run.current()).toBeNull();
   });
 
@@ -167,9 +168,9 @@ describe("a run", () => {
     await run.rate("easy");
     clock.set(clock.now() + 7_000);
     await run.rate("easy");
-    expect(run.summary()).toEqual({ cards: 2, answers: 2, ms: 12_000 });
+    expect(run.summary()).toEqual({ cards: 2, answers: 2, ms: 12_000, skipped: 0 });
     await run.undo();
-    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: 5_000 });
+    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: 5_000, skipped: 0 });
   });
 
   it("caps the time on one card at a minute", async () => {
@@ -178,7 +179,7 @@ describe("a run", () => {
     const run = await engine.startRun(deck.id);
     clock.set(clock.now() + 30 * MIN);
     await run.rate("easy");
-    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: MIN });
+    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: MIN, skipped: 0 });
   });
 
   it("counts a card once however often it comes back, and each answer", async () => {

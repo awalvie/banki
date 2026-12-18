@@ -31,6 +31,8 @@
 .bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; animation: bk-rise var(--dur) var(--ease) both; }
 @keyframes bk-rise { from { opacity: 0; transform: translateY(var(--space-2)); } }
 .bk-face img { display: block; max-width: 100%; max-height: clamp(120px, 22vh, 220px); margin: 0 auto; border-radius: var(--radius-sm); }
+.bk-missing { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); font: 400 var(--text-sm) / var(--leading-tight) var(--font-ui); overflow-wrap: anywhere; }
+.bk-missing svg { flex: none; }
 .bk-sounds { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .bk-sound { background: var(--control); }
 .bk-rule { display: block; width: var(--space-16); height: var(--space-3); margin: var(--space-4) auto 0; color: var(--progress); }
@@ -63,7 +65,9 @@
 @media (max-width: 899px) { .bk-keyhint { display: none; } }
 
 @media (max-width: 759px) {
-  .bk-review { grid-template-rows: auto auto 1fr auto; }
+  /* The window holds the screen: the face scrolls inside, and Show answer or the rate buttons stay at the bottom. */
+  .bk-stage:has(> .bk-review) { height: 100dvh; min-height: 0; }
+  .bk-review { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   /* Grid items default to their content width; a long word must not widen the screen. */
   .bk-review > * { min-width: 0; }
   /* Undo is icon only on phones, so the top row fits. */
@@ -73,5 +77,9 @@
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
   .bk-done .bk-actions { grid-auto-flow: row; }
+  /* The text and the buttons sit together in the middle, under the strip. */
+  .bk-panel.bk-done { grid-template-rows: auto 1fr 1fr; }
+  .bk-done-body { align-self: end; }
+  .bk-done .bk-actions { align-self: start; }
   .bk-done-body .bk-h1 { font-size: var(--text-2xl); }
 }

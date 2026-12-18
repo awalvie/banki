@@ -13,6 +13,7 @@ const media = async (names: string[]) => new Map(names.map((n) => [n, file]));
 let made: string[];
 let revoked: string[];
 let shown: Map<string, string>;
+let loaded: boolean;
 beforeEach(() => {
   made = [];
   revoked = [];
@@ -22,7 +23,7 @@ beforeEach(() => {
 afterEach(() => document.body.replaceChildren());
 
 function Probe({ names }: { names: string[] }) {
-  shown = useImageUrls(names, media);
+  ({ urls: shown, loaded } = useImageUrls(names, media));
   return null;
 }
 
@@ -37,6 +38,14 @@ describe("useImageUrls", () => {
     await mount(["a.png", "b.png"]);
     expect([...shown.keys()]).toEqual(["a.png", "b.png"]);
     expect(revoked).toEqual([]);
+  });
+
+  it("says loaded once the store has answered for the names", async () => {
+    const root = createRoot(document.body.appendChild(document.createElement("div")));
+    await act(async () => { root.render(<Probe names={["a.png"]} />); });
+    expect(loaded).toBe(true);
+    await act(async () => { root.render(<Probe names={["b.png"]} />); });
+    expect(loaded).toBe(true);
   });
 
   it("frees the old URLs only once the new ones are shown", async () => {

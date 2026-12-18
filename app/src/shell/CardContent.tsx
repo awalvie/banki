@@ -15,8 +15,8 @@ export function CardContent({ html, className }: { html: string; className?: str
   const { html: text, sounds } = useMemo(() => takeSounds(html), [html]);
   const clean = useMemo(() => cleanCardHtml(text), [text]);
   const { engine } = useEngine();
-  const urls = useImageUrls(useMemo(() => imageNames(clean), [clean]), engine?.media);
-  const markup = useMemo(() => withMedia(clean, urls), [clean, urls]);
+  const { urls, loaded } = useImageUrls(useMemo(() => imageNames(clean), [clean]), engine?.media);
+  const markup = useMemo(() => withMedia(clean, urls, loaded), [clean, urls, loaded]);
   return (
     <div className={className}>
       <div dangerouslySetInnerHTML={{ __html: markup }} />

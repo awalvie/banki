@@ -91,9 +91,21 @@ describe("images from stored media", () => {
     expect(withMedia(html, new Map([["hus.png", "blob:abc"]]))).toBe('<p>x</p><img src="blob:abc">');
   });
 
-  it("drops the source of an image that is not stored, so nothing is fetched", () => {
+  it("drops the source of an image while the store has not answered, so nothing is fetched", () => {
     const html = cleanCardHtml('<img src="mangler.png" alt="a">');
-    expect(withMedia(html, new Map())).not.toMatch(/src/);
+    expect(withMedia(html, new Map(), false)).not.toMatch(/src|missing/);
+  });
+
+  it("shows a placeholder with the alt text for an image that is not stored", () => {
+    const out = withMedia(cleanCardHtml('<img src="mangler.png" alt="a house">'), new Map());
+    expect(out).not.toMatch(/<img|src/);
+    expect(out).toContain('class="bk-missing"');
+    expect(out).toContain("Image missing: a house");
+  });
+
+  it("falls back to the file name, and does not take it as markup", () => {
+    const out = withMedia(cleanCardHtml('<img src="a&lt;b.png">'), new Map());
+    expect(out).toContain("Image missing: a&lt;b.png");
   });
 
   it("leaves an inline image alone", () => {

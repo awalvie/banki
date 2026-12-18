@@ -140,6 +140,7 @@ All strings below are new. They were not in the design flow.
 - Key hints on desktop only: **Space** on Show answer, **1** to **4** on the rate buttons
 - Toast after Undo: "Undid Good on huske" (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
 - On a phone, Review shows toasts at the top, so they never cover the rate buttons
+- Done after only Skips (no card rated): title **Nothing to review here.** _(new)_, no line, no Study 10 more. **Back to decks** stays.
 - Done for today line: "47 cards in 14 minutes." · "1 card in 1 minute." Each card counts once, even when it came back in the run. The time is the sum of the answer times, each capped at 60 seconds, and at least 1 minute. No line when no card was rated.
 - "35 left" counts the answers still to give, so a card that comes back (Again, or a learning step) counts again.
 - New cards a day counts only banki's own answers. Anki answers from before an import do not use up today's limit.
@@ -147,6 +148,7 @@ All strings below are new. They were not in the design flow.
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
 - Card type banki cannot show (image occlusion, scripts, LaTeX, text to speech): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
+- Image the deck does not hold: a small muted box with an image-off icon and "Image missing: house.png" (the image's alt text, else its file name) _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
 - Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
 - Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
