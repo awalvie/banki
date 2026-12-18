@@ -17,8 +17,6 @@ node_modules/
 dist/
 
 # Design tool scratch
-.impeccable/mocks/
-.impeccable/review/
 .taste-skill/
 .claude/worktrees/
-.impeccable/config.local.json
+.impeccable/
