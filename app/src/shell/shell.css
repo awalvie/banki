@@ -224,10 +224,6 @@
 
 .bk-nav-item[aria-current="page"] { background: var(--side-active); }
 
-.bk-nav-item[aria-current="page"]::before {
-  content: ""; position: absolute; left: var(--space-1); top: var(--space-3); bottom: var(--space-3); width: var(--space-1); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: var(--progress);
-}
-
 .bk-nav-item[data-focus-visible], a.bk-nav-item:focus-visible { outline: 2px solid var(--side-focus); outline-offset: -3px; }
 
 .bk-nav-foot { padding-bottom: var(--space-4); }
@@ -297,8 +293,6 @@
 :root[data-theme="dark"] .bk-nav-main { box-shadow: inset 0 1.5px 0 var(--line); }
 
 .bk-nav-main .bk-nav-item { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 52px; padding: 0 var(--space-2); font-size: var(--text-xs); line-height: 1; }
-
-.bk-nav-main .bk-nav-item::before { display: none; }
 
 .bk-content { padding-bottom: 76px; }
 
