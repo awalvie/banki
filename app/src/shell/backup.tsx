@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
+import { Strip } from "../components/Drawings";
 import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
@@ -114,16 +115,9 @@ export function RestoreError({ error }: { error: RestoreError | null }) {
   );
 }
 
-/** A sun over two hills in the colours of the landscapes. Calm, and the same on every screen size. */
+/** The same drawing as the Decks band, small. */
 function BackupArt() {
-  return (
-    <svg className="bk-backup-art" viewBox="0 0 320 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="320" height="80" style={{ fill: "var(--n-sky)" }} />
-      <circle cx="232" cy="30" r="14" style={{ fill: "var(--n-sun)" }} />
-      <path d="M-10 62C40 38 80 30 120 40c30 8 50 22 90 18 40-4 80-20 130-6v28H-10z" style={{ fill: "var(--n-far)" }} />
-      <path d="M-10 80V66c50-12 100-14 150-4 50 10 100 8 190-8v26z" style={{ fill: "var(--n-near)" }} />
-    </svg>
-  );
+  return <div className="bk-backup-art"><Strip /></div>;
 }
 
 /** The Backup sheet: save everything to one file, or restore from one. */

@@ -49,8 +49,8 @@ function Frame() {
       setMenuOpen(true);
     },
   });
-  // On a phone Review keeps its rate buttons at the bottom, so its toasts go to the top.
-  const toastsOnTop = useNarrow() && route.name === "review";
+  // On a phone the bottom holds the tab bar, the rate buttons and sheet buttons, so toasts go to the top.
+  const toastsOnTop = useNarrow();
 
   const run = ({ action }: MenuCommand) => {
     setMenuOpen(false);

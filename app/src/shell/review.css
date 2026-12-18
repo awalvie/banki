@@ -71,7 +71,7 @@
   .bk-undo-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bk-face { height: auto; min-height: 260px; padding: var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
-  .bk-panel.bk-done { min-height: 0; align-content: start; }
+  .bk-panel.bk-done { width: 100%; }
   .bk-done .bk-actions { grid-auto-flow: row; }
   .bk-done-body .bk-h1 { font-size: var(--text-2xl); }
 }

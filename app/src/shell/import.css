@@ -67,6 +67,9 @@
 /* result: a small arrival, on the Stage */
 .bk-panel.bk-arrive { width: min(560px, 100%); text-align: center; justify-items: center; }
 
+/* The strip spans the panel: centred items would shrink it to nothing. */
+.bk-arrive > .bk-strip { justify-self: stretch; }
+
 .bk-arrive-name { font-size: var(--text-2xl); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
 
 .bk-arrive-emoji { display: inline-block; margin-right: var(--space-3); font-size: var(--text-3xl); line-height: 1; vertical-align: -0.08em; }
@@ -105,9 +108,9 @@
   .bk-dz-sub { align-self: auto; }
   .bk-bignums { gap: var(--space-5); }
   .bk-bignums dd { font-size: var(--text-2xl); }
-  .bk-arrive-emoji { font-size: var(--text-2xl); margin-right: var(--space-2); }
-  .bk-arrive-name { flex-wrap: nowrap; font-size: var(--text-xl); }
+  .bk-arrive-emoji { font-size: var(--text-3xl); margin: 0 0 var(--space-2); }
+  .bk-arrive-name { flex-direction: column; font-size: var(--text-xl); }
   .bk-arrive-actions { grid-auto-flow: row; }
   .bk-work { padding: var(--space-6); }
-  .bk-panel.bk-arrive { min-height: 0; align-content: start; }
+  .bk-panel.bk-arrive { width: 100%; }
 }

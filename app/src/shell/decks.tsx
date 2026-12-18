@@ -7,7 +7,7 @@ import { RestoreButton, RestoreConfirm, RestoreError, useBackupHint, useRestore 
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
-import { IconChevron, IconPencil } from "./icons";
+import { IconChevron, IconPencil, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
@@ -131,7 +131,7 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
             </div>
           </div>
           <div className="bk-row-actions">
-            <Button size="sm" onPress={() => onStudy(deck.id)}>Study</Button>
+            <Button size="sm" aria-label={`Study ${deck.name}`} onPress={() => onStudy(deck.id)}><span className="bk-study-text">Study</span><span className="bk-study-icon"><IconPlay /></span></Button>
             <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
           </div>
         </div>

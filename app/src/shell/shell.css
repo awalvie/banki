@@ -94,6 +94,8 @@
 
 .bk-row-counts { color: var(--text-muted); font-size: var(--text-sm); }
 
+.bk-study-icon { display: none; }
+
 .bk-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
 .bk-empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: 0; }
@@ -121,7 +123,9 @@
 
 :root[data-theme="dark"] .bk-dialog-actions { --control: transparent; }
 
-.bk-backup-art { display: block; width: 100%; height: 80px; border-radius: var(--radius-md); }
+.bk-backup-art { position: relative; width: 100%; height: 80px; border-radius: var(--radius-md); overflow: hidden; background: var(--n-sky); }
+
+.bk-backup-art .strip-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .bk-err, .bk-err-line { margin: 0; }
 
@@ -202,9 +206,18 @@
 
 .bk-h1 { font-size: 30px; }
 
-.bk-row { gap: var(--space-3); min-height: 68px; padding: var(--space-3); }
+.bk-row { gap: var(--space-2); min-height: 68px; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
 
 .bk-row-body { gap: var(--space-2); }
+
+/* Study is a round play button here, so the counts get the room. */
+.bk-row-actions .btn { width: var(--control-h-sm); padding: 0; }
+
+.bk-study-text { display: none; }
+
+.bk-study-icon { display: grid; }
+
+.bk-row-counts { column-gap: var(--space-2); }
 
 .bk-node { margin-left: calc((var(--tree-item-level) - 1) * var(--space-4)); }
 
@@ -290,13 +303,14 @@
 
 .bk-band-in .bk-icon { background: var(--surface); }
 
-.bk-row-counts { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3); min-width: 0; max-width: 100%; min-height: var(--pill-h); }
+.bk-row-counts { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); min-width: 0; max-width: 100%; min-height: var(--pill-h); }
 
-.bk-due { flex: none; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 800 var(--text-sm) / 1.3 var(--font-display); }
+.bk-due { flex: none; white-space: nowrap; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 800 var(--text-sm) / 1.3 var(--font-display); }
 
 .bk-nodue { flex: none; }
 
-.bk-nodue, .bk-new { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--pill-h); color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; }
+/* Counts are never cut: when they do not fit beside each other, the next one goes on a new line. */
+.bk-nodue, .bk-new { display: block; white-space: nowrap; line-height: var(--pill-h); color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; }
 
 .bk-row .bk-icon { background: var(--control); }
 
@@ -353,7 +367,7 @@ html [data-focus-visible] { outline-width: 2px; }
 
 html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
-.bk-row .bk-emoji { width: 48px; height: 48px; font-size: 26px; display: grid; place-items: center; flex: none; }
+.bk-row .bk-emoji { width: 40px; height: 40px; font-size: 22px; display: grid; place-items: center; flex: none; }
 
 
 /* deck menu */

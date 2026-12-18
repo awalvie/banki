@@ -36,8 +36,8 @@ export function parseRoute(hash: string): Route {
   }
 }
 
-/** Review, Done and the import result fill the window and hide the nav. */
-export const hidesNav = (route: Route) => route.name === "review" || route.name === "done" || route.name === "imported";
+/** Review and Done fill the window and hide the nav. */
+export const hidesNav = (route: Route) => route.name === "review" || route.name === "done";
 
 export function useRoute(): Route {
   const [hash, setHash] = useState(() => location.hash);
