@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { cleanCardHtml, previewText } from "./card-html";
+import { cleanCardHtml, imageNames, previewText, soundNames, takeSounds, withMedia } from "./card-html";
 
 describe("cleanCardHtml", () => {
   it("keeps text and plain markup", () => {
@@ -57,5 +57,42 @@ describe("previewText", () => {
 
   it("leaves a short text alone", () => {
     expect(previewText("a &amp; b")).toBe("a & b");
+  });
+});
+
+describe("sounds", () => {
+  it("takes [sound:] out of the text and lists the names", () => {
+    expect(takeSounds("<b>huske</b> [sound:huske.wav]")).toEqual({ html: "<b>huske</b> ", sounds: ["huske.wav"] });
+    expect(soundNames("a [sound:one.mp3] b [sound:caf%C3%A9.mp3]")).toEqual(["one.mp3", "caf\u00e9.mp3"]);
+  });
+
+  it("leaves text with no sound alone", () => {
+    expect(takeSounds("huske")).toEqual({ html: "huske", sounds: [] });
+  });
+
+  it("keeps [sound:] out of a preview", () => {
+    expect(previewText("huske [sound:huske.wav]")).toBe("huske");
+  });
+});
+
+describe("images from stored media", () => {
+  it("lists the local image names, not remote or inline ones", () => {
+    const html = cleanCardHtml('<img src="hus.png"><img src="https://evil.test/a.png"><img src="data:image/png;base64,AAAA"><img src="a%20b.png">');
+    expect(imageNames(html)).toEqual(["hus.png", "a b.png"]);
+  });
+
+  it("swaps a stored name for its object URL", () => {
+    const html = cleanCardHtml('<p>x</p><img src="hus.png">');
+    expect(withMedia(html, new Map([["hus.png", "blob:abc"]]))).toBe('<p>x</p><img src="blob:abc">');
+  });
+
+  it("drops the source of an image that is not stored, so nothing is fetched", () => {
+    const html = cleanCardHtml('<img src="mangler.png" alt="a">');
+    expect(withMedia(html, new Map())).not.toMatch(/src/);
+  });
+
+  it("leaves an inline image alone", () => {
+    const html = cleanCardHtml('<img src="data:image/png;base64,AAAA">');
+    expect(withMedia(html, new Map())).toContain("data:image/png;base64,AAAA");
   });
 });

@@ -140,4 +140,5 @@ All strings below are new. They were not in the design flow.
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Card type banki cannot show (cloze and others): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off.
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
-- Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
+- Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. Toasts: "banki can't find that sound in the deck." · "banki couldn't play that sound." _(new)_
+- Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks

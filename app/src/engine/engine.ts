@@ -1,6 +1,7 @@
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
+import { dropUnusedMedia, readMedia, type MediaFile } from "./media";
 import { insertRows } from "./rows";
 import { migrate } from "./schema";
 import type { SqlValue, Store } from "./store";
@@ -9,6 +10,7 @@ export type Clock = { now(): number };
 
 export type { Run } from "./review";
 export type { Rating } from "./schedule";
+export type { MediaFile } from "./media";
 
 export type CoverId = "sun" | "mist" | "peach";
 
@@ -78,6 +80,8 @@ export interface Engine {
   /** Change the text only. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   editCard(id: number, text: CardText): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
+  /** The stored files with these names, as card text names them. A name that is not stored is left out. */
+  media(names: string[]): Promise<Map<string, MediaFile>>;
   /** Review the cards of a deck that are due today, then today's new cards. Every rating is saved at once. */
   startRun(deckId: number): Promise<Run>;
   /** Review the next `count` new cards of a deck, past today's limit. */
@@ -194,7 +198,8 @@ const one = (rows: DeckRow[]): Deck => {
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
 export async function createEngine({ store, clock, importer }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer }): Promise<Engine> {
   await migrate(store);
-  await store.run("DELETE FROM deck WHERE deleted_at < ?", [clock.now() - UNDO_MS]);
+  const purged = await store.all("DELETE FROM deck WHERE deleted_at < ? RETURNING id", [clock.now() - UNDO_MS]);
+  if (purged.length > 0) await dropUnusedMedia(store);
 
   /** Write a note and a card in one statement (see `card_in` in the schema). */
   const insertCard = (v: Record<string, SqlValue>) =>
@@ -301,6 +306,8 @@ export async function createEngine({ store, clock, importer }: { store: Store; c
     },
 
     importApkg: (bytes, options = {}) => importer(bytes, options),
+
+    media: (names) => readMedia(store, names),
 
     async deleteCard(id) {
       // Every column of the card, its note and its review rows, so Undo puts back exactly what was there.

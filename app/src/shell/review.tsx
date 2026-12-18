@@ -6,13 +6,14 @@ import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import type { Rating } from "../engine";
 import { CardContent } from "./CardContent";
-import { previewText } from "./card-html";
+import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { undoneText } from "./format";
 import { IconClose, IconPencil, IconUndo } from "./icons";
 import { useKeys } from "./keys";
 import { leave, replace } from "./route";
+import { useSound } from "./sound";
 import { useStudy } from "./study";
 import { useWrite } from "./use-write";
 import "./review.css";
@@ -30,6 +31,7 @@ export function Review({ id }: { id: number }) {
   const { run, decks, status } = useEngine();
   const study = useStudy();
   const write = useWrite();
+  const play = useSound();
   const deck = decks.find((d) => d.id === id);
   const runIsHere = run !== null && run.deckId === id;
   const card = runIsHere ? run.current() : null;
@@ -90,6 +92,14 @@ export function Review({ id }: { id: number }) {
     if (run.current()?.id !== card.id) next();
   };
 
+  /** R: the sound of the answer when it is shown and has one, else the sound of the question. */
+  const replay = () => {
+    if (!card) return;
+    const back = answerShown ? soundNames(card.back) : [];
+    const [name] = back.length > 0 ? back : soundNames(card.front);
+    if (name) void play(name);
+  };
+
   useKeys({
     " ": (e) => { e.preventDefault(); show(); },
     "1": () => void rate("again"),
@@ -98,6 +108,7 @@ export function Review({ id }: { id: number }) {
     "4": () => void rate("easy"),
     z: () => void undo(),
     e: edit,
+    r: replay,
     Escape: exit,
   });
 

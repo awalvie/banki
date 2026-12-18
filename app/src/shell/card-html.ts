@@ -29,9 +29,53 @@ export const cleanCardHtml = (html: string): string =>
     ALLOW_DATA_ATTR: false,
   });
 
+const SOUND = /\[sound:([^\]]+)\]/g;
+
+/** A media name as the importer stores it: percent codes decoded, Unicode in NFC. */
+const mediaName = (raw: string) => {
+  let name = raw.trim();
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    // Not valid percent codes: the name is plain text.
+  }
+  return name.normalize("NFC");
+};
+
+/** `[sound:file.mp3]` marks are not markup. This takes them out of the text and lists the file names. */
+export const takeSounds = (html: string): { html: string; sounds: string[] } => ({
+  html: html.replace(SOUND, ""),
+  sounds: soundNames(html),
+});
+
+/** The sound file names in card text, in order. */
+export const soundNames = (html: string): string[] => [...html.matchAll(SOUND)].map((m) => mediaName(m[1]));
+
+const parse = (clean: string) => new DOMParser().parseFromString(clean, "text/html").body;
+
+/** The stored files that cleaned card text shows as images: local names, not remote or inline ones. */
+export const imageNames = (clean: string): string[] =>
+  [...parse(clean).querySelectorAll("img[src]")].flatMap((img) => {
+    const src = img.getAttribute("src") ?? "";
+    return src.startsWith("data:") ? [] : [mediaName(src)];
+  });
+
+/** Cleaned card text with each stored image name swapped for its object URL. An image that is not stored loses its source, so the browser fetches nothing. */
+export function withMedia(clean: string, urls: Map<string, string>): string {
+  const body = parse(clean);
+  for (const img of body.querySelectorAll("img[src]")) {
+    const src = img.getAttribute("src") ?? "";
+    if (src.startsWith("data:")) continue;
+    const url = urls.get(mediaName(src));
+    if (url) img.setAttribute("src", url);
+    else img.removeAttribute("src");
+  }
+  return body.innerHTML;
+}
+
 /** The plain text of card text, on one line, cut to `max` characters with an ellipsis. For toasts and labels. */
 export function previewText(html: string, max = 40): string {
-  const root = purify.sanitize(html, { ALLOWED_TAGS: [], RETURN_DOM: true });
+  const root = purify.sanitize(html.replace(SOUND, ""), { ALLOWED_TAGS: [], RETURN_DOM: true });
   const text = (root?.textContent ?? "").replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
