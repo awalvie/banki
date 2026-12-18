@@ -4,7 +4,7 @@ import {
 } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import type { Card } from "../engine";
+import { canEdit, type Card } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { nextReview } from "./format";
@@ -23,8 +23,30 @@ const nextNote = (card: Card, now: number) => {
   }
 };
 
-/** Add a card (no `card`) or edit one. `onClose` leaves the editor. */
-export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: Card; onClose: () => void }) {
+type EditorProps = { deckId: number; card?: Card; onClose: () => void };
+
+/** Add a card (no `card`) or edit one. A card banki cannot edit opens read-only. `onClose` leaves the editor. */
+export function CardEditor(props: EditorProps) {
+  return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} />;
+}
+
+/** A card banki cannot edit: its text, no fields, no keys, one line why. */
+function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
+  return (
+    <Sheet isOpen title="Card" onClose={onClose}>
+      <div className="bk-form">
+        <div className="bk-readonly">
+          <CardContent className="bk-ro-front" html={card.front} />
+          {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
+        </div>
+        <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
+        <div className="bk-dialog-actions"><Button onPress={onClose}>Close</Button></div>
+      </div>
+    </Sheet>
+  );
+}
+
+function CardForm({ deckId, card, onClose }: EditorProps) {
   const { decks, engine, change } = useEngine();
   const [front, setFront] = useState(card?.front ?? "");
   const [back, setBack] = useState(card?.back ?? "");
@@ -95,22 +117,6 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
     },
     { inDialog: true },
   );
-
-  // A card banki cannot edit: its text, no fields, one line why.
-  if (card && !card.editable) {
-    return (
-      <Sheet isOpen title="Card" onClose={onClose}>
-        <div className="bk-form">
-          <div className="bk-readonly">
-            <CardContent className="bk-ro-front" html={card.front} />
-            {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
-          </div>
-          <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
-          <div className="bk-dialog-actions"><Button onPress={onClose}>Close</Button></div>
-        </div>
-      </Sheet>
-    );
-  }
 
   if (asking) {
     return (

@@ -66,6 +66,7 @@
   --text-2xl: 34px;
   --text-3xl: 48px;
   --text-word: clamp(56px, 7vw, 88px); /* the word on a card */
+  --text-cloze: clamp(32px, 4.4vw, 52px); /* a cloze sentence on a card */
   --leading-tight: 1.1;
   --leading: 1.5;
 

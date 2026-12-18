@@ -1,3 +1,4 @@
+import { canShow } from "./card-kind";
 import type { Card, Clock } from "./engine";
 import { dayStart, nextDayStart } from "./day";
 import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
@@ -26,7 +27,7 @@ export interface Run {
   /**
    * Save a rating at once. A card that is still due soon comes back later in the run.
    * A call while another write is running does nothing, so a held key cannot rate two cards.
-   * A card banki cannot show (kind "other") is never rated.
+   * A card banki cannot show (see `canShow`) is never rated.
    */
   rate(rating: Rating): Promise<void>;
   /**
@@ -124,7 +125,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       current: () => shown?.card ?? null,
       cardsLeft: () => queue.length,
       intervals() {
-        if (!shown || shown.card.kind === "other") return null;
+        if (!shown || !canShow(shown.card)) return null;
         // Worked out at the clock time of the call, the way `rate` does it, so a label is what gets saved.
         const now = clock.now();
         const out = scheduler.outcomes(shown.schedule, now);
@@ -138,7 +139,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         exclusive(async () => {
           if (!shown) throw new Error("There is no card to rate.");
           const { card, schedule, shownAt } = shown;
-          if (card.kind === "other") throw new Error("banki cannot show this kind of card yet.");
+          if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
           const now = clock.now();
           const after = scheduler.outcomes(schedule, now)[rating];
           const ms = Math.min(Math.max(0, now - shownAt), MAX_ANSWER_MS);

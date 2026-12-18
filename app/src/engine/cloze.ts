@@ -12,13 +12,16 @@
  * Differences: the blank is "•••" and not "[...]". The hint shows in the blank without brackets. Anki's MathJax
  * rule (L131-L185: a `}}` inside `\( \)` or `\[ \]` does not close a cloze) is not here: banki does not show maths yet.
  * The wrapper spans are banki's own classes. Anki's `cloze-inactive` span is not needed.
+ *
+ * Which field holds the cloze, and which fields show under the answer, come from the note type's templates:
+ * see `clozeLayout`.
  */
 
 type Node = string | Cloze;
 type Cloze = { numbers: number[]; nodes: Node[]; hint: string | null };
 
 const MAX_OPEN = 10;
-const OPEN = /^\{\{c([\d,]*)::/;
+const IMAGE_OCCLUSION = "image-occlusion:";
 
 const parseNumbers = (list: string): number[] =>
   [...new Set(list.split(",").flatMap((s) => (/^\d+$/.test(s) ? [Number(s)] : [])))].sort((a, b) => a - b);
@@ -27,12 +30,11 @@ const parseNumbers = (list: string): number[] =>
 function parse(text: string): Node[] {
   const out: Node[] = [];
   const open: Cloze[] = [];
-  const add = (node: Node) => (open.length ? open[open.length - 1].nodes : out).push(node);
   const addText = (chunk: string) => {
     if (chunk === "") return;
     const cloze = open[open.length - 1];
     if (!cloze) return void out.push(chunk);
-    if (!chunk.startsWith("image-occlusion:")) {
+    if (!chunk.startsWith(IMAGE_OCCLUSION)) {
       const cut = chunk.indexOf("::");
       if (cut >= 0) {
         cloze.hint = chunk.slice(cut + 2);
@@ -41,54 +43,50 @@ function parse(text: string): Node[] {
     }
     cloze.nodes.push(chunk);
   };
-  let i = 0;
+  // Opening marks and `}}`, in order. `lastIndex` is where the next search starts.
+  const marks = /\{\{c([\d,]*)::|\}\}/g;
   let from = 0;
-  const flush = () => {
-    addText(text.slice(from, i));
-    from = i;
-  };
-  while (i < text.length) {
-    const rest = text.slice(i);
-    const opening = OPEN.exec(rest);
-    const numbers = opening ? parseNumbers(opening[1]) : [];
-    if (opening && numbers.length > 0) {
-      flush();
+  for (let mark = marks.exec(text); mark; mark = marks.exec(text)) {
+    const numbers = mark[0] === "}}" ? [] : parseNumbers(mark[1]);
+    if (mark[0] !== "}}" && numbers.length === 0) continue;
+    addText(text.slice(from, mark.index));
+    from = marks.lastIndex;
+    if (mark[0] !== "}}") {
       if (open.length < MAX_OPEN) open.push({ numbers, nodes: [], hint: null });
-      i += opening[0].length;
-      from = i;
-    } else if (rest.startsWith("}}")) {
-      flush();
-      const done = open.pop();
-      if (done) add(done);
-      else out.push("}}");
-      i += 2;
-      from = i;
-    } else i += 1;
+      continue;
+    }
+    const done = open.pop();
+    if (!done) out.push("}}");
+    else (open[open.length - 1]?.nodes ?? out).push(done);
   }
-  flush();
+  addText(text.slice(from));
   return out;
 }
 
 const BLANK = "•••";
+const plain = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** Anki's `reveal_cloze`, with `question` for the front. */
-function render(cloze: Cloze, number: number, question: boolean, found: { active: boolean }): string {
-  const active = cloze.numbers.includes(number);
-  found.active ||= active;
-  if (active && question) {
-    // The blank hides everything inside, but an inner cloze still counts as found.
-    cloze.nodes.forEach((n) => typeof n !== "string" && render(n, number, question, found));
-    return `<span class="cloze cloze-blank">${cloze.hint ?? BLANK}</span>`;
+type Shown = { html: string; active: boolean };
+
+/** Anki's `reveal_cloze`, with `question` for the front. `active` says that this cloze or one inside it has the number. */
+function render(cloze: Cloze, number: number, question: boolean): Shown {
+  const own = cloze.numbers.includes(number);
+  const parts = cloze.nodes.map((n): Shown => (typeof n === "string" ? { html: n, active: false } : render(n, number, question)));
+  const active = own || parts.some((p) => p.active);
+  if (own && question) {
+    // The blank hides everything inside it. A screen reader hears "blank" and the hint.
+    const hint = cloze.hint;
+    const label = hint === null ? "blank" : `blank, hint: ${plain(hint)}`;
+    return { html: `<span class="cloze cloze-blank" role="img" aria-label="${label}">${hint ?? BLANK}</span>`, active };
   }
-  const inside = cloze.nodes.map((n) => (typeof n === "string" ? n : render(n, number, question, found))).join("");
-  return active ? `<span class="cloze">${inside}</span>` : inside;
+  const inside = parts.map((p) => p.html).join("");
+  return { html: own ? `<span class="cloze">${inside}</span>` : inside, active };
 }
 
 /** The HTML of a cloze field for card `number` (1 is the first). `question` is the front. Empty when no cloze has the number. */
 export function revealCloze(text: string, number: number, question: boolean): string {
-  const found = { active: false };
-  const html = parse(text).map((n) => (typeof n === "string" ? n : render(n, number, question, found))).join("");
-  return found.active ? html : "";
+  const parts = parse(text).map((n): Shown => (typeof n === "string" ? { html: n, active: false } : render(n, number, question)));
+  return parts.some((p) => p.active) ? parts.map((p) => p.html).join("") : "";
 }
 
 /** The card numbers a field makes, like Anki's `cloze_numbers_in_string`. */
@@ -106,10 +104,38 @@ export function clozeNumbers(text: string): Set<number> {
 
 /**
  * The text of a field with its clozes taken out and their words kept, for a card banki cannot show.
- * Anki's `strip_clozes` (L542-L544, with the regex at L28). An image occlusion shape has no words.
+ * Like Anki's `strip_clozes` (`cloze.rs` L542-L544), but it reads nested clozes. An image occlusion shape has no words.
  */
 export function unwrapClozes(text: string): string {
-  return text
-    .replace(/\{\{c[\d,]+::image-occlusion:.*?\}\}/gs, "")
-    .replace(/\{\{c[\d,]+::(.*?)(::.*?)?\}\}/gs, "$1");
+  const isShape = (n: Cloze) => typeof n.nodes[0] === "string" && n.nodes[0].startsWith(IMAGE_OCCLUSION);
+  const words = (nodes: Node[]): string => nodes.map((n) => (typeof n === "string" ? n : isShape(n) ? "" : words(n.nodes))).join("");
+  return words(parse(text));
+}
+
+/** Where a cloze note keeps its text, and which fields show under the answer. Indexes into the note's fields. */
+export type ClozeLayout = { text: number; extras: number[] };
+
+/**
+ * Anki shows a cloze with `{{cloze:Field}}` in the template (`template_filters.rs` L91: the `cloze` filter, and
+ * `template.rs` L214-L219: a replacement is `filters:field`, and the field is the last part). So the cloze field
+ * is the one that tag names, not the first field. The back template then shows other fields with a plain `{{Field}}`
+ * (the stock type shows `Back Extra` that way: `notetype/stock.rs` L182-L183). Those are the extras, in the order the
+ * back template has them. With no such tag banki reads the first field and shows no extras.
+ */
+export function clozeLayout(front: string, back: string, fieldNames: string[]): ClozeLayout {
+  const replacements = (template: string) =>
+    [...template.matchAll(/\{\{([^{}]*)\}\}/g)].flatMap(([, handle]) => {
+      const start = handle.trim();
+      if (/^[#/^!]/.test(start)) return [];
+      const parts = start.split(":");
+      return [{ key: parts[parts.length - 1], filters: parts.slice(0, -1) }];
+    });
+  const named = [...replacements(front), ...replacements(back)].find((r) => r.filters.includes("cloze"));
+  const text = named ? fieldNames.indexOf(named.key) : -1;
+  if (text < 0) return { text: 0, extras: [] };
+  const extras = replacements(back)
+    .filter((r) => r.filters.length === 0)
+    .map((r) => fieldNames.indexOf(r.key))
+    .filter((at, i, all) => at >= 0 && at !== text && all.indexOf(at) === i);
+  return { text, extras };
 }

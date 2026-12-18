@@ -453,10 +453,11 @@ describe("notes behind cards", () => {
     kind: string,
     fields: string[],
     ords: number[],
+    type?: { names: string[]; front: string; back: string },
   ) => {
     await store.run(
-      "INSERT INTO note (guid, kind, fields, field_names, mod) VALUES (?, ?, ?, '[]', 0)",
-      [`g-${kind}-${fields[0]}`, kind, JSON.stringify(fields)],
+      "INSERT INTO note (guid, kind, fields, field_names, mod, source) VALUES (?, ?, ?, ?, 0, ?)",
+      [`g-${kind}-${fields[0]}`, kind, JSON.stringify(fields), JSON.stringify(type?.names ?? []), type ? JSON.stringify({ templates: [{ front: type.front, back: type.back }] }) : null],
     );
     const [{ id }] = await store.all<{ id: number }>("SELECT id FROM note WHERE guid = ?", [`g-${kind}-${fields[0]}`]);
     const ids: number[] = [];
@@ -476,7 +477,7 @@ describe("notes behind cards", () => {
     const { engine, store } = await setup();
     const deck = await engine.createDeck("D");
     const [a, b] = await addNote(store, deck.id, "reversed", ["hund", "dog"], [0, 1]);
-    expect(await engine.getCard(a)).toMatchObject({ front: "hund", back: "dog", linked: true, editable: true });
+    expect(await engine.getCard(a)).toMatchObject({ front: "hund", back: "dog", linked: true, kind: "reversed" });
     expect(await engine.getCard(b)).toMatchObject({ front: "dog", back: "hund", linked: true });
   });
 
@@ -493,7 +494,7 @@ describe("notes behind cards", () => {
     const { engine, store } = await setup();
     const deck = await engine.createDeck("D");
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
-    expect(card).toMatchObject({ linked: false, editable: true });
+    expect(card).toMatchObject({ linked: false, kind: "basic" });
     expect(await store.all("SELECT kind, guid FROM note")).toEqual([{ kind: "basic", guid: expect.stringMatching(/.{8,}/) }]);
   });
 
@@ -543,8 +544,31 @@ describe("notes behind cards", () => {
     const { engine, store } = await setup();
     const deck = await engine.createDeck("D");
     const [id] = await addNote(store, deck.id, "cloze", ["A {{c1::b}}", ""], [0]);
-    expect(await engine.getCard(id)).toMatchObject({ editable: false });
+    expect(await engine.getCard(id)).toMatchObject({ kind: "cloze" });
     await expect(engine.editCard(id, { front: "x", back: "y" })).rejects.toThrow(/cannot edit/i);
+  });
+
+  it("reads a cloze from the field the template names, and the extras the answer shows", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const type = {
+      names: ["Source", "Sentence", "Note"],
+      front: "{{cloze:Sentence}}",
+      back: "{{cloze:Sentence}}<br>{{Note}} {{Source}} {{FrontSide}}",
+    };
+    const [id] = await addNote(store, deck.id, "cloze", ["a book", "A {{c1::cat}} sat", "on a mat"], [0], type);
+    expect(await engine.getCard(id)).toMatchObject({
+      front: expect.stringContaining("A <span"),
+      back: 'A <span class="cloze">cat</span> sat<div class="cloze-extra">on a mat</div><div class="cloze-extra">a book</div>',
+    });
+  });
+
+  it("shows no extra for a cloze type whose answer shows no other field", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const type = { names: ["Text", "Back Extra"], front: "{{cloze:Text}}", back: "{{cloze:Text}}" };
+    const [id] = await addNote(store, deck.id, "cloze", ["A {{c1::cat}}", "hidden"], [0], type);
+    expect((await engine.getCard(id))?.back).toBe('A <span class="cloze">cat</span>');
   });
 });
 

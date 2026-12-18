@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { DefaultScheduler, Rating, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import { memoryStore, openFile } from "../test/memory-store";
+import { canEdit, canShow } from "./card-kind";
 import { createEngine } from "./engine";
 import type { Card, Clock, Engine } from "./engine";
 import { makeImporter } from "./import/import-apkg";
@@ -147,14 +148,14 @@ describe("import: old-format and new-format .apkg", () => {
     const [one, two] = linked.slice(0, 2);
     expect(one.front).toBe(two.back);
     expect(one.back).toBe(two.front);
-    expect(linked.every((c) => c.kind === "reversed" && c.editable)).toBe(true);
+    expect(linked.every((c) => c.kind === "reversed" && canEdit(c))).toBe(true);
   });
 
   it("counts cards banki cannot show, and keeps them", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("image-occlusion.apkg"));
     expect(result.decks[0]).toMatchObject({ cards: 2, cannotShow: 2 });
-    expect((await allCards(engine)).every((c) => c.kind === "other" && !c.editable)).toBe(true);
+    expect((await allCards(engine)).every((c) => c.kind === "other" && !canShow(c))).toBe(true);
   });
 
   it("counts the media a deck holds and the media it misses", async () => {
@@ -189,14 +190,14 @@ describe("import: old-format and new-format .apkg", () => {
     const result = await engine.importApkg(bytesOf("cloze.apkg"));
     expect(result.decks[0]).toMatchObject({ cards: 3, cannotShow: 0 });
     const cards = await allCards(engine);
-    expect(cards.every((c) => c.kind === "cloze" && !c.editable)).toBe(true);
+    expect(cards.every((c) => c.kind === "cloze" && canShow(c) && !canEdit(c))).toBe(true);
     // Note 1 makes card 1 and card 2: the other cloze stays as text.
     const [one, two, three] = ["gleder", "til", "Kanskje"].map((word) => cards.find((c) => c.back.includes(`<span class="cloze">${word}</span>`))!);
-    expect(one.front).toBe('Jeg <span class="cloze cloze-blank">•••</span> meg til ferien.');
+    expect(one.front).toBe('Jeg <span class="cloze cloze-blank" role="img" aria-label="blank">•••</span> meg til ferien.');
     expect(one.back).toBe('Jeg <span class="cloze">gleder</span> meg til ferien.<div class="cloze-extra">to look forward to</div>');
-    expect(two.front).toBe('Jeg gleder meg <span class="cloze cloze-blank">•••</span> ferien.');
+    expect(two.front).toBe('Jeg gleder meg <span class="cloze cloze-blank" role="img" aria-label="blank">•••</span> ferien.');
     expect(two.back).toBe('Jeg gleder meg <span class="cloze">til</span> ferien.<div class="cloze-extra">to look forward to</div>');
-    expect(three.front).toBe('<span class="cloze cloze-blank">•••</span> kommer han i morgen.');
+    expect(three.front).toBe('<span class="cloze cloze-blank" role="img" aria-label="blank">•••</span> kommer han i morgen.');
     expect([one.linked, two.linked, three.linked]).toEqual([true, true, false]);
   });
 
@@ -217,7 +218,7 @@ describe("import: old-format and new-format .apkg", () => {
     expect(result.decks[0]).toMatchObject({ cards: 6, cannotShow: 0 });
     const typein = (await allCards(engine)).filter((c) => /type it/.test(c.front));
     expect(typein).toHaveLength(2);
-    expect(typein.every((c) => c.kind === "basic" && c.editable && !c.linked)).toBe(true);
+    expect(typein.every((c) => c.kind === "basic" && canEdit(c) && !c.linked)).toBe(true);
   });
 
   it("keeps image occlusion cards as plain text it cannot show", async () => {

@@ -7,6 +7,11 @@ describe("cleanCardHtml", () => {
     expect(cleanCardHtml("<b>huske</b> to <i>remember</i><br>ok")).toBe("<b>huske</b> to <i>remember</i><br>ok");
   });
 
+  it("keeps the label a screen reader hears on a cloze blank", () => {
+    const html = '<span class="cloze cloze-blank" role="img" aria-label="blank">•••</span>';
+    expect(cleanCardHtml(html)).toBe(html);
+  });
+
   it("strips scripts and event handlers", () => {
     const out = cleanCardHtml('<script>alert(1)</script>hi<img src="a.png" onerror="alert(2)"><a href="x.html" onclick="alert(3)">l</a>');
     expect(out).not.toMatch(/script|onerror|onclick|alert/);

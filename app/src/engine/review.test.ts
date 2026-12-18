@@ -200,6 +200,18 @@ describe("a run", () => {
     expect(run.cardsLeft()).toBe(2);
   });
 
+  it("rates a cloze card", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(1);
+    await store.run("UPDATE note SET kind = 'cloze', fields = ? WHERE id = (SELECT MIN(id) FROM note)", [JSON.stringify(["A {{c1::cat}}", ""])]);
+    const run = await engine.startRun(deck.id);
+    expect(run.current()?.kind).toBe("cloze");
+    expect(run.intervals()).not.toBeNull();
+    await run.rate("good");
+    expect(run.summary().answers).toBe(1);
+    expect(await store.all("SELECT rating FROM review")).toEqual([{ rating: 3 }]);
+  });
+
   it("never rates or gives intervals for a card it cannot show", async () => {
     const { engine, store, deck, add } = await setup();
     await add(2);

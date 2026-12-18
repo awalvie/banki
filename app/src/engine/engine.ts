@@ -1,8 +1,9 @@
-import { revealCloze, unwrapClozes } from "./cloze";
+import { clozeLayout, revealCloze, unwrapClozes } from "./cloze";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import { purgeStatements, readMedia, type MediaFile } from "./media";
+import { canEdit, type CardKind } from "./card-kind";
 import { insertRows } from "./rows";
 import { migrate } from "./schema";
 import type { SqlValue, Store } from "./store";
@@ -50,13 +51,9 @@ export type Card = {
   linked: boolean;
   /** What banki can do with the card: "basic" and "reversed" show and edit, "cloze" shows only, "other" is kept but not shown. */
   kind: CardKind;
-  /** false for a card type banki cannot edit yet (cloze and others). */
-  editable: boolean;
   /** The card is paused (Anki: suspended). It stays out of review. */
   paused: boolean;
 };
-
-export type CardKind = "basic" | "reversed" | "cloze" | "other";
 
 export type CardText = { front: string; back: string };
 
@@ -118,6 +115,10 @@ type CardRow = {
   created_at: number;
   kind: CardKind;
   fields: string;
+  field_names: string;
+  /** The front and back template of a cloze note's type. null for any other note. */
+  cloze_front: string | null;
+  cloze_back: string | null;
   siblings: number;
 };
 
@@ -134,14 +135,13 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   newAvailable: r.new_available ?? 0,
 });
 
-const EDITABLE: CardKind[] = ["basic", "reversed"];
-
-/** A cloze card: the sentence with its blank, and the sentence with the answer, then the note's extra text. Card N has cloze N+1. */
-const clozeText = (fields: string[], ord: number): CardText => {
-  const extra = (fields[1] ?? "").trim();
+/** A cloze card: the sentence with its blank, and the sentence with the answer, then the note's extra fields. Card N has cloze N+1. */
+const clozeText = (r: CardRow, fields: string[]): CardText => {
+  const { text, extras } = clozeLayout(r.cloze_front ?? "", r.cloze_back ?? "", JSON.parse(r.field_names));
+  const more = extras.map((at) => (fields[at] ?? "").trim()).filter((f) => f !== "");
   return {
-    front: revealCloze(fields[0] ?? "", ord + 1, true),
-    back: revealCloze(fields[0] ?? "", ord + 1, false) + (extra ? `<div class="cloze-extra">${extra}</div>` : ""),
+    front: revealCloze(fields[text] ?? "", r.ord + 1, true),
+    back: revealCloze(fields[text] ?? "", r.ord + 1, false) + more.map((f) => `<div class="cloze-extra">${f}</div>`).join(""),
   };
 };
 
@@ -153,7 +153,7 @@ const toCard = (r: CardRow): Card => {
   const fields: string[] = JSON.parse(r.fields);
   const swapped = r.kind === "reversed" && r.ord === 1;
   const text: CardText =
-    r.kind === "cloze" ? clozeText(fields, r.ord)
+    r.kind === "cloze" ? clozeText(r, fields)
     : r.kind === "other" ? plainText(fields)
     : { front: (swapped ? fields[1] : fields[0]) ?? "", back: (swapped ? fields[0] : fields[1]) ?? "" };
   return {
@@ -165,13 +165,14 @@ const toCard = (r: CardRow): Card => {
     due: r.due,
     createdAt: r.created_at,
     linked: r.siblings > 1,
-    editable: EDITABLE.includes(r.kind),
     paused: r.suspended === 1,
   };
 };
 
 /** A card with its note's kind and fields. Only cards in a deck that is not deleted. */
-const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields,
+const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields, note.field_names,
+    CASE WHEN note.kind = 'cloze' THEN json_extract(note.source, '$.templates[0].front') END AS cloze_front,
+    CASE WHEN note.kind = 'cloze' THEN json_extract(note.source, '$.templates[0].back') END AS cloze_back,
     (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
@@ -313,7 +314,7 @@ export async function createEngine({ store, clock, importer }: { store: Store; c
       const { front, back } = cleanText(rawText);
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!row) throw new Error(NO_CARD);
-      if (!EDITABLE.includes(row.kind)) throw new Error("banki cannot edit this kind of card yet.");
+      if (!canEdit(row)) throw new Error("banki cannot edit this kind of card yet.");
       // The note is written, so every card made from it shows the new text.
       const swapped = row.kind === "reversed" && row.ord === 1;
       const changed = await store.all<{ id: number }>("UPDATE note SET fields = json_set(fields, ?, ?, ?, ?), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?) RETURNING id", [

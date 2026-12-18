@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
-import type { Rating } from "../engine";
+import { canShow, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
@@ -57,7 +57,7 @@ export function Review({ id }: { id: number }) {
   };
 
   // A card banki cannot show has no answer to show and no rating: only Skip works.
-  const playable = card !== null && card.kind !== "other";
+  const playable = card !== null && canShow(card);
   const show = () => {
     if (playable) setAnswerShown(true);
   };
