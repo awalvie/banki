@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Input, Label, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
+import { MAX_NAME } from "../engine";
 import { Sheet } from "./Sheet";
 
 export function NameDialog({
@@ -11,7 +12,7 @@ export function NameDialog({
   return (
     <Sheet isOpen title={title} onClose={onClose}>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(name.trim()); }}>
-        <TextField className="bk-field" value={name} onChange={setName} autoFocus>
+        <TextField className="bk-field" value={name} onChange={setName} maxLength={MAX_NAME} autoFocus>
           <Label>Name</Label>
           <Input />
         </TextField>

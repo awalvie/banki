@@ -137,7 +137,8 @@ export const COVERS: CoverId[] = ["sun", "mist", "peach"];
 /** Built-in emoji. */
 export const EMOJI: EmojiId[] = ["🇳🇴", "🌍", "🐹", "📚", "🧠", "🎸", "🍜", "🔭"];
 export const DEFAULT_EMOJI: EmojiId = "📚";
-const MAX_NAME = 100;
+/** Longest deck name. The name fields stop at it. */
+export const MAX_NAME = 100;
 export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };

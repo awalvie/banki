@@ -1,4 +1,4 @@
-export { COVERS, EMOJI, createEngine, flatDecks, relatives } from "./engine";
+export { COVERS, EMOJI, MAX_NAME, createEngine, flatDecks, relatives } from "./engine";
 export { canEdit, canShow } from "./card-kind";
 export type { CardKind } from "./card-kind";
 export { daysAhead } from "./day";

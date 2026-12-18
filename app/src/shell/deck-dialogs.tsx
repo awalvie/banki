@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input, Label, NumberField, Radio, RadioGroup, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Cover } from "../components/Cover";
-import { COVERS, EMOJI, type CoverId, type DeckNode, type EmojiId } from "../engine";
+import { COVERS, EMOJI, MAX_NAME, type CoverId, type DeckNode, type EmojiId } from "../engine";
 import { Sheet } from "./Sheet";
 
 /** Names of the built-in pictures. A screen reader says them. */
@@ -28,7 +28,7 @@ export function RenameDialog({ deck, onSave, onClose }: DialogProps & { deck: De
   return (
     <Sheet isOpen title="Rename deck" onClose={onClose}>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(name.trim()); }}>
-        <TextField className="bk-field" value={name} onChange={setName} autoFocus>
+        <TextField className="bk-field" value={name} onChange={setName} maxLength={MAX_NAME} autoFocus>
           <Label>Name</Label>
           <Input />
         </TextField>

@@ -1,4 +1,4 @@
-import { useState, type Key } from "react";
+import { useEffect, useRef, useState, type Key } from "react";
 import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { toast } from "sonner";
 import type { DeckNode } from "../engine";
@@ -43,6 +43,18 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
 
+  // The menu item that opened a dialog is gone by the time it closes, so give focus back to the button.
+  const trigger = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (dialog) opened.current = true;
+    else if (opened.current) {
+      opened.current = false;
+      const timer = setTimeout(() => trigger.current?.focus(), 50);
+      return () => clearTimeout(timer);
+    }
+  }, [dialog]);
+
   const pick = (key: Key) => {
     setSheetOpen(false);
     if (key === "export") return void (engine && exportDeck(engine, deck));
@@ -80,14 +92,14 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
     <>
       {narrow ? (
         <>
-          <RACButton className="bk-icon" aria-label="Deck menu" onPress={() => setSheetOpen(true)}><IconDots /></RACButton>
+          <RACButton ref={trigger} className="bk-icon" aria-label="Deck menu" onPress={() => setSheetOpen(true)}><IconDots /></RACButton>
           <Sheet isOpen={sheetOpen} title="Deck menu" hideTitle onClose={() => setSheetOpen(false)}>
             <Menu className="bk-menu is-sheet" aria-label="Deck menu" autoFocus="first" onAction={pick}>{items()}</Menu>
           </Sheet>
         </>
       ) : (
         <MenuTrigger>
-          <RACButton className="bk-icon" aria-label="Deck menu"><IconDots /></RACButton>
+          <RACButton ref={trigger} className="bk-icon" aria-label="Deck menu"><IconDots /></RACButton>
           <Popover className="bk-pop" placement="bottom end">
             <Menu className="bk-menu" onAction={pick}>{items()}</Menu>
           </Popover>

@@ -11,6 +11,8 @@
 
 .bk-deck-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
 
+.bk-deck-title .bk-h1 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+
 .bk-deck-emoji { font-size: var(--text-3xl); line-height: 1; }
 
 .bk-deck-title .bk-sub { grid-column: 1 / -1; }
