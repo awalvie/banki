@@ -262,11 +262,11 @@
 
 .bk-nav-home:focus-visible { outline: 2px solid var(--side-focus); outline-offset: 2px; }
 
-.bk-mark { display: inline-flex; align-items: flex-end; gap: var(--space-3); }
+.bk-mark { display: inline-flex; align-items: center; gap: var(--space-3); }
 
-.bk-mark svg { margin: 0 -6px; }
+.bk-mark-icon { display: block; flex: none; }
 
-.bk-mark-text { font: 800 var(--text-xl) / 1 var(--font-display); letter-spacing: -0.01em; margin-bottom: -0.1em; }
+.bk-mark-text { font: 800 var(--text-xl) / 1 var(--font-display); letter-spacing: -0.01em; }
 
 .bk-nav-main, .bk-nav-foot { display: grid; gap: var(--space-1); }
 
@@ -344,7 +344,6 @@
 
 .bk-nav-keys { display: none; }
 
-.bk-mark { transform: translateY(-3px); }
 
 .bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
 

@@ -16,10 +16,7 @@ const THEME: Record<ThemePref, { label: string; icon: ReactNode }> = {
 function Mark() {
   return (
     <span className="bk-mark">
-      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" filter="url(#hand)">
-        <circle cx="20" cy="18" r="9" style={{ fill: "var(--progress)" }} />
-        <path d="M2 32c6-6 12-6 18-2s12 4 18-2v10H2z" style={{ fill: "var(--side-muted)" }} opacity=".7" />
-      </svg>
+      <img className="bk-mark-icon" src="favicon.svg" width="32" height="32" alt="" />
       <span className="bk-mark-text">banki</span>
     </span>
   );
