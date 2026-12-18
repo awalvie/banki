@@ -144,7 +144,7 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
           </div>
           <div className="bk-row-actions">
             {deck.children.length > 0 && <RACButton slot="chevron" className="bk-chevron" aria-label={`Sub-decks of ${deck.name}`}><IconChevron /></RACButton>}
-            <Button size="sm" aria-label={`Study ${deck.name}`} onPress={() => onStudy(deck.id)}><span className="bk-study-text">Study</span><span className="bk-study-icon"><IconPlay /></span></Button>
+            <Button size="sm" variant={deck.due === 0 && deck.new === 0 ? "quiet" : "primary"} aria-label={`Study ${deck.name}`} onPress={() => onStudy(deck.id)}><span className="bk-study-text">Study</span><span className="bk-study-icon"><IconPlay /></span></Button>
           </div>
         </div>
           );

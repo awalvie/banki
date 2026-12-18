@@ -25,7 +25,7 @@ function Mark() {
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
 export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void }) {
   const { dot } = useBackupHint();
-  const here = route.name === "import" ? "import" : "decks";
+  const here = route.name === "import" || route.name === "imported" ? "import" : "decks";
 
   const link = (id: "decks" | "import", label: string, icon: ReactNode) => (
     <a className="bk-nav-item" href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>

@@ -23,7 +23,7 @@ Sample cards (Norsk ord):
 ## 1. Decks (home)
 - Title: **Decks**
 - Line: **49 due today** (with new cards: "49 due today · 10 new"). Nothing due but new cards: "10 new cards ready". Nothing at all: "Nothing to study today." New counts are what Study gives today (the daily limit applies).
-- Each row: deck name · "37 due · 10 new" · play button **Study**. Tap the row to open the deck.
+- Each row: deck name · "37 due · 10 new" · play button **Study**. Tap the row to open the deck. A deck with nothing due and no new cards today gets a quiet (grey) **Study**; it still works and leads to Done.
 - A deck with nothing due but new cards: "5 new". With no new cards either: "Nothing due"
 - Sub-decks (new): rows below their parent, indented, with their own part of the name ("Verb", not "Norsk::Verb"). A parent row has a chevron that opens and closes its sub-decks, and its counts include them. The chevron label comes from the browser library: "Expand" · "Collapse".
 - Actions: **Import deck** · **New deck**
@@ -54,9 +54,9 @@ Sample cards (Norsk ord):
 - While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
 - Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
-- Drop zone (as built): "Drop your Anki deck (.apkg)" (on a phone or touch screen: "Choose your Anki deck (.apkg)") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
+- Drop zone (as built): "Drop an .apkg file here" (on a phone or touch screen: "Choose an .apkg file") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
-- Result (as built): **Imported Norsk ord.** with the big counts (cards, media files) and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk::Verb · 3 cards" _(new)_.
+- Result (as built): **Imported Norsk ord.** then one line, "Norsk ord · 1,240 cards" (the same list for one deck or several), "38 media files." and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk › Verb · 3 cards". When the name was taken: **Imported Norsk (2).** then "You already had a deck called Norsk." _(new)_. Everything is centred. The nav keeps **Import** marked.
 - Result with no history: "1,240 cards · no review history. All cards start as new." and the help line above.
 - Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
@@ -117,7 +117,7 @@ All strings below are new. They were not in the design flow.
 - Search placeholder: **Search cards**. Clear button label: **Clear search**
 - Empty deck: **No cards yet.** Button **Add card**
 - No match: **No cards match ‘glemme’.** Button **Clear search**
-- Count under the table: "5 of 1,240 cards" (cards found, then all cards in the deck)
+- Count under the table, only while a search filters it: "5 of 1,240 cards" (cards found, then all cards in the deck)
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back."
@@ -169,7 +169,7 @@ All strings below are new.
 
 All strings below are new.
 
-- Backup state line, under the drawing: "No backup yet." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it. After a change: "Changes since your last backup." under it.
+- Backup state line, under the drawing: "No backup yet. A backup is one file with all your decks." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it. After a change: "Changes since your last backup." under it.
 - **About banki** moved out of the Backup dialog to the nav foot (an info icon on phones), next to theme and keys.
 - After a backup: toast "Backup saved." After a restore: toast "Backup restored." and Decks opens.
 - Failed backup: toast "banki couldn't make the backup." with **Try again** (a full or blocked disk shows its storage line instead).

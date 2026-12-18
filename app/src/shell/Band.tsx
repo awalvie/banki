@@ -14,7 +14,6 @@ function Landscape() {
           <path d="M-100 250C100 190 220 150 340 150c90 0 150 50 240 80 140 46 260 6 380-46 70-30 130-24 190 22 90 70 200 60 340 30l210-30v150H-100z" style={{ fill: "var(--n-far)" }} />
           <path d="M700 340c140-100 260-140 360-140 80 0 140 36 220 58 110 28 220 14 330-14v100H700z" style={{ fill: "var(--n-near)" }} />
           <path d="M-100 284c420-14 1000-10 1800 6v60H-100z" style={{ fill: "var(--n-water)" }} />
-          <path d="M-100 276c110-26 250-26 340 0 50 14 70 36 90 70H-100z" style={{ fill: "var(--n-land)" }} />
           <g transform="translate(760 -2)">
             <path d="M130 282l2-42 36-28 36 28 2 42z" style={{ fill: "var(--n-cabin)" }} />
             <path d="M118 242l50-42 50 42" fill="none" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: "var(--n-roof)" }} />

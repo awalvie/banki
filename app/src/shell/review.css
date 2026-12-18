@@ -18,8 +18,8 @@
 .bk-edit svg { width: 20px; height: 20px; }
 
 .bk-face {
-  display: grid; place-content: start center; justify-items: center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; gap: var(--space-2); background: var(--surface);
-  border-radius: var(--radius-lg); padding: var(--space-12) var(--space-8) var(--space-8); cursor: pointer; height: clamp(220px, 34vh, 340px);
+  display: grid; place-content: center; justify-items: center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; gap: var(--space-2); background: var(--surface);
+  border-radius: var(--radius-lg); padding: var(--space-8); cursor: pointer; height: clamp(220px, 34vh, 340px);
   animation: bk-enter var(--dur) var(--ease) both;
 }
 @keyframes bk-enter { from { opacity: 0; transform: translateX(var(--space-6)); } }
@@ -28,6 +28,8 @@
 .bk-cloze .cloze-extra { margin-top: var(--space-4); font: 400 var(--text-lg) / var(--leading) var(--font-ui); color: var(--text-muted); }
 .bk-nope { font-size: var(--text-2xl); line-height: var(--leading-tight); }
 .bk-face:has(.bk-nope) { gap: var(--space-4); cursor: default; }
+.bk-reserve { display: contents; visibility: hidden; }
+.bk-reserve * { animation: none; }
 .bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; animation: bk-rise var(--dur) var(--ease) both; }
 @keyframes bk-rise { from { opacity: 0; transform: translateY(var(--space-2)); } }
 .bk-face img { display: block; max-width: 100%; max-height: clamp(120px, 22vh, 220px); margin: 0 auto; border-radius: var(--radius-sm); }
@@ -73,7 +75,7 @@
   /* Undo is icon only on phones, so the top row fits. */
   .bk-undo { position: relative; width: var(--control-h-sm); padding: 0; justify-content: center; }
   .bk-undo-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bk-face { height: auto; min-height: 260px; padding: var(--space-16) var(--space-4) var(--space-4); }
+  .bk-face { height: auto; min-height: 260px; padding: var(--space-6) var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
   /* A tall strip so the sun is seen to set, the text in the middle, the buttons at the bottom. */

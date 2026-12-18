@@ -142,7 +142,7 @@ export function BackupDialog({ isOpen, onClose }: { isOpen: boolean; onClose: ()
     <>
       <Sheet isOpen={isOpen && !restore.picked} onClose={() => { restore.clearError(); onClose(); }} title="Backup">
         <div className="bk-form">
-          <p className="bk-dialog-body">{at ? `Last backup: ${backupTimeText(at)}.` : "No backup yet."}</p>
+          <p className="bk-dialog-body">{at ? `Last backup: ${backupTimeText(at)}.` : "No backup yet. A backup is one file with all your decks."}</p>
           <RestoreError error={restore.error} />
           {changed && <p className="bk-note">Changes since your last backup.</p>}
           <div className="bk-dialog-actions is-stack">

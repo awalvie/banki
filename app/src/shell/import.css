@@ -91,8 +91,8 @@
 .bk-kept { margin: 0; font-size: var(--text-md); }
 
 .bk-arrive-note {
-  margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
-  background: var(--bg); color: var(--text-muted); font-size: var(--text-sm); text-align: left;
+  margin: 0; display: flex; align-items: flex-start; justify-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--bg); color: var(--text-muted); font-size: var(--text-sm); text-align: center;
 }
 
 .bk-arrive-line { display: block; }
@@ -102,12 +102,14 @@
 .bk-arrive .bk-actions { justify-self: center; }
 
 /* A quiet note, on the left, under the line it belongs to. */
-.bk-tip { margin: 0; justify-self: stretch; text-align: left; color: var(--text-muted); font-size: var(--text-sm); }
+.bk-tip { margin: 0; justify-self: center; text-align: center; max-width: 44ch; color: var(--text-muted); font-size: var(--text-sm); }
 
 .bk-tip .bk-quietlink { display: inline; min-height: 0; }
 
 @media (max-width: 759px) {
-  .bk-dz { min-height: 0; grid-template-columns: 1fr; place-items: center; text-align: center; row-gap: var(--space-3); padding: var(--space-6); }
+  .bk-dz { min-height: 0; grid-template-columns: 1fr; place-items: center; text-align: center; row-gap: var(--space-3); padding: var(--space-5) var(--space-6); }
+  .bk-import { gap: var(--space-3); }
+  .bk-import-foot { row-gap: 0; }
   .bk-dz-art { grid-row: auto; width: 78px; height: 68px; }
   .bk-dz-text { align-self: auto; }
   .bk-dz .btn, .bk-dz.is-error .btn { justify-self: center; }

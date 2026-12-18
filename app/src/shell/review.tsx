@@ -155,18 +155,24 @@ export function Review({ id }: { id: number }) {
           // One sentence: the blank turns into the answer.
           <>
             <CardContent className="bk-word bk-cloze" html={answerShown ? card.back : card.front} />
-            {answerShown && <Rule />}
+            {answerShown ? <Rule /> : <div className="bk-reserve" aria-hidden="true"><Rule /></div>}
           </>
         ) : (
           <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
         )}
         {!playable && <p className="bk-note">banki can't show this card type yet.</p>}
-        {answerShown && playable && card.kind !== "cloze" && (
+        {playable && card.kind !== "cloze" && (answerShown ? (
           <>
             <Rule />
             <CardContent className="bk-answer" html={card.back} />
           </>
-        )}
+        ) : (
+          // Holds the answer's room, so the front does not move when the answer comes.
+          <div className="bk-reserve" aria-hidden="true">
+            <Rule />
+            <CardContent className="bk-answer" html={card.back} />
+          </div>
+        ))}
       </div>
 
       {!playable ? (

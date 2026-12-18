@@ -67,7 +67,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
     <>
       <DropZone className={`bk-dz${error ? " is-error" : ""}`} aria-label="Drop your Anki deck" onDrop={onDrop}>
         <BoxArt />
-        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Choose your Anki deck (.apkg)" : "Drop your Anki deck (.apkg)"}</p>
+        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Choose an .apkg file" : "Drop an .apkg file here"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
         <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>
@@ -149,9 +149,8 @@ export function ImportedScreen() {
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
   if (!result) return null;
 
-  const { decks, hasScheduling, update } = result;
+  const { decks, hasScheduling, update, keptBoth } = result;
   const total = (pick: (d: ImportedDeck) => number) => decks.reduce((n, d) => n + pick(d), 0);
-  const cards = total((d) => d.cards);
   const withHistory = total((d) => d.withHistory);
   const media = total((d) => d.media);
   const missingImages = total((d) => d.missingImages);
@@ -176,11 +175,10 @@ export function ImportedScreen() {
         {first && <span className="bk-arrive-emoji" aria-hidden="true">{first.emoji}</span>}
         {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${listed.length} decks.`}
       </h1>
-      {!only && (
-        <ul className="bk-arrive-decks">
-          {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
-        </ul>
-      )}
+      {keptBoth && only && <p className="bk-kept">You already had a deck called {pathLabel(only.name).replace(/ \(\d+\)(?= ›|$)/, "")}.</p>}
+      <ul className="bk-arrive-decks">
+        {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
+      </ul>
       {update ? (
         <>
           <dl className="bk-bignums">
@@ -192,13 +190,7 @@ export function ImportedScreen() {
         </>
       ) : (
         <>
-          {/* A list of decks has its card counts already: the big number would say it twice. */}
-          {(only || media > 0) && (
-            <dl className="bk-bignums">
-              {only && stat(cards, cards === 1 ? "card" : "cards")}
-              {media > 0 && stat(media, "media files")}
-            </dl>
-          )}
+          {media > 0 && <p className="bk-kept">{formatCount(media)} media {media === 1 ? "file" : "files"}.</p>}
           <p className="bk-kept">{hasScheduling && withHistory > 0 ? `Due dates and review history kept for ${cardCount(withHistory)}.` : "No review history, so every card starts as new."}</p>
           {!(hasScheduling && withHistory > 0) && (
             <p className="bk-tip">

@@ -211,7 +211,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                   </Table>
                 )}
                 <div ref={endRef} aria-hidden="true" />
-                <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>
+                {needle.trim() !== "" && <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>}
               </>
             )}
           </>

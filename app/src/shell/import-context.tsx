@@ -15,7 +15,7 @@ export type ImportPhase =
 type ImportState = {
   phase: ImportPhase;
   /** What the last import brought in. null until one is done. */
-  result: ImportResult | null;
+  result: (ImportResult & { keptBoth?: boolean }) | null;
   start: (file: File, ifHere?: ImportOptions["ifHere"]) => void;
   cancel: () => void;
   /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog. */
@@ -42,7 +42,7 @@ const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? fa
 export function ImportProvider({ children }: { children: ReactNode }) {
   const { change } = useEngine();
   const [phase, setPhase] = useState<ImportPhase>({ name: "ready" });
-  const [result, setResult] = useState<ImportResult | null>(null);
+  const [result, setResult] = useState<(ImportResult & { keptBoth?: boolean }) | null>(null);
   const running = useRef<AbortController | null>(null);
   // Set the moment the import reports its write. From then on Cancel does nothing.
   const writing = useRef(false);
@@ -68,7 +68,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
             },
           }),
         );
-        setResult(done);
+        setResult({ ...done, keptBoth: ifHere === "keepBoth" });
         setPhase({ name: "ready" });
         replace({ name: "imported" });
       } catch (e) {
