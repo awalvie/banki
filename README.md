@@ -11,14 +11,9 @@
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
 </p>
 
-<p align="center"><img src="docs/screenshots/decks-wide.png" alt="The deck list" width="900"></p>
+<p align="center"><img src="docs/screenshots/phones.png" alt="Decks, a card, and its answer on a phone" width="760"></p>
 
-<table>
-  <tr>
-    <td width="70%" align="center"><img src="docs/screenshots/review-wide.png" alt="Reviewing a card"><br><sub>Review</sub></td>
-    <td width="30%" align="center"><img src="docs/screenshots/review-phone.png" alt="Reviewing a card on a phone"><br><sub>On a phone</sub></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/screenshots/desktop.png" alt="Reviewing a card on desktop" width="760"></p>
 
 ## What it does
 
