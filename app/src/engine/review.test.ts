@@ -127,7 +127,7 @@ describe("a run", () => {
     await run.rate("easy");
     expect(run.current()?.front).toBe("f0");
     const back: string[] = [];
-    for (let u = await run.undo(); u; u = await run.undo()) back.push(`${u.rating} ${u.card.front}`);
+    for (let u = await run.undo(); u; u = await run.undo()) back.push(`${u.rating} ${u.card?.front}`);
     expect(back).toEqual(["easy f2", "again f1", "good f0"]);
     expect(await Promise.all(ids.map((id) => scheduleOf(store, id)))).toEqual(start);
     expect(await store.all("SELECT * FROM review")).toEqual([]);
@@ -142,7 +142,7 @@ describe("a run", () => {
     const run = await engine.startRun(deck.id);
     await run.rate("easy");
     expect(run.current()).toBeNull();
-    expect((await run.undo())?.card.front).toBe("f0");
+    expect((await run.undo())?.card?.front).toBe("f0");
     expect(run.current()?.front).toBe("f0");
   });
 

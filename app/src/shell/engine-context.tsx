@@ -3,7 +3,6 @@ import { createEngine, type Deck, type Engine, type Run } from "../engine";
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
-import { go, replace } from "./route";
 
 type EngineState = {
   status: "loading" | "error" | "ready";
@@ -19,11 +18,10 @@ type EngineState = {
   /** The review run that Review and Done show. Kept here so Done can undo the last rating. */
   run: Run | null;
   /**
-   * Start a run of a deck, or of `more` new cards past today's limit, and open Review.
-   * A run with nothing to show opens Done. `replace` takes the place of the screen in history.
-   * A failure shows a toast.
+   * Start a run of a deck, or of `more` new cards past today's limit, and keep it as `run`.
+   * Gives the run back, or null after a toast when it cannot start. The screen decides where to go (see `useStudy`).
    */
-  study: (deckId: number, options?: { more?: number; replace?: boolean }) => Promise<void>;
+  startRun: (deckId: number, more?: number) => Promise<Run | null>;
 };
 
 const EngineContext = createContext<EngineState | null>(null);
@@ -70,18 +68,19 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   }, [engine]);
 
   const [run, setRun] = useState<Run | null>(null);
-  const study = useCallback(async (deckId: number, { more, replace: swap = false }: { more?: number; replace?: boolean } = {}) => {
+  const startRun = useCallback(async (deckId: number, more?: number) => {
     if (!engine) throw new Error("The decks are not open yet.");
     try {
       const next = more ? await engine.studyMore(deckId, more) : await engine.startRun(deckId);
       setRun(next);
-      (swap ? replace : go)(next.current() ? { name: "review", id: deckId } : { name: "done" });
+      return next;
     } catch (e) {
       console.error(e);
       toast.error("banki couldn't start the review.");
+      return null;
     }
   }, [engine]);
 
-  const value: EngineState = { status: open.status, decks, mode: open.status === "ready" ? open.mode : null, engine, change, changes, run, study };
+  const value: EngineState = { status: open.status, decks, mode: open.status === "ready" ? open.mode : null, engine, change, changes, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

@@ -6,6 +6,7 @@ import { Done } from "./done";
 import { Decks } from "./decks";
 import { EngineProvider } from "./engine-context";
 import { useKeys } from "./keys";
+import { useNarrow } from "./media";
 import { Nav, type NavDialog } from "./nav";
 import { Review } from "./review";
 import { hidesNav, href, useRoute, type Route } from "./route";
@@ -38,12 +39,14 @@ export function Shell() {
   const route = useRoute();
   const [navDialog, setNavDialog] = useState<NavDialog>(null);
   useKeys({ "?": () => setNavDialog("shortcuts") });
+  // On a phone Review keeps its rate buttons at the bottom, so its toasts go to the top.
+  const toastsOnTop = useNarrow() && route.name === "review";
 
   return (
     <EngineProvider>
       <div className="bk-root">
         <DrawingDefs />
-        <Toaster position="bottom-center" offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+        <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: "var(--space-4)" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
         {hidesNav(route) ? <Screen route={route} /> : (
           <div className="bk-app">
             <Nav route={route} dialog={navDialog} onDialog={setNavDialog} />

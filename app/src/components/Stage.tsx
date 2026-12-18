@@ -35,10 +35,10 @@ const evenAt = (u: number): [number, number] => {
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const SCENE_DOTS = Array.from({ length: 15 }, (_, i) => evenAt(i / 14));
 
-/** The wide-window scene. `set` lets the sun go down behind the hills. */
-function Scene({ t, set }: { t: number; set: boolean }) {
-  const [x, y] = evenAt(clamp(t));
-  const done = clamp(t) * (SCENE_DOTS.length - 1) + 0.001;
+/** The wide-window scene. `sunDown` lets the sun go down behind the hills. */
+function Scene({ progress, sunDown }: { progress: number; sunDown: boolean }) {
+  const [x, y] = evenAt(clamp(progress));
+  const done = clamp(progress) * (SCENE_DOTS.length - 1) + 0.001;
   return (
     <svg className="bk-scene" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
       <g filter="url(#hand)">
@@ -48,7 +48,7 @@ function Scene({ t, set }: { t: number; set: boolean }) {
             <circle key={i} cx={cx} cy={cy} r={i <= done ? 9 : 7} opacity={i <= done ? 0.95 : 0.3} />
           ))}
         </g>
-        <Sun x={x} y={set ? y + 140 : y} r={46} cut={{ dx: 30, dy: -18, r: 44 }} className="bk-scene-sun" />
+        <Sun x={x} y={sunDown ? y + 140 : y} r={46} cut={{ dx: 30, dy: -18, r: 44 }} className="bk-scene-sun" />
         <g transform="scale(1.3333 1)">
           <path d="M-90 640C100 560 200 500 300 498c70-2 120 50 190 82 120 56 240 14 340-52 60-40 110-30 160 20 80 80 180 70 290 48v300H-90z" style={{ fill: "var(--n-far)" }} />
           <path d="M520 860c120-130 220-180 300-180 60 0 110 40 180 66 90 34 180 20 260-4v140z" style={{ fill: "var(--n-near)" }} />
@@ -82,9 +82,9 @@ const stripAt = (t: number): [number, number] => {
 };
 
 /** The phone strip: the deck's drawing with the sun on its path. */
-function SunStrip({ t }: { t: number }) {
-  const [x, y] = stripAt(t);
-  const done = clamp(t) * (STRIP_PATH.length - 1) + 0.001;
+function SunStrip({ progress }: { progress: number }) {
+  const [x, y] = stripAt(progress);
+  const done = clamp(progress) * (STRIP_PATH.length - 1) + 0.001;
   return (
     <div className="bk-strip">
       <div className="bk-strip-box">
@@ -107,13 +107,16 @@ function SunStrip({ t }: { t: number }) {
   );
 }
 
-/** One sand panel on the deck's scene. `t` (0 to 1) is how far the sun has walked. */
-export function Stage({ cover, t, set = false, className = "", children }: { cover: CoverId; t: number; set?: boolean; className?: string; children: ReactNode }) {
+/**
+ * One sand panel on the deck's scene. `progress` (0 to 1) is how far the sun has walked; `sunDown` sets it.
+ * This is the one landscape for screens that sit on a deck's scene (Review, Done, the import result).
+ */
+export function Stage({ cover, progress, sunDown = false, className = "", children }: { cover: CoverId; progress: number; sunDown?: boolean; className?: string; children: ReactNode }) {
   return (
     <main className={`bk-stage cover-${cover}`}>
-      <Scene t={t} set={set} />
+      <Scene progress={progress} sunDown={sunDown} />
       <section className={`bk-panel ${className}`}>
-        <SunStrip t={set ? 1 : t} />
+        <SunStrip progress={sunDown ? 1 : progress} />
         {children}
       </section>
     </main>

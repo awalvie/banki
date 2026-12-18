@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
@@ -6,12 +6,15 @@ import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import type { Rating } from "../engine";
 import { CardContent } from "./CardContent";
+import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { undoneText } from "./format";
 import { IconClose, IconPencil, IconUndo } from "./icons";
 import { useKeys } from "./keys";
 import { leave, replace } from "./route";
+import { useStudy } from "./study";
+import { useWrite } from "./use-write";
 import "./review.css";
 
 /** A wavy rule that draws itself between the question and the answer. */
@@ -24,51 +27,40 @@ function Rule() {
 }
 
 export function Review({ id }: { id: number }) {
-  const { run, decks, status, change, study } = useEngine();
+  const { run, decks, status } = useEngine();
+  const study = useStudy();
+  const write = useWrite();
   const deck = decks.find((d) => d.id === id);
-  const live = run !== null && run.deckId === id;
-  const card = live ? run.current() : null;
-  const [shown, setShown] = useState(false);
+  const runIsHere = run !== null && run.deckId === id;
+  const card = runIsHere ? run.current() : null;
+  const [answerShown, setAnswerShown] = useState(false);
   const [editing, setEditing] = useState(false);
-  // One write at a time: a held key must not rate two cards.
-  const busy = useRef(false);
 
   // A reload or a link has no run yet. A run with no card left is Done.
   useEffect(() => {
     if (status !== "ready") return;
     if (!deck) replace({ name: "decks" });
-    else if (!live) void study(id, { replace: true });
+    else if (!runIsHere) void study(id, { swap: true });
     else if (!card) replace({ name: "done" });
-  }, [status, deck, live, card, id, study]);
-
-  /** Run one write. Nothing else runs until it ends. A failure shows a toast. */
-  const write = async <T,>(work: () => Promise<T>, failed: string): Promise<T | undefined> => {
-    if (busy.current) return undefined;
-    busy.current = true;
-    try {
-      return await change(work);
-    } catch (e) {
-      console.error(e);
-      toast.error(failed);
-      return undefined;
-    } finally {
-      busy.current = false;
-    }
-  };
+  }, [status, deck, runIsHere, card, id, study]);
 
   /** After a write: on to the next card, or to Done. */
   const next = () => {
-    setShown(false);
+    setAnswerShown(false);
     if (!run?.current()) replace({ name: "done" });
   };
 
-  const show = () => setShown(true);
+  // A card banki cannot show has no answer to show and no rating: only Skip works.
+  const playable = card?.editable === true;
+  const show = () => {
+    if (playable) setAnswerShown(true);
+  };
   const exit = () => leave({ name: "decks" });
 
   const rate = async (rating: Rating) => {
-    if (!run || !card) return;
+    if (!run || !playable) return;
     // Before the answer is shown the number keys only show it: no blind rating.
-    if (!shown) return show();
+    if (!answerShown) return show();
     if ((await write(() => run.rate(rating).then(() => true), "banki couldn't save that rating.")) === true) next();
   };
 
@@ -81,12 +73,13 @@ export function Review({ id }: { id: number }) {
     if (!run?.canUndo()) return;
     const undone = await write(() => run.undo(), "banki couldn't take that back.");
     if (!undone) return;
-    setShown(true);
-    toast(undoneText(undone.rating, undone.card.front));
+    if (!undone.card) return toast("That card is gone, so nothing was brought back.");
+    setAnswerShown(true);
+    toast(undoneText(undone.rating, previewText(undone.card.front)));
   };
 
   const edit = () => {
-    if (card?.editable) setEditing(true);
+    if (playable) setEditing(true);
   };
 
   /** Back from the editor: read the card again. It is the same card on the same side, unless it was deleted. */
@@ -110,11 +103,11 @@ export function Review({ id }: { id: number }) {
 
   if (!deck || !run || !card) return null;
   const left = run.cardsLeft();
-  const rated = run.summary().cards;
+  const { answers } = run.summary();
   const intervals = run.intervals();
 
   return (
-    <Stage cover={deck.cover} t={rated + left === 0 ? 0 : rated / (rated + left)} className="bk-review">
+    <Stage cover={deck.cover} progress={answers + left === 0 ? 0 : answers / (answers + left)} className="bk-review">
       <header className="bk-top">
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-top-text">
@@ -125,15 +118,15 @@ export function Review({ id }: { id: number }) {
           {run.canUndo() && (
             <RACButton className="bk-undo" onPress={() => void undo()}><IconUndo />Undo</RACButton>
           )}
-          <RACButton className="bk-icon bk-edit" aria-label="Edit card" isDisabled={!card.editable} onPress={edit}><IconPencil /></RACButton>
+          <RACButton className="bk-icon bk-edit" aria-label="Edit card" isDisabled={!playable} onPress={edit}><IconPencil /></RACButton>
           <RACButton className="bk-icon" aria-label="Exit" onPress={exit}><IconClose /></RACButton>
         </div>
       </header>
 
-      <div className="bk-face" key={`${rated}-${card.id}`} onClick={card.editable ? show : undefined}>
-        <CardContent className={`bk-word${card.editable ? "" : " bk-nope"}`} html={card.front} />
-        {!card.editable && <p className="bk-note">banki can't show this card type yet.</p>}
-        {shown && card.editable && (
+      <div className="bk-face" key={`${answers}-${card.id}`} onClick={show}>
+        <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
+        {!playable && <p className="bk-note">banki can't show this card type yet.</p>}
+        {answerShown && playable && (
           <>
             <Rule />
             <CardContent className="bk-answer" html={card.back} />
@@ -141,9 +134,9 @@ export function Review({ id }: { id: number }) {
         )}
       </div>
 
-      {!card.editable ? (
+      {!playable ? (
         <Button variant="secondary" onPress={() => void skip()}>Skip</Button>
-      ) : shown && intervals ? (
+      ) : answerShown && intervals ? (
         <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
       ) : (
         <RACButton className="bk-show" onPress={show}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>

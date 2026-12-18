@@ -1,26 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
+import { previewText } from "./card-html";
 import { useEngine } from "./engine-context";
 import { doneLine, undoneText } from "./format";
 import { useKeys } from "./keys";
 import { replace } from "./route";
+import { useStudy } from "./study";
+import { useWrite } from "./use-write";
 import "./review.css";
 
 /** How many new cards Study more adds. */
 const MORE = 10;
 
 export function Done() {
-  const { run, decks, status, change, study } = useEngine();
+  const { run, decks, status } = useEngine();
+  const study = useStudy();
+  const write = useWrite();
   const deck = run ? decks.find((d) => d.id === run.deckId) : undefined;
-  const [set, setSet] = useState(false);
-  const busy = useRef(false);
+  const [sunDown, setSunDown] = useState(false);
 
   // The sun sets a moment after the screen shows.
   useEffect(() => {
-    const timer = setTimeout(() => setSet(true), 60);
+    const timer = setTimeout(() => setSunDown(true), 60);
     return () => clearTimeout(timer);
   }, []);
 
@@ -33,19 +37,12 @@ export function Done() {
 
   /** Take back the last rating and go to that card. */
   const undo = async () => {
-    if (!run?.canUndo() || busy.current) return;
-    busy.current = true;
-    try {
-      const undone = await change(() => run.undo());
-      if (!undone) return;
-      toast(undoneText(undone.rating, undone.card.front));
-      replace({ name: "review", id: run.deckId });
-    } catch (e) {
-      console.error(e);
-      toast.error("banki couldn't take that back.");
-    } finally {
-      busy.current = false;
-    }
+    if (!run?.canUndo()) return;
+    const undone = await write(() => run.undo(), "banki couldn't take that back.");
+    if (!undone) return;
+    if (!undone.card) return void toast("That card is gone, so nothing was brought back.");
+    toast(undoneText(undone.rating, previewText(undone.card.front)));
+    replace({ name: "review", id: run.deckId });
   };
 
   useKeys({
@@ -60,19 +57,19 @@ export function Done() {
   const other = decks.find((d) => d.id !== deck.id && d.due > 0);
 
   return (
-    <Stage cover={deck.cover} t={1} set={set} className="bk-done">
+    <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
       <div className="bk-done-body">
         <h1 className="bk-h1">Done for today.</h1>
         {cards > 0 && <p className="bk-sub">{doneLine(cards, ms)}</p>}
         {other && (
-          <RACButton className="bk-nudge" onPress={() => void study(other.id, { replace: true })}>
+          <RACButton className="bk-nudge" onPress={() => void study(other.id, { swap: true })}>
             {other.name} has {other.due} due →
           </RACButton>
         )}
       </div>
       <div className="bk-actions is-center">
         <Button onPress={toDecks}>Back to decks</Button>
-        {deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, replace: true })}>Study {MORE} more</Button>}
+        {deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
       </div>
     </Stage>
   );

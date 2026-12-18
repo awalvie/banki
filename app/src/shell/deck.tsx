@@ -12,6 +12,7 @@ import { formatCount, nextReview, nextReviewText } from "./format";
 import { useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
+import { useStudy } from "./study";
 import "./deck.css";
 
 /** Cards read at a time. More come when you scroll to the end. */
@@ -68,7 +69,8 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
 type Shown = { cards: Card[]; total: number };
 
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
-  const { decks, status, engine, changes, study } = useEngine();
+  const { decks, status, engine, changes } = useEngine();
+  const study = useStudy();
   const narrow = useNarrow();
   const deck = decks.find((d) => d.id === id);
   const [query, setQuery] = useState("");

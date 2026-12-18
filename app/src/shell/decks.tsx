@@ -8,9 +8,11 @@ import { useEngine } from "./engine-context";
 import { IconPencil } from "./icons";
 import { useKeys } from "./keys";
 import { go, href } from "./route";
+import { useStudy } from "./study";
 
 export function Decks() {
-  const { decks, status, mode, change, study } = useEngine();
+  const { decks, status, mode, change } = useEngine();
+  const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
