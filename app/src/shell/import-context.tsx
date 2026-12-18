@@ -84,8 +84,8 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     [change],
   );
 
-  // Only a failure is cleared: a running import goes on when the screen is left.
-  const reset = useCallback(() => setPhase((p) => (p.name === "failed" ? { name: "ready" } : p)), []);
+  // A failure or the "already here" question is cleared: a running import goes on when the screen is left.
+  const reset = useCallback(() => setPhase((p) => (p.name === "failed" || p.name === "here" ? { name: "ready" } : p)), []);
 
   // A file dropped anywhere on the app starts an import. The Import screen's own drop zone handles its drop first.
   useEffect(() => {
