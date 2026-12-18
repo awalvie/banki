@@ -14,3 +14,7 @@ Board: https://claude.ai/artifact/HXoJhAuqVbv18rAHG1FPZ2
 Cut: Frez, Boardsesh, Linear, Nothing, Teenage Engineering, Arc (darker, denser or louder than the brief). Earlier cut: index card, split-flap board, Braun, Kindle, Penguin (too retro).
 
 Likes and dislikes: the lead guessed them and the owner confirmed them as mostly right (2026-12-18).
+
+## System to copy (owner, 2026-12-18)
+
+After many AI-made tiles read as "another AI page", the owner named Duolingo, Headspace and Tiimo as fresh, and picked **Headspace: drawn but calm**. We copy its system, not its art: an own illustration style, warm flat colour used boldly, rounded calm type, and lots of room. No mascot or characters with faces (brief: not a game, never childish).

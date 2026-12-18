@@ -43,8 +43,7 @@ Sample cards (Norsk ord):
 ## 3. Done for today
 - Title: **Done for today.**
 - Line: "47 cards in 14 minutes."
-- Line: "Next up: 23 cards tomorrow."
-- Buttons: **Back to decks** · **Study 10 more new cards**
+- Buttons: **Back to decks** · **Study 10 more**
 
 ## 4. Import
 - Title: **Import from Anki**
