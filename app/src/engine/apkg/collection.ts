@@ -55,7 +55,7 @@ export async function readNotes(store: Store): Promise<ReadNote[]> {
 }
 
 export async function readReviews(store: Store): Promise<ReadReview[]> {
-  const rows = await store.all<Row>("SELECT id, cid, ease, ivl, lastIvl, time, type FROM revlog");
+  const rows = await store.all<Row>("SELECT id, cid, ease, ivl, lastIvl, factor, time, type FROM revlog");
   return rows.map((r) => ({
     id: r.id as number,
     cardId: r.cid as number,
@@ -63,6 +63,7 @@ export async function readReviews(store: Store): Promise<ReadReview[]> {
     kind: REVIEW_KINDS[r.type as number] ?? "unknown",
     interval: r.ivl as number,
     lastInterval: r.lastIvl as number,
+    factor: r.factor as number,
     timeMs: r.time as number,
   }));
 }

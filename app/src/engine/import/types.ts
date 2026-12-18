@@ -1,0 +1,45 @@
+import type { Progress } from "../apkg/types";
+import type { CoverId, EmojiId } from "../engine";
+
+/** The reader's steps, then the import's own: sorting the cards, then the one write. */
+export interface ImportProgress {
+  step: Progress["step"] | "planning" | "writing";
+  done: number;
+  total: number;
+}
+
+export interface ImportOptions {
+  /**
+   * Called as the import goes on. The import waits for what it returns before it goes on, and after
+   * `writing` it cannot be cancelled: the caller's way to know the point of no return.
+   */
+  onProgress?: (progress: ImportProgress) => void | Promise<void>;
+  /** Abort it to cancel. Nothing is saved. Has no effect once `writing` was reported. */
+  signal?: AbortSignal;
+}
+
+/** What one deck of the file brought in. */
+export interface ImportedDeck {
+  id: number;
+  /** The full name, `Parent::Child` for a sub-deck. */
+  name: string;
+  emoji: EmojiId;
+  cover: CoverId;
+  cards: number;
+  /** Cards that came with due dates or review history. */
+  withHistory: number;
+  /** Media files the cards use and the file holds. */
+  media: number;
+  /** Media files the cards use and the file does not hold. */
+  missingMedia: number;
+  /** Cards kept but not shown (image occlusion, scripts, LaTeX, text-to-speech). */
+  cannotShow: number;
+}
+
+export interface ImportResult {
+  decks: ImportedDeck[];
+  /** false when the file was exported without scheduling: all cards are new. */
+  hasScheduling: boolean;
+}
+
+export type Importer = (bytes: Uint8Array, options: ImportOptions) => Promise<ImportResult>;

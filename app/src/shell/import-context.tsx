@@ -1,0 +1,109 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { ImportProgress, ImportResult } from "../engine";
+import { useEngine } from "./engine-context";
+import { go, replace } from "./route";
+
+export type ImportPhase =
+  | { name: "ready" }
+  | { name: "working"; file: string; progress: ImportProgress | null }
+  /** `error` is the name of the error (`NotAnAnkiDeck`, `AlreadyHere` ...), `message` its text. */
+  | { name: "failed"; error: string; message: string };
+
+type ImportState = {
+  phase: ImportPhase;
+  /** What the last import brought in. null until one is done. */
+  result: ImportResult | null;
+  start: (file: File) => void;
+  cancel: () => void;
+  /** Go back to Ready, for "Try another file". */
+  reset: () => void;
+};
+
+const ImportContext = createContext<ImportState | null>(null);
+
+export const useImport = () => {
+  const value = useContext(ImportContext);
+  if (!value) throw new Error("useImport needs an ImportProvider");
+  return value;
+};
+
+/** The browser may clear a site's data when space runs low. A first import is the moment to ask it not to. */
+const keepOnDevice = () => void navigator.storage?.persist?.().catch(() => undefined);
+
+const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
+
+/**
+ * Runs the import. It lives above the screens, so a file dropped on any screen starts it
+ * and the Import screen shows how far it got.
+ */
+export function ImportProvider({ children }: { children: ReactNode }) {
+  const { change } = useEngine();
+  const [phase, setPhase] = useState<ImportPhase>({ name: "ready" });
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const running = useRef<AbortController | null>(null);
+  // Set the moment the import reports its write. From then on Cancel does nothing.
+  const writing = useRef(false);
+
+  const start = useCallback(
+    async (file: File) => {
+      if (running.current) return;
+      const abort = new AbortController();
+      running.current = abort;
+      writing.current = false;
+      setPhase({ name: "working", file: file.name, progress: null });
+      go({ name: "import" });
+      keepOnDevice();
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const done = await change((engine) =>
+          engine.importApkg(bytes, {
+            signal: abort.signal,
+            onProgress: (progress) => {
+              if (progress.step === "writing") writing.current = true;
+              setPhase((p) => (p.name === "working" ? { ...p, progress } : p));
+            },
+          }),
+        );
+        setResult(done);
+        setPhase({ name: "ready" });
+        replace({ name: "imported" });
+      } catch (e) {
+        console.error(e);
+        // A cancel is not a failure: the screen goes back to Ready.
+        const error = e instanceof Error ? e : new Error(String(e));
+        setPhase(abort.signal.aborted ? { name: "ready" } : { name: "failed", error: error.name, message: error.message });
+      } finally {
+        running.current = null;
+      }
+    },
+    [change],
+  );
+
+  // A file dropped anywhere on the app starts an import. The Import screen's own drop zone handles its drop first.
+  useEffect(() => {
+    const over = (e: DragEvent) => hasFiles(e) && e.preventDefault();
+    const drop = (e: DragEvent) => {
+      const file = e.dataTransfer?.files[0];
+      if (e.defaultPrevented || !hasFiles(e) || !file) return;
+      e.preventDefault();
+      start(file);
+    };
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, [start]);
+
+  const value: ImportState = {
+    phase,
+    result,
+    start,
+    cancel: () => {
+      if (!writing.current) running.current?.abort();
+    },
+    reset: () => setPhase({ name: "ready" }),
+  };
+  return <ImportContext.Provider value={value}>{children}</ImportContext.Provider>;
+}

@@ -9,6 +9,7 @@ banki keeps all data on the device (see ADR 0001). The engine needs one store th
 - **Tests:** the same wa-sqlite, in memory, in Node. Tests and app run the same SQLite.
 - **Media:** images and sound go in the same database as blobs. One file to back up, no second store to keep in step.
 - **No OPFS** (for example `file://`, or a second tab that cannot get the file handles): the worker falls back to memory. Decks then show "Decks aren't saved in this window.", so the user knows.
+- **Import runs in the store worker.** It reads the package in a second in-memory SQLite there, then writes through the store's `batch` in one transaction. The main thread only sends the bytes (moved, not copied), gets progress back and can send a cancel. A cancel before the write, or any error, leaves no data.
 
 ## Alternatives
 

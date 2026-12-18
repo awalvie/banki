@@ -1,5 +1,7 @@
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
+import type { ImportOptions, ImportResult, Importer } from "./import/types";
+import { insertRows } from "./rows";
 import { migrate } from "./schema";
 import type { SqlValue, Store } from "./store";
 
@@ -78,15 +80,20 @@ export interface Engine {
   startRun(deckId: number): Promise<Run>;
   /** Review the next `count` new cards of a deck, past today's limit. */
   studyMore(deckId: number, count: number): Promise<Run>;
+  /**
+   * Import an Anki package (.apkg or .colpkg). All or nothing: a cancel or an error leaves no data.
+   * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, or the signal's abort error.
+   */
+  importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
 }
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
 /** Built-in emoji. */
 export const EMOJI: EmojiId[] = ["🇳🇴", "🌍", "🐹", "📚", "🧠", "🎸", "🍜", "🔭"];
-const DEFAULT_EMOJI: EmojiId = "📚";
+export const DEFAULT_EMOJI: EmojiId = "📚";
 const MAX_NAME = 100;
-const DEFAULT_NEW_PER_DAY = 10;
+export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
 type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
@@ -101,15 +108,6 @@ type CardRow = {
   kind: NoteKind;
   fields: string;
   siblings: number;
-};
-/** What Undo needs on top of a card row: the whole note, in case Delete removed it. */
-type CardSnapshot = CardRow & {
-  note_id: number;
-  guid: string;
-  field_names: string;
-  tags: string;
-  mod: number;
-  source: string | null;
 };
 
 const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
@@ -149,10 +147,6 @@ const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, 
     (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
-const SNAPSHOT_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, note.kind, note.fields,
-    (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings,
-    note.id AS note_id, note.guid, note.field_names, note.tags, note.mod, note.source
-  FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
 /** The WHERE for the cards of a deck that hold `query` in the front or the back. Case does not matter. */
 const cardFilter = (deckId: number, query: string): { where: string; params: SqlValue[] } => {
@@ -194,7 +188,7 @@ const one = (rows: DeckRow[]): Deck => {
 };
 
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
-export async function createEngine({ store, clock }: { store: Store; clock: Clock }): Promise<Engine> {
+export async function createEngine({ store, clock, importer }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer }): Promise<Engine> {
   await migrate(store);
   await store.run("DELETE FROM deck WHERE deleted_at < ?", [clock.now() - UNDO_MS]);
 
@@ -302,19 +296,22 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
       return toCard(fresh);
     },
 
+    importApkg: (bytes, options = {}) => importer(bytes, options),
+
     async deleteCard(id) {
-      const [snap] = await store.all<CardSnapshot>(`${SNAPSHOT_SQL} WHERE card.id = ?`, [id]);
-      if (!snap) throw new Error(NO_CARD);
-      // A trigger removes the note when this was its last card.
+      // Every column of the card, its note and its review rows, so Undo puts back exactly what was there.
+      const [card] = await store.all<Record<string, SqlValue>>("SELECT card.* FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE card.id = ?", [id]);
+      if (!card) throw new Error(NO_CARD);
+      const [note] = await store.all<Record<string, SqlValue>>("SELECT * FROM note WHERE id = ?", [card.note_id]);
+      const reviews = await store.all<Record<string, SqlValue>>("SELECT * FROM review WHERE card_id = ?", [id]);
+      // A trigger removes the note when this was its last card, and the reviews go with the card.
       const gone = await store.all<{ id: number }>("DELETE FROM card WHERE id = ? RETURNING id", [id]);
       if (!gone[0]) throw new Error(NO_CARD);
       return {
         async undo() {
-          await insertCard({
-            guid: snap.guid, kind: snap.kind, fields: snap.fields, field_names: snap.field_names, tags: snap.tags, mod: snap.mod,
-            source: snap.source, note_id: snap.note_id, card_id: snap.id, deck_id: snap.deck_id, ord: snap.ord, state: snap.state,
-            due: snap.due, created_at: snap.created_at,
-          });
+          if (!(await store.all("SELECT 1 FROM live_deck WHERE id = ?", [card.deck_id])).length) throw new Error(NO_DECK);
+          const noteStays = (await store.all("SELECT 1 FROM note WHERE id = ?", [card.note_id])).length > 0;
+          await store.batch([...(noteStays ? [] : insertRows("note", [note])), ...insertRows("card", [card]), ...insertRows("review", reviews)]);
           const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
           if (!row) throw new Error("The card was not put back.");
           return toCard(row);

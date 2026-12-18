@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import type { Clock } from "../engine/engine";
+import { makeImporter } from "../engine/import/import-apkg";
+import type { Store } from "../engine/store";
 import { openMemoryStore } from "../store/sqlite";
 
 // Node cannot fetch a file:// wasm, so hand the bytes over.
@@ -7,3 +10,9 @@ const wasm = readFileSync(createRequire(import.meta.url).resolve("wa-sqlite/dist
 
 /** A fresh in-memory SQLite for a test. */
 export const memoryStore = () => openMemoryStore({ wasm });
+
+/** Opens an Anki collection file from its bytes. */
+export const openFile = (file: Uint8Array) => openMemoryStore({ wasm, file });
+
+/** The importer an engine in a test uses. */
+export const testImporter = (store: Store, clock: Clock) => makeImporter({ store, clock, openFile });

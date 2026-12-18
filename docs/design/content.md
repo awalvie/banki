@@ -53,6 +53,17 @@ Sample cards (Norsk ord):
 - While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
 - Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
+- Drop zone (as built): "Drop your Anki deck (.apkg)" · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
+- Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
+- Result (as built): **Imported Norsk ord.** with the big counts (cards, media files) and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk::Verb · 3 cards" _(new)_.
+- Result with no history: "1,240 cards · no review history. All cards start as new." and the help line above.
+- Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.")
+- Errors (as built), each with **Try another file**:
+  - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg files exported from Anki."
+  - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." Any error we do not know shows this too.
+  - Too big: **This deck is too big for banki.** "Split it into smaller decks in Anki and export them one by one." _(new)_
+  - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
+  - Already here: **Norsk ord is already here.** "banki cannot update a deck yet." _(new; the Update it · Keep both · Cancel dialog comes with re-import)_
 
 ## 5. Deck
 - Title: **Norsk ord** · "1,240 cards · 37 due"

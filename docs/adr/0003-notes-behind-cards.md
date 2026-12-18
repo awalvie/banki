@@ -11,6 +11,7 @@ The user sees **Cards**: a front and a back. Anki keeps the text in a **note**, 
 - **Edit** changes the note's fields. So both cards of a two-way note change together. A card reports `linked: true` when its note has more than one card.
 - **Delete** removes the card, and its note when no card is left. Undo puts both back.
 - **The public engine talks in cards only.** The word "note" never shows in the app.
+- **Imported text is kept as it is.** The import stores note fields as Anki wrote them, HTML and all, because a later export needs them. Cleaning (no scripts, no remote content) happens at render time, in the review ticket. The import never runs a script.
 
 ## Alternatives
 

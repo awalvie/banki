@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 export type Route =
   | { name: "decks" }
   | { name: "import" }
+  /** The result of an import. */
+  | { name: "imported" }
   | { name: "deck"; id: number; /** The card editor: `new` to add, or a card id to edit. */ card?: "new" | number }
   | { name: "review"; id: number }
   | { name: "done" };
@@ -17,6 +19,8 @@ export function parseRoute(hash: string): Route {
   switch (name) {
     case "import":
       return { name: "import" };
+    case "imported":
+      return { name: "imported" };
     case "deck": {
       if (id === null) return { name: "decks" };
       if (sub === "add") return { name, id, card: "new" };
@@ -32,8 +36,8 @@ export function parseRoute(hash: string): Route {
   }
 }
 
-/** Review and Done fill the window and hide the nav. */
-export const hidesNav = (route: Route) => route.name === "review" || route.name === "done";
+/** Review, Done and the import result fill the window and hide the nav. */
+export const hidesNav = (route: Route) => route.name === "review" || route.name === "done" || route.name === "imported";
 
 export function useRoute(): Route {
   const [hash, setHash] = useState(() => location.hash);
@@ -50,6 +54,7 @@ export function href(route: Route): string {
   switch (route.name) {
     case "decks":
     case "import":
+    case "imported":
     case "done":
       return `#/${route.name}`;
     case "review":

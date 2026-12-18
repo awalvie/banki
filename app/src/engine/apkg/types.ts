@@ -89,6 +89,8 @@ export interface ReadReview {
   /** As Anki stores it: positive is days, negative is seconds. */
   interval: number;
   lastInterval: number;
+  /** Anki's ease x10 (FSRS: difficulty). 0 on a reset and on a cram review: that is how Anki tells them apart. */
+  factor: number;
   /** Time spent on the answer, ms. */
   timeMs: number;
 }

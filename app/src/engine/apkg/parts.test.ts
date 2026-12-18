@@ -167,8 +167,8 @@ describe("settings", () => {
 describe("review log", () => {
   it("maps a type it does not know to unknown", async () => {
     const store = await emptyStore();
-    await store.run("CREATE TABLE revlog (id, cid, ease, ivl, lastIvl, time, type)");
-    await store.run("INSERT INTO revlog VALUES (1, 2, 3, 4, 5, 6, 9), (2, 2, 0, 0, 0, 0, 4)");
+    await store.run("CREATE TABLE revlog (id, cid, ease, ivl, lastIvl, factor, time, type)");
+    await store.run("INSERT INTO revlog VALUES (1, 2, 3, 4, 5, 2500, 6, 9), (2, 2, 0, 0, 0, 0, 0, 4)");
     expect((await readReviews(store)).map((r) => r.kind)).toEqual(["unknown", "manual"]);
   });
 });

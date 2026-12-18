@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { memoryStore } from "../test/memory-store";
+import { memoryStore, testImporter } from "../test/memory-store";
 import { createEngine } from "./engine";
 import type { Clock } from "./engine";
 
@@ -17,7 +17,7 @@ const rateFirst = async (engine: Awaited<ReturnType<typeof createEngine>>, deckI
 const setup = async () => {
   const store = await memoryStore();
   const clock = fixedClock();
-  const engine = await createEngine({ store, clock });
+  const engine = await createEngine({ store, clock, importer: testImporter(store, clock) });
   return { store, clock, engine };
 };
 
@@ -71,7 +71,7 @@ describe("decks", () => {
   it("keeps decks when the engine starts again on the same store", async () => {
     const { store, clock, engine } = await setup();
     await engine.createDeck("Kept");
-    const again = await createEngine({ store, clock });
+    const again = await createEngine({ store, clock, importer: testImporter(store, clock) });
     expect((await again.listDecks()).map((d) => d.name)).toEqual(["Kept"]);
   });
 
@@ -240,7 +240,7 @@ describe("delete and undo", () => {
     const a = await engine.createDeck("A");
     await engine.deleteDeck(a.id);
     clock.set(clock.now() + 59 * 60 * 1000);
-    const again = await createEngine({ store, clock });
+    const again = await createEngine({ store, clock, importer: testImporter(store, clock) });
     expect((await again.undeleteDeck(a.id)).name).toBe("A");
   });
 
@@ -249,7 +249,7 @@ describe("delete and undo", () => {
     const a = await engine.createDeck("A");
     await engine.deleteDeck(a.id);
     clock.set(clock.now() + 61 * 60 * 1000);
-    const again = await createEngine({ store, clock });
+    const again = await createEngine({ store, clock, importer: testImporter(store, clock) });
     await expect(again.undeleteDeck(a.id)).rejects.toThrow(/not deleted/i);
   });
 
@@ -430,7 +430,7 @@ describe("cards", () => {
   it("keeps cards when the engine starts again on the same store", async () => {
     const { store, clock, engine, deck } = await withDeck();
     await engine.addCard(deck.id, { front: "a", back: "b" });
-    const again = await createEngine({ store, clock });
+    const again = await createEngine({ store, clock, importer: testImporter(store, clock) });
     expect((await again.listCards(deck.id)).map((c) => c.front)).toEqual(["a"]);
   });
 

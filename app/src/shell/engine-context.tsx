@@ -43,8 +43,8 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     let live = true;
     (async () => {
       try {
-        const { store, mode } = await openAppStore();
-        const engine = await createEngine({ store, clock: { now: () => Date.now() } });
+        const { store, mode, importer } = await openAppStore();
+        const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer });
         const list = await engine.listDecks();
         if (!live) return;
         setDecks(list);

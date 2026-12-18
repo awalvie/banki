@@ -1,0 +1,69 @@
+import { readApkg, type ReadOptions } from "../apkg/read-apkg";
+import type { Clock } from "../engine";
+import type { Store } from "../store";
+import { AlreadyHere } from "./errors";
+import { replayMemory } from "./memory";
+import { planImport } from "./plan";
+import type { ImportedDeck, Importer } from "./types";
+
+type Context = { store: Store; clock: Clock; openFile: ReadOptions["openStore"] };
+
+const GUIDS_PER_QUERY = 500;
+
+/** Lets a waiting message (a cancel) run, then goes on. */
+const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
+
+/**
+ * Makes the importer: reads a package, then writes decks, notes, cards, reviews and media in one transaction.
+ * It runs where the store lives, so in the browser it runs inside the store's Web Worker, off the main thread.
+ */
+export function makeImporter({ store, clock, openFile }: Context): Importer {
+  return async (bytes, { onProgress, signal }) => {
+    const collection = await readApkg(bytes, { openStore: openFile, onProgress, signal });
+    signal?.throwIfAborted();
+
+    const [{ decks: existingDecks }] = await store.all<{ decks: number }>("SELECT COUNT(*) AS decks FROM live_deck");
+    // One time for the whole import: the new decks are found again by it.
+    const now = clock.now();
+    const plan = await planImport(collection, {
+      now,
+      existingDecks,
+      replay: await replayMemory(),
+      tick: async (done, total) => {
+        await yieldToMessages();
+        signal?.throwIfAborted();
+        await onProgress?.({ step: "planning", done, total });
+      },
+    });
+    await refuseDecksThatAreHere(store, plan.noteDecks);
+
+    // The point of no return. The caller hears of it first and can still say no; after this the write is one transaction.
+    signal?.throwIfAborted();
+    await onProgress?.({ step: "writing", done: 0, total: plan.statements.length });
+    await store.batch(plan.statements);
+
+    return {
+      hasScheduling: collection.hasScheduling,
+      decks: await decksWritten(store, plan.decks, now),
+    };
+  };
+}
+
+/** A note that is already in banki means the file (or a deck of it) was imported before. */
+async function refuseDecksThatAreHere(store: Store, noteDecks: [string, string][]) {
+  const deckOf = new Map(noteDecks);
+  for (let at = 0; at < noteDecks.length; at += GUIDS_PER_QUERY) {
+    const guids = noteDecks.slice(at, at + GUIDS_PER_QUERY).map(([guid]) => guid);
+    const [found] = await store.all<{ guid: string }>(`SELECT guid FROM note WHERE guid IN (${guids.map(() => "?").join(", ")}) LIMIT 1`, guids);
+    if (found) throw new AlreadyHere(deckOf.get(found.guid)!);
+  }
+}
+
+/** The ids SQLite gave the new decks. They were made by this write, with this name and time. */
+async function decksWritten(store: Store, decks: Omit<ImportedDeck, "id">[], createdAt: number): Promise<ImportedDeck[]> {
+  const ids = await store.all<{ id: number; name: string }>(
+    `SELECT id, name FROM deck WHERE created_at = ? AND name IN (${decks.map(() => "?").join(", ")}) ORDER BY id DESC`,
+    [createdAt, ...decks.map((d) => d.name)],
+  );
+  return decks.map((d) => ({ ...d, id: ids.find((row) => row.name === d.name)!.id }));
+}

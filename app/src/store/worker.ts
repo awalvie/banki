@@ -1,42 +1,31 @@
 /// <reference lib="webworker" />
 import wasmUrl from "wa-sqlite/dist/wa-sqlite.wasm?inline";
+import { makeImporter } from "../engine/import/import-apkg";
 import type { Store } from "../engine/store";
+import { createHandler, type Backend } from "./handler";
 import { openMemoryStore, openOpfsStore } from "./sqlite";
-import type { Reply, Request, StoreMode } from "./protocol";
+import type { StoreMode } from "./protocol";
 
 // The wasm is inlined, so this also works when the page opens from file://.
 const loadWasm = async () => (await fetch(wasmUrl)).arrayBuffer();
 
-async function start(): Promise<{ store: Store; mode: StoreMode }> {
+async function start(): Promise<Backend> {
   const wasm = await loadWasm();
+  // An import reads the package in its own SQLite, in this worker, and writes through the store below.
+  const backend = (store: Store, mode: StoreMode): Backend => ({
+    store,
+    mode,
+    importer: makeImporter({ store, clock: { now: () => Date.now() }, openFile: (file) => openMemoryStore({ wasm, file }) }),
+  });
   try {
-    return { store: await openOpfsStore({ wasm }), mode: "opfs" };
+    return backend(await openOpfsStore({ wasm }), "opfs");
   } catch (e) {
     // No OPFS (for example file://): keep working, but data goes when the tab closes.
     console.warn("banki: OPFS is not available, data stays in memory.", e);
-    return { store: await openMemoryStore({ wasm }), mode: "memory" };
+    return backend(await openMemoryStore({ wasm }), "memory");
   }
 }
 
-const ready = start();
-
 // The store keeps its own line, so messages run in the order they arrive.
-self.onmessage = async (e: MessageEvent<Request>) => {
-  const msg = e.data;
-  let reply: Reply;
-  try {
-    const { store, mode } = await ready;
-    if (msg.op === "open") reply = { id: msg.id, ok: true, mode };
-    else if (msg.op === "run") {
-      await store.run(msg.sql, msg.params);
-      reply = { id: msg.id, ok: true };
-    } else if (msg.op === "batch") {
-      await store.batch(msg.statements);
-      reply = { id: msg.id, ok: true };
-    } else reply = { id: msg.id, ok: true, rows: await store.all(msg.sql, msg.params) };
-  } catch (err) {
-    const e = err instanceof Error ? err : new Error(String(err));
-    reply = { id: msg.id, ok: false, error: { name: e.name, message: e.message } };
-  }
-  self.postMessage(reply);
-};
+const handle = createHandler(start(), (reply) => self.postMessage(reply));
+self.onmessage = (e: MessageEvent) => void handle(e.data);

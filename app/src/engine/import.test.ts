@@ -1,0 +1,341 @@
+import { readFileSync } from "node:fs";
+import { DefaultScheduler, Rating, State } from "ts-fsrs";
+import { describe, expect, it } from "vitest";
+import { memoryStore, openFile } from "../test/memory-store";
+import { createEngine } from "./engine";
+import type { Card, Clock, Engine } from "./engine";
+import { makeImporter } from "./import/import-apkg";
+import { planImport } from "./import/plan";
+import type { ReadCollection } from "./apkg/types";
+import type { Store } from "./store";
+
+const fixtures = new URL("../../tests/fixtures/apkg/", import.meta.url);
+const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(name, fixtures)));
+const manifest: Record<string, { cards: { front: string; ord: number; dueInDays?: number; newPosition?: number; s?: number; d?: number }[] }> =
+  JSON.parse(readFileSync(new URL("manifest.json", fixtures), "utf8"));
+
+const DAY = 86_400_000;
+/** The moment the fixtures were exported, so "due in N days" is the manifest's number. */
+const EXPORTED = Date.parse("2026-12-01T10:00:00Z");
+const clock: Clock = { now: () => EXPORTED };
+
+const setup = async (wrap: (store: Store) => Store = (s) => s) => {
+  const store = await memoryStore();
+  const engine = await createEngine({ store, clock, importer: makeImporter({ store: wrap(store), clock, openFile }) });
+  return { store, engine };
+};
+
+/** Every card of every deck, with its front, as the app lists them. */
+const allCards = async (engine: Awaited<ReturnType<typeof setup>>["engine"]) =>
+  (await Promise.all((await engine.listDecks()).map((d) => engine.listCards(d.id)))).flat();
+const byFront = (cards: Card[]) => new Map(cards.map((c) => [c.front, c]));
+/** What the schedule holds for each card, by front and card number. The engine's cards do not show it yet. */
+const schedule = async (store: Store) =>
+  new Map(
+    (
+      await store.all<{ front: string; ord: number; stability: number | null; difficulty: number | null; suspended: number; position: number | null }>(
+        `SELECT json_extract(note.fields, '$[0]') AS front, card.ord, card.stability, card.difficulty, card.suspended, card.position
+         FROM card JOIN note ON note.id = card.note_id`,
+      )
+    ).map((r) => [r.front, r]),
+  );
+/** A card without the ids that differ between two imports. */
+const shape = ({ id, deckId, createdAt, ...rest }: Card) => rest;
+
+describe("import: old-format and new-format .apkg", () => {
+  it.each(["basic-legacy.apkg", "basic-new.apkg"])("%s: a card due in N days in Anki is due in N days", async (file) => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf(file));
+    expect(result.decks).toHaveLength(1);
+    expect(result.decks[0]).toMatchObject({ name: "Norsk ord", cards: 5, withHistory: 3, media: 0, missingMedia: 0, cannotShow: 0 });
+    expect(result.hasScheduling).toBe(true);
+
+    const cards = byFront(await allCards(engine));
+    for (const want of manifest[file].cards) {
+      const card = cards.get(want.front)!;
+      if (want.dueInDays === undefined) {
+        expect(card, want.front).toMatchObject({ state: "new", due: null });
+      } else {
+        expect(card.state, want.front).toBe("review");
+        expect(Math.round((card.due! - EXPORTED) / DAY) + 0, want.front).toBe(want.dueInDays);
+      }
+    }
+  });
+
+  it("new cards keep their order", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("basic-legacy.apkg"));
+    const sched = await schedule(store);
+    const fresh = (await allCards(engine)).filter((c) => c.state === "new").sort((a, b) => sched.get(a.front)!.position! - sched.get(b.front)!.position!);
+    expect(fresh.map((c) => [c.front, sched.get(c.front)!.position])).toEqual([["å glede seg til", 4], ["vanskelig", 5]]);
+  });
+
+  it("the new and the old export of one deck give the same cards", async () => {
+    const [a, b] = await Promise.all([setup(), setup()]);
+    await a.engine.importApkg(bytesOf("basic-new.apkg"));
+    await b.engine.importApkg(bytesOf("basic-legacy.apkg"));
+    const sorted = async (e: typeof a.engine) => (await allCards(e)).map(shape).sort((x, y) => x.front.localeCompare(y.front));
+    expect(await sorted(a.engine)).toEqual(await sorted(b.engine));
+  });
+
+  it("keeps the memory of an FSRS deck, so the next intervals match ts-fsrs", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("fsrs-legacy.apkg"));
+    const cards = byFront(await allCards(engine));
+    const sched = await schedule(store);
+    const scheduler = await DefaultScheduler({ version: "FSRS-6" });
+    const nextDays = (memory: { stability: number; difficulty: number }, due: number) => {
+      const card = scheduler.newCard({ now: new Date(due - memory.stability * DAY) });
+      const studied = { ...card, ...memory, state: State.Review, dueAt: new Date(due), lastReviewAt: new Date(due - memory.stability * DAY) };
+      return [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy].map((grade) => scheduler.review({ card: studied, grade, now: new Date(due) }).card.dueAt.getTime() - due);
+    };
+    for (const want of manifest["fsrs-legacy.apkg"].cards.filter((c) => c.s !== undefined)) {
+      const card = cards.get(want.front)!;
+      const memory = { stability: sched.get(want.front)!.stability!, difficulty: sched.get(want.front)!.difficulty! };
+      expect(memory.stability, want.front).toBeCloseTo(want.s!, 3);
+      expect(memory.difficulty, want.front).toBeCloseTo(want.d!, 2);
+      expect(nextDays(memory, card.due!), want.front).toEqual(nextDays({ stability: want.s!, difficulty: want.d! }, card.due!));
+      expect(Math.round((card.due! - EXPORTED) / DAY) + 0, want.front).toBe(want.dueInDays);
+    }
+  });
+
+  it("builds the memory of an SM-2 deck from its review log and keeps Anki's due date", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("sm2-new.apkg"));
+    const cards = byFront(await allCards(engine));
+    const sched = await schedule(store);
+    for (const want of manifest["sm2-new.apkg"].cards) {
+      const card = cards.get(want.front)!;
+      const memory = sched.get(want.front)!;
+      if (want.dueInDays === undefined) {
+        expect(memory.stability, want.front).toBeNull();
+        continue;
+      }
+      expect(memory.stability, want.front).toBeGreaterThan(0);
+      expect(memory.difficulty, want.front).toBeGreaterThanOrEqual(1);
+      expect(memory.difficulty, want.front).toBeLessThanOrEqual(10);
+      expect(Math.round((card.due! - EXPORTED) / DAY) + 0, want.front).toBe(want.dueInDays);
+    }
+    // huske: Hard, Again, Easy. The Again lowered its memory and the Easy lifted it.
+    expect(sched.get("huske")!.stability).toBeGreaterThan(sched.get("kanskje")!.stability!);
+  });
+
+  it("a file exported without scheduling brings all cards in as new and says so", async () => {
+    const { engine, store } = await setup();
+    const result = await engine.importApkg(bytesOf("basic-no-scheduling.apkg"));
+    expect(result.hasScheduling).toBe(false);
+    expect(result.decks[0]).toMatchObject({ cards: 5, withHistory: 0 });
+    expect((await allCards(engine)).every((c) => c.state === "new")).toBe(true);
+    expect([...(await schedule(store)).values()].every((c) => c.stability === null)).toBe(true);
+  });
+
+  it("keeps a suspended card suspended", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("suspended.apkg"));
+    const sched = await schedule(store);
+    expect(sched.get("huske")!.suspended).toBe(1);
+    expect(sched.get("kanskje")!.suspended).toBe(0);
+  });
+
+  it("makes two linked cards from a two-way note", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("reversed-and-typein.apkg"));
+    const cards = await allCards(engine);
+    expect(cards).toHaveLength(6);
+    const linked = cards.filter((c) => c.linked);
+    expect(linked).toHaveLength(4);
+    const [one, two] = linked.slice(0, 2);
+    expect(one.front).toBe(two.back);
+    expect(one.back).toBe(two.front);
+    expect(linked.every((c) => c.editable)).toBe(true);
+  });
+
+  it("counts cards banki cannot show, and keeps them", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("image-occlusion.apkg"));
+    expect(result.decks[0]).toMatchObject({ cards: 2, cannotShow: 2 });
+    expect((await allCards(engine)).every((c) => !c.editable)).toBe(true);
+  });
+
+  it("counts the media a deck holds and the media it misses", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("media.apkg"));
+    expect(result.decks[0]).toMatchObject({ cards: 3, media: 2, missingMedia: 1 });
+  });
+
+  it("brings in every deck of a file, named in full, the parent too, and no empty Default deck", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("subdecks.apkg"));
+    expect(result.decks.map((d) => [d.name, d.cards]).sort()).toEqual([["Norsk", 0], ["Norsk::Substantiv", 3], ["Norsk::Verb", 3]]);
+    expect((await engine.listDecks()).map((d) => d.name).sort()).toEqual(["Norsk", "Norsk::Substantiv", "Norsk::Verb"]);
+  });
+
+  it("gives each new deck a cover from the built-in set", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("subdecks.apkg"));
+    expect(new Set(result.decks.map((d) => d.cover)).size).toBe(3);
+    expect((await engine.listDecks()).map((d) => d.cover).sort()).toEqual(result.decks.map((d) => d.cover).sort());
+  });
+
+  it("keeps the real due date of a card that was in a filtered deck", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("collection.colpkg"));
+    const card = byFront(await allCards(engine)).get("kanskje")!;
+    expect(Math.round((card.due! - EXPORTED) / DAY)).toBe(-7);
+  });
+
+  it("keeps a cloze card but does not make it editable", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("cloze.apkg"));
+    expect(result.decks[0]).toMatchObject({ cards: 3, cannotShow: 0 });
+    expect((await allCards(engine)).every((c) => !c.editable)).toBe(true);
+  });
+
+  it("finds the new decks again when the clock moves during the import", async () => {
+    const store = await memoryStore();
+    let t = EXPORTED;
+    const moving: Clock = { now: () => (t += 7) };
+    const engine = await createEngine({ store, clock: moving, importer: makeImporter({ store, clock: moving, openFile }) });
+    const result = await engine.importApkg(bytesOf("subdecks.apkg"));
+    expect(result.decks.map((d) => d.id).sort()).toEqual((await engine.listDecks()).map((d) => d.id).sort());
+  });
+
+  it("reports progress", async () => {
+    const { engine } = await setup();
+    const seen: string[] = [];
+    await engine.importApkg(bytesOf("basic-legacy.apkg"), { onProgress: (p) => void seen.push(`${p.step} ${p.done}/${p.total}`) });
+    expect(seen).toContain("cards 5/5");
+    expect(seen.at(-1)).toMatch(/^writing 0\//);
+  });
+
+  it("rejects a file that is not an Anki deck, and saves nothing", async () => {
+    const { engine } = await setup();
+    await expect(engine.importApkg(bytesOf("not-a-deck.txt"))).rejects.toMatchObject({ name: "NotAnAnkiDeck" });
+    expect(await engine.listDecks()).toEqual([]);
+  });
+
+  it("rejects a cut-off file, and saves nothing", async () => {
+    const { engine } = await setup();
+    await expect(engine.importApkg(bytesOf("cut-off.apkg"))).rejects.toMatchObject({ name: "BrokenFile" });
+    expect(await engine.listDecks()).toEqual([]);
+  });
+});
+
+describe("import: all or nothing", () => {
+  it("a cancel before the write leaves nothing", async () => {
+    const { engine } = await setup();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(engine.importApkg(bytesOf("basic-legacy.apkg"), { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(await engine.listDecks()).toEqual([]);
+  });
+
+  it("a cancel while reading leaves nothing", async () => {
+    const { engine } = await setup();
+    const controller = new AbortController();
+    await expect(
+      engine.importApkg(bytesOf("basic-legacy.apkg"), { signal: controller.signal, onProgress: () => controller.abort() }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(await engine.listDecks()).toEqual([]);
+  });
+
+  it("a write that fails halfway leaves nothing", async () => {
+    // The last statement fails, after every row was written.
+    const failing = (store: Store): Store => ({
+      ...store,
+      batch: (statements) => store.batch([...statements, { sql: "INSERT INTO no_such_table VALUES (1)" }]),
+    });
+    const { engine } = await setup(failing);
+    await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toThrow();
+    expect(await engine.listDecks()).toEqual([]);
+  });
+
+  it("cannot be cancelled once the write is reported", async () => {
+    const { engine } = await setup();
+    const controller = new AbortController();
+    const result = await engine.importApkg(bytesOf("basic-legacy.apkg"), {
+      signal: controller.signal,
+      onProgress: (p) => { if (p.step === "writing") controller.abort(); },
+    });
+    expect(result.decks[0].cards).toBe(5);
+    expect((await engine.listDecks())[0].cards).toBe(5);
+  });
+
+  it("another write while the import runs does not clash with it", async () => {
+    let engine!: Engine;
+    // A deck and a card are made between the end of planning and the write.
+    const racing = (store: Store): Store => ({
+      ...store,
+      batch: async (statements) => {
+        const deck = await engine.createDeck("Midway");
+        await engine.addCard(deck.id, { front: "a", back: "b" });
+        return store.batch(statements);
+      },
+    });
+    const made = await setup(racing);
+    engine = made.engine;
+    const result = await engine.importApkg(bytesOf("basic-legacy.apkg"));
+    const decks = await engine.listDecks();
+    expect(decks.map((d) => [d.name, d.cards]).sort()).toEqual([["Midway", 1], ["Norsk ord", 5]]);
+    expect(result.decks[0].id).toBe(decks.find((d) => d.name === "Norsk ord")!.id);
+  });
+
+  it("a deck that is already here is refused and the first import stays whole", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("basic-legacy.apkg"));
+    await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "AlreadyHere", message: "Norsk ord is already here." });
+    const decks = await engine.listDecks();
+    expect(decks).toHaveLength(1);
+    expect(decks[0].cards).toBe(5);
+  });
+});
+
+describe("import: Undo of a deleted card", () => {
+  it("brings back an imported card with its schedule, memory and review log", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("fsrs-legacy.apkg"));
+    const card = byFront(await allCards(engine)).get("huske")!;
+    const dump = async () => ({
+      card: await store.all("SELECT * FROM card WHERE id = ?", [card.id]),
+      note: await store.all("SELECT * FROM note WHERE id = (SELECT note_id FROM card WHERE id = ?)", [card.id]),
+      reviews: await store.all("SELECT * FROM review WHERE card_id = ? ORDER BY id", [card.id]),
+    });
+    const before = await dump();
+    expect(before.reviews.length).toBeGreaterThan(0);
+
+    const deleted = await engine.deleteCard(card.id);
+    expect((await dump()).card).toEqual([]);
+    await deleted.undo();
+    expect(await dump()).toEqual(before);
+  });
+});
+
+describe("import: planning", () => {
+  const col = (over: Partial<ReadCollection>): ReadCollection => ({
+    decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }],
+    noteTypes: [{ id: 7, name: "Basic", kind: "normal", fields: ["Front", "Back"], templates: [{ name: "Card 1", front: "{{Front}}", back: "{{Back}}" }], css: "", source: { config: new Uint8Array(), originalStockKind: 1 } }],
+    notes: [{ id: 3, guid: "g", noteTypeId: 7, fields: ['<img src="e\u0301.png">', "back"], tags: [], modifiedAt: 0 }],
+    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+    reviews: [],
+    media: new Map(),
+    missingMedia: [],
+    hasScheduling: false,
+    ...over,
+  });
+  const plan = (c: ReadCollection) => planImport(c, { now: 0, existingDecks: 0, replay: () => null, tick: async () => {} });
+
+  it("finds a media file whose name is written in another Unicode form in the card text", async () => {
+    const { decks } = await plan(col({ media: new Map([["\u00e9.png", new Uint8Array([1])]]) }));
+    expect(decks[0]).toMatchObject({ media: 1, missingMedia: 0 });
+  });
+
+  it("does not write a media file with an unsafe name", async () => {
+    const { statements } = await plan(col({ media: new Map([["../evil.png", new Uint8Array([1])]]) }));
+    expect(statements.some((s) => s.sql.includes("INTO media"))).toBe(false);
+  });
+
+  it("makes a real deck of a parent that only shows in a sub-deck's name", async () => {
+    const { decks } = await plan(col({ decks: [{ id: null, name: "Norsk", isEmptyDefault: false, children: [{ id: 1, name: "Verb", children: [], isEmptyDefault: false }] }] }));
+    expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk", 0], ["Norsk::Verb", 1]]);
+  });
+});

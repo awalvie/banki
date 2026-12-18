@@ -9,6 +9,7 @@ describe("parseRoute", () => {
 
   it("reads the screens", () => {
     expect(parseRoute("#/import")).toEqual({ name: "import" });
+    expect(parseRoute("#/imported")).toEqual({ name: "imported" });
     expect(parseRoute("#/deck/3")).toEqual({ name: "deck", id: 3 });
     expect(parseRoute("#/review/12")).toEqual({ name: "review", id: 12 });
     expect(parseRoute("#/done")).toEqual({ name: "done" });
@@ -30,16 +31,18 @@ describe("parseRoute", () => {
     expect(parseRoute("#/deck/3/other")).toEqual({ name: "deck", id: 3 });
   });
 
-  it("hides the nav on Review and Done only", () => {
+  it("hides the nav on Review, Done and the import result only", () => {
     expect(hidesNav(parseRoute("#/review/1"))).toBe(true);
     expect(hidesNav(parseRoute("#/done"))).toBe(true);
+    expect(hidesNav(parseRoute("#/imported"))).toBe(true);
+    expect(hidesNav(parseRoute("#/import"))).toBe(false);
     expect(hidesNav(parseRoute("#/decks"))).toBe(false);
   });
 });
 
 describe("href", () => {
   it("writes the address parseRoute reads", () => {
-    for (const hash of ["#/decks", "#/import", "#/done", "#/review/4", "#/deck/3", "#/deck/3/add", "#/deck/3/card/7"]) {
+    for (const hash of ["#/decks", "#/import", "#/imported", "#/done", "#/review/4", "#/deck/3", "#/deck/3/add", "#/deck/3/card/7"]) {
       expect(href(parseRoute(hash))).toBe(hash);
     }
   });
