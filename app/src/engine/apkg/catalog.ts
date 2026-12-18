@@ -62,7 +62,7 @@ function counterFrom(crt: number, settings: Settings): DayCounter {
 
 /** The parts of Anki's old JSON that banki reads. */
 interface LegacyModel {
-  id: number;
+  id: number | string;
   name: string;
   type: number;
   css: string;
@@ -71,10 +71,20 @@ interface LegacyModel {
   tmpls: { name: string; ord: number; qfmt: string; afmt: string }[];
 }
 interface LegacyDeck {
-  id: number;
+  id: number | string;
   name: string;
   dyn: number;
 }
+
+/**
+ * An id from the old JSON. Some deck makers (genanki) write it as text, such as
+ * "1607392320". Anki reads both, so banki does too.
+ */
+const legacyId = (value: number | string, what: string): number => {
+  const id = typeof value === "string" && /^-?\d+$/.test(value) ? Number(value) : value;
+  if (typeof id !== "number" || !Number.isSafeInteger(id)) throw new BrokenFile(`A ${what} has a damaged id.`);
+  return id;
+};
 
 /** Schema 11: decks, note types and settings are JSON in the one `col` row. */
 export async function readLegacyCatalog(store: Store): Promise<Catalog> {
@@ -87,9 +97,9 @@ export async function readLegacyCatalog(store: Store): Promise<Catalog> {
 
   return {
     counter: counterFrom(col.crt as number, settings),
-    decks: decks.map((d) => ({ id: d.id, name: d.name, filtered: d.dyn === 1 })),
+    decks: decks.map((d) => ({ id: legacyId(d.id, "deck"), name: d.name, filtered: d.dyn === 1 })),
     noteTypes: models.map((m) => ({
-      id: m.id,
+      id: legacyId(m.id, "note type"),
       name: m.name,
       kind: m.type === LEGACY_TYPE_CLOZE ? "cloze" : "normal",
       fields: [...m.flds].sort((a, b) => a.ord - b.ord).map((f) => f.name),

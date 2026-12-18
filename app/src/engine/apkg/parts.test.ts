@@ -125,12 +125,27 @@ describe("limits", () => {
 });
 
 describe("settings", () => {
-  const legacyStore = async (conf: string, crt = 1788228000) => {
+  const legacyStore = async (conf: string, crt = 1788228000, models = "{}", decks = "{}") => {
     const store = await emptyStore();
     await store.run("CREATE TABLE col (crt, conf, models, decks)");
-    await store.run("INSERT INTO col VALUES (?, ?, '{}', '{}')", [crt, conf]);
+    await store.run("INSERT INTO col VALUES (?, ?, ?, ?)", [crt, conf, models, decks]);
     return store;
   };
+
+  it("reads ids written as text, as genanki writes them", async () => {
+    const model = { id: "1607392320", name: "Norsk card", type: 0, css: "", flds: [{ name: "Norsk", ord: 0 }], tmpls: [{ name: "Card 1", ord: 0, qfmt: "{{Norsk}}", afmt: "" }] };
+    const deck = { id: "2059400110", name: "Norsk", dyn: 0 };
+    const { noteTypes, decks } = await readLegacyCatalog(
+      await legacyStore("{}", 1788228000, JSON.stringify({ "1607392320": model }), JSON.stringify({ "2059400110": deck })),
+    );
+    expect(noteTypes[0].id).toBe(1607392320);
+    expect(decks[0].id).toBe(2059400110);
+  });
+
+  it("calls an id that is not a whole number damaged", async () => {
+    const deck = { id: "abc", name: "Norsk", dyn: 0 };
+    await expect(readLegacyCatalog(await legacyStore("{}", 1788228000, "{}", JSON.stringify({ x: deck })))).rejects.toBeInstanceOf(BrokenFile);
+  });
 
   const modernStore = async (config: Record<string, string>) => {
     const store = await emptyStore();
