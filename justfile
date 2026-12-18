@@ -12,7 +12,7 @@ build:
 
 # Type-check and build
 check:
-    cd app && npx tsc --noEmit && npm run build
+    cd app && npx tsc --noEmit && npm test && npm run build
 
 # Rebuild the .apkg test fixtures with real Anki (needs nix)
 fixtures:

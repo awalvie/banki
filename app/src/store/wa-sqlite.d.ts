@@ -1,0 +1,23 @@
+// wa-sqlite ships types only for its package root. Loose types for the files we import.
+declare module "wa-sqlite/src/sqlite-api.js" {
+  export const SQLITE_ROW: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  export function Factory(module: unknown): any;
+}
+declare module "wa-sqlite/dist/wa-sqlite.mjs" {
+  const factory: (config?: { wasmBinary?: BufferSource; locateFile?: (name: string) => string }) => Promise<unknown>;
+  export default factory;
+}
+declare module "wa-sqlite/src/examples/MemoryVFS.js" {
+  export class MemoryVFS {}
+}
+declare module "wa-sqlite/src/examples/AccessHandlePoolVFS.js" {
+  export class AccessHandlePoolVFS {
+    constructor(directory: string);
+    isReady: Promise<void>;
+  }
+}
+declare module "*.wasm?inline" {
+  const url: string;
+  export default url;
+}
