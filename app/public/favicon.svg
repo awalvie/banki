@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <!-- The banki mark: sun over a hill. Colours copied from tokens.css (fjord-deep, sun, side-muted): a browser icon cannot read CSS tokens. -->
-  <rect width="40" height="40" rx="9" fill="#114547"/>
-  <circle cx="20" cy="18" r="9" fill="#f6b93b"/>
-  <path d="M2 32c6-6 12-6 18-2s12 4 18-2v10H2z" fill="#a9cbc6" opacity=".7"/>
+  <!-- The banki mark: sun over a hill. Colours copied from tokens.css (fjord-deep, sun, side-muted): a browser icon cannot read CSS tokens. The hill is clipped to the rounded box so it never spills past the corners. -->
+  <defs><clipPath id="box"><rect width="40" height="40" rx="9"/></clipPath></defs>
+  <g clip-path="url(#box)">
+    <rect width="40" height="40" fill="#114547"/>
+    <circle cx="20" cy="18" r="9" fill="#f6b93b"/>
+    <path d="M0 31c6-6 13-6 20-2s14 4 20-2v13H0z" fill="#a9cbc6"/>
+  </g>
 </svg>
