@@ -1,5 +1,22 @@
+# Nix
+.direnv/
+result
+result-*
+
+# Claude Code (personal)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Design tool scratch
 .impeccable/mocks/
 .impeccable/review/
 .taste-skill/
-node_modules/
-dist/
