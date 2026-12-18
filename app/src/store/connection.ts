@@ -1,4 +1,4 @@
-import { AlreadyHere, type Backup, type Importer, type ImportProgress } from "../engine";
+import { AlreadyHere, type Backup, type Exporter, type Importer, type ImportProgress } from "../engine";
 import type { Store } from "../engine/store";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
@@ -23,7 +23,7 @@ interface CallOptions {
 }
 
 /** The store and the importer, talking to a worker. SQLite runs there, so the page stays free. */
-export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup }> {
+export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup; exporter: Exporter }> {
   let next = 0;
   const waiting = new Map<number, { ok: (value: Answers[keyof Answers]) => void; fail: (e: Error) => void; progress?: CallOptions["progress"] }>();
 
@@ -95,7 +95,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
   const backup: Backup = {
     create: () => call<"backup">({ op: "backup" }),
     restore: (bytes) => call<"restore">({ op: "restore", bytes }, { transfer: [bytes.buffer] }),
-    exportApkg: (deckId) => call<"export">({ op: "export", deckId }),
   };
-  return { store, mode, importer, backup };
+  const exporter: Exporter = (deckId) => call<"export">({ op: "export", deckId });
+  return { store, mode, importer, backup, exporter };
 }

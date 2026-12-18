@@ -3,7 +3,8 @@ import { mediaNamesIn } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
 import type { FileStore, Store } from "../store";
 import { ANKI_SCHEMA, DEFAULT_DECK_CONFIG, NOT_SYNCED, SCHEMA_VERSION } from "./anki-schema";
-import { DECK_COMMON, DECK_KIND, fieldConfig, type KeptNoteType, noteTypeConfig, stockNoteType, templateConfig } from "./note-types";
+import { decodeKeptNoteType, type KeptNoteType } from "../kept-note-type";
+import { DECK_COMMON, DECK_KIND, fieldConfig, noteTypeConfig, stockNoteType, templateConfig } from "./note-types";
 import { bytesField, message, textField, uintField } from "./protobuf-write";
 import { zstdStore } from "./zstd-store";
 
@@ -14,6 +15,9 @@ export class DeckNotFound extends Error {
     super("This deck is gone. Nothing was exported.");
   }
 }
+
+/** Makes the package of a deck and its sub-decks. In the browser it runs in the store's Web Worker. */
+export type Exporter = (deckId: number) => Promise<Uint8Array>;
 
 type Context = {
   store: Store;
@@ -26,8 +30,6 @@ const DAY = 86_400_000;
 const HOUR = 3_600_000;
 /** Anki's default rollover (`rslib/src/scheduler/mod.rs` L120). */
 const ROLLOVER = 4;
-/** Anki's own deck separator in schema 18 (`::` in old files and in the app). */
-const SEPARATOR = "\x1f";
 /** Anki ids are made of time. This keeps banki's small ids clear of Anki's "Default" deck (id 1). The file has no Default deck row: Anki makes it when it is missing. */
 const ID_BASE = 1_000_000_000_000;
 /** `Card.ease_factor` for a card with no SM-2 history: the default initial ease of 2.5 in permille (`scheduler/answering/mod.rs` L96, deck options `initial_ease`). */
@@ -52,11 +54,30 @@ type CardRow = {
 type NoteRow = { id: number; guid: string; fields: string; field_names: string; tags: string; mod: number; source: string | null };
 type ReviewRow = { card_id: number; reviewed_at: number; rating: number; kind: string; duration_ms: number };
 
-/** The kept note type of a note, or a plain one for a note banki made. */
-function noteTypeOf(note: NoteRow): KeptNoteType {
-  if (!note.source) return stockNoteType(JSON.parse(note.field_names));
-  const kept = JSON.parse(note.source);
-  return { ...kept, config: Uint8Array.from(atob(kept.config), (c) => c.charCodeAt(0)) };
+/** The kept note type of a note, or a plain one for a note banki made. Each distinct source is parsed once. */
+function noteTypeReader() {
+  const parsed = new Map<string, KeptNoteType>();
+  return (note: NoteRow): KeptNoteType => {
+    if (!note.source) return stockNoteType(JSON.parse(note.field_names));
+    let type = parsed.get(note.source);
+    if (!type) parsed.set(note.source, (type = decodeKeptNoteType(note.source)));
+    return type;
+  };
+}
+
+/**
+ * Anki wants note type names to be different. When one is taken, Anki adds "+" until it is free
+ * (`rslib/src/notetype/mod.rs` L721-735, `ensure_notetype_name_unique`). Imported "Basic" and the plain
+ * "Basic" of banki's own cards can meet, and so can two imported types with one name.
+ */
+function uniqueNames(types: KeptNoteType[]): KeptNoteType[] {
+  const taken = new Set<string>();
+  return types.map((t) => {
+    let name = t.name;
+    while (taken.has(name.toLowerCase())) name += "+";
+    taken.add(name.toLowerCase());
+    return { ...t, name };
+  });
 }
 
 const sha1 = async (bytes: Uint8Array) => new Uint8Array(await crypto.subtle.digest("SHA-1", bytes as Uint8Array<ArrayBuffer>));
@@ -73,8 +94,8 @@ const freeId = (used: Set<number>, wanted: number) => {
  * zstd, protobuf media list), the one Anki writes unless "Support older Anki versions" is on. It is the
  * mirror of `readApkg`. Throws `DeckNotFound`.
  */
-export function makeExporter({ store, openFile, clock }: Context) {
-  return async (deckId: number): Promise<Uint8Array> => {
+export function makeExporter({ store, openFile, clock }: Context): Exporter {
+  return async (deckId) => {
     const now = clock.now();
     const decks = await store.all<DeckRow>(
       `WITH RECURSIVE tree(id, path) AS (
@@ -99,13 +120,17 @@ export function makeExporter({ store, openFile, clock }: Context) {
     // An hour of slack: a due date that the reader made with another UTC offset (summer time) is up to an hour early.
     const localDay = (ms: number) => Math.floor((ms - creationOffset * 60_000 - (ROLLOVER - 1) * HOUR) / DAY);
     const dates = cards.flatMap((c) => (c.state === "new" ? [] : [c.due, c.last_review].filter((t): t is number => t !== null)));
-    const firstDay = localDay(Math.min(now, ...dates)) - 1;
+    // A loop, not `Math.min(...dates)`: a spread of a big deck's dates overflows the stack.
+    let oldest = now;
+    for (const t of dates) if (t < oldest) oldest = t;
+    const firstDay = localDay(oldest) - 1;
     const crt = (firstDay * DAY + ROLLOVER * HOUR + creationOffset * 60_000) / 1000;
     const dayNumber = (ms: number) => localDay(ms) - firstDay;
 
     // Note types, once each, by id.
     const types = new Map<number, KeptNoteType>();
     const typeOfNote = new Map<number, number>();
+    const noteTypeOf = noteTypeReader();
     for (const note of notes) {
       const type = noteTypeOf(note);
       types.set(type.id, type);
@@ -140,7 +165,8 @@ export function makeExporter({ store, openFile, clock }: Context) {
       // `due` by queue, `rslib/src/card/mod.rs` L53-68: new = place in the queue, learn = unix seconds, review = days since `crt`.
       const due = isNew ? (c.position ?? i) : asLearning ? secs(c.due ?? now) : dayNumber(c.due ?? now);
       // The days between the last review and the due date: the interval Anki shows. At least a day, as Anki's own review states are (`scheduled_days`).
-      const interval = isNew ? 0 : Math.max(1, dayNumber(c.due ?? now) - dayNumber(reviewedAt));
+      // A card in first learning has no interval: `scheduler/answering/learning.rs` never sets one. A relearning card has its review interval (`relearning.rs` L18).
+      const interval = isNew || c.state === "learning" ? 0 : Math.max(1, dayNumber(c.due ?? now) - dayNumber(reviewedAt));
       // `data`, `rslib/src/storage/card/data.rs` L18-62: `s` and `d` (memory state) and `lrt` (last review, seconds).
       const data: Record<string, number> = {};
       if (c.stability !== null && c.difficulty !== null) Object.assign(data, { s: c.stability, d: c.difficulty });
@@ -172,7 +198,7 @@ export function makeExporter({ store, openFile, clock }: Context) {
       await file.batch(ANKI_SCHEMA.map((sql) => ({ sql })));
       const mtime = secs(now);
       const config = (key: string, value: unknown) => ({ KEY: key, usn: 0, mtime_secs: mtime, val: new TextEncoder().encode(JSON.stringify(value)) });
-      const typeList = [...types.values()];
+      const typeList = uniqueNames([...types.values()]);
       await file.batch([
         ...insertRows("col", [{ id: 1, crt, mod: now, scm: now, ver: SCHEMA_VERSION, dty: 0, usn: 0, ls: 0, conf: "", models: "", decks: "", dconf: "", tags: "" }]),
         ...insertRows("config", [config("creationOffset", creationOffset), config("schedVer", 2), config("rollover", ROLLOVER)]),

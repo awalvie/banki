@@ -1,4 +1,4 @@
-import { AlreadyHere, type Backup, type Importer } from "../engine";
+import { AlreadyHere, type Backup, type Exporter, type Importer } from "../engine";
 import type { Store } from "../engine/store";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
@@ -7,6 +7,7 @@ export interface Backend {
   mode: StoreMode;
   importer: Importer;
   backup: Backup;
+  exporter: Exporter;
 }
 
 /**
@@ -27,7 +28,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
     });
 
   const answer = async (msg: Exclude<Request, { op: "cancel" | "go" }>, cancel: AbortController): Promise<Answers[keyof Answers]> => {
-    const { store, mode, importer, backup } = await ready;
+    const { store, mode, importer, backup, exporter } = await ready;
     switch (msg.op) {
       case "open": return mode;
       case "run": return store.run(msg.sql, msg.params);
@@ -35,7 +36,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
       case "batch": return store.batch(msg.statements);
       case "backup": return backup.create();
       case "restore": return backup.restore(msg.bytes);
-      case "export": return backup.exportApkg(msg.deckId);
+      case "export": return exporter(msg.deckId);
       case "import":
         return importer(msg.bytes, {
           signal: cancel.signal,

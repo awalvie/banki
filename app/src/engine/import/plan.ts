@@ -6,6 +6,7 @@ import { SCHEDULE_COLUMNS } from "../review";
 import { insertRows, sql, updateRows, type Row, type RowUpdate } from "../rows";
 import type { MediaFile } from "../media";
 import type { Statement } from "../store";
+import { encodeKeptNoteType } from "../kept-note-type";
 import { answersOf } from "./answers";
 import { cardKey, type Existing } from "./existing";
 import type { Memory } from "./memory";
@@ -123,21 +124,6 @@ function flattenDecks(decks: ReadDeck[], parent: PlannedDeck | null = null, out:
 /** The key of deck number `i` of this import. */
 const deckKey = (importKey: string, i: number) => `${importKey}:${i}`;
 
-const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
-
-/** Anki's note type, kept whole so a later export can write it back. */
-const sourceOf = (type: ReadNoteType) =>
-  JSON.stringify({
-    id: type.id,
-    name: type.name,
-    kind: type.kind,
-    fields: type.fields,
-    templates: type.templates,
-    css: type.css,
-    originalStockKind: type.source.originalStockKind,
-    config: base64(type.source.config),
-  });
-
 const REVIEW_KIND: Record<ReadReview["kind"], string> = {
   learning: "learn",
   review: "review",
@@ -240,7 +226,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
       const fields = renames.size > 0 ? note.fields.map((f) => renameMediaIn(f, renames)) : note.fields;
       const row = {
         kind, fields: JSON.stringify(fields), field_names: JSON.stringify(type.fields),
-        tags: JSON.stringify(note.tags), mod: note.modifiedAt, source: sourceOf(type),
+        tags: JSON.stringify(note.tags), mod: note.modifiedAt, source: encodeKeptNoteType(type),
       };
       const here = existing?.notes.get(note.guid);
       if (!here) {

@@ -1,4 +1,3 @@
-import { makeExporter } from "./export/export-apkg";
 import { insertRows, type Row } from "./rows";
 import { migrate, SCHEMA_VERSION } from "./schema";
 import type { FileStore, Store } from "./store";
@@ -36,8 +35,6 @@ export interface Backup {
    * Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`.
    */
   restore(bytes: Uint8Array): Promise<void>;
-  /** A deck with its sub-decks as an Anki package (.apkg). Throws `DeckNotFound`. See `export/export-apkg.ts`. */
-  exportApkg(deckId: number): Promise<Uint8Array>;
 }
 
 type Context = {
@@ -46,7 +43,6 @@ type Context = {
   openFile: (file?: Uint8Array) => Promise<FileStore>;
   /** Throws `OutOfRoom` before any work when a backup of this many bytes cannot fit. */
   checkRoom?: (size: number) => Promise<void>;
-  clock?: { now(): number };
 };
 
 /** SQLite `application_id` of a banki backup: "bank". */
@@ -105,9 +101,8 @@ async function checkTables(source: Store, mayLack: boolean) {
   }
 }
 
-export function makeBackup({ store, openFile, checkRoom, clock = { now: () => Date.now() } }: Context): Backup {
+export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
   return {
-    exportApkg: makeExporter({ store, openFile, clock }),
 
     async create() {
       const copy = await openFile();

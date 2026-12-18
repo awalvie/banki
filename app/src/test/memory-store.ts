@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { Clock } from "../engine/engine";
+import { makeExporter } from "../engine/export/export-apkg";
 import { makeBackup } from "../engine/backup";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { Store } from "../engine/store";
@@ -20,3 +21,6 @@ export const testImporter = (store: Store, clock: Clock) => makeImporter({ store
 
 /** The backup an engine in a test uses. */
 export const testBackup = (store: Store) => makeBackup({ store, openFile });
+
+/** The exporter an engine in a test uses. */
+export const testExporter = (store: Store, clock: Clock = { now: () => Date.now() }) => makeExporter({ store, openFile, clock });

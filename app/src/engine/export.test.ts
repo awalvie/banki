@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { memoryStore, openFile, testBackup } from "../test/memory-store";
+import { memoryStore, openFile, testBackup, testExporter } from "../test/memory-store";
 import { createEngine } from "./engine";
 import type { Clock, Engine } from "./engine";
 import { DeckNotFound } from "./export/export-apkg";
@@ -14,7 +14,7 @@ const clock: Clock = { now: () => Date.parse("2026-12-01T10:00:00Z") };
 
 const setup = async () => {
   const store = await memoryStore();
-  const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile }), backup: testBackup(store) });
+  const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile }), backup: testBackup(store), exporter: testExporter(store, clock) });
   return { store, engine };
 };
 
@@ -92,6 +92,16 @@ describe("export: a deck as an Anki package", () => {
     expect(col.cards.map((c) => c.state)).toEqual(["new"]);
   });
 
+  it("a deck with imported and banki-added cards gets note types with different names", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("basic-new.apkg"));
+    const deck = await topDeck(engine);
+    await engine.addCard(deck.id, { front: "hei", back: "hello" });
+    const col = await readApkg(await engine.exportApkg(deck.id), { openStore: openFile });
+    expect(col.noteTypes.map((t) => t.name).sort()).toEqual(["Basic", "Basic+"]);
+    expect(col.cards).toHaveLength(6);
+  });
+
   it("a deck that is not there is a typed error", async () => {
     const { engine } = await setup();
     await expect(engine.exportApkg(999)).rejects.toBeInstanceOf(DeckNotFound);
@@ -104,6 +114,9 @@ describe("export: a deck as an Anki package", () => {
     for (const file of ["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "image-occlusion.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg", "collection.colpkg"]) {
       const { engine } = await setup();
       await engine.importApkg(bytesOf(file));
+      // A banki-made card beside the imported ones, so the check also covers a deck with two note types.
+      const [first] = await engine.listDecks();
+      await engine.addCard(first.id, { front: "hei", back: "hello" });
       for (const deck of await engine.listDecks()) writeFileSync(`${dir}/${file.replace(/\.[a-z]+$/, "")}.${deck.name}.apkg`, await engine.exportApkg(deck.id));
     }
   });

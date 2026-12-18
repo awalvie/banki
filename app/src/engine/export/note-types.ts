@@ -1,18 +1,6 @@
+import type { KeptNoteType } from "../kept-note-type";
 import { LATEX_POST, LATEX_PRE } from "./anki-schema";
 import { message, messageField, textField, uintField } from "./protobuf-write";
-
-/** What banki keeps of a note type: the `source` of a note (see `import/plan.ts` `sourceOf`). */
-export interface KeptNoteType {
-  id: number;
-  name: string;
-  kind: "normal" | "cloze";
-  fields: string[];
-  templates: { name: string; front: string; back: string }[];
-  css: string;
-  originalStockKind: number;
-  /** Protobuf from a new file, JSON text from an old one. */
-  config: Uint8Array;
-}
 
 const STOCK_ID = 1_700_000_000_001;
 const STOCK_CSS = ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n";

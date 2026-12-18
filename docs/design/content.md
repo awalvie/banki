@@ -178,6 +178,6 @@ All strings below are new.
   - Out of room: "banki ran out of room." · Storage blocked: "banki can't use storage here."
   - Any other: "banki couldn't restore that backup."
 - Export (new): **Export to Anki** in the deck menu, and **Export Norsk ord to Anki** in Ctrl+K. It downloads `<deck name>.apkg` (the deck with its sub-decks) at once, then the toast "Exported Norsk ord."
-  - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported." Out of room or storage blocked: their own lines.
+  - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported."
 - Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup."
 - Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet".

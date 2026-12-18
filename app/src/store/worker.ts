@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import wasmUrl from "wa-sqlite/dist/wa-sqlite.wasm?inline";
 import { makeBackup } from "../engine/backup";
+import { makeExporter } from "../engine/export/export-apkg";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { Store } from "../engine/store";
 import { createHandler, type Backend } from "./handler";
@@ -16,8 +17,9 @@ async function start(): Promise<Backend> {
   // An import and a backup read their file in their own SQLite, in this worker, and write through the store below.
   // Only a disk store can run out of room. A memory store has its own limit.
   const backend = (store: Store, mode: StoreMode): Backend => {
+    const clock = { now: () => Date.now() };
     const parts = { store, openFile: (file?: Uint8Array) => openMemoryStore({ wasm, file }), checkRoom: mode === "opfs" ? checkRoom : undefined };
-    return { store, mode, importer: makeImporter({ ...parts, clock: { now: () => Date.now() } }), backup: makeBackup({ ...parts, clock: { now: () => Date.now() } }) };
+    return { store, mode, importer: makeImporter({ ...parts, clock }), backup: makeBackup(parts), exporter: makeExporter({ ...parts, clock }) };
   };
   try {
     return backend(await openOpfsStore({ wasm }), "opfs");

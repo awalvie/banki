@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../engine";
 import { makeImporter } from "../engine/import/import-apkg";
-import { memoryStore, openFile, testBackup } from "../test/memory-store";
+import { memoryStore, openFile, testBackup, testExporter } from "../test/memory-store";
 import { connect, type WorkerLike } from "./connection";
 import { createHandler } from "./handler";
 import type { Reply, Request } from "./protocol";
@@ -28,11 +28,11 @@ async function setup() {
     },
     terminate() {},
   };
-  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer, backup: testBackup(store) }), (reply: Reply, transfer?: Transferable[]) =>
+  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer, backup: testBackup(store), exporter: testExporter(store) }), (reply: Reply, transfer?: Transferable[]) =>
     later(() => worker.onmessage?.({ data: structuredClone(reply, { transfer }) } as MessageEvent<Reply>)),
   );
   const connection = await connect(worker);
-  const engine = await createEngine({ store: connection.store, clock, importer: connection.importer, backup: connection.backup });
+  const engine = await createEngine({ store: connection.store, clock, importer: connection.importer, backup: connection.backup, exporter: connection.exporter });
   return { engine, seen };
 }
 

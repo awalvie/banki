@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { memoryStore, testBackup, testImporter } from "../test/memory-store";
+import { memoryStore, testBackup, testExporter, testImporter } from "../test/memory-store";
 import { createEngine } from "./engine";
 import type { Clock } from "./engine";
 import type { Store } from "./store";
@@ -12,7 +12,7 @@ const setup = async () => {
   const store = await memoryStore();
   let now = Date.UTC(2026, 11, 18, 9, 0, 0);
   const clock: Clock = { now: () => now };
-  const start = () => createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+  const start = () => createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
   return { store, start, engine: await start(), later: (ms: number) => (now += ms) };
 };
 
@@ -161,9 +161,9 @@ describe("when cleanup runs", () => {
     const { engine, store } = await setup();
     await importMedia(engine);
     const clock: Clock = { now: () => Date.UTC(2026, 11, 18, 9, 0, 0) };
-    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) }); // runs the first cleanup and clears the row
+    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) }); // runs the first cleanup and clears the row
     const { seen, wrapped } = spy(store);
-    await createEngine({ store: wrapped, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+    await createEngine({ store: wrapped, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
     expect(seen.filter((sql) => /\bFROM note\b|\bDELETE\b|\bINSERT\b/i.test(sql))).toEqual([]);
   });
 
@@ -171,7 +171,7 @@ describe("when cleanup runs", () => {
     const { engine, store } = await setup();
     const { cards } = await importMedia(engine);
     const clock: Clock = { now: () => Date.UTC(2026, 11, 18, 9, 0, 0) };
-    const start = (s: Store) => createEngine({ store: s, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+    const start = (s: Store) => createEngine({ store: s, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
     await start(store);
     await engine.deleteCard(cards.find((c) => c.front.includes("<img"))!.id);
     const first = spy(store);
@@ -186,9 +186,9 @@ describe("when cleanup runs", () => {
     const { engine, store } = await setup();
     const { cards } = await importMedia(engine);
     const clock: Clock = { now: () => Date.UTC(2026, 11, 18, 9, 0, 0) };
-    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
     await engine.editCard(cards.find((c) => c.front.includes("<img"))!.id, { front: "hus", back: "house" });
-    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
     expect((await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name)).toEqual(["huske.wav"]);
   });
 });

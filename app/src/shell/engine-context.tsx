@@ -50,8 +50,8 @@ type Open =
 type Opened = Awaited<ReturnType<typeof openAppStore>>;
 
 /** The engine on an open store, and the deck list it starts with. */
-async function begin({ store, importer, backup }: Opened) {
-  const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer, backup });
+async function begin({ store, importer, backup, exporter }: Opened) {
+  const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer, backup, exporter });
   return { engine, list: await engine.listDecks() };
 }
 

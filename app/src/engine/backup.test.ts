@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { memoryStore, openFile, testBackup, testImporter } from "../test/memory-store";
+import { memoryStore, openFile, testBackup, testExporter, testImporter } from "../test/memory-store";
 import { BackupTooNew, BrokenBackup, makeBackup, NotABackup } from "./backup";
 import { createEngine } from "./engine";
 import { MIGRATIONS } from "./schema";
@@ -13,7 +13,7 @@ const clock: Clock = { now: () => Date.UTC(2026, 11, 18, 9, 0, 0) };
 /** An engine on its own empty store. */
 const setup = async () => {
   const store = await memoryStore();
-  const engine = await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
+  const engine = await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
   return { store, engine };
 };
 

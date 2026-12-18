@@ -1,5 +1,6 @@
 import { clozeLayout, revealCloze, unwrapClozes } from "./cloze";
 import type { Backup } from "./backup";
+import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
@@ -278,7 +279,7 @@ const one = (rows: DeckRow[]): Deck => {
 };
 
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
-export async function createEngine({ store, clock, importer, backup }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer; /** Runs `backup` and `restore`. The same Web Worker. */ backup: Backup }): Promise<Engine> {
+export async function createEngine({ store, clock, importer, backup, exporter }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer; /** Runs `backup` and `restore`. The same Web Worker. */ backup: Backup; /** Runs `exportApkg`. The same Web Worker. */ exporter: Exporter }): Promise<Engine> {
   await migrate(store);
   await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
@@ -406,7 +407,7 @@ export async function createEngine({ store, clock, importer, backup }: { store: 
 
     backup: () => backup.create(),
     restore: (bytes) => backup.restore(bytes),
-    exportApkg: (deckId) => backup.exportApkg(deckId),
+    exportApkg: (deckId) => exporter(deckId),
 
     media: (names) => readMedia(store, names),
 
