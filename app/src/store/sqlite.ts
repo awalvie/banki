@@ -128,16 +128,29 @@ export async function openMemoryStore(
   };
 }
 
-/** A database in the Origin Private File System. Only works inside a Web Worker. Throws if OPFS is missing. */
-export function openOpfsStore(
+/**
+ * A database in the Origin Private File System. Only works inside a Web Worker. Throws if OPFS is missing.
+ * `wipe` closes it and deletes its file, for a file that cannot be read. Open a new store after it.
+ */
+export async function openOpfsStore(
   opts: { wasm?: BufferSource } = {},
-): Promise<Store> {
-  return open({
+): Promise<Store & { wipe(): Promise<void> }> {
+  let pool: AccessHandlePoolVFS | undefined;
+  const store = await open({
     ...opts,
     vfs: async () => {
-      const vfs = new AccessHandlePoolVFS("/banki");
-      await vfs.isReady;
-      return { vfs, name: "banki.db" };
+      pool = new AccessHandlePoolVFS("/banki");
+      await pool.isReady;
+      return { vfs: pool, name: "banki.db" };
     },
   });
+  return {
+    ...store,
+    wipe: async () => {
+      // A file that is not a database may not close cleanly. It goes anyway.
+      await store.close().catch(() => undefined);
+      await pool?.close();
+      await (await navigator.storage.getDirectory()).removeEntry("banki", { recursive: true });
+    },
+  };
 }

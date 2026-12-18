@@ -285,3 +285,42 @@ describe("content changes", () => {
     expect(seen).toBe(6);
   });
 });
+
+describe("restoring over a database that cannot be read", () => {
+  /** A store whose file is not a database, until `replaceStore` swaps in a new one. `replaced` counts the swaps. */
+  const unreadable = async () => {
+    let live: Store | null = null;
+    let fresh = await memoryStore();
+    const broken = () => Promise.reject(new Error("file is not a database"));
+    const store: Store = {
+      run: (sql, params) => (live ?? { run: broken }).run(sql, params),
+      all: ((sql, params) => (live ?? { all: broken }).all(sql, params)) as Store["all"],
+      batch: (s) => (live ?? { batch: broken }).batch(s),
+      close: async () => {},
+    };
+    const state = { replaced: 0 };
+    const replaceStore = async () => {
+      state.replaced++;
+      live = fresh;
+    };
+    fresh = await memoryStore();
+    const engine = await filled();
+    const backup = makeBackup({ store, openFile, replaceStore });
+    return { store, backup, state, file: await engine.engine.backup(), before: await dump(engine.store), fresh: () => fresh };
+  };
+
+  it("makes a new database from a good backup", async () => {
+    const { backup, state, file, before, fresh } = await unreadable();
+    await backup.restore(file);
+    expect(state.replaced).toBe(1);
+    expect(await dump(fresh())).toEqual(before);
+  });
+
+  it("keeps the old file when the backup is broken", async () => {
+    const { backup, state, file } = await unreadable();
+    file.fill(0xff, 100, 200);
+    await expect(backup.restore(file)).rejects.toBeInstanceOf(BrokenBackup);
+    await expect(backup.restore(file.subarray(0, 50))).rejects.toBeInstanceOf(NotABackup);
+    expect(state.replaced).toBe(0);
+  });
+});

@@ -32,6 +32,7 @@ export interface Backup {
   create(): Promise<Uint8Array>;
   /**
    * Replaces all data with the backup, all or nothing. A backup from an older banki is brought up to date first.
+   * When the live database cannot be read, the backup is checked first. Only a good backup makes banki delete the broken file and start a new one.
    * Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`.
    */
   restore(bytes: Uint8Array): Promise<void>;
@@ -43,6 +44,11 @@ type Context = {
   openFile: (file?: Uint8Array) => Promise<FileStore>;
   /** Throws `OutOfRoom` before any work when a backup of this many bytes cannot fit. */
   checkRoom?: (size: number) => Promise<void>;
+  /**
+   * Throws the live database away and makes a new, empty one behind `store`. Only a restore calls it, and only when `store`
+   * cannot be read and the backup has passed its checks. Without it, a restore cannot mend a store that cannot be read.
+   */
+  replaceStore?: () => Promise<void>;
 };
 
 /** SQLite `application_id` of a banki backup: "bank". */
@@ -101,7 +107,7 @@ async function checkTables(source: Store, mayLack: boolean) {
   }
 }
 
-export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
+export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context): Backup {
   return {
 
     async create() {
@@ -125,9 +131,15 @@ export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
       if (header.pages * header.pageSize > bytes.length) throw new BrokenBackup();
       await checkRoom?.(bytes.byteLength);
 
+      // A store that cannot be read has no schema to read column names from. A fresh database has the same one.
+      const readable = await store.all("SELECT 1 FROM sqlite_master LIMIT 1").then(() => true, () => false);
+      const reference = readable ? store : await openFile();
+      if (!readable) await migrate(reference);
+
       // The file is not trusted. Read everything first, from tables and columns named by the live schema (never by
       // the file), so a bad file changes nothing. The write below is one transaction.
-      const source = await openFile(bytes).catch(() => {
+      const source = await openFile(bytes).catch(async () => {
+        if (reference !== store) await reference.close();
         throw new BrokenBackup();
       });
       let rows: { table: string; rows: Row[]; maxRows?: number }[];
@@ -143,13 +155,20 @@ export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
         rows = [];
         for (const { table, maxRows } of TABLES) {
           // A column the file has beyond these is left out.
-          const columns = (await store.all<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => quote(c.name));
+          const columns = (await reference.all<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => quote(c.name));
           rows.push({ table, rows: await readRows(source, quote(table), "1", columns), maxRows });
         }
       } catch {
         throw new BrokenBackup();
       } finally {
         await source.close();
+        if (reference !== store) await reference.close();
+      }
+
+      // Only a good backup gets this far, so the old file is never thrown away for a bad one.
+      if (!readable && replaceStore) {
+        await replaceStore();
+        await migrate(store);
       }
 
       // Deleting the decks takes their cards, review rows and notes with them (ON DELETE CASCADE and the `card_orphan` trigger).

@@ -19,6 +19,7 @@ declare module "wa-sqlite/src/examples/AccessHandlePoolVFS.js" {
   export class AccessHandlePoolVFS {
     constructor(directory: string);
     isReady: Promise<void>;
+    close(): Promise<void>;
   }
 }
 declare module "*.wasm?inline" {
