@@ -8,6 +8,12 @@ const fixedClock = (start = Date.UTC(2026, 11, 18, 9, 0, 0)): Clock & { set(ms: 
   return { now: () => t, set: (ms) => (t = ms) };
 };
 
+/** Review the first card of a deck and rate it Easy, so it has a real schedule. */
+const rateFirst = async (engine: Awaited<ReturnType<typeof createEngine>>, deckId: number) => {
+  const run = await engine.startRun(deckId);
+  await run.rate("easy");
+};
+
 const setup = async () => {
   const store = await memoryStore();
   const clock = fixedClock();
@@ -346,12 +352,13 @@ describe("cards", () => {
   });
 
   it("edits the text and keeps the schedule", async () => {
-    const { engine, store, deck } = await withDeck();
+    const { engine, deck } = await withDeck();
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
-    // TODO(#5): scheduling is not built yet, so the schedule is set by hand. The review ticket replaces this.
-    await store.run("UPDATE card SET state = 'review', due = ? WHERE id = ?", [1_800_000_000_000, card.id]);
+    await rateFirst(engine, deck.id);
+    const rated = await engine.getCard(card.id);
+    expect(rated).toMatchObject({ state: "review" });
     const edited = await engine.editCard(card.id, { front: " A ", back: "B" });
-    expect(edited).toMatchObject({ id: card.id, front: "A", back: "B", state: "review", due: 1_800_000_000_000 });
+    expect(edited).toMatchObject({ id: card.id, front: "A", back: "B", state: "review", due: rated!.due });
     expect(await engine.getCard(card.id)).toEqual(edited);
   });
 
@@ -364,10 +371,9 @@ describe("cards", () => {
   });
 
   it("deletes a card, and undo brings it back as it was", async () => {
-    const { engine, store, deck } = await withDeck();
+    const { engine, deck } = await withDeck();
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
-    // TODO(#5): set the schedule by hand until the review ticket builds it.
-    await store.run("UPDATE card SET state = 'review', due = 5 WHERE id = ?", [card.id]);
+    await rateFirst(engine, deck.id);
     const before = await engine.getCard(card.id);
     const deleted = await engine.deleteCard(card.id);
     expect(await engine.getCard(card.id)).toBeNull();
@@ -407,12 +413,11 @@ describe("cards", () => {
   });
 
   it("does not count a card that has a schedule as new", async () => {
-    const { engine, store, deck } = await withDeck();
-    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    const { engine, deck } = await withDeck();
+    await engine.addCard(deck.id, { front: "a", back: "b" });
     await engine.addCard(deck.id, { front: "c", back: "d" });
-    // TODO(#5): set the schedule by hand until the review ticket builds it.
-    await store.run("UPDATE card SET state = 'review', due = 1 WHERE id = ?", [card.id]);
-    expect((await engine.listDecks())[0]).toMatchObject({ cards: 2, new: 1 });
+    await rateFirst(engine, deck.id);
+    expect((await engine.listDecks())[0]).toMatchObject({ cards: 2, new: 1, due: 0 });
   });
 
   it("drops the cards of a deck that is deleted", async () => {

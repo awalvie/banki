@@ -1,0 +1,329 @@
+import { DefaultScheduler, Rating } from "ts-fsrs";
+import { describe, expect, it } from "vitest";
+import { memoryStore } from "../test/memory-store";
+import { createEngine } from "./engine";
+import type { Clock, Rating as Grade } from "./engine";
+
+const MIN = 60_000;
+const DAY = 86_400_000;
+/** A local time. The day starts at 4 am local, so tests build times the same way. */
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+
+const setup = async (start = at(18, 10)) => {
+  const store = await memoryStore();
+  let t = start;
+  const clock: Clock & { set(ms: number): void } = { now: () => t, set: (ms) => (t = ms) };
+  const engine = await createEngine({ store, clock });
+  const deck = await engine.createDeck("Norsk ord");
+  const add = async (n: number, to = deck.id) => {
+    for (let i = 0; i < n; i++) await engine.addCard(to, { front: `f${i}`, back: `b${i}` });
+  };
+  return { store, clock, engine, deck, add };
+};
+
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
+/** Rate every card the run shows, with the same rating. Returns the fronts it showed. */
+const rateAll = async (run: Awaited<ReturnType<Ctx["engine"]["startRun"]>>, rating: Grade) => {
+  const seen: string[] = [];
+  for (let c = run.current(); c; c = run.current()) {
+    seen.push(c.front);
+    await run.rate(rating);
+  }
+  return seen;
+};
+
+const scheduleOf = (store: Ctx["store"], id: number) =>
+  store.all("SELECT state, due, stability, difficulty, reps, lapses, step, last_review, modified_at FROM card WHERE id = ?", [id]);
+
+describe("a run", () => {
+  it("shows new cards, then Done, and each card once when rated Easy", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    const run = await engine.startRun(deck.id);
+    expect(run.cardsLeft()).toBe(3);
+    expect(await rateAll(run, "easy")).toEqual(["f0", "f1", "f2"]);
+    expect(run.current()).toBeNull();
+    expect(run.cardsLeft()).toBe(0);
+  });
+
+  it("has nothing to show for a deck with nothing due", async () => {
+    const { engine, deck } = await setup();
+    const run = await engine.startRun(deck.id);
+    expect(run.current()).toBeNull();
+    expect(run.cardsLeft()).toBe(0);
+    expect(run.intervals()).toBeNull();
+  });
+
+  it("refuses a deck that is not there", async () => {
+    const { engine } = await setup();
+    await expect(engine.startRun(99)).rejects.toThrow(/no deck/i);
+  });
+
+  it("gives the four next intervals from ts-fsrs, pinned to FSRS-6", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(1);
+    const oracle = await DefaultScheduler({ version: "FSRS-6" });
+    const now = new Date(clock.now());
+    const expected = [...oracle.preview({ card: oracle.newCard({ now }), now })].map((p) => p.card.dueAt.getTime() - now.getTime());
+    const run = await engine.startRun(deck.id);
+    expect(run.intervals()).toEqual({ again: expected[0], hard: expected[1], good: expected[2], easy: expected[3] });
+    expect(run.intervals()?.again).toBe(MIN);
+    expect(run.intervals()?.good).toBe(10 * MIN);
+  });
+
+  it("keeps matching ts-fsrs on a review card", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(1);
+    const oracle = await DefaultScheduler({ version: "FSRS-6" });
+    const first = new Date(clock.now());
+    const done = oracle.review({ card: oracle.newCard({ now: first }), grade: Rating.Easy, now: first }).card;
+    await (await engine.startRun(deck.id)).rate("easy");
+    const later = new Date(done.dueAt.getTime());
+    clock.set(later.getTime());
+    const expected = [...oracle.preview({ card: done, now: later })].map((p) => p.card.dueAt.getTime() - later.getTime());
+    const run = await engine.startRun(deck.id);
+    expect(run.intervals()).toEqual({ again: expected[0], hard: expected[1], good: expected[2], easy: expected[3] });
+  });
+
+  it("saves a rating at once, with the old state", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    const card = run.current()!;
+    await run.rate("good");
+    // A new engine on the same store sees it: nothing waits for the end of the run.
+    const again = await createEngine({ store, clock });
+    expect(await again.getCard(card.id)).toMatchObject({ state: "learning", due: clock.now() + 10 * MIN });
+    const [log] = await store.all<{ rating: number; kind: string; reviewed_at: number; before: string }>("SELECT * FROM review");
+    expect(log).toMatchObject({ rating: 3, kind: "learn", reviewed_at: clock.now() });
+    expect(JSON.parse(log.before)).toMatchObject({ state: "new", due: null, stability: null, reps: 0 });
+  });
+
+  it("brings a card back after Again, and ends when it is learned", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await run.rate("again");
+    expect(run.current()?.front).toBe("f1");
+    expect(run.cardsLeft()).toBe(2);
+    await run.rate("easy");
+    expect(run.current()?.front).toBe("f0");
+    await run.rate("easy");
+    expect(run.current()).toBeNull();
+  });
+
+  it("undoes back to the start of the run, with the exact old state", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(3);
+    const ids = (await engine.listCards(deck.id)).map((c) => c.id);
+    const start = await Promise.all(ids.map((id) => scheduleOf(store, id)));
+    const run = await engine.startRun(deck.id);
+    expect(run.canUndo()).toBe(false);
+    expect(await run.undo()).toBeNull();
+    await run.rate("good");
+    await run.rate("again");
+    await run.rate("easy");
+    expect(run.current()?.front).toBe("f0");
+    const back: string[] = [];
+    for (let u = await run.undo(); u; u = await run.undo()) back.push(`${u.rating} ${u.card.front}`);
+    expect(back).toEqual(["easy f2", "again f1", "good f0"]);
+    expect(await Promise.all(ids.map((id) => scheduleOf(store, id)))).toEqual(start);
+    expect(await store.all("SELECT * FROM review")).toEqual([]);
+    expect(run.current()?.front).toBe("f0");
+    expect(run.cardsLeft()).toBe(3);
+    expect(run.canUndo()).toBe(false);
+  });
+
+  it("undoes the last rating of a finished run", async () => {
+    const { engine, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy");
+    expect(run.current()).toBeNull();
+    expect((await run.undo())?.card.front).toBe("f0");
+    expect(run.current()?.front).toBe("f0");
+  });
+
+  it("skips a card without a rating, and the card stays due", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await run.skip();
+    expect(run.current()?.front).toBe("f1");
+    expect(run.cardsLeft()).toBe(1);
+    expect(await store.all("SELECT * FROM review")).toEqual([]);
+    expect((await engine.listDecks())[0].new).toBe(2);
+    await run.skip();
+    expect(run.current()).toBeNull();
+  });
+
+  it("counts the cards rated and the time spent, and undo takes them back", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(3);
+    const run = await engine.startRun(deck.id);
+    clock.set(clock.now() + 5_000);
+    await run.rate("easy");
+    clock.set(clock.now() + 7_000);
+    await run.rate("easy");
+    expect(run.summary()).toEqual({ cards: 2, ms: 12_000 });
+    await run.undo();
+    expect(run.summary()).toEqual({ cards: 1, ms: 5_000 });
+  });
+
+  it("caps the time on one card at a minute", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    clock.set(clock.now() + 30 * MIN);
+    await run.rate("easy");
+    expect(run.summary()).toEqual({ cards: 1, ms: MIN });
+  });
+
+  it("follows an edit, and drops a card that was deleted", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await engine.editCard(run.current()!.id, { front: "changed", back: "b" });
+    await run.refresh();
+    expect(run.current()?.front).toBe("changed");
+    await engine.deleteCard(run.current()!.id);
+    await run.refresh();
+    expect(run.current()?.front).toBe("f1");
+    expect(run.cardsLeft()).toBe(1);
+  });
+});
+
+describe("what is due", () => {
+  it("counts review cards due today and learning cards due soon, not later ones", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(3);
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy"); // review, due in days
+    await run.rate("good"); // learning, due in 10 minutes
+    await run.rate("easy");
+    expect((await engine.listDecks())[0]).toMatchObject({ due: 1, new: 0 });
+    clock.set(clock.now() + 12 * DAY);
+    expect((await engine.listDecks())[0].due).toBe(3);
+  });
+
+  it("keeps suspended cards out of the counts and the run", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(3);
+    await store.run("UPDATE card SET suspended = 1 WHERE id = (SELECT MIN(id) FROM card)");
+    expect((await engine.listDecks())[0].new).toBe(2);
+    const run = await engine.startRun(deck.id);
+    expect(await rateAll(run, "easy")).toEqual(["f1", "f2"]);
+  });
+
+  it("counts a card due before the next 4 am as due today", async () => {
+    const { engine, store, clock, deck, add } = await setup(at(18, 23));
+    await add(2);
+    await (await engine.startRun(deck.id)).rate("easy");
+    await store.run("UPDATE card SET due = ? WHERE state = 'review'", [at(19, 2)]);
+    expect((await engine.listDecks())[0].due).toBe(1);
+    await store.run("UPDATE card SET due = ? WHERE state = 'review'", [at(19, 5)]);
+    expect((await engine.listDecks())[0].due).toBe(0);
+    clock.set(at(19, 3, 59));
+    expect((await engine.listDecks())[0].due).toBe(0);
+    clock.set(at(19, 4));
+    expect((await engine.listDecks())[0].due).toBe(1);
+  });
+
+  it("gives learning cards, then review cards oldest first, then new cards", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(4);
+    const first = await engine.startRun(deck.id);
+    await first.rate("easy"); // f0, review
+    clock.set(clock.now() + 1 * DAY);
+    await first.rate("easy"); // f1, review, due a day after f0
+    await first.rate("good"); // f2, learning
+    await first.skip(); // f3 stays new
+    await store.run("UPDATE card SET due = ? WHERE state = 'review'", [clock.now() - 2 * DAY]);
+    await store.run("UPDATE card SET due = ? WHERE state = 'review' AND id = (SELECT MAX(id) FROM card WHERE state = 'review')", [clock.now() - 3 * DAY]);
+    clock.set(clock.now() + 20 * MIN);
+    const run = await engine.startRun(deck.id);
+    expect(await rateAll(run, "easy")).toEqual(["f2", "f1", "f0", "f3"]);
+  });
+});
+
+describe("new cards a day", () => {
+  it("lets in at most the deck's limit", async () => {
+    const { engine, deck, add } = await setup();
+    await add(12);
+    expect((await engine.listDecks())[0]).toMatchObject({ new: 10, newAvailable: 12 });
+    const run = await engine.startRun(deck.id);
+    expect(run.cardsLeft()).toBe(10);
+  });
+
+  it("counts the new cards already introduced today", async () => {
+    const { engine, deck, add } = await setup();
+    await add(12);
+    const first = await engine.startRun(deck.id);
+    for (let i = 0; i < 4; i++) await first.rate("easy");
+    expect((await engine.listDecks())[0]).toMatchObject({ new: 6, newAvailable: 8 });
+    expect((await engine.startRun(deck.id)).cardsLeft()).toBe(6);
+  });
+
+  it("counts a new card once, however often it is rated", async () => {
+    const { engine, deck, add } = await setup();
+    await add(8);
+    await engine.setNewPerDay(deck.id, 5);
+    const run = await engine.startRun(deck.id);
+    await run.rate("again");
+    for (let i = 0; i < 4; i++) await run.skip();
+    expect(run.current()?.front).toBe("f0");
+    await run.rate("again");
+    await run.rate("again");
+    expect((await engine.listDecks())[0].new).toBe(4);
+  });
+
+  it("gives the card back to the limit when a rating is undone", async () => {
+    const { engine, deck, add } = await setup();
+    await add(12);
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy");
+    await run.undo();
+    expect((await engine.listDecks())[0].new).toBe(10);
+  });
+
+  it("starts a new day at 4 am local time", async () => {
+    const { engine, clock, deck, add } = await setup(at(18, 22));
+    await add(12);
+    const run = await engine.startRun(deck.id);
+    for (let i = 0; i < 10; i++) await run.rate("easy");
+    clock.set(at(19, 3, 59));
+    expect((await engine.listDecks())[0].new).toBe(0);
+    clock.set(at(19, 4));
+    expect((await engine.listDecks())[0].new).toBe(2);
+    clock.set(at(19, 23));
+    expect((await engine.listDecks())[0].new).toBe(2);
+  });
+
+  it("respects a limit of 0", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    await engine.setNewPerDay(deck.id, 0);
+    expect((await engine.listDecks())[0]).toMatchObject({ new: 0, newAvailable: 3 });
+    expect((await engine.startRun(deck.id)).current()).toBeNull();
+  });
+
+  it("studies more: n new cards past the limit", async () => {
+    const { engine, deck, add } = await setup();
+    await add(14);
+    await engine.setNewPerDay(deck.id, 2);
+    const first = await engine.startRun(deck.id);
+    await rateAll(first, "easy");
+    expect((await engine.listDecks())[0]).toMatchObject({ new: 0, newAvailable: 12 });
+    const more = await engine.studyMore(deck.id, 10);
+    expect(more.cardsLeft()).toBe(10);
+    expect(await rateAll(more, "easy")).toHaveLength(10);
+    expect((await engine.listDecks())[0].newAvailable).toBe(2);
+  });
+
+  it("studies more only from the cards that are left", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    expect((await engine.studyMore(deck.id, 10)).cardsLeft()).toBe(3);
+  });
+});

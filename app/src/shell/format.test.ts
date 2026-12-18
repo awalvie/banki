@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, nextReview, nextReviewText } from "./format";
+import { formatCount, formatInterval, nextReview, nextReviewText } from "./format";
 
-const now = Date.UTC(2026, 11, 18, 9);
+const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
 
 describe("nextReview", () => {
@@ -17,6 +17,28 @@ describe("nextReview", () => {
   it("counts days ahead", () => {
     expect(nextReview({ state: "review", due: now + DAY }, now)).toEqual({ kind: "days", days: 1 });
     expect(nextReview({ state: "review", due: now + 3 * DAY }, now)).toEqual({ kind: "days", days: 3 });
+  });
+});
+
+describe("nextReview at the day edge", () => {
+  it("keeps the night before 4 am in the same day", () => {
+    const late = new Date(2026, 11, 19, 1).getTime();
+    expect(nextReview({ state: "review", due: new Date(2026, 11, 19, 3).getTime() }, late)).toEqual({ kind: "today" });
+    expect(nextReview({ state: "review", due: new Date(2026, 11, 19, 5).getTime() }, late)).toEqual({ kind: "days", days: 1 });
+    expect(nextReview({ state: "review", due: new Date(2026, 11, 20, 5).getTime() }, late)).toEqual({ kind: "days", days: 2 });
+  });
+});
+
+describe("formatInterval", () => {
+  it("writes minutes, hours, days, months and years", () => {
+    expect(formatInterval(10_000)).toBe("1m");
+    expect(formatInterval(5.5 * 60_000)).toBe("6m");
+    expect(formatInterval(10 * 60_000)).toBe("10m");
+    expect(formatInterval(3 * 3_600_000)).toBe("3h");
+    expect(formatInterval(8 * DAY)).toBe("8d");
+    expect(formatInterval(45 * DAY)).toBe("2mo");
+    expect(formatInterval(400 * DAY)).toBe("1.1y");
+    expect(formatInterval(730 * DAY)).toBe("2y");
   });
 });
 

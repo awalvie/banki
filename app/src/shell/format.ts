@@ -1,14 +1,12 @@
-import type { Card } from "../engine";
-
-const DAY = 86_400_000;
+import { daysAhead, type Card } from "../engine";
 
 /** When a card is next reviewed: as data, so the text is made in one place (`nextReviewText`). */
 export type NextReview = { kind: "new" } | { kind: "today" } | { kind: "days"; days: number };
 
-/** Whole days from now. The scheduler ticket will use the real 4 am day edge. */
+/** Whole study days from now (a day starts at 4 am). */
 export function nextReview({ state, due }: Pick<Card, "state" | "due">, now: number): NextReview {
   if (state === "new" || due === null) return { kind: "new" };
-  const days = Math.ceil((due - now) / DAY);
+  const days = daysAhead(due, now);
   return days <= 0 ? { kind: "today" } : { kind: "days", days };
 }
 
@@ -19,3 +17,17 @@ export function nextReviewText(next: NextReview): string {
 }
 
 export const formatCount = (n: number) => n.toLocaleString("en-US");
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** The wait until the next review, short: `1m`, `3h`, `4d`, `2mo`, `1.5y`. Under a minute counts as 1m. */
+export function formatInterval(ms: number): string {
+  if (ms < HOUR) return `${Math.max(1, Math.round(ms / MINUTE))}m`;
+  if (ms < DAY) return `${Math.round(ms / HOUR)}h`;
+  const days = Math.round(ms / DAY);
+  if (days < 30) return `${days}d`;
+  if (days < 365) return `${Math.round(days / 30)}mo`;
+  return `${Number((days / 365).toFixed(1))}y`;
+}

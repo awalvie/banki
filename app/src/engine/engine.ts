@@ -1,7 +1,12 @@
+import { deckCounts, createReviews, newToday, type Run } from "./review";
+import { createScheduler, type Rating } from "./schedule";
 import { migrate } from "./schema";
 import type { SqlValue, Store } from "./store";
 
 export type Clock = { now(): number };
+
+export type { Run } from "./review";
+export type { Rating } from "./schedule";
 
 export type CoverId = "sun" | "mist" | "peach";
 
@@ -16,10 +21,12 @@ export type Deck = {
   createdAt: number;
   /** All cards in the deck. */
   cards: number;
-  /** Cards due today. Always 0 until the scheduler is built. */
+  /** Cards due today: reviews due before the day ends (4 am), learning cards due soon. Paused cards are left out. */
   due: number;
-  /** New cards to study today: the new cards, up to `newPerDay`. */
+  /** New cards to study today: up to `newPerDay`, less the ones already introduced today. */
   new: number;
+  /** New cards in the deck that are not paused, whatever today's limit is. "Study more" draws from these. */
+  newAvailable: number;
 };
 
 export type CardState = "new" | "learning" | "review" | "relearning";
@@ -67,6 +74,10 @@ export interface Engine {
   /** Change the text only. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   editCard(id: number, text: CardText): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
+  /** Review the cards of a deck that are due today, then today's new cards. Every rating is saved at once. */
+  startRun(deckId: number): Promise<Run>;
+  /** Review the next `count` new cards of a deck, past today's limit. */
+  studyMore(deckId: number, count: number): Promise<Run>;
 }
 
 /** Built-in drawings. */
@@ -78,7 +89,7 @@ const MAX_NAME = 100;
 const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
-type DeckCountRow = DeckRow & { card_count: number; new_count: number };
+type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
 type NoteKind = "basic" | "reversed" | "cloze" | "other";
 type CardRow = {
   id: number;
@@ -109,8 +120,9 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   newPerDay: r.new_per_day,
   createdAt: r.created_at,
   cards: r.card_count ?? 0,
-  due: 0,
-  new: r.new_count ?? 0,
+  due: r.due_count ?? 0,
+  new: newToday(r.new_per_day, r.introduced ?? 0, r.new_available ?? 0),
+  newAvailable: r.new_available ?? 0,
 });
 
 const EDITABLE: NoteKind[] = ["basic", "reversed"];
@@ -194,7 +206,16 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
   const updateDeck = async (id: number, set: string, params: SqlValue[]) =>
     one(await store.all<DeckRow>(`UPDATE deck SET ${set} WHERE id = ? AND deleted_at IS NULL RETURNING *`, [...params, id]));
 
+  const getCard = async (id: number) => {
+    const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+    return row ? toCard(row) : null;
+  };
+  const reviews = createReviews({ store, clock, scheduler: await createScheduler(), getCard });
+
   return {
+    startRun: reviews.startRun,
+    studyMore: reviews.studyMore,
+
     async createDeck(rawName) {
       const name = cleanName(rawName);
       // One statement: two decks made at the same time cannot mix up their rows.
@@ -230,11 +251,11 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
     },
 
     async listDecks() {
+      const counts = deckCounts(clock.now());
       const rows = await store.all<DeckCountRow>(
-        `SELECT deck.*,
-           (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id) AS card_count,
-           MIN(deck.new_per_day, (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id AND card.state = 'new')) AS new_count
+        `SELECT deck.*, (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id) AS card_count, ${counts.sql}
          FROM live_deck AS deck ORDER BY created_at, id`,
+        counts.params,
       );
       return rows.map(toDeck);
     },
@@ -252,10 +273,7 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
       return toCard(row);
     },
 
-    async getCard(id) {
-      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
-      return row ? toCard(row) : null;
-    },
+    getCard,
 
     async listCards(deckId, query = "", { after = 0, limit = -1 } = {}) {
       const { where, params } = cardFilter(deckId, query);
