@@ -24,6 +24,8 @@
 
 Anki's scheduler is great. The app around it feels old. banki keeps your decks and your review history, and gives them a calmer place to live. No account, no server, nothing leaves your device.
 
+The name? **b**etter **anki**.
+
 ## What you can do
 
 - **Import from Anki.** Drop in an `.apkg` or `.colpkg` file. Your cards, images, sounds and review history come across, and your intervals pick up where Anki left off.
