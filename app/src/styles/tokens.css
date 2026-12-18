@@ -15,7 +15,8 @@
   --sand: #f1e4cc;
   --cream: #fffcf5;
   --ink: #15323a;
-  --ink-soft: #55696c;
+  --ink-soft: #4a5e61;
+  --fjord-deep: #114547;
 
   /* semantic colour */
   --bg: var(--paper);          /* the ground */
@@ -23,6 +24,7 @@
   --surface: var(--cream);     /* the card face, raised things */
   --text: var(--ink);
   --text-muted: var(--ink-soft);
+  --text-muted-strong: #33474b; /* small text: hints, labels, table heads */
   --line: var(--sand);
   --accent: var(--fjord);      /* the one main action, "Good" */
   --on-accent: var(--paper);
@@ -43,6 +45,14 @@
   --n-cabin: var(--cabin);
   --n-roof: var(--ink);
   --n-win: var(--paper);
+
+  /* sidebar and top bar: deep teal, cream text */
+  --side-bg: var(--fjord-deep);
+  --side-text: var(--paper);
+  --side-muted: #a9cbc6;
+  --side-active: rgba(251, 243, 228, 0.16);
+  --side-hover: rgba(251, 243, 228, 0.08);
+  --side-focus: var(--sun);
 
   /* type */
   --font-display: "Gabarito", system-ui, sans-serif; /* words, titles, buttons */
@@ -77,8 +87,8 @@
   --radius-pill: 999px; /* stand-alone buttons */
 
   /* size */
-  --control-h: 50px;
-  --control-h-sm: 42px;
+  --control-h: 48px;     /* primary, dialog */
+  --control-h-sm: 40px;  /* inline, toolbar */
   --hit-min: 44px;
 
   /* motion */
@@ -95,6 +105,7 @@
   --surface: #1d303c;
   --text: #f3eada;
   --text-muted: #9fb0b5;
+  --text-muted-strong: #c3d1d4;
   --line: rgba(243, 234, 218, 0.12);
   --accent: #e9b04f;
   --on-accent: #15242e;
@@ -112,6 +123,11 @@
   --n-cabin: #b9553a;
   --n-roof: #0f1a22;
   --n-win: #e9b04f;
+  --side-bg: #0f1a22;
+  --side-muted: #9fb0b5;
+  --side-active: rgba(243, 234, 218, 0.14);
+  --side-hover: rgba(243, 234, 218, 0.07);
+  --side-focus: #e9b04f;
 }
 
 @media (prefers-reduced-motion: reduce) {

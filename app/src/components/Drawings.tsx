@@ -18,11 +18,31 @@ export function DrawingDefs() {
           </feMerge>
         </filter>
 
+        <filter id="hand-sm" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="w" />
+          <feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G" result="d" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.16  0 0 0 0 0.2  1.6 0 0 0 -1.15" result="g" />
+          <feComposite in="g" in2="d" operator="in" result="gi" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.9  0 -1.8 0 0 0.52" result="l" />
+          <feComposite in="l" in2="d" operator="in" result="li" />
+          <feMerge>
+            <feMergeNode in="d" />
+            <feMergeNode in="li" />
+            <feMergeNode in="gi" />
+          </feMerge>
+        </filter>
+
         <symbol id="i-moon" viewBox="0 0 120 120">
-          <g filter="url(#hand)">
-            <path d="M58 8c29-1 53 21 54 50s-21 53-50 54S9 91 8 62 29 9 58 8z" style={{ fill: "var(--n-sun)" }} />
+          <mask id="i-moon-cut" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+            <rect x="-20" y="-20" width="160" height="160" fill="white" />
+            <circle cx="84" cy="44" r="42" fill="black" />
+          </mask>
+          <g mask="url(#i-moon-cut)">
+            <g filter="url(#hand)">
+              <path d="M58 8c29-1 53 21 54 50s-21 53-50 54S9 91 8 62 29 9 58 8z" style={{ fill: "var(--n-sun)" }} />
+            </g>
           </g>
-          <circle cx="84" cy="44" r="42" style={{ fill: "var(--n-sky)" }} />
         </symbol>
 
         <symbol id="i-sun" viewBox="0 0 120 120">
@@ -34,11 +54,11 @@ export function DrawingDefs() {
         <symbol id="i-strip" viewBox="0 0 600 120" preserveAspectRatio="xMidYMid slice">
           <g filter="url(#hand)">
             <rect x="-20" y="-20" width="640" height="160" style={{ fill: "var(--n-sky)" }} />
-            <g style={{ fill: "var(--n-dot)" }} opacity=".55">
-              <circle cx="64" cy="88.7" r="4.5" /><circle cx="109" cy="69.9" r="4.5" /><circle cx="154" cy="49.4" r="4.5" />
+            <g style={{ fill: "var(--n-dot)", opacity: "var(--dots-o, .55)" }}>
+              <circle cx="109" cy="69.9" r="4.5" />
               <circle cx="199" cy="37.1" r="4.5" /><circle cx="244" cy="24.9" r="4.5" /><circle cx="289" cy="22.2" r="4.5" />
               <circle cx="334" cy="25.1" r="4.5" /><circle cx="379" cy="29.7" r="4.5" /><circle cx="424" cy="43.9" r="4.5" />
-              <circle cx="469" cy="57.7" r="4.5" /><circle cx="514" cy="78.6" r="4.5" /><circle cx="559" cy="101.0" r="4.5" />
+              <circle cx="469" cy="57.7" r="4.5" /><circle cx="514" cy="78.6" r="4.5" />
             </g>
             <circle cx="173" cy="44" r="19" style={{ fill: "var(--n-sun)", opacity: "var(--sun-o)" }} />
             <path d="M-20 98C40 72 70 54 96 52c20-1 34 16 54 26 40 18 80 4 112-16 18-11 34-8 50 6 38 30 88 18 128-4 18-9 34-4 50 10 40 28 90 24 130 18v50H-20z" style={{ fill: "var(--n-far)" }} />
