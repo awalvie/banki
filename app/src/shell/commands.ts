@@ -4,7 +4,7 @@ import type { Route } from "./route";
 import type { ThemePref } from "./theme";
 
 /** What a command does. */
-export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" };
+export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "export"; deck: { id: number; name: string } };
 
 export type CommandGroup = "decks" | "do";
 
@@ -33,7 +33,7 @@ export function currentDeckId(route: Route, focused: number | null): number | nu
 
 /**
  * The commands in the command menu.
- * "Add card" goes to the deck in `targetId`, else to the first deck.
+ * "Add card" goes to the deck in `targetId`, else to the first deck. "Export" is only for the deck in `targetId`.
  */
 export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref }): MenuCommand[] {
   const goTo: MenuCommand[] = decks.map((d) => ({
@@ -42,11 +42,15 @@ export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; t
     group: "decks",
     action: { kind: "go", route: { name: "deck", id: d.id } },
   }));
+  const current = decks.find((d) => d.id === targetId);
   const addTo = decks.find((d) => d.id === targetId) ?? decks[0];
   const todo: MenuCommand[] = [
     { id: "import", label: "Import from Anki", group: "do", action: { kind: "go", route: { name: "import" } } },
     ...(addTo
       ? [{ id: "add-card", label: `Add card to ${pathLabel(addTo.path)}`, group: "do", keywords: ["new", "card"], action: { kind: "go", route: { name: "deck", id: addTo.id, card: "new" } } } satisfies MenuCommand]
+      : []),
+    ...(current
+      ? [{ id: "export", label: `Export ${pathLabel(current.path)} to Anki`, group: "do", keywords: ["apkg", "download", "save"], action: { kind: "export", deck: { id: current.id, name: current.name } } } satisfies MenuCommand]
       : []),
     { id: "backup", label: "Back up", group: "do", keywords: ["backup", "save", "restore", "export"], action: { kind: "backup" } },
     { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },

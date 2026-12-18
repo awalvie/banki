@@ -100,7 +100,7 @@ All strings below are new. They were not in the design flow.
 
 All strings below are new.
 
-- Deck button: **Deck menu**. Items: **Rename** · **Change cover** · **New cards a day** · **Delete deck**
+- Deck button: **Deck menu**. Items: **Rename** · **Change cover** · **New cards a day** · **Export to Anki** _(new)_ · **Delete deck**
 - Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
 - Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
 - New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
@@ -157,7 +157,7 @@ All strings below are new.
 
 - Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Go to a deck or do something". Empty result: "Nothing found."
 - Groups: **Go to a deck** (one row per deck, emoji and name) · **Do**
-- Do rows: **Import from Anki** · **Back up** (opens the Backup sheet) _(new)_ · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
+- Do rows: **Import from Anki** · **Back up** (opens the Backup sheet) _(new)_ · **Export Norsk ord to Anki** (the deck you are on, or the deck with focus on Decks; none otherwise) _(new)_ · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
 - Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Esc Stop the import, or back to decks.
 - Each screen names its keys next to its handlers, and the list is built from them.
 - `?` and Ctrl+K work on every screen, Review and Done too. Ctrl+K also works while you type in a field. No other key does.
@@ -177,5 +177,7 @@ All strings below are new.
   - Broken: "This backup file is broken. Nothing was changed."
   - Out of room: "banki ran out of room." · Storage blocked: "banki can't use storage here."
   - Any other: "banki couldn't restore that backup."
+- Export (new): **Export to Anki** in the deck menu, and **Export Norsk ord to Anki** in Ctrl+K. It downloads `<deck name>.apkg` (the deck with its sub-decks) at once, then the toast "Exported Norsk ord."
+  - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported." Out of room or storage blocked: their own lines.
 - Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup."
 - Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet".

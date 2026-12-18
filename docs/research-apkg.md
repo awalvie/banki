@@ -179,3 +179,21 @@ From `rslib/src/card/mod.rs` L53-67 (`CardQueue`) and the field list L80-110:
 3. **Item 4**: `due` has 3 meanings (position, unix seconds, days since creation) chosen by `queue`; days use `rollover` and `creationOffset`; filtered-deck cards use `odue`.
 4. **Item 5**: memory state exists only if the user enabled FSRS (and exported with scheduling); weights come only with "Include deck presets". Pin ts-fsrs to FSRS-6.
 5. **Add**: new files use schema 18 with protobuf blobs for note types and decks; `unicase` collation; WAL header. Re-import never updates existing cards (only notes, by GUID and `mod`).
+
+## 12. What banki writes on export (`.apkg`, latest package version)
+
+Code: `app/src/engine/export/`. Same pinned commit `fd8bcb46cefe`. The files are checked with real Anki 26.09.4: `just verify-export`.
+
+- **Package** (`colpkg/export.rs` L139-154; `meta.rs`): zip, entries stored (no deflate): `meta` (protobuf `version = 3`), `collection.anki21b`, `media`, files `0..n`. No dummy `collection.anki2` (it only shows old Anki a "too new" note).
+- **zstd**: the collection, the media list and each media file are zstd frames. banki writes raw blocks (RFC 8878 section 3.1.1.2.3), a valid frame, so it needs no compressor. Files are not smaller than the input.
+- **Media list**: protobuf `MediaEntries` (`import_export.proto` L115-128): name, size, sha1. Entry `i` is the zip file `i`.
+- **Tables**: schema 18 as Anki wrote them (section 9), without `COLLATE unicase`. Deck names use `\x1f` between parts. The `Default` deck row is left out: Anki makes it.
+- **Note types**: a type from a new file keeps its `notetypes.config` bytes. A type from an old file is JSON; it becomes protobuf as `From<NotetypeSchema11> for Notetype` does (`rslib/src/notetype/schema11.rs` L98-121): kind, sort field, css, latex, original stock kind. Field and template configs hold only what banki keeps (names, front, back; font Arial 20, `schema11.rs` L271-286).
+- **Cards** (`card/mod.rs` L42-107, `storage/card/data.rs` L18-62):
+  - `type`: new 0, learning 1, review 2, relearning 3. `queue`: new 0, learning 1, review 2, paused -1 (keeps `type` and `due`).
+  - `due`: new = place in the queue; learning = unix seconds; review = days since `col.crt`. `crt` is the rollover hour (4) of the day before the oldest date a card needs, so no day count is negative (`scheduler/timing.rs` L69-81). `creationOffset` is this computer's. A review date is rounded to Anki's day, with one hour of slack for summer time.
+  - `ivl`: days from the last review to the due date, at least 1 (banki keeps no interval). `factor` 2500 (Anki's default start ease, 2.5) for a studied card, 0 for a new one: banki keeps no SM-2 ease. `reps`, `lapses`, `flags` as kept. `left` 0, `odue` 0, `odid` 0.
+  - `data`: `{"s": stability, "d": difficulty, "lrt": last review in seconds}` when banki has them, else `{}`.
+- **Review log**: `id` = time in ms (moved by 1 ms on a clash), `ease` = rating, `time` = answer time, `type` as `RevlogReviewKind` (`revlog/mod.rs` L65-80). banki keeps no interval or ease of a review row, so `ivl`, `lastIvl` and `factor` are 0. A reset and a cram review (kinds `reset`, `cram`) keep `factor` 0; set-due, filtered and rescheduling rows get 2500, so Anki does not read them as a reset or a cram review.
+- **Notes**: `sfld` is the first field and `csum` 0: Anki works both out again on import (`apkg/import/notes.rs` L434).
+- **Minimum Anki**: the manual says backups from 2.1.50 do not import into older Anki (`anki-manual` `src/backups.md` L48), and the `Support older Anki versions` option (`src/exporting.md` L61-66) is what makes the same new files. The Anki source has no version number for `.apkg` itself.

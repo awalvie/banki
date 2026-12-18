@@ -39,13 +39,14 @@ banki keeps what is good in Anki, the scheduler, and drops the old shell. Bring 
 - **Cloze cards** show correctly. They are read-only.
 - **Add and edit** basic cards.
 - **Back up and restore** all your data as one file.
+- **Export a deck to Anki** (`.apkg`, with its sub-decks, progress, review log and media). It is the new package format that Anki writes when "Support older Anki versions" is off. Anki 2.1.50 or later reads it: Anki's manual says backups made with 2.1.50 do not import into older versions, and the same change brought this format (`docs/research-apkg.md` section 2). We could not find the version number for `.apkg` itself in the Anki source.
 - **Keyboard first**: one key for each action, and a command menu on Ctrl+K.
 
 ## Not yet
 
 - No sync.
 - No accounts.
-- No `.apkg` export. Use the backup file for now.
+- Export writes only the new Anki file format. Old Anki versions cannot open it.
 - No cloze editing.
 - Web only. No phone app.
 

@@ -1,0 +1,128 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { memoryStore, openFile, testBackup } from "../test/memory-store";
+import { createEngine } from "./engine";
+import type { Clock, Engine } from "./engine";
+import { DeckNotFound } from "./export/export-apkg";
+import { makeImporter } from "./import/import-apkg";
+import { readApkg } from "./apkg/read-apkg";
+import type { Store } from "./store";
+
+const fixtures = new URL("../../tests/fixtures/apkg/", import.meta.url);
+const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(name, fixtures)));
+const clock: Clock = { now: () => Date.parse("2026-12-01T10:00:00Z") };
+
+const setup = async () => {
+  const store = await memoryStore();
+  const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile }), backup: testBackup(store) });
+  return { store, engine };
+};
+
+/**
+ * Everything a deck holds, without the ids that differ between two banki databases.
+ * A review date is a whole Anki day, so the hour is not compared: the file's own summer time offset and the offset of the export day can differ by an hour.
+ */
+const snapshot = async (store: Store) => ({
+  decks: await store.all("SELECT d.name, (SELECT p.name FROM deck p WHERE p.id = d.parent_id) AS parent FROM live_deck d ORDER BY d.name"),
+  notes: await store.all("SELECT guid, kind, fields, field_names, tags, json_remove(source, '$.config') AS source FROM note ORDER BY guid"),
+  cards: await store.all(
+    `SELECT note.guid, card.ord, card.state, card.due / 86400000 AS due_day, card.position, card.stability, card.difficulty, card.reps, card.lapses,
+            card.last_review, card.suspended, card.flags, deck.name AS deck
+     FROM card JOIN note ON note.id = card.note_id JOIN deck ON deck.id = card.deck_id ORDER BY note.guid, card.ord`,
+  ),
+  reviews: await store.all(
+    `SELECT note.guid, card.ord, review.reviewed_at, review.rating, review.kind, review.duration_ms
+     FROM review JOIN card ON card.id = review.card_id JOIN note ON note.id = card.note_id ORDER BY review.reviewed_at, note.guid`,
+  ),
+  media: await store.all("SELECT name, bytes FROM media ORDER BY name"),
+});
+
+const topDeck = async (engine: Engine) => (await engine.listDecks())[0];
+
+describe("export: a deck as an Anki package", () => {
+  it.each(["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg"])(
+    "%s: export, then import into an empty banki, gives the same data",
+    async (file) => {
+      const a = await setup();
+      await a.engine.importApkg(bytesOf(file));
+      const exported = await a.engine.exportApkg((await topDeck(a.engine)).id);
+
+      const b = await setup();
+      await b.engine.importApkg(exported);
+      expect(await snapshot(b.store)).toEqual(await snapshot(a.store));
+    },
+  );
+
+  it("writes the new package: meta 3, zstd collection, the deck tree with the Anki separator", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("subdecks.apkg"));
+    const bytes = await engine.exportApkg((await topDeck(engine)).id);
+    const col = await readApkg(bytes, { openStore: openFile });
+    expect(col.cards).toHaveLength(6);
+    expect(col.decks.filter((d) => !d.isEmptyDefault).map((d) => [d.name, d.children.map((c) => c.name)])).toEqual([["Norsk", ["Substantiv", "Verb"]]]);
+  });
+
+  it("keeps the note type of a card banki cannot show, and the media", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("image-occlusion.apkg"));
+    const col = await readApkg(await engine.exportApkg((await topDeck(engine)).id), { openStore: openFile });
+    const original = await readApkg(bytesOf("image-occlusion.apkg"), { openStore: openFile });
+    expect(col.noteTypes.map((t) => [t.name, t.kind, t.fields, t.templates, t.css])).toEqual(original.noteTypes.filter((t) => col.noteTypes.some((c) => c.id === t.id)).map((t) => [t.name, t.kind, t.fields, t.templates, t.css]));
+    expect([...col.media.keys()]).toEqual([...original.media.keys()]);
+  });
+
+  it("converts a note type from an old file to the new form", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("basic-legacy.apkg"));
+    const col = await readApkg(await engine.exportApkg((await topDeck(engine)).id), { openStore: openFile });
+    const original = await readApkg(bytesOf("basic-legacy.apkg"), { openStore: openFile });
+    const [type] = col.noteTypes;
+    const [was] = original.noteTypes.filter((t) => t.id === type.id);
+    expect(type.source.config[0]).not.toBe(0x7b);
+    expect([type.name, type.fields, type.templates, type.css]).toEqual([was.name, was.fields, was.templates, was.css]);
+  });
+
+  it("a card made in banki has a plain note type", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Mine");
+    await engine.addCard(deck.id, { front: "hei", back: "hello" });
+    const col = await readApkg(await engine.exportApkg(deck.id), { openStore: openFile });
+    expect(col.notes.map((n) => n.fields)).toEqual([["hei", "hello"]]);
+    expect(col.noteTypes.map((t) => [t.name, t.fields])).toEqual([["Basic", ["Front", "Back"]]]);
+    expect(col.cards.map((c) => c.state)).toEqual(["new"]);
+  });
+
+  it("a deck that is not there is a typed error", async () => {
+    const { engine } = await setup();
+    await expect(engine.exportApkg(999)).rejects.toBeInstanceOf(DeckNotFound);
+  });
+
+  /** `just verify-export` sets this: it writes one export per fixture for real Anki to read (`tests/fixtures/verify_export.py`). */
+  it.runIf(process.env.EXPORT_DIR)("writes the exports for the Anki check", async () => {
+    const dir = process.env.EXPORT_DIR!;
+    mkdirSync(dir, { recursive: true });
+    for (const file of ["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "image-occlusion.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg", "collection.colpkg"]) {
+      const { engine } = await setup();
+      await engine.importApkg(bytesOf(file));
+      for (const deck of await engine.listDecks()) writeFileSync(`${dir}/${file.replace(/\.[a-z]+$/, "")}.${deck.name}.apkg`, await engine.exportApkg(deck.id));
+    }
+  });
+});
+
+describe("export: review rows keep their meaning", () => {
+  it("a reset stays a reset and a set-due row stays a set-due row", async () => {
+    const a = await setup();
+    await a.engine.importApkg(bytesOf("basic-new.apkg"));
+    const [{ id: card }] = await a.store.all<{ id: number }>("SELECT id FROM card LIMIT 1");
+    await a.store.batch([
+      { sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms) VALUES (?, 1, 0, 'reset', 0), (?, 2, 0, 'manual', 0)", params: [card, card] },
+    ]);
+    const file = await readApkg(await a.engine.exportApkg((await topDeck(a.engine)).id), { openStore: openFile });
+    const rows = file.reviews.filter((r) => r.id === 1 || r.id === 2);
+    expect(rows.map((r) => [r.kind, r.factor === 0])).toEqual([["manual", true], ["manual", false]]);
+
+    const b = await setup();
+    await b.engine.importApkg(await a.engine.exportApkg((await topDeck(a.engine)).id));
+    expect(await b.store.all("SELECT kind FROM review WHERE reviewed_at IN (1, 2) ORDER BY reviewed_at")).toEqual([{ kind: "reset" }, { kind: "manual" }]);
+  });
+});

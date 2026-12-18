@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Strip } from "../components/Drawings";
 import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
+import { download } from "./download";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { backupFileName, backupTimeText } from "./format";
@@ -28,15 +29,6 @@ export function useBackupHint() {
   const state = useBackupState();
   const unsaved = decks.length > 0 && state !== "saved";
   return { dot: unsaved, line: unsaved && state === null && mode === "opfs" };
-}
-
-/** Hands the bytes to the browser as a download. */
-function download(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: name });
-  link.click();
-  // The click starts the download at once, so the URL can go.
-  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /**

@@ -9,6 +9,7 @@ import { Done } from "./done";
 import { Decks } from "./decks";
 import { AboutDialog, ShortcutsDialog } from "./dialogs";
 import { EngineProvider, useEngine } from "./engine-context";
+import { exportDeck } from "./export";
 import { FocusedDeckProvider, focusedDeckId, useFocusedDeck } from "./focused-deck";
 import { ImportedScreen, ImportScreen } from "./import";
 import { ImportProvider } from "./import-context";
@@ -34,7 +35,7 @@ function Screen({ route }: { route: Route }) {
 
 function Frame() {
   const route = useRoute();
-  const { flat } = useEngine();
+  const { flat, engine } = useEngine();
   const focused = useFocusedDeck();
   const theme = useTheme();
   const [navDialog, setNavDialog] = useState<NavDialog>(null);
@@ -58,6 +59,7 @@ function Frame() {
     else if (action?.kind === "theme") theme.step();
     else if (action?.kind === "shortcuts") setNavDialog("shortcuts");
     else if (action?.kind === "backup") setNavDialog("backup");
+    else if (action?.kind === "export" && engine) void exportDeck(engine, action.deck);
   };
 
   return (

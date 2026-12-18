@@ -149,6 +149,14 @@ const REVIEW_KIND: Record<ReadReview["kind"], string> = {
 };
 
 /**
+ * The kind banki stores. Anki marks a reset (a Manual row) and a cram review (a Filtered row) by ease factor 0, and the
+ * same kinds with a factor are a set-due row and a rescheduling row (`rslib/src/revlog/mod.rs` L101-129, see `answers.ts`).
+ * banki keeps no factor, so the two get their own kinds and an export can write each back as it was.
+ */
+const storedKind = (r: ReadReview) =>
+  r.factor === 0 && r.kind === "manual" ? "reset" : r.factor === 0 && r.kind === "filtered" ? "cram" : REVIEW_KIND[r.kind];
+
+/**
  * Turns what the reader found into the rows to write. Nothing here touches the store, and no row
  * carries an id of its own: decks, notes and cards are found again by what they are (the newest
  * deck, the guid, the guid with the card's number), so no other write can take an id from the import.
@@ -274,7 +282,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     for (const r of fresh) {
       reviewRows.push({
         card_id: sql("(SELECT card.id FROM card JOIN note ON note.id = card.note_id WHERE note.guid = ? AND card.ord = ?)", guid, card.template),
-        reviewed_at: r.id, rating: r.rating, kind: REVIEW_KIND[r.kind], duration_ms: r.timeMs,
+        reviewed_at: r.id, rating: r.rating, kind: storedKind(r), duration_ms: r.timeMs,
       });
     }
 

@@ -35,6 +35,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
       case "batch": return store.batch(msg.statements);
       case "backup": return backup.create();
       case "restore": return backup.restore(msg.bytes);
+      case "export": return backup.exportApkg(msg.deckId);
       case "import":
         return importer(msg.bytes, {
           signal: cancel.signal,
@@ -62,7 +63,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
     }
     imports.delete(msg.id);
     waiting.delete(msg.id);
-    // The backup file moves to the page, not copied.
-    post(reply, reply.ok && msg.op === "backup" ? [(reply.value as Uint8Array).buffer as ArrayBuffer] : undefined);
+    // The backup or export file moves to the page, not copied.
+    post(reply, reply.ok && (msg.op === "backup" || msg.op === "export") ? [(reply.value as Uint8Array).buffer as ArrayBuffer] : undefined);
   };
 }

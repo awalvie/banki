@@ -95,6 +95,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
   const backup: Backup = {
     create: () => call<"backup">({ op: "backup" }),
     restore: (bytes) => call<"restore">({ op: "restore", bytes }, { transfer: [bytes.buffer] }),
+    exportApkg: (deckId) => call<"export">({ op: "export", deckId }),
   };
   return { store, mode, importer, backup };
 }

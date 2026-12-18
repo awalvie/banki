@@ -16,3 +16,4 @@ export type * from "./apkg/types";
 export { mediaName, mediaRefs, stripSounds } from "./apkg/media";
 export { BackupTooNew, BrokenBackup, NotABackup, makeBackup } from "./backup";
 export type { Backup } from "./backup";
+export { DeckNotFound } from "./export/export-apkg";

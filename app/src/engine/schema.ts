@@ -79,7 +79,7 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
    ALTER TABLE card ADD COLUMN anki_id INTEGER;
    CREATE INDEX card_due ON card (deck_id, state, due)`,
   // One row per answer, from banki or from Anki's review log. `rating` is 1 to 4 (Again, Hard, Good, Easy);
-  // `kind` says what Anki logged ('learn', 'review', 'relearn', 'filtered', 'manual', 'rescheduled', 'unknown').
+  // `kind` says what Anki logged ('learn', 'review', 'relearn', 'filtered', 'cram', 'manual', 'reset', 'rescheduled', 'unknown'; 'reset' and 'cram' are a manual and a filtered row with ease factor 0).
   // `before` is the card's schedule just before this answer, as JSON, so Undo can put it back. Null for Anki rows.
   `CREATE TABLE review (
      id INTEGER PRIMARY KEY,

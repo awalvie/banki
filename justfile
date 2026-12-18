@@ -28,3 +28,14 @@ fixtures:
     PYTHONPATH=$(echo "$lib"/lib/python3*/site-packages) \
     FAKETIME_LIB="$ft/lib/libfaketime.so.1" \
     nix shell nixpkgs#python3 -c python3 app/tests/fixtures/build_apkg_fixtures.py
+
+# Export every fixture deck with banki, then read the files with real Anki (needs nix)
+verify-export:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(mktemp -d)
+    (cd app && EXPORT_DIR="$out" npx vitest run src/engine/export.test.ts)
+    lib=$(nix build 'nixpkgs#anki^lib' --no-link --print-out-paths)
+    PYTHONPATH=$(echo "$lib"/lib/python3*/site-packages) \
+    nix shell nixpkgs#python3 -c python3 app/tests/fixtures/verify_export.py "$out"/*.apkg
+    rm -r "$out"

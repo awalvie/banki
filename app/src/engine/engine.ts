@@ -120,6 +120,8 @@ export interface Engine {
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
   /** One file with every deck, card, review row and file of media. See `Backup`. */
   backup(): Promise<Uint8Array>;
+  /** A deck with its sub-decks, cards, progress, review rows and media as an Anki package (.apkg, new format). Throws `DeckNotFound`. */
+  exportApkg(deckId: number): Promise<Uint8Array>;
   /** Replaces all data with a backup, all or nothing. Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`. */
   restore(bytes: Uint8Array): Promise<void>;
   /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
@@ -404,6 +406,7 @@ export async function createEngine({ store, clock, importer, backup }: { store: 
 
     backup: () => backup.create(),
     restore: (bytes) => backup.restore(bytes),
+    exportApkg: (deckId) => backup.exportApkg(deckId),
 
     media: (names) => readMedia(store, names),
 

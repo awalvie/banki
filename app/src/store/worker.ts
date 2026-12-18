@@ -17,7 +17,7 @@ async function start(): Promise<Backend> {
   // Only a disk store can run out of room. A memory store has its own limit.
   const backend = (store: Store, mode: StoreMode): Backend => {
     const parts = { store, openFile: (file?: Uint8Array) => openMemoryStore({ wasm, file }), checkRoom: mode === "opfs" ? checkRoom : undefined };
-    return { store, mode, importer: makeImporter({ ...parts, clock: { now: () => Date.now() } }), backup: makeBackup(parts) };
+    return { store, mode, importer: makeImporter({ ...parts, clock: { now: () => Date.now() } }), backup: makeBackup({ ...parts, clock: { now: () => Date.now() } }) };
   };
   try {
     return backend(await openOpfsStore({ wasm }), "opfs");

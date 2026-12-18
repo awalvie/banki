@@ -31,6 +31,13 @@ describe("buildCommands", () => {
     expect(find("add-card", build({ decks: [] }))).toBeUndefined();
   });
 
+  it("exports the current deck, and shows no row without one", () => {
+    const row = find("export", build({ targetId: 3 }));
+    expect(row?.label).toBe("Export Norsk ord › Verb to Anki");
+    expect(row?.action).toEqual({ kind: "export", deck: { id: 3, name: "Verb" } });
+    expect(find("export")).toBeUndefined();
+  });
+
   it("changes the theme and shows the current one", () => {
     expect(find("theme")?.action).toEqual({ kind: "theme" });
     expect(find("theme", build({ theme: "dark" }))?.note).toBe("Dark");

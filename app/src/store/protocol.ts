@@ -12,6 +12,7 @@ export type Request =
   | { id: number; op: "import"; bytes: Uint8Array; ifHere?: ImportOptions["ifHere"] }
   | { id: number; op: "backup" }
   | { id: number; op: "restore"; bytes: Uint8Array }
+  | { id: number; op: "export"; deckId: number }
   /** Stops the import that was asked for with id `target`. It gets no reply. */
   | { id: number; op: "cancel"; target: number }
   /** Lets the import `target` write, after it said `writing`. From then on it cannot be stopped. It gets no reply. */
@@ -26,6 +27,7 @@ export interface Answers {
   import: ImportResult;
   backup: Uint8Array;
   restore: void;
+  export: Uint8Array;
 }
 
 export type Reply =

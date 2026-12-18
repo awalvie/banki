@@ -3,6 +3,7 @@ import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover,
 import { toast } from "sonner";
 import type { DeckNode } from "../engine";
 import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-dialogs";
+import { exportDeck } from "./export";
 import { failedLine } from "./failed";
 import { useEngine } from "./engine-context";
 import { IconDots } from "./icons";
@@ -10,12 +11,14 @@ import { useNarrow } from "./media";
 import { Sheet } from "./Sheet";
 
 type Dialog = "rename" | "cover" | "perDay" | "delete";
+type Item = Dialog | "export";
 
-const ITEMS: { id: Dialog; label: string; danger?: boolean }[][] = [
+const ITEMS: { id: Item; label: string; danger?: boolean }[][] = [
   [
     { id: "rename", label: "Rename" },
     { id: "cover", label: "Change cover" },
     { id: "perDay", label: "New cards a day" },
+    { id: "export", label: "Export to Anki" },
   ],
   [{ id: "delete", label: "Delete deck", danger: true }],
 ];
@@ -34,7 +37,7 @@ const items = () =>
 
 /** The ⋯ button of a deck. A popover on wide windows, a sheet from the bottom on phones. */
 export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () => void }) {
-  const { change } = useEngine();
+  const { change, engine } = useEngine();
   const narrow = useNarrow();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -42,6 +45,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
 
   const pick = (key: Key) => {
     setSheetOpen(false);
+    if (key === "export") return void (engine && exportDeck(engine, deck));
     setDialog(key as Dialog);
   };
 
