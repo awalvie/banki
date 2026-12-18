@@ -6,7 +6,7 @@ import { Strip } from "../components/Drawings";
 import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
 import { download } from "./download";
 import { useEngine } from "./engine-context";
-import { failedLine } from "./failed";
+import { failedLine, logUnexpected } from "./failed";
 import { backupFileName, backupTimeText } from "./format";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
@@ -63,7 +63,7 @@ export function useRestore(onRestored: () => void) {
         onRestored();
         toast("Backup restored.");
       } catch (e) {
-        console.error(e);
+        logUnexpected(e);
         setPicked(null);
         setError(restoreError(e));
       } finally {

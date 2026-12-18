@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlreadyHere, type ImportOptions, type ImportProgress, type ImportResult } from "../engine";
 import { useEngine } from "./engine-context";
+import { logUnexpected } from "./failed";
 import { go, replace } from "./route";
 
 export type ImportPhase =
@@ -71,7 +72,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         setPhase({ name: "ready" });
         replace({ name: "imported" });
       } catch (e) {
-        console.error(e);
+        logUnexpected(e);
         // A cancel is not a failure: the screen goes back to Ready.
         const error = e instanceof Error ? e : new Error(String(e));
         if (abort.signal.aborted) setPhase({ name: "ready" });

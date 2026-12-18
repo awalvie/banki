@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { DropZone, FileTrigger, type DropZoneProps } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
@@ -119,6 +119,12 @@ export function ImportScreen() {
   const { phase, cancel, reset } = useImport();
   // An error belongs to one visit: coming back to the screen shows a fresh drop zone.
   useEffect(() => reset, [reset]);
+  // A cancel takes the Cancel button away: hand focus to the choose-file button.
+  const was = useRef(phase.name);
+  useEffect(() => {
+    if (was.current === "working" && phase.name === "ready") document.querySelector<HTMLElement>(".bk-dz button")?.focus();
+    was.current = phase.name;
+  }, [phase.name]);
   useKeys(IMPORT_KEYS, { Escape: () => (phase.name === "working" ? cancel() : go({ name: "decks" })) });
   return (
     <>
@@ -148,8 +154,10 @@ export function ImportedScreen() {
   const missingSounds = total((d) => d.missingSounds);
   const hidden = total((d) => d.cannotShow);
   const skipped = update?.skipped ?? 0;
-  const first = decks.find((d) => d.cards > 0) ?? decks[0];
-  const [only] = decks.length === 1 ? decks : [];
+  // A parent deck with no cards of its own is not worth a line.
+  const listed = decks.some((d) => d.cards > 0) ? decks.filter((d) => d.cards > 0) : decks;
+  const first = listed[0];
+  const [only] = listed.length === 1 ? listed : [];
   const notes = [
     hidden > 0 && `${formatCount(hidden)} ${hidden === 1 ? "card" : "cards"} banki can't show yet. They are kept and will come back in an export.`,
     skipped > 0 && `${formatCount(skipped)} ${skipped === 1 ? "card was" : "cards were"} left alone: the card type is not the same as in banki.`,
@@ -162,11 +170,11 @@ export function ImportedScreen() {
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         {only && <span className="bk-arrive-emoji" aria-hidden="true">{only.emoji}</span>}
-        {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${decks.length} decks.`}
+        {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${listed.length} decks.`}
       </h1>
       {!only && (
         <ul className="bk-arrive-decks">
-          {decks.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
+          {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
         </ul>
       )}
       {update ? (

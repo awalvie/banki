@@ -1,4 +1,7 @@
-.bk-band.is-tall { min-height: calc(max(var(--hero-h), 11vw + 130px) + var(--space-6)); }
+.bk-band.is-tall { min-height: min(calc(max(var(--hero-h), 11vw + 130px) + var(--space-6)), 260px); }
+
+/* A long title grows the band: the sub line stays above the hills, on a plain chip. */
+.bk-band.is-tall .bk-band-in { padding-bottom: var(--space-12); }
 
 .bk-back {
   display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); margin-left: calc(-1 * var(--space-1));
@@ -11,11 +14,11 @@
 
 .bk-deck-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
 
-.bk-deck-title .bk-h1 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.bk-deck-title .bk-h1 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; padding-right: var(--space-12); }
 
 .bk-deck-emoji { font-size: var(--text-3xl); line-height: 1; }
 
-.bk-deck-title .bk-sub { grid-column: 1 / -1; }
+.bk-deck-title .bk-sub { grid-column: 1 / -1; justify-self: start; padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--surface); }
 
 .bk-empty.is-plain { padding: var(--space-8) 0; gap: var(--space-5); }
 
