@@ -9,7 +9,7 @@ const change = vi.fn();
 vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], engine: {}, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
-  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, kind: "basic", ...over,
+  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", ...over,
 });
 
 let root: Root | null = null;
