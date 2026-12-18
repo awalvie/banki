@@ -1,19 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
 import { AboutDialog, ShortcutsDialog } from "./dialogs";
-import { Sheet } from "./ui";
+import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
+import type { Route } from "./route";
+import { Sheet } from "./Sheet";
+import { useTheme, type ThemePref } from "./theme";
 
-const I = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
-);
-const IconDecks = () => <I><rect x="4" y="7" width="16" height="12" rx="3" /><path d="M7 4h10" /></I>;
-const IconImport = () => <I><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></I>;
-const IconBackup = () => <I><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 0 9.5z" /></I>;
-const IconSun = () => <I><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></I>;
-const IconMoon = () => <I><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></I>;
-const IconKeys = () => <I><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></I>;
-export const IconPencil = () => <I><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></I>;
+export type NavDialog = "backup" | "shortcuts" | "about" | null;
+
+const THEME: Record<ThemePref, { label: string; icon: ReactNode }> = {
+  system: { label: "System theme", icon: <IconSystem /> },
+  light: { label: "Light theme", icon: <IconSun /> },
+  dark: { label: "Dark theme", icon: <IconMoon /> },
+};
 
 function Mark() {
   return (
@@ -27,32 +27,19 @@ function Mark() {
   );
 }
 
-type Dlg = "backup" | "shortcuts" | "about" | null;
+/** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
+export function Nav({ route, dialog, onDialog }: { route: Route; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
+  const theme = useTheme();
+  const here = route.name === "import" ? "import" : "decks";
+  const close = () => onDialog(null);
 
-const readTheme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-
-/** Left sidebar on wide windows, top bar and bottom tabs on narrow. Same items in both. */
-export function Nav({ route, keys }: { route: string; keys: number }) {
-  const [dlg, setDlg] = useState<Dlg>(null);
-  const [theme, setTheme] = useState(readTheme);
-  useEffect(() => { if (keys) setDlg("shortcuts"); }, [keys]);
-
-  const dark = theme === "dark";
-  const flip = () => {
-    if (dark) delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = "dark";
-    localStorage.setItem("banki-theme", dark ? "light" : "dark");
-    setTheme(readTheme());
-  };
-  const here = route === "import" ? "import" : "decks";
-
-  const link = (id: "decks" | "import", label: string, icon: ReactNode, path: string) => (
-    <a className="bk-nav-item" href={`#${path}`} aria-current={here === id ? "page" : undefined} aria-label={label}>
+  const link = (id: "decks" | "import", label: string, icon: ReactNode) => (
+    <a className="bk-nav-item" href={`#/${id}`} aria-current={here === id ? "page" : undefined} aria-label={label}>
       {icon}<span className="bk-nav-label">{label}</span>
     </a>
   );
-  const btn = (label: string, icon: ReactNode, onPress: () => void, cls = "") => (
-    <RACButton className={`bk-nav-item ${cls}`} aria-label={label} onPress={onPress}>
+  const action = (label: string, icon: ReactNode, onPress: () => void, className = "") => (
+    <RACButton className={`bk-nav-item ${className}`} aria-label={label} onPress={onPress}>
       {icon}<span className="bk-nav-label">{label}</span>
     </RACButton>
   );
@@ -62,27 +49,27 @@ export function Nav({ route, keys }: { route: string; keys: number }) {
       <nav className="bk-nav" aria-label="Main">
         <a className="bk-nav-home" href="#/decks" aria-label="banki, all decks"><Mark /></a>
         <div className="bk-nav-main">
-          {link("decks", "Decks", <IconDecks />, "/decks")}
-          {link("import", "Import", <IconImport />, "/import")}
-          {btn("Backup", <IconBackup />, () => setDlg("backup"))}
+          {link("decks", "Decks", <IconDecks />)}
+          {link("import", "Import", <IconImport />)}
+          {action("Backup", <IconBackup />, () => onDialog("backup"))}
         </div>
         <div className="bk-nav-foot">
-          {btn(dark ? "Light theme" : "Dark theme", dark ? <IconSun /> : <IconMoon />, flip, "bk-nav-theme")}
-          {btn("Keyboard shortcuts", <IconKeys />, () => setDlg("shortcuts"), "bk-nav-keys")}
+          {action(THEME[theme.pref].label, THEME[theme.pref].icon, theme.step, "bk-nav-theme")}
+          {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys")}
         </div>
       </nav>
 
-      <Sheet isOpen={dlg === "backup"} onClose={() => setDlg(null)} title="Backup">
+      <Sheet isOpen={dialog === "backup"} onClose={close} title="Backup">
         <div className="bk-form">
-          <p className="bk-dialog-body">Your decks live in this browser. Backup is not ready yet.</p>
-          <div className="bk-dialog-actions"><Button variant="secondary" onPress={() => setDlg(null)}>Close</Button></div>
+          <p className="bk-dialog-body">Backup is not ready yet.</p>
+          <div className="bk-dialog-actions"><Button variant="secondary" onPress={close}>Close</Button></div>
           <p className="bk-about-line">
-            <RACButton className="bk-textlink" onPress={() => setDlg("about")}>About banki</RACButton>
+            <RACButton className="bk-textlink" onPress={() => onDialog("about")}>About banki</RACButton>
           </p>
         </div>
       </Sheet>
-      {dlg === "shortcuts" && <ShortcutsDialog onClose={() => setDlg(null)} />}
-      {dlg === "about" && <AboutDialog onClose={() => setDlg(null)} />}
+      {dialog === "shortcuts" && <ShortcutsDialog onClose={close} />}
+      {dialog === "about" && <AboutDialog onClose={close} />}
     </>
   );
 }

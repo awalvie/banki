@@ -23,10 +23,23 @@ const inlineWasm = (): Plugin => ({
   },
 });
 
+// wa-sqlite builds a wasm URL from import.meta.url. We pass the bytes, so cut it out.
+// Otherwise vite ships the wasm a second time as a separate file.
+const noWasmUrl = (): Plugin => ({
+  name: "no-wasm-url",
+  enforce: "pre",
+  transform(code, id) {
+    if (!id.endsWith("wa-sqlite/dist/wa-sqlite.mjs")) return;
+    const url = 'new URL("wa-sqlite.wasm",import.meta.url)';
+    if (!code.includes(url)) throw new Error("no-wasm-url: wa-sqlite changed, update vite.config.ts");
+    return code.replace(url, '({href:""})');
+  },
+});
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), fileFriendly(), inlineWasm()],
-  worker: { format: "iife", plugins: () => [inlineWasm()] },
+  plugins: [react(), fileFriendly(), inlineWasm(), noWasmUrl()],
+  worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl()] },
   build: {
     modulePreload: false,
     rollupOptions: { output: { format: "iife", inlineDynamicImports: true } },

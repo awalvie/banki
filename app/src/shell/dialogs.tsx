@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Input, Label, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
-import { Sheet } from "./ui";
+import { Sheet } from "./Sheet";
 
 export function NameDialog({
   title, cta, onSave, onClose,
@@ -26,7 +26,7 @@ export function NameDialog({
 
 const KEYS: [string, [string, string][]][] = [
   ["Everywhere", [["?", "This list"]]],
-  ["Decks", [["Up / Down", "Move"], ["N", "New deck"], ["I", "Import"]]],
+  ["Decks", [["Up / Down", "Move"], ["Enter", "Study"], ["→", "Open deck"], ["I", "Import"]]],
 ];
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
@@ -52,7 +52,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <Sheet isOpen title="About banki" onClose={onClose}>
       <div className="bk-form">
-        <p className="bk-dialog-body">Your Anki decks and progress, without Anki’s UI. Free, open source, no account. Your data stays on your device.</p>
+        <p className="bk-dialog-body">Your Anki decks and progress, without Anki's UI. Free, open source, no account. Your data stays on your device.</p>
         <dl className="bk-about">
           <div><dt>Version</dt><dd>0.0.0</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/awalvie/banki">github.com/awalvie/banki</a></dd></div>

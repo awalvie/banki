@@ -5,7 +5,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 ## Commands
 
 - Dev shell: `nix develop`. Run node and npm only inside it.
-- App: `just install`, `just dev`, `just build`, `just check` (type-check and build).
+- App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build).
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
 
@@ -21,6 +21,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 ## Gotchas
 
 - `app/vite.config.ts` uses `base: './'`, a classic deferred script and no `crossorigin`, so `app/dist` opens from `file://`.
+- `file://` cannot keep data: the page falls back to memory and shows "Decks aren't saved in this window." To test that data survives a reload, use `just dev` or serve `app/dist` over http.
 - Nix ignores files git does not know. Run `git add -N` on a new file before `nix develop` or `nix flake check` needs it.
 
 ## Agent skills

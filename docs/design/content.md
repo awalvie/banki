@@ -65,3 +65,16 @@ Sample cards (Norsk ord):
 - Fields: **Front** · **Back**
 - Buttons: **Save** (Ctrl+Enter) · **Save and add another** · **Cancel**
 - Edit only: **Delete card** · "Last seen 2 days ago · next review in 5 days"
+
+## 6. App shell (new)
+
+All strings below are new. They were not in the design flow.
+
+- Memory fallback line on Decks: "Decks aren't saved in this window."
+- Store error on Decks: **banki couldn't open your decks.**
+- Nothing due line (only after decks load): "Nothing due today."
+- New deck dialog: title **New deck**, field **Name**, buttons **Cancel** · **Create**
+- Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
+- Backup dialog (until backup is built): "Backup is not ready yet." Button **Close**. Link: **About banki**
+- Placeholder screens (until built): "Not built yet." Link **Back to decks**
+- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck · I Import

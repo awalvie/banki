@@ -1,0 +1,14 @@
+import type { ReactNode } from "react";
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+
+export const IconDecks = () => <Icon><rect x="4" y="7" width="16" height="12" rx="3" /><path d="M7 4h10" /></Icon>;
+export const IconImport = () => <Icon><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></Icon>;
+export const IconBackup = () => <Icon><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 0 9.5z" /></Icon>;
+export const IconSun = () => <Icon><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></Icon>;
+export const IconMoon = () => <Icon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Icon>;
+export const IconSystem = () => <Icon><rect x="3" y="4" width="18" height="12" rx="3" /><path d="M9 20h6M12 16v4" /></Icon>;
+export const IconKeys = () => <Icon><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></Icon>;
+export const IconPencil = () => <Icon><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></Icon>;

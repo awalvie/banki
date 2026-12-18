@@ -1,15 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DrawingDefs } from "../components/Drawings";
 import { Decks } from "./decks";
 import { EngineProvider } from "./engine-context";
-import { Nav } from "./nav";
-import { useHash } from "./router";
+import { useKeys } from "./keys";
+import { Nav, type NavDialog } from "./nav";
+import { hidesNav, useRoute, type Route } from "./route";
 import "./shell.css";
 
 /** Screens that come in later tickets. */
 function Soon({ title }: { title: string }) {
   return (
-    <main className="bk-page bk-wide">
+    <main className="bk-page">
       <section className="bk-empty">
         <h1 className="bk-h2">{title}</h1>
         <p className="bk-sub">Not built yet.</p>
@@ -19,39 +20,29 @@ function Soon({ title }: { title: string }) {
   );
 }
 
-export function Shell() {
-  const hash = useHash();
-  const [route, id] = hash.split("/").filter(Boolean);
-  const [keys, setKeys] = useState(0);
-
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (e.key === "?" && !t.closest("input, textarea")) setKeys((k) => k + 1);
-    };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
-  }, []);
-
-  let screen;
-  switch (route) {
-    case "import": screen = <Soon title="Import" />; break;
-    case "deck": screen = <Soon title={`Deck ${id ?? ""}`.trim()} />; break;
-    case "review": screen = <Soon title="Review" />; break;
-    case "done": screen = <Soon title="Done for today" />; break;
-    default: screen = <Decks />;
+function Screen({ route }: { route: Route }) {
+  switch (route.name) {
+    case "import": return <Soon title="Import" />;
+    case "deck": return <Soon title="Deck" />;
+    case "review": return <Soon title="Review" />;
+    case "done": return <Soon title="Done for today" />;
+    case "decks": return <Decks />;
   }
-  // Review and Done hide the nav, as in the design.
-  const focused = route === "review" || route === "done";
+}
+
+export function Shell() {
+  const route = useRoute();
+  const [navDialog, setNavDialog] = useState<NavDialog>(null);
+  useKeys({ "?": () => setNavDialog("shortcuts") });
 
   return (
     <EngineProvider>
       <div className="bk-root">
         <DrawingDefs />
-        {focused ? screen : (
+        {hidesNav(route) ? <Screen route={route} /> : (
           <div className="bk-app">
-            <Nav route={route ?? "decks"} keys={keys} />
-            <div className="bk-content">{screen}</div>
+            <Nav route={route} dialog={navDialog} onDialog={setNavDialog} />
+            <div className="bk-content"><Screen route={route} /></div>
           </div>
         )}
       </div>

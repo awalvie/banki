@@ -7,10 +7,8 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { applyTheme, readThemePref } from "./shell/theme";
 
-const theme = new URLSearchParams(location.search).get("theme") ?? localStorage.getItem("banki-theme");
-if (theme === "dark") {
-  document.documentElement.dataset.theme = "dark";
-}
+applyTheme(readThemePref());
 
 createRoot(document.getElementById("root")!).render(<App />);
