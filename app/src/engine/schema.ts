@@ -61,6 +61,41 @@ const MIGRATIONS: string[] = [
      INSERT INTO card (id, deck_id, note_id, ord, state, due, created_at)
        VALUES (NEW.card_id, NEW.deck_id, (SELECT id FROM note WHERE guid = NEW.guid), NEW.ord, NEW.state, NEW.due, NEW.created_at);
    END`,
+  // The schedule, shared by review (#5) and import (#6). All times are UTC ms.
+  // `position` orders new cards. `stability` and `difficulty` are the FSRS memory state (null until known).
+  // `step` is the learning step. `suspended` keeps a card out of review ("paused"). `flags` is Anki's flag number.
+  // `modified_at` is the last change to the card's progress, so a re-import can keep the newer progress.
+  // `anki_id` is the card's id in Anki, kept so a second import can match it.
+  `ALTER TABLE card ADD COLUMN position INTEGER;
+   ALTER TABLE card ADD COLUMN stability REAL;
+   ALTER TABLE card ADD COLUMN difficulty REAL;
+   ALTER TABLE card ADD COLUMN reps INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE card ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE card ADD COLUMN step INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE card ADD COLUMN last_review INTEGER;
+   ALTER TABLE card ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0, 1));
+   ALTER TABLE card ADD COLUMN flags INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE card ADD COLUMN modified_at INTEGER;
+   ALTER TABLE card ADD COLUMN anki_id INTEGER;
+   CREATE INDEX card_due ON card (deck_id, state, due)`,
+  // One row per answer, from banki or from Anki's review log. `rating` is 1 to 4 (Again, Hard, Good, Easy);
+  // `kind` says what Anki logged ('learn', 'review', 'relearn', 'filtered', 'manual', 'rescheduled', 'unknown').
+  // `before` is the card's schedule just before this answer, as JSON, so Undo can put it back. Null for Anki rows.
+  `CREATE TABLE review (
+     id INTEGER PRIMARY KEY,
+     card_id INTEGER NOT NULL REFERENCES card (id) ON DELETE CASCADE,
+     reviewed_at INTEGER NOT NULL,
+     rating INTEGER NOT NULL CHECK (rating BETWEEN 0 AND 4),
+     kind TEXT NOT NULL,
+     duration_ms INTEGER NOT NULL DEFAULT 0,
+     before TEXT
+   );
+   CREATE INDEX review_card ON review (card_id, reviewed_at)`,
+  // Images and sound, by the name the card text uses. One database holds everything (ADR 0002).
+  `CREATE TABLE media (
+     name TEXT PRIMARY KEY,
+     bytes BLOB NOT NULL
+   )`,
 ];
 
 export async function migrate(store: Store): Promise<void> {
