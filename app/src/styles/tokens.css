@@ -92,6 +92,7 @@
   --control-h: 48px;     /* primary, dialog */
   --control-h-sm: 40px;  /* inline, toolbar */
   --hit-min: 44px;
+  --gutter: var(--space-4); /* the side margin of every page, band, panel and sheet; 24 on wide windows */
   --rate-h: calc(var(--space-12) + var(--space-6)); /* Show answer and the rate buttons */
 
   /* motion */
@@ -131,6 +132,15 @@
   --side-active: rgba(243, 234, 218, 0.14);
   --side-hover: rgba(243, 234, 218, 0.07);
   --side-focus: #e9b04f;
+}
+
+/* phone: inline controls grow to a thumb, the page gutter stays 16 */
+@media (min-width: 760px) {
+  :root { --gutter: var(--space-6); }
+}
+
+@media (max-width: 759px) {
+  :root { --control-h-sm: var(--hit-min); }
 }
 
 @media (prefers-reduced-motion: reduce) {

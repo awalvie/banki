@@ -1,5 +1,5 @@
 /* Wide: the scene fills the window. Phone: the panel keeps the strip. */
-.bk-stage { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-8) var(--space-6); overflow: hidden; background: var(--n-sky); }
+.bk-stage { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-8) var(--gutter); overflow: hidden; background: var(--n-sky); }
 /* Inside the app frame the stage fills what the nav leaves. */
 .bk-content > .bk-stage { flex: 1; min-height: 0; }
 .bk-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -21,10 +21,10 @@
 
 @media (max-width: 759px) {
   .bk-scene { display: none; }
-  .bk-strip { display: block; margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0; }
+  .bk-strip { display: block; margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0; }
   /* One box: the panel is the whole screen, edge to edge. */
   .bk-stage { background: var(--bg-sunk); padding: 0; align-items: stretch; }
   /* Inside the app frame it runs on under the tab bar, so no cream band shows above it. */
   .bk-content > .bk-stage { margin-bottom: calc(-1 * var(--tabbar-h)); padding-bottom: var(--tabbar-h); }
-  .bk-panel { width: 100%; padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom)); border-radius: 0; align-content: start; }
+  .bk-panel { width: 100%; padding: var(--gutter) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom)); border-radius: 0; align-content: start; }
 }

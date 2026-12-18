@@ -95,12 +95,12 @@
 
 .bk-arrive-note svg { flex: none; margin-top: calc((1lh - 18px) / 2); }
 
-.bk-arrive-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-3); }
+.bk-arrive-actions { justify-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-3); }
 
 .bk-arrive-actions .btn { width: 100%; }
 
 @media (max-width: 759px) {
-  .bk-dz { min-height: 0; grid-template-columns: 1fr; place-items: center; text-align: center; row-gap: var(--space-3); padding: var(--space-8); }
+  .bk-dz { min-height: 0; grid-template-columns: 1fr; place-items: center; text-align: center; row-gap: var(--space-3); padding: var(--space-6); }
   .bk-dz-art { grid-row: auto; width: 78px; height: 68px; }
   .bk-dz-text { align-self: auto; }
   .bk-dz .btn, .bk-dz.is-error .btn { justify-self: center; }

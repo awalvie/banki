@@ -43,12 +43,13 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 ## Shape and space
 
-- Radius: 12 small · 20 grouped buttons · 28 card face · 32 panels · pill for stand-alone buttons.
-- Space scale only: 4 · 8 · 12 · 16 · 24 · 32 · 48. 12 inside a group, 24 between groups, 32 around sections.
+- Radius: 12 small · 20 buttons in a group, fields, list rows · 28 card face · 32 panels · pill for stand-alone buttons. The Show answer button shares the rate buttons' 20, so the swap does not change shape.
+- Space scale only: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. 8 title to sub-line, 12 between list items, 16 inside a group, 24 between blocks, 32 around sections.
+- One page gutter, `--gutter`: 16 on phone, 24 from 760px. Pages, bands, panels, the top bar and sheets all use it. Nothing sets its own side padding.
 - One content column (840px max), centred in the main area. Titles, back links, lists, tables and drop zones all share its left edge.
 - Heading block: back link, 16, title, 8, sub-line (regular weight, muted).
-- Two control heights: 40 (inline, toolbar) and 48 (primary, dialogs). Inputs match their button row. Paired buttons are equal width.
-- Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows.
+- Control heights: 48 (primary, fields, dialogs) and `--control-h-sm` for inline controls (toolbar, row actions, icon buttons): 40 on desktop, 44 on phone, so every inline control is a touch target. Fields match their button row. Paired buttons are equal width.
+- Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows. On phone a full-screen panel (review, done) uses the gutter, and a sheet uses the gutter at the sides.
 - Mixed text sizes in one row share a baseline. Drawings never clip their own shapes and keep 24 clear of text.
 - Hit areas at least 44px.
 
