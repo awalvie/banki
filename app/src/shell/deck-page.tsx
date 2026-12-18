@@ -1,3 +1,4 @@
+import { Button as RACButton } from "react-aria-components";
 import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
 import { useEngine } from "./engine-context";
@@ -13,7 +14,7 @@ export function DeckPage({ id }: { id: number }) {
       <main className="bk-page">
         <section className="bk-empty">
           <h1 className="bk-h2">That deck isn't here.</h1>
-          <p><a className="bk-textlink" href="#/decks">Back to decks</a></p>
+          <RACButton className="bk-textlink" onPress={() => go("/decks")}>Back to decks</RACButton>
         </section>
       </main>
     );

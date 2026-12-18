@@ -170,7 +170,6 @@
 
 .bk-modal { padding: var(--space-6); }
 
-.bk-band-menu { right: var(--space-4); top: var(--space-3); }
 
 .bk-h1 { font-size: 30px; }
 
@@ -330,10 +329,11 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-sep { height: 1px; margin: var(--space-2) var(--space-1); background: var(--line); border: 0; }
 .bk-menu.is-sheet .bk-item { min-height: 52px; }
 .bk-band-menu { position: absolute; right: var(--space-6); top: var(--space-6); }
+@media (max-width: 759px) { .bk-band-menu { right: var(--space-4); top: var(--space-3); } }
 
 /* deck dialogs */
 .bk-modal.is-small { width: min(420px, 100%); }
-.bk-dialog-actions.is-danger .btn-primary { background: var(--danger); color: var(--cream); }
+.bk-dialog-actions.is-danger .btn-primary { background: var(--danger); color: var(--on-danger); }
 .bk-field.is-narrow input { width: 120px; }
 .bk-field-label { font: 700 var(--text-sm) / 1 var(--font-display); }
 .bk-pick-covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); align-items: start; }

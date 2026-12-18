@@ -10,7 +10,7 @@ import { useKeys } from "./keys";
 import { go } from "./route";
 
 export function Decks() {
-  const { decks, status, mode, createDeck } = useEngine();
+  const { decks, status, mode, change } = useEngine();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
@@ -59,7 +59,7 @@ export function Decks() {
 
         {naming && (
           <NameDialog title="New deck" cta="Create" onClose={() => setNaming(false)} onSave={async (name) => {
-            const deck = await createDeck(name);
+            const deck = await change((e) => e.createDeck(name));
             setNaming(false);
             go(`/deck/${deck.id}`);
           }} />

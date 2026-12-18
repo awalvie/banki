@@ -2,10 +2,14 @@ import { useState } from "react";
 import { Input, Label, NumberField, Radio, RadioGroup, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Cover } from "../components/Cover";
-import { COVERS, EMOJI, type CoverId, type Deck } from "../engine";
+import { COVERS, EMOJI, type CoverId, type Deck, type EmojiId } from "../engine";
 import { Sheet } from "./Sheet";
 
+/** Names of the built-in pictures. A screen reader says them. */
 const COVER_LABEL: Record<CoverId, string> = { sun: "Sun", mist: "Mist", peach: "Peach" };
+const EMOJI_LABEL: Record<EmojiId, string> = {
+  "🇳🇴": "Norway", "🌍": "World", "🐹": "Hamster", "📚": "Books", "🧠": "Brain", "🎸": "Guitar", "🍜": "Noodles", "🔭": "Telescope",
+};
 
 type DialogProps = { onClose: () => void };
 
@@ -34,9 +38,9 @@ export function RenameDialog({ deck, onSave, onClose }: DialogProps & { deck: De
   );
 }
 
-export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Deck; onSave: (c: { cover: CoverId; emoji: string }) => void }) {
+export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Deck; onSave: (c: { cover: CoverId; emoji: EmojiId }) => void }) {
   const [cover, setCover] = useState<CoverId>(deck.cover);
-  const [emoji, setEmoji] = useState(deck.emoji);
+  const [emoji, setEmoji] = useState<EmojiId>(deck.emoji);
   return (
     <Sheet isOpen title="Change cover" onClose={onClose}>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); onSave({ cover, emoji }); }}>
@@ -48,11 +52,11 @@ export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Dec
             ))}
           </div>
         </RadioGroup>
-        <RadioGroup className="bk-field" value={emoji} onChange={setEmoji} orientation="horizontal">
+        <RadioGroup className="bk-field" value={emoji} onChange={(v) => setEmoji(v as EmojiId)} orientation="horizontal">
           <Label className="bk-field-label">Emoji</Label>
           <div className="bk-pick-emoji">
             {EMOJI.map((e) => (
-              <Radio key={e.emoji} value={e.emoji} className="bk-pick bk-pick-e" aria-label={e.label}>{e.emoji}</Radio>
+              <Radio key={e} value={e} className="bk-pick bk-pick-e" aria-label={EMOJI_LABEL[e]}>{e}</Radio>
             ))}
           </div>
         </RadioGroup>

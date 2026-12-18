@@ -142,7 +142,7 @@ Six screens from the brief, one overlay menu, one shortcut list. No settings pag
 |---|---|---|
 | Empty (first run) | A drawing, **No decks yet.**, "Bring your Anki decks over, progress and all." | **Import from Anki** → Import · **Start a new deck** → name dialog → card editor |
 | Loading | The frame, no rows. No spinner if it takes less than a moment. | none |
-| Normal | **Decks**, "49 cards due today", one row per deck: cover drawing, emoji, name, "37 due · 10 new", **Study** | **Study** → Review · deck name → Deck · **Import deck** → Import · **New deck** → name dialog · row ⋯ → Rename, Delete deck · top ⋯ → menu (3.7) |
+| Normal | **Decks**, "49 cards due today", one row per deck: cover drawing, emoji, name, "37 due · 10 new", **Study** | **Study** → Review · deck name → Deck · **Import deck** → Import · **New deck** → name dialog · top ⋯ → menu (3.7) |
 | Nothing due | Same rows; the line says "Nothing due today." _(new)_; rows say "Nothing due · 5 new" | Same. **Study** on a row with new cards starts those. |
 | Error (store will not open) | **Banki couldn't open your decks.** and **Restore from backup** _(new)_ | → restore flow |
 
@@ -183,11 +183,11 @@ A file with more than one deck imports them all; the result lists each deck by n
 
 | State | Shows | Actions → where |
 |---|---|---|
-| Normal | ← Decks, **Norsk ord**, "1,240 cards · 37 due", search, table: Front · Back · Next review ("today", "in 3 days", "new") | **Study** → Review · **Add card** → editor · row → editor · ⋯ → **Rename**, **Delete deck**, **Change cover** _(new)_ |
+| Normal | ← Decks, **Norsk ord**, "1,240 cards · 37 due", search, table: Front · Back · Next review ("today", "in 3 days", "new") | **Study** → Review · **Add card** → editor · row → editor · ⋯ → **Rename**, **Change cover**, **New cards a day**, **Delete deck** |
 | Empty deck | "No cards yet." _(new)_ **Add card** | → editor |
 | Loading | Title at once, rows as they come | |
 | No search match | "No cards match 'huske'." | Esc clears |
-| Delete deck | Dialog: "Delete Norsk ord and its 1,240 cards?" _(new)_ **Delete** · **Cancel**. Then a toast with **Undo**. | → Decks |
+| Delete deck | Dialog: "Delete Norsk ord?" with "Its 1,240 cards go too." in the body _(new)_ **Delete** · **Cancel**. Then a toast with **Undo**. | → Decks |
 
 ### 3.6 Add / edit card (opens on top of Decks, Deck or Review)
 
@@ -204,7 +204,7 @@ A file with more than one deck imports them all; the result lists each deck by n
 | Menu | Items |
 |---|---|
 | Top ⋯ on Decks | **Back up everything** · **Restore from backup** · **Light / Dark / System** · **Keyboard shortcuts** · **About banki** (version, licence, source link) |
-| Row ⋯ on Decks, and ⋯ on Deck | **Rename** · **Change cover** (drawing and emoji) · **New cards a day** (question 3) · **Delete deck** |
+| ⋯ on Deck | **Rename** · **Change cover** (drawing and emoji) · **New cards a day** (question 3) · **Delete deck** |
 
 No settings page. "Just don't open the Deck Settings and it will work fine out of the box" — so banki has none to open.
 
