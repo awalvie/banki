@@ -8,7 +8,8 @@ import "./styles/base.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 
-if (new URLSearchParams(location.search).get("theme") === "dark") {
+const theme = new URLSearchParams(location.search).get("theme") ?? localStorage.getItem("banki-theme");
+if (theme === "dark") {
   document.documentElement.dataset.theme = "dark";
 }
 
