@@ -18,7 +18,7 @@
 .bk-edit svg { width: 20px; height: 20px; }
 
 .bk-face {
-  display: grid; place-content: center; align-content: center; justify-items: center; gap: var(--space-2); background: var(--surface);
+  display: grid; place-content: center; align-content: safe center; justify-items: center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; gap: var(--space-2); background: var(--surface);
   border-radius: var(--radius-lg); padding: var(--space-8); cursor: pointer; height: clamp(220px, 34vh, 340px);
   animation: bk-enter var(--dur) var(--ease) both;
 }
