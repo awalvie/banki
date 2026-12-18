@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { relatives } from "../engine";
 import { previewText } from "./card-html";
 import { useEngine } from "./engine-context";
-import { deckLabel, doneLine, undoneText } from "./format";
+import { deckLabel, doneLine, nextDueLine, undoneText } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { replace } from "./route";
 import { useStudy } from "./study";
@@ -23,11 +22,21 @@ export const DONE_KEYS = defineKeys("Done for today", [
 const MORE = 10;
 
 export function Done() {
-  const { run, flat, status } = useEngine();
+  const { run, flat, status, engine } = useEngine();
   const study = useStudy();
   const write = useWrite();
   const deck = run ? flat.find((d) => d.id === run.deckId) : undefined;
   const [sunDown, setSunDown] = useState(false);
+  const [nextDue, setNextDue] = useState<string | null>(null);
+  const deckId = deck?.id;
+
+  // When the next card comes, if one will.
+  useEffect(() => {
+    if (!engine || deckId === undefined) return;
+    let live = true;
+    engine.nextDue(deckId).then((due) => live && setNextDue(due === null ? null : nextDueLine(due, Date.now())), (e) => console.error(e));
+    return () => { live = false; };
+  }, [engine, deckId]);
 
   // The sun sets a moment after the screen shows.
   useEffect(() => {
@@ -65,22 +74,27 @@ export function Done() {
   const skippedOnly = cards === 0 && skipped > 0;
   // Not the deck, its parents or its sub-decks: their due counts hold the deck's own.
   const related = relatives(flat, deck.id);
-  const other = flat.find((d) => d.id !== deck.id && !related.has(d.id) && d.due > 0);
+  const other = flat.find((d) => d.id !== deck.id && !related.has(d.id) && (d.due > 0 || d.new > 0));
 
   return (
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
-      <div className="bk-done-body">
-        <h1 className="bk-h1">{skippedOnly ? "Nothing to review here." : "Done for today."}</h1>
-        {cards > 0 && <p className="bk-sub">{doneLine(cards, ms)}</p>}
-        {other && (
-          <RACButton className="bk-nudge" onPress={() => void study(other.id, { swap: true })}>
-            {deckLabel(flat, other)} has {other.due} due →
-          </RACButton>
-        )}
-      </div>
-      <div className="bk-actions is-center">
-        <Button onPress={toDecks}>Back to decks</Button>
-        {!skippedOnly && deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
+      <div className="bk-done-main">
+        <div className="bk-done-body">
+          <h1 className="bk-h1">{skippedOnly ? "Nothing to review here." : `${deckLabel(flat, deck)} is done for today.`}</h1>
+          {cards > 0 && <p className="bk-sub">{doneLine(cards, ms)}</p>}
+          {!skippedOnly && nextDue && <p className="bk-sub">{nextDue}</p>}
+        </div>
+        <div className="bk-actions is-center">
+          {other ? (
+            <>
+              <Button onPress={() => void study(other.id, { swap: true })}>Study {deckLabel(flat, other)} next</Button>
+              <Button variant="secondary" onPress={toDecks}>Back to decks</Button>
+            </>
+          ) : (
+            <Button onPress={toDecks}>Back to decks</Button>
+          )}
+          {!skippedOnly && deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
+        </div>
       </div>
     </Stage>
   );

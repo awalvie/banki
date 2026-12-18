@@ -17,6 +17,45 @@ export function nextReviewText(next: NextReview): string {
   return next.days === 1 ? "in 1 day" : `in ${next.days} days`;
 }
 
+/** The line on Done for today: when the next card comes. `Next card due at 14:30.` · `tomorrow` · `in 3 days`. */
+export function nextDueLine(due: number, now: number): string {
+  const days = daysAhead(due, now);
+  if (days <= 0) return `Next card due at ${new Date(due).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`;
+  return days === 1 ? "Next card due tomorrow." : `Next card due in ${days} days.`;
+}
+
+/** The Decks header: what Study will give today, across all decks. */
+export function todayLine(due: number, fresh: number): string {
+  if (due > 0) return `${formatCount(due)} due today${fresh > 0 ? ` · ${formatCount(fresh)} new` : ""}`;
+  if (fresh > 0) return `${formatCount(fresh)} new ${fresh === 1 ? "card" : "cards"} ready`;
+  return "Nothing to study today.";
+}
+
+/** The Deck screen's sub-line: `143 cards · 3 due · 10 new`. New is what Study gives today, not all new cards. */
+export function deckLine(cards: number, due: number, fresh: number): string {
+  const parts = [cardCount(cards)];
+  if (due > 0) parts.push(`${formatCount(due)} due`);
+  if (fresh > 0) parts.push(`${formatCount(fresh)} new`);
+  if (cards > 0 && due === 0 && fresh === 0) parts.push("all done for today");
+  return parts.join(" · ");
+}
+
+/** The tag on a card row on a phone. No tag for a new card: that is the plain case. */
+export function cardTag(card: Pick<Card, "state" | "due" | "paused">, now: number): string | null {
+  const next = nextReview(card, now);
+  if (next.kind === "new") return null;
+  if (next.kind === "paused") return "paused";
+  if (card.state === "learning" || card.state === "relearning") return "learning";
+  return next.kind === "today" ? "due" : nextReviewText(next);
+}
+
+/** The back of a card for a row: when it starts with the front ("å bo – bor, bodde"), the front is not said twice. */
+export function backPreview(front: string, back: string, max = 80): string {
+  const rest = back.startsWith(front) && back.length > front.length ? back.slice(front.length).replace(/^[\s\u2013\u2014:,;.-]+/, "") : back;
+  const text = rest || back;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
 /** A full deck name for the screen: "Norsk::Verb" is shown as "Norsk › Verb". */
 export const pathLabel = (path: string) => path.replaceAll("::", " › ");
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backupFileName, cardCount, backupTimeText, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
+import { backupFileName, cardCount, backupTimeText, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText, todayLine, deckLine, cardTag, backPreview } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -108,5 +108,38 @@ describe("backupTimeText", () => {
 describe("cardCount", () => {
   it("says card for one and cards for the rest, with commas", () => {
     expect([0, 1, 2, 1240].map(cardCount)).toEqual(["0 cards", "1 card", "2 cards", "1,240 cards"]);
+  });
+});
+
+describe("counts that agree", () => {
+  it("says what Study gives today", () => {
+    expect(todayLine(12, 5)).toBe("12 due today · 5 new");
+    expect(todayLine(12, 0)).toBe("12 due today");
+    expect(todayLine(0, 6)).toBe("6 new cards ready");
+    expect(todayLine(0, 1)).toBe("1 new card ready");
+    expect(todayLine(0, 0)).toBe("Nothing to study today.");
+  });
+
+  it("gives the deck line", () => {
+    expect(deckLine(143, 0, 143)).toBe("143 cards · 143 new");
+    expect(deckLine(143, 3, 10)).toBe("143 cards · 3 due · 10 new");
+    expect(deckLine(143, 0, 0)).toBe("143 cards · all done for today");
+    expect(deckLine(0, 0, 0)).toBe("0 cards");
+  });
+});
+
+describe("card rows", () => {
+  const now = Date.UTC(2026, 11, 18, 12);
+  it("tags only what is not plain", () => {
+    expect(cardTag({ state: "new", due: null, paused: false }, now)).toBeNull();
+    expect(cardTag({ state: "review", due: now - 1, paused: false }, now)).toBe("due");
+    expect(cardTag({ state: "learning", due: now + 1000, paused: false }, now)).toBe("learning");
+    expect(cardTag({ state: "review", due: now, paused: true }, now)).toBe("paused");
+  });
+
+  it("does not say the front twice", () => {
+    expect(backPreview("å bo", "å bo – bor, bodde (to live)")).toBe("bor, bodde (to live)");
+    expect(backPreview("huske", "to remember")).toBe("to remember");
+    expect(backPreview("a", "a")).toBe("a");
   });
 });

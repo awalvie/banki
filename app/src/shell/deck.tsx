@@ -9,7 +9,7 @@ import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
-import { cardCount, formatCount, nextReview, nextReviewText } from "./format";
+import { backPreview, cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
@@ -137,13 +137,14 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   }
 
   const now = Date.now();
+  const tag = (c: Card) => cardTag(c, now);
   const add = () => go({ name: "deck", id, card: "new" });
   const open = (cardId: number) => go({ name: "deck", id, card: cardId });
   const closeEditor = () => leave({ name: "deck", id });
 
   return (
     <>
-      <Band cover={deck.cover} tall>
+      <Band cover={deck.cover}>
         <a className="bk-back" href={href({ name: "decks" })}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
           Decks
@@ -152,7 +153,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         <div className="bk-deck-title">
           <span className="bk-deck-emoji" aria-hidden="true">{deck.emoji}</span>
           <h1 className="bk-h1">{deck.name}</h1>
-          <p className="bk-sub">{cardCount(deck.cards)} · {deck.due > 0 ? `${deck.due} due` : "nothing due"}</p>
+          <p className="bk-sub">{deckLine(deck.cards, deck.due, deck.new)}</p>
         </div>
       </Band>
       <main className="bk-page">
@@ -186,8 +187,8 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                     {shown.cards.map((c) => (
                       <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
                         <span className="bk-cr-front">{previewText(c.front, 80)}</span>
-                        <span className="bk-cr-back">{previewText(c.back, 80)}</span>
-                        <span className="bk-cr-next">{nextReviewText(nextReview(c, now))}</span>
+                        <span className="bk-cr-back">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</span>
+                        {tag(c) && <span className="bk-cr-next">{tag(c)}</span>}
                       </GridListItem>
                     ))}
                   </GridList>
@@ -202,7 +203,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                       {shown.cards.map((c) => (
                         <Row key={c.id} id={c.id} className="bk-tr">
                           <Cell className="bk-td bk-td-front">{previewText(c.front, 80)}</Cell>
-                          <Cell className="bk-td">{previewText(c.back, 80)}</Cell>
+                          <Cell className="bk-td">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</Cell>
                           <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
                         </Row>
                       ))}

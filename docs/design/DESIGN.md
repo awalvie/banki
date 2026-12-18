@@ -48,7 +48,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - One page gutter, `--gutter`: 16 on phone, 24 from 760px. Pages, bands, panels, the top bar and sheets all use it. Nothing sets its own side padding.
 - One content column (840px max), centred in the main area. Titles, back links, lists, tables and drop zones all share its left edge.
 - Heading block: back link, 16, title, 8, sub-line (regular weight, muted).
-- Control heights: 48 (primary, fields, dialogs) and `--control-h-sm` for inline controls (toolbar, row actions, icon buttons): 40 on desktop, 44 on phone, so every inline control is a touch target. Fields match their button row. Paired buttons are equal width.
+- Control heights: 48 (primary, fields, dialogs) and `--control-h-sm` for inline controls (toolbar, row actions, icon buttons): 40 on desktop, 44 on phone, so every inline control is a touch target. Fields match their button row. Paired buttons are equal width. Action buttons are full width on phones and natural width side by side on wider screens.
 - Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows. On phone a full-screen panel (review, done) uses the gutter, and a sheet uses the gutter at the sides.
 - Mixed text sizes in one row share a baseline. Drawings never clip their own shapes and keep 24 clear of text.
 - Hit areas at least 44px.
@@ -70,13 +70,13 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 The clickable flow prototype shows every screen and state (branch `prototype/flow`, open `app/dist/index.html?flow`). Behaviour and copy are in `docs/prd.md`.
 
-- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Decks, Import, Backup, and theme and shortcuts at the foot. Narrow: a 56px top bar with the mark and the theme button, and a bottom tab bar (Decks, Import, Backup, icon and label) with the active tab as one pill. Review, Done and the import result hide the nav.
-- **Page header band.** Decks, Deck and Import open with a drawn landscape band; the title sits on plain sky, never on the hills. The band grows with window width so the hills stay below the text.
-- **Decks.** Title and "18 cards due today" on the band. A plain list: emoji tile · name and counts · **Study** · pencil **Edit**. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. Empty state: "No decks yet." with **Import from Anki**.
+- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Decks, Import, Backup, and theme and shortcuts at the foot. Narrow: a 56px top bar with the mark and the theme button, and a bottom tab bar (Decks, Import, Backup, icon and label) with the active tab as one pill. Review and Done hide the nav.
+- **Page header band.** Decks, Deck and Import open with a drawn landscape band; the title sits on plain sky, never on the hills. The band is as tall as its text: equal space above and below the title block, the hills right under it. The hills grow with window width.
+- **Decks.** Title and "18 due today" on the band. A plain list: emoji tile · name and counts · **Study**. Tapping a row opens the deck. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. Empty state: "No decks yet." with **Import from Anki**.
 - **Deck.** Back link, emoji and name, "1,240 cards · 37 due". Toolbar row: search, **Add card**, **Study**, ⋯ (rename, cover, new cards a day, delete). Table: Front · Back · Next review (right-aligned), rows open the card editor.
 - **Card editor.** An overlay (bottom sheet on phones): Front, Back, last seen and next review, **Save** and **Cancel**, and **Delete card** set apart, with an Undo toast.
-- **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)", **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
-- **Done for today.** On the scene: "Done for today.", the run's count and time, one link to another due deck, **Back to decks** and **Study 10 more**.
+- **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
+- **Done for today.** On the scene: "<Deck> is done for today.", the run's count and time, when the next card is due, **Study <other deck> next**, **Back to decks** and **Study 10 more**.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
 
 ## Building

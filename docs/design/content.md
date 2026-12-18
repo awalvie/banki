@@ -22,8 +22,8 @@ Sample cards (Norsk ord):
 
 ## 1. Decks (home)
 - Title: **Decks**
-- Line: **49 cards due today**
-- Each row: deck name · "37 due · 10 new" · button **Study**
+- Line: **49 due today** (with new cards: "49 due today · 10 new"). Nothing due but new cards: "10 new cards ready". Nothing at all: "Nothing to study today." New counts are what Study gives today (the daily limit applies).
+- Each row: deck name · "37 due · 10 new" · play button **Study**. Tap the row to open the deck.
 - A deck with nothing due but new cards: "5 new". With no new cards either: "Nothing due"
 - Sub-decks (new): rows below their parent, indented, with their own part of the name ("Verb", not "Norsk::Verb"). A parent row has a chevron that opens and closes its sub-decks, and its counts include them. The chevron label comes from the browser library: "Expand" · "Collapse".
 - Actions: **Import deck** · **New deck**
@@ -54,7 +54,7 @@ Sample cards (Norsk ord):
 - While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
 - Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
-- Drop zone (as built): "Drop your Anki deck (.apkg)" · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
+- Drop zone (as built): "Drop your Anki deck (.apkg)" (on a phone or touch screen: "Choose your Anki deck (.apkg)") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
 - Result (as built): **Imported Norsk ord.** with the big counts (cards, media files) and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk::Verb · 3 cards" _(new)_.
 - Result with no history: "1,240 cards · no review history. All cards start as new." and the help line above.
@@ -94,7 +94,7 @@ All strings below are new. They were not in the design flow.
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
 - Backup dialog (as built): title **Backup**, a small drawing, then the state line (below). Buttons **Back up everything** · **Restore from backup**. File name: `banki-backup-2026-12-18.banki`
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
-- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
+- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Open deck · S Study _(new)_ · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
 ## 7. Deck options (new)
 
@@ -141,10 +141,11 @@ All strings below are new. They were not in the design flow.
 - Toast after Undo: "Undid Good on huske" (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
 - On a phone, Review shows toasts at the top, so they never cover the rate buttons
 - Done after only Skips (no card rated): title **Nothing to review here.** _(new)_, no line, no Study 10 more. **Back to decks** stays.
+- Done for today: the title names the deck ("Verb is done for today."), then the line below, then "Next card due tomorrow." · "Next card due at 14:30." · "Next card due in 3 days." (none when no card will come).
 - Done for today line: "47 cards in 14 minutes." · "1 card in 1 minute." Each card counts once, even when it came back in the run. The time is the sum of the answer times, each capped at 60 seconds, and at least 1 minute. No line when no card was rated.
 - "35 left" counts the answers still to give, so a card that comes back (Again, or a learning step) counts again.
 - New cards a day counts only banki's own answers. Anki answers from before an import do not use up today's limit.
-- Another deck is due: "World capitals has 12 due →" (a link to its review)
+- Another deck has cards: a **Study World capitals next** button (primary; **Back to decks** moves to second place)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
 - Card type banki cannot show (image occlusion, scripts, LaTeX, text to speech): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
@@ -168,7 +169,7 @@ All strings below are new.
 
 All strings below are new.
 
-- Backup state line, under the drawing: "No backup yet." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it.
+- Backup state line, under the drawing: "No backup yet." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it. After a change: "Changes since your last backup." under it.
 - **About banki** moved out of the Backup dialog to the nav foot (an info icon on phones), next to theme and keys.
 - After a backup: toast "Backup saved." After a restore: toast "Backup restored." and Decks opens.
 - Failed backup: toast "banki couldn't make the backup." with **Try again** (a full or blocked disk shows its storage line instead).
@@ -182,12 +183,14 @@ All strings below are new.
 - Export (new): **Export to Anki** in the deck menu, and **Export Norsk ord to Anki** in Ctrl+K. It downloads `<deck name>.apkg` (the deck with its sub-decks) at once, then the toast "Exported Norsk ord."
   - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported."
 - Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup." (a notice box, same as the memory notice)
-- Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet".
+- Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet"; the dot itself says "Changes not backed up".
 
 ## 12. Review fixes (new)
 
-- Deck sub-line: "143 cards · 3 due" or "143 cards · nothing due". The deck list says "Nothing due" the same way.
+- Deck sub-line: "143 cards · 143 new", "143 cards · 3 due · 10 new" or "143 cards · all done for today". New is what Study gives today. The deck list says "Nothing due" when a row has nothing.
+- Deck card rows on a phone: no tag for a new card; tags "due", "learning", "paused", or "in 3 days". A back that starts with the front shows only the rest.
+- A new import whose top deck has the name of another deck: named "Norsk (2)", "Norsk (3)", like **Keep both**.
 - A deck with sub-decks, closed: "2 sub-decks" in its counts line. The chevron button is on the right, before Study.
-- Import result, any file: the deck's emoji, the title, the big count, one short line. With no history: "No review history, so every card starts as new." plus the export tip.
+- Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, the big count (only for one deck; a list of decks has its counts already), one short line. With no history: "No review history, so every card starts as new." and a quiet note: "Next time, tick ‘Include scheduling information’ when you export, to keep your progress." with the link **How do I export from Anki?**
 - A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
 - About: the version is the one in `package.json`.

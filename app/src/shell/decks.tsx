@@ -7,17 +7,17 @@ import { RestoreButton, RestoreConfirm, RestoreError, useBackupHint, useRestore 
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
-import { IconChevron, IconInfo, IconPencil, IconPlay } from "./icons";
+import { IconChevron, IconInfo, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
-import { cardCount } from "./format";
+import { todayLine } from "./format";
 import { useStudy } from "./study";
 
 export const DECKS_KEYS = defineKeys(
   "Decks",
-  [["ArrowRight", ["→", "Open deck, or its sub-decks"]], ["n", ["N", "Add card"]], ["i", ["I", "Import"]]],
-  [["Up / Down", "Move"], ["Enter", "Study"], ["←", "Close the sub-decks"]],
+  [["ArrowRight", ["→", "Open deck, or its sub-decks"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["i", ["I", "Import"]]],
+  [["Up / Down", "Move"], ["Enter", "Open deck"], ["←", "Close the sub-decks"]],
 );
 
 export function Decks() {
@@ -28,6 +28,7 @@ export function Decks() {
   const { line: keepBackup } = useBackupHint();
   const restore = useRestore(() => undefined);
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
+  const newToday = decks.reduce((n, d) => n + d.new, 0);
 
   // Ratings and a new day change the counts. Read them again when the screen opens.
   useEffect(() => { void refreshDecks(); }, [refreshDecks]);
@@ -49,6 +50,7 @@ export function Decks() {
     i: () => go({ name: "import" }),
     ArrowRight: () => { const d = focused(); if (d && d.children.length === 0) go({ name: "deck", id: d.id }); },
     n: () => { const d = focused(); if (d) go({ name: "deck", id: d.id, card: "new" }); },
+    s: () => { const d = focused(); if (d) void study(d.id); },
   });
 
   return (
@@ -56,10 +58,10 @@ export function Decks() {
       <Band cover="sun">
         <h1 className="bk-h1">Decks</h1>
         {ready && decks.length > 0 && (
-          <p className="bk-sub">{dueToday > 0 ? `${cardCount(dueToday)} due today` : "Nothing due today."}</p>
+          <p className="bk-sub">{todayLine(dueToday, newToday)}</p>
         )}
       </Band>
-      <main className="bk-page">
+      <main className={`bk-page${status === "error" || (ready && decks.length === 0) ? " is-empty" : ""}`}>
         {status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
@@ -113,7 +115,7 @@ export function Decks() {
 }
 
 /**
- * Up and Down move between rows. Enter or a click studies. Right arrow opens a row that has sub-decks (Left closes it),
+ * Up and Down move between rows. Enter or a click opens the deck, and the play button studies it. Right arrow opens a row that has sub-decks (Left closes it),
  * or opens the deck when it has none. N adds a card to it. Sub-decks are rows below, in the same tree.
  */
 function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: TreeState<unknown> | null }; onStudy: (id: number) => void }) {
@@ -122,7 +124,7 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
       id={deck.id}
       textValue={deck.name}
       className="bk-node"
-      onAction={() => onStudy(deck.id)}
+      onAction={() => go({ name: "deck", id: deck.id })}
     >
       <TreeItemContent>
         {({ state }) => {
@@ -143,7 +145,6 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
           <div className="bk-row-actions">
             {deck.children.length > 0 && <RACButton slot="chevron" className="bk-chevron" aria-label={`Sub-decks of ${deck.name}`}><IconChevron /></RACButton>}
             <Button size="sm" aria-label={`Study ${deck.name}`} onPress={() => onStudy(deck.id)}><span className="bk-study-text">Study</span><span className="bk-study-icon"><IconPlay /></span></Button>
-            <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
           </div>
         </div>
           );
