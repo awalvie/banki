@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backupFileName, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
+import { backupFileName, backupTimeText, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -96,5 +96,11 @@ describe("undoneText", () => {
 describe("backupFileName", () => {
   it("uses the local date", () => {
     expect(backupFileName(new Date(2026, 11, 8, 23, 30).getTime())).toBe("banki-backup-2026-12-08.banki");
+  });
+});
+
+describe("backupTimeText", () => {
+  it("gives the local day, month and time", () => {
+    expect(backupTimeText(new Date(2026, 11, 18, 14, 2).getTime())).toBe("18 Dec, 14:02");
   });
 });

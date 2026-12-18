@@ -92,7 +92,7 @@ All strings below are new. They were not in the design flow.
 - Nothing due line (only after decks load): "Nothing due today."
 - New deck dialog: title **New deck**, field **Name**, buttons **Cancel** · **Create**
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
-- Backup dialog (as built): title **Backup**, "Your decks live in this browser. Keep a backup." Buttons **Back up everything** · **Restore from backup**. Link: **About banki**. File name: `banki-backup-2026-12-18.banki`
+- Backup dialog (as built): title **Backup**, a small drawing, then the state line (below). Buttons **Back up everything** · **Restore from backup**. File name: `banki-backup-2026-12-18.banki`
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
 - Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
@@ -166,6 +166,8 @@ All strings below are new.
 
 All strings below are new.
 
+- Backup state line, under the drawing: "No backup yet." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it.
+- **About banki** moved out of the Backup dialog to the nav foot (an info icon on phones), next to theme and keys.
 - After a backup: toast "Backup saved." After a restore: toast "Backup restored." and Decks opens.
 - Failed backup: toast "banki couldn't make the backup." with **Try again** (a full or blocked disk shows its storage line instead).
 - Restore confirm: title **Restore from backup?**, "This replaces what is here now." Buttons **Cancel** · **Restore** (**Restoring…** while it works)

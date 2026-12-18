@@ -70,7 +70,7 @@ function Frame() {
           <div className="bk-content"><Screen route={route} /></div>
         </div>
       )}
-      <BackupDialog isOpen={navDialog === "backup"} onClose={() => setNavDialog(null)} onAbout={() => setNavDialog("about")} />
+      <BackupDialog isOpen={navDialog === "backup"} onClose={() => setNavDialog(null)} />
       {navDialog === "about" && <AboutDialog onClose={() => setNavDialog(null)} />}
       <ShortcutsDialog groups={SHORTCUTS} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
       <CommandMenu isOpen={menuOpen} commands={commands} onRun={run} onClose={() => setMenuOpen(false)} />

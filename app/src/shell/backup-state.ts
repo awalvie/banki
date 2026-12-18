@@ -8,6 +8,8 @@ import { useSyncExternalStore } from "react";
 type State = "saved" | "changed" | null;
 
 const KEY = "banki.backup";
+/** When the last backup file was saved (ms). A restore does not change it. */
+const AT_KEY = "banki.backup.at";
 const listeners = new Set<() => void>();
 
 const read = (): State => {
@@ -19,7 +21,17 @@ const read = (): State => {
   }
 };
 
+const readAt = (): number | null => {
+  try {
+    const at = Number(localStorage.getItem(AT_KEY));
+    return at > 0 ? at : null;
+  } catch {
+    return null;
+  }
+};
+
 let state = read();
+let savedAt = readAt();
 
 const set = (next: State) => {
   state = next;
@@ -32,8 +44,19 @@ const set = (next: State) => {
   listeners.forEach((l) => l());
 };
 
-/** A backup was saved, or one was restored: what is here now is what the file holds. */
-export const noteBackup = () => set("saved");
+/** A backup was restored: what is here now is what the file holds. */
+export const noteRestored = () => set("saved");
+
+/** A backup file was saved at `now`. */
+export const noteBackup = (now: number) => {
+  savedAt = now;
+  try {
+    localStorage.setItem(AT_KEY, String(now));
+  } catch {
+    // Not stored. It holds until the page closes.
+  }
+  set("saved");
+};
 
 /** Data changed. Only a state that had a backup moves to `changed`. */
 export const noteChange = () => {
@@ -44,8 +67,9 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   // Another tab may save a backup.
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
+    if (e.key === KEY || e.key === AT_KEY) {
       state = read();
+      savedAt = readAt();
       listener();
     }
   };
@@ -57,3 +81,6 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useBackupState = () => useSyncExternalStore(subscribe, () => state);
+
+/** When the last backup file was saved (ms), or null if none was. */
+export const useBackupAt = () => useSyncExternalStore(subscribe, () => savedAt);

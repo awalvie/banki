@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Button as RACButton, FileTrigger } from "react-aria-components";
+import { FileTrigger } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import { noteBackup, useBackupState } from "./backup-state";
+import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { backupFileName } from "./format";
+import { backupFileName, backupTimeText } from "./format";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
 
@@ -63,7 +63,7 @@ export function useRestore(onRestored: () => void) {
       setBusy(true);
       try {
         await restore(new Uint8Array(await picked.arrayBuffer()));
-        noteBackup();
+        noteRestored();
         setPicked(null);
         // An Undo that was on screen would bring back a card or deck that the backup does not hold.
         toast.dismiss();
@@ -114,8 +114,20 @@ export function RestoreError({ error }: { error: RestoreError | null }) {
   );
 }
 
+/** A sun over two hills in the colours of the landscapes. Calm, and the same on every screen size. */
+function BackupArt() {
+  return (
+    <svg className="bk-backup-art" viewBox="0 0 320 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="320" height="80" style={{ fill: "var(--n-sky)" }} />
+      <circle cx="232" cy="30" r="14" style={{ fill: "var(--n-sun)" }} />
+      <path d="M-10 62C40 38 80 30 120 40c30 8 50 22 90 18 40-4 80-20 130-6v28H-10z" style={{ fill: "var(--n-far)" }} />
+      <path d="M-10 80V66c50-12 100-14 150-4 50 10 100 8 190-8v26z" style={{ fill: "var(--n-near)" }} />
+    </svg>
+  );
+}
+
 /** The Backup sheet: save everything to one file, or restore from one. */
-export function BackupDialog({ isOpen, onClose, onAbout }: { isOpen: boolean; onClose: () => void; onAbout: () => void }) {
+export function BackupDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { engine } = useEngine();
   const [saving, setSaving] = useState(false);
   const restore = useRestore(() => {
@@ -128,7 +140,7 @@ export function BackupDialog({ isOpen, onClose, onAbout }: { isOpen: boolean; on
     setSaving(true);
     try {
       download(await engine.backup(), backupFileName(Date.now()));
-      noteBackup();
+      noteBackup(Date.now());
       onClose();
       toast("Backup saved.");
     } catch (e) {
@@ -140,19 +152,18 @@ export function BackupDialog({ isOpen, onClose, onAbout }: { isOpen: boolean; on
   };
 
   const busy = saving || restore.busy;
+  const at = useBackupAt();
   return (
     <>
       <Sheet isOpen={isOpen && !restore.picked} onClose={() => { restore.clearError(); onClose(); }} title="Backup">
         <div className="bk-form">
-          <p className="bk-dialog-body">Your decks live in this browser. Keep a backup.</p>
+          <BackupArt />
+          <p className="bk-dialog-body">{at ? `Last backup: ${backupTimeText(at)}.` : "No backup yet."}</p>
           <RestoreError error={restore.error} />
           <div className="bk-dialog-actions is-stack">
             <Button isDisabled={!engine || busy} onPress={() => void save()}>Back up everything</Button>
             <RestoreButton restore={restore} isDisabled={!engine || busy} />
           </div>
-          <p className="bk-about-line">
-            <RACButton className="bk-textlink" onPress={onAbout}>About banki</RACButton>
-          </p>
         </div>
       </Sheet>
       <RestoreConfirm restore={restore} />

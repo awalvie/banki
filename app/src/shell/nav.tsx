@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { useBackupHint } from "./backup";
-import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
+import { IconBackup, IconDecks, IconImport, IconInfo, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
 import type { Theme, ThemePref } from "./theme";
 
@@ -53,6 +53,7 @@ export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; on
         </div>
         <div className="bk-nav-foot">
           {action(THEME[theme.pref].label, THEME[theme.pref].icon, theme.step, "bk-nav-theme")}
+          {action("About banki", <IconInfo />, () => onDialog("about"), "bk-nav-about")}
           {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys")}
         </div>
       </nav>

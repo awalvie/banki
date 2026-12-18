@@ -57,3 +57,7 @@ export function backupFileName(now: number): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `banki-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.banki`;
 }
+
+/** The time of the last backup, local, short: `18 Dec, 14:02`. */
+export const backupTimeText = (ms: number) =>
+  new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
