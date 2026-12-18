@@ -92,6 +92,13 @@ describe("decks", () => {
   });
 });
 
+describe("deck cards", () => {
+  it("counts the cards in the deck", async () => {
+    const { engine } = await setup();
+    expect((await engine.createDeck("A")).cards).toBe(0);
+  });
+});
+
 describe("rename", () => {
   it("renames a deck and trims the name", async () => {
     const { engine } = await setup();
@@ -105,6 +112,16 @@ describe("rename", () => {
     const { engine } = await setup();
     const deck = await engine.createDeck("Keep");
     await expect(engine.renameDeck(deck.id, "  ")).rejects.toThrow(/name/i);
+    expect((await engine.listDecks())[0].name).toBe("Keep");
+  });
+
+  it("refuses a name over 100 characters, on rename and on create", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Keep");
+    const long = "x".repeat(101);
+    await expect(engine.renameDeck(deck.id, long)).rejects.toThrow(/100/);
+    await expect(engine.createDeck(long)).rejects.toThrow(/100/);
+    expect((await engine.createDeck("x".repeat(100))).name).toHaveLength(100);
     expect((await engine.listDecks())[0].name).toBe("Keep");
   });
 
@@ -128,6 +145,7 @@ describe("cover", () => {
     const deck = await engine.createDeck("Pics");
     // @ts-expect-error not a CoverId
     await expect(engine.setCover(deck.id, { cover: "nope", emoji: "🔭" })).rejects.toThrow(/cover/i);
+    // @ts-expect-error not an EmojiId
     await expect(engine.setCover(deck.id, { cover: "sun", emoji: "x" })).rejects.toThrow(/emoji/i);
     expect(await engine.listDecks()).toEqual([deck]);
   });
@@ -205,16 +223,36 @@ describe("delete and undo", () => {
     await expect(engine.undeleteDeck(a.id)).rejects.toThrow(/not deleted/i);
   });
 
-  it("drops deleted decks for good when the engine starts again", async () => {
+  it("returns the deck it deleted", async () => {
+    const { engine } = await setup();
+    const a = await engine.createDeck("A");
+    expect(await engine.deleteDeck(a.id)).toEqual(a);
+  });
+
+  it("keeps a deleted deck for an hour when the engine starts again", async () => {
     const { store, clock, engine } = await setup();
     const a = await engine.createDeck("A");
     await engine.deleteDeck(a.id);
+    clock.set(clock.now() + 59 * 60 * 1000);
+    const again = await createEngine({ store, clock });
+    expect((await again.undeleteDeck(a.id)).name).toBe("A");
+  });
+
+  it("drops a deleted deck for good an hour after the delete", async () => {
+    const { store, clock, engine } = await setup();
+    const a = await engine.createDeck("A");
+    await engine.deleteDeck(a.id);
+    clock.set(clock.now() + 61 * 60 * 1000);
     const again = await createEngine({ store, clock });
     await expect(again.undeleteDeck(a.id)).rejects.toThrow(/not deleted/i);
   });
 
-  it("counts the cards in the deck", async () => {
+  it("does not count deleted decks when it picks the next cover", async () => {
     const { engine } = await setup();
-    expect((await engine.createDeck("A")).cards).toBe(0);
+    const a = await engine.createDeck("A");
+    await engine.createDeck("B");
+    await engine.deleteDeck(a.id);
+    expect((await engine.createDeck("C")).cover).toBe("mist");
   });
+
 });

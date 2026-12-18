@@ -12,8 +12,12 @@ const MIGRATIONS: string[] = [
      new_per_day INTEGER NOT NULL,
      created_at INTEGER NOT NULL
    )`,
-  // A deleted deck keeps its row until the next start, so Undo can bring it back as it was.
-  `ALTER TABLE deck ADD COLUMN deleted_at INTEGER`,
+  // A deleted deck keeps its row for an hour, so Undo can bring it back as it was. Then the engine drops the row.
+  // Every table that points at a deck must use ON DELETE CASCADE, so that drop takes its rows too.
+  // `live_deck` is the decks that are not deleted. A view copies the column list when it is made:
+  // a later migration that adds a deck column must drop and make the view again.
+  `ALTER TABLE deck ADD COLUMN deleted_at INTEGER;
+   CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
 ];
 
 export async function migrate(store: Store): Promise<void> {
