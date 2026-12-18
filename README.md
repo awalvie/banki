@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banki-mark.svg" alt="banki" width="96">
+  <img src="docs/banki-mark.svg" alt="banki" width="112">
 </p>
 
 <h1 align="center">banki</h1>
