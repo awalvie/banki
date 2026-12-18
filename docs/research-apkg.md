@@ -120,7 +120,7 @@ From `rslib/src/card/mod.rs` L53-67 (`CardQueue`) and the field list L80-110:
 - If the GUID exists, the note is updated only if its `mod` time is newer (default `IfNewer`): `notes.rs` L521-529 (`existing_mtime < incoming_mtime`). Options "always" and "never" exist (Anki 23.10+): manual `importing/packaged-decks.md` L33-37. Manual summary (`exporting.md` L83-84): "Anki will keep the version with the most recent modification time."
 - If the note type of the existing note differs and merge is off, the note is skipped as "conflicting": `notes.rs` L416-419. Manual: `packaged-decks.md` L28-31.
 - **Cards are not updated on re-import.** A card is added only if no card with the same (note id, template index) exists. Source: `apkg/import/cards.rs` L96-106, with the code comment `// TODO: could update existing card`. So a re-import never changes due dates or review state of cards that already exist. Revlog rows are added if new (`add_revlog_entry_if_unique_undoable`, L119).
-- **For banki "Update it"**: match on `notes.guid`; compare `mod`; keep scheduling of existing cards. This copies Anki.
+- **For banki "Update it"**: match notes on `notes.guid` and take the text when the file's `mod` is newer, as Anki does. Banki goes one step further on cards (PRD decision 8): a card that is here takes the file's progress when the file's newer of `mod` and last review is later than banki's own; else banki's stays. Cards and decks are matched by guid + card number and by deck name. Review log rows of a card that is here are not merged. Nothing is deleted. A note whose kind differs is skipped, as Anki skips a conflicting note type.
 
 ## 8. "Include scheduling information"
 

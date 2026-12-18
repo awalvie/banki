@@ -65,7 +65,8 @@ Sample cards (Norsk ord):
   - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
   - Out of room: **banki ran out of room.** "Free some space on this device and try again. Nothing was saved." _(new)_
   - Storage blocked: **banki can't use storage here.** "Allow this site to store data in your browser settings, then try again." _(new)_ A failed save or rating shows the same two storage lines (out of room, blocked) as its toast, in place of the usual one.
-  - Already here: **Norsk ord is already here.** "banki cannot update a deck yet." _(new; the Update it · Keep both · Cancel dialog comes with re-import)_
+  - Already here (dialog): **Norsk ord is already here.** **Update it** · **Keep both** · **Cancel**. On a phone it is a bottom sheet. _(new)_
+  - Result after **Update it**: **Updated Norsk ord.** with the counts "updated", "added", "kept" and "Text from the file where it was newer. Your newer progress stays." _(new)_
 
 ## 5. Deck
 - Title: **Norsk ord** · "1,240 cards · 37 due"

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ImportProgress, ImportResult } from "../engine";
+import type { ImportOptions, ImportProgress, ImportResult } from "../engine";
 import { useEngine } from "./engine-context";
 import { go, replace } from "./route";
 
@@ -7,15 +7,17 @@ export type ImportPhase =
   | { name: "ready" }
   | { name: "working"; file: string; progress: ImportProgress | null }
   /** `error` is the name of the error (`NotAnAnkiDeck`, `AlreadyHere` ...), `message` its text. */
-  | { name: "failed"; error: string; message: string };
+  | { name: "failed"; error: string; message: string }
+  /** The deck is in banki already. The dialog asks what to do with `file`; `message` is "<deck> is already here." */
+  | { name: "here"; file: File; message: string };
 
 type ImportState = {
   phase: ImportPhase;
   /** What the last import brought in. null until one is done. */
   result: ImportResult | null;
-  start: (file: File) => void;
+  start: (file: File, ifHere?: ImportOptions["ifHere"]) => void;
   cancel: () => void;
-  /** Clears a failure and goes back to Ready. */
+  /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog. */
   reset: () => void;
 };
 
@@ -45,7 +47,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   const writing = useRef(false);
 
   const start = useCallback(
-    async (file: File) => {
+    async (file: File, ifHere?: ImportOptions["ifHere"]) => {
       if (running.current) return;
       const abort = new AbortController();
       running.current = abort;
@@ -58,6 +60,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         const done = await change((engine) =>
           engine.importApkg(bytes, {
             signal: abort.signal,
+            ifHere,
             onProgress: (progress) => {
               if (progress.step === "writing") writing.current = true;
               setPhase((p) => (p.name === "working" ? { ...p, progress } : p));
@@ -71,7 +74,9 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         console.error(e);
         // A cancel is not a failure: the screen goes back to Ready.
         const error = e instanceof Error ? e : new Error(String(e));
-        setPhase(abort.signal.aborted ? { name: "ready" } : { name: "failed", error: error.name, message: error.message });
+        if (abort.signal.aborted) setPhase({ name: "ready" });
+        else if (error.name === "AlreadyHere") setPhase({ name: "here", file, message: error.message });
+        else setPhase({ name: "failed", error: error.name, message: error.message });
       } finally {
         running.current = null;
       }

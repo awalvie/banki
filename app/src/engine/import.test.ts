@@ -353,6 +353,105 @@ describe("import: all or nothing", () => {
   });
 });
 
+describe("import: the same deck again", () => {
+  const front = async (store: Store, text: string) =>
+    (await store.all<{ fields: string; state: string; due: number | null; last_review: number | null }>(
+      "SELECT note.fields, card.state, card.due, card.last_review FROM card JOIN note ON note.id = card.note_id WHERE json_extract(note.fields, '$[0]') = ?",
+      [text],
+    ))[0];
+
+  it("Update it takes the newer text, keeps the newer progress, adds what is new and deletes nothing", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const v1 = await front(store, "huske");
+    const result = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+
+    const decks = await engine.listDecks();
+    expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5]]);
+    expect(result.decks.map((d) => [d.id, d.name, d.cards])).toEqual([[decks[0].id, "Norsk ord", 5]]);
+    // huske: the file holds older progress, so banki's stays.
+    expect(await front(store, "huske")).toEqual(v1);
+    // kanskje: newer text, and newer progress than v1.
+    expect(byFront(await allCards(engine)).get("kanskje")!.back).toBe("perhaps");
+    // selvfølgelig was new, and was reviewed in the file: the progress comes in.
+    expect(await front(store, "selvfølgelig")).toMatchObject({ state: "review" });
+    expect(Math.round(((await front(store, "selvfølgelig")).due! - EXPORTED) / DAY)).toBe(-1);
+  });
+
+  it("counts the cards updated, added and kept", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(update).toEqual({ updated: 2, added: 0, kept: 3 });
+  });
+
+  it("Update it twice changes nothing the second time", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    const dump = () => store.all("SELECT * FROM card ORDER BY id");
+    const before = await dump();
+    const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(update).toEqual({ updated: 0, added: 0, kept: 5 });
+    expect(await dump()).toEqual(before);
+  });
+
+  it("keeps a card's progress when banki's rating is newer than the file", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const [deck] = await engine.listDecks();
+    const new1 = (await engine.listCards(deck.id)).find((c) => c.front === "selvfølgelig")!;
+    await store.run("UPDATE card SET state = 'learning', modified_at = ?, last_review = ? WHERE id = ?", [EXPORTED + DAY, EXPORTED + DAY, new1.id]);
+    await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(await front(store, "selvfølgelig")).toMatchObject({ state: "learning" });
+  });
+
+  it("adds a card that the deck did not have to the deck that is here, and a deck that is not here", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v2.apkg"));
+    // Take a card away: the file has it, banki does not.
+    const [deck] = await engine.listDecks();
+    const card = (await engine.listCards(deck.id)).find((c) => c.front === "vanskelig")!;
+    await engine.deleteCard(card.id);
+    const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(update).toEqual({ updated: 0, added: 1, kept: 4 });
+    expect((await engine.listDecks()).map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5]]);
+    expect(await store.all("SELECT 1 FROM note WHERE guid IS NULL")).toEqual([]);
+  });
+
+  it("Update it makes a deck that is not here", async () => {
+    const { engine } = await setup();
+    const { update, decks } = await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "update" });
+    expect(update).toEqual({ updated: 0, added: 5, kept: 0 });
+    expect(decks).toHaveLength(1);
+    expect(await engine.listDecks()).toHaveLength(1);
+  });
+
+  it("Keep both imports the file as a new deck", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const result = await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "keepBoth" });
+    const decks = await engine.listDecks();
+    expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5], ["Norsk ord", 5]]);
+    expect(result.decks[0].id).toBe(decks[1].id);
+    expect(result.update).toBeUndefined();
+    // The first copy still holds its own cards.
+    expect(await engine.listCards(decks[0].id)).toHaveLength(5);
+    expect(await engine.listCards(decks[1].id)).toHaveLength(5);
+  });
+
+  it("a write that fails leaves the first import whole", async () => {
+    const wrapped = (store: Store): Store => ({ ...store, batch: async (statements) => store.batch([...statements, { sql: "INSERT INTO nothing VALUES (1)" }]) });
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const dump = () => store.all("SELECT * FROM note JOIN card ON card.note_id = note.id ORDER BY card.id");
+    const before = await dump();
+    const failing = makeImporter({ store: wrapped(store), clock, openFile });
+    await expect(failing(bytesOf("reimport-v2.apkg"), { ifHere: "update" })).rejects.toThrow();
+    expect(await dump()).toEqual(before);
+  });
+});
+
 describe("import: Undo of a deleted card", () => {
   it("brings back an imported card with its schedule, memory and review log", async () => {
     const { engine, store } = await setup();

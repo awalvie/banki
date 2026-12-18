@@ -88,7 +88,7 @@ export interface Engine {
   studyMore(deckId: number, count: number): Promise<Run>;
   /**
    * Import an Anki package (.apkg or .colpkg). All or nothing: a cancel or an error leaves no data.
-   * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere`, `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
+   * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere` (unless `ifHere` says what to do), `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
    */
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
 }

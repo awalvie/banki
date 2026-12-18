@@ -14,9 +14,10 @@ const isSql = (v: SqlValue | Sql): v is Sql => typeof v === "object" && v !== nu
 /**
  * The one place that writes rows by column name, for the import and for Undo. A table that
  * gains a column changes the row objects, not this. Every row must have the same keys.
- * `maxRows` keeps a statement small when a row holds a big blob.
+ * `maxRows` keeps a statement small when a row holds a big blob. `skipDuplicates` leaves a row out
+ * when its key is already there, instead of failing.
  */
-export function insertRows(table: string, rows: Row[], maxRows = Infinity): Statement[] {
+export function insertRows(table: string, rows: Row[], maxRows = Infinity, skipDuplicates = false): Statement[] {
   if (rows.length === 0) return [];
   const columns = Object.keys(rows[0]);
   const marks = (row: Row) => `(${columns.map((c) => (isSql(row[c]) ? row[c].sql : "?")).join(", ")})`;
@@ -26,7 +27,7 @@ export function insertRows(table: string, rows: Row[], maxRows = Infinity): Stat
   for (let at = 0; at < rows.length; at += perStatement) {
     const chunk = rows.slice(at, at + perStatement);
     statements.push({
-      sql: `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${chunk.map(marks).join(", ")}`,
+      sql: `INSERT ${skipDuplicates ? "OR IGNORE " : ""}INTO ${table} (${columns.join(", ")}) VALUES ${chunk.map(marks).join(", ")}`,
       params: chunk.flatMap(values),
     });
   }

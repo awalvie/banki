@@ -3,7 +3,8 @@ import type { Clock } from "../engine";
 import type { Store } from "../store";
 import { AlreadyHere } from "./errors";
 import { replayMemory } from "./memory";
-import { planImport } from "./plan";
+import { loadExisting } from "./existing";
+import { planImport, type Plan } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
 
 type Context = {
@@ -24,7 +25,7 @@ const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
  * It runs where the store lives, so in the browser it runs inside the store's Web Worker, off the main thread.
  */
 export function makeImporter({ store, clock, openFile, checkRoom }: Context): Importer {
-  return async (bytes, { onProgress, signal }) => {
+  return async (bytes, { onProgress, signal, ifHere }) => {
     await checkRoom?.(bytes.byteLength);
     const collection = await readApkg(bytes, { openStore: openFile, onProgress, signal });
     signal?.throwIfAborted();
@@ -35,6 +36,8 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     const plan = await planImport(collection, {
       now,
       existingDecks,
+      freshGuids: ifHere === "keepBoth",
+      existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
       replay: await replayMemory(),
       tick: async (done, total) => {
         await yieldToMessages();
@@ -42,7 +45,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
         await onProgress?.({ step: "planning", done, total });
       },
     });
-    await refuseDecksThatAreHere(store, plan.noteDecks);
+    if (!ifHere) await refuseDecksThatAreHere(store, plan.noteDecks);
 
     // The point of no return. The caller hears of it first and can still say no; after this the write is one transaction.
     signal?.throwIfAborted();
@@ -52,6 +55,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     return {
       hasScheduling: collection.hasScheduling,
       decks: await decksWritten(store, plan.decks, now),
+      update: plan.update,
     };
   };
 }
@@ -67,10 +71,11 @@ async function refuseDecksThatAreHere(store: Store, noteDecks: [string, string][
 }
 
 /** The ids SQLite gave the new decks. They were made by this write, with this name and time. */
-async function decksWritten(store: Store, decks: Omit<ImportedDeck, "id">[], createdAt: number): Promise<ImportedDeck[]> {
-  const ids = await store.all<{ id: number; name: string }>(
-    `SELECT id, name FROM deck WHERE created_at = ? AND name IN (${decks.map(() => "?").join(", ")}) ORDER BY id DESC`,
-    [createdAt, ...decks.map((d) => d.name)],
+async function decksWritten(store: Store, decks: Plan["decks"], createdAt: number): Promise<ImportedDeck[]> {
+  const fresh = decks.filter((d) => d.id === undefined);
+  const ids = fresh.length === 0 ? [] : await store.all<{ id: number; name: string }>(
+    `SELECT id, name FROM deck WHERE created_at = ? AND name IN (${fresh.map(() => "?").join(", ")}) ORDER BY id DESC`,
+    [createdAt, ...fresh.map((d) => d.name)],
   );
-  return decks.map((d) => ({ ...d, id: ids.find((row) => row.name === d.name)!.id }));
+  return decks.map((d) => ({ ...d, id: d.id ?? ids.find((row) => row.name === d.name)!.id }));
 }

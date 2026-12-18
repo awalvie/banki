@@ -16,6 +16,12 @@ export interface ImportOptions {
   onProgress?: (progress: ImportProgress) => void | Promise<void>;
   /** Abort it to cancel. Nothing is saved. Has no effect once `writing` was reported. */
   signal?: AbortSignal;
+  /**
+   * What to do when a note of the file is already in banki. Not set: throw `AlreadyHere`.
+   * `update`: take the note text when the file's is newer, keep the newer progress of each card, add the rest, delete nothing.
+   * `keepBoth`: import the file as new decks, with new note ids.
+   */
+  ifHere?: "update" | "keepBoth";
 }
 
 /** What one deck of the file brought in. */
@@ -42,6 +48,17 @@ export interface ImportResult {
   decks: ImportedDeck[];
   /** false when the file was exported without scheduling: all cards are new. */
   hasScheduling: boolean;
+  /** Set after `ifHere: "update"`: what the update did, in cards. */
+  update?: UpdateCounts;
+}
+
+export interface UpdateCounts {
+  /** Cards whose note text or progress changed to what the file holds. */
+  updated: number;
+  /** Cards that were not in banki. */
+  added: number;
+  /** Cards that stay as they were: the file had nothing newer. */
+  kept: number;
 }
 
 export type Importer = (bytes: Uint8Array, options: ImportOptions) => Promise<ImportResult>;

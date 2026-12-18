@@ -8,6 +8,7 @@ import { formatCount } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
 import { useKeys } from "./keys";
 import { go, replace } from "./route";
+import { Sheet } from "./Sheet";
 
 import "./import.css";
 
@@ -44,7 +45,6 @@ const FAILED: Record<string, (message: string) => { title: string; line: string 
   TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
   OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
   StorageBlocked: (message) => ({ title: message, line: "Allow this site to store data in your browser settings, then try again." }),
-  AlreadyHere: (message) => ({ title: message, line: "banki cannot update a deck yet." }),
 };
 const BROKEN = { title: "banki couldn't read this file.", line: "Export it from Anki again and try once more." };
 
@@ -75,6 +75,20 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
         <a className="bk-quietlink" href="https://ankiweb.net/shared/decks" target="_blank" rel="noopener">Find shared decks</a>
       </div>
     </>
+  );
+}
+
+/** The deck is here already: update it, keep both, or stop. The file waits behind the dialog. */
+function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }) {
+  const { start, reset } = useImport();
+  return (
+    <Sheet isOpen alert title={phase.message} onClose={reset}>
+      <div className="bk-dialog-actions is-stack">
+        <Button autoFocus onPress={() => start(phase.file, "update")}>Update it</Button>
+        <Button variant="secondary" onPress={() => start(phase.file, "keepBoth")}>Keep both</Button>
+        <Button variant="secondary" onPress={reset}>Cancel</Button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -109,6 +123,7 @@ export function ImportScreen() {
       <Band cover="mist"><h1 className="bk-h1">Import from Anki</h1></Band>
       <main className="bk-page bk-import">
         {phase.name === "working" ? <Working phase={phase} /> : <Ready failed={phase.name === "failed" ? phase : null} />}
+        {phase.name === "here" && <HereDialog phase={phase} />}
       </main>
     </>
   );
@@ -122,7 +137,7 @@ export function ImportedScreen() {
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
   if (!result) return null;
 
-  const { decks, hasScheduling } = result;
+  const { decks, hasScheduling, update } = result;
   const total = (pick: (d: ImportedDeck) => number) => decks.reduce((n, d) => n + pick(d), 0);
   const cards = total((d) => d.cards);
   const withHistory = total((d) => d.withHistory);
@@ -143,14 +158,23 @@ export function ImportedScreen() {
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         {only && <span className="bk-arrive-emoji" aria-hidden="true">{only.emoji}</span>}
-        {only ? `Imported ${only.name}.` : `Imported ${decks.length} decks.`}
+        {update ? "Updated" : "Imported"} {only ? `${only.name}.` : `${decks.length} decks.`}
       </h1>
       {!only && (
         <ul className="bk-arrive-decks">
           {decks.map((d) => <li key={d.id}>{d.name} · {formatCount(d.cards)} cards</li>)}
         </ul>
       )}
-      {hasScheduling && withHistory > 0 ? (
+      {update ? (
+        <>
+          <dl className="bk-bignums">
+            {stat(update.updated, "updated")}
+            {stat(update.added, "added")}
+            {stat(update.kept, "kept")}
+          </dl>
+          <p className="bk-kept">Text from the file where it was newer. Your newer progress stays.</p>
+        </>
+      ) : hasScheduling && withHistory > 0 ? (
         <>
           <dl className="bk-bignums">
             {stat(cards, "cards")}

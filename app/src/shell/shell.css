@@ -181,11 +181,11 @@
 
 .bk-actions.is-center .btn { width: 100%; }
 
-.bk-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.bk-dialog-actions:not(.is-stack) { display: grid; grid-template-columns: 1fr 1fr; }
 
 .bk-dialog-actions .btn { width: 100%; padding-inline: var(--space-3); }
 
-.bk-dialog-actions > .btn:only-child { grid-column: 1 / -1; }
+.bk-dialog-actions:not(.is-stack) > .btn:only-child { grid-column: 1 / -1; }
 
 }
 
@@ -329,6 +329,10 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
 /* deck dialogs */
 .bk-modal.is-small { width: min(420px, 100%); }
+.bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
+
+.bk-dialog-actions.is-stack .btn { width: 100%; }
+
 .bk-dialog-actions.is-danger .btn-primary { background: var(--danger); color: var(--on-danger); }
 .bk-field.is-narrow input { width: 120px; }
 .bk-field-label { font: 700 var(--text-sm) / 1 var(--font-display); }
