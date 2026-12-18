@@ -44,6 +44,9 @@ export async function openAppStore(): Promise<{ store: Store; mode: StoreMode }>
     async all<T>(sql: string, params?: Parameters<Store["all"]>[1]) {
       return ((await call({ op: "all", sql, params })).rows ?? []) as T[];
     },
+    async batch(statements) {
+      await call({ op: "batch", statements });
+    },
     async close() {
       worker.terminate();
       failAll(new Error("The store is closed."));

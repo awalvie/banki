@@ -30,6 +30,9 @@ self.onmessage = async (e: MessageEvent<Request>) => {
     else if (msg.op === "run") {
       await store.run(msg.sql, msg.params);
       reply = { id: msg.id, ok: true };
+    } else if (msg.op === "batch") {
+      await store.batch(msg.statements);
+      reply = { id: msg.id, ok: true };
     } else reply = { id: msg.id, ok: true, rows: await store.all(msg.sql, msg.params) };
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));

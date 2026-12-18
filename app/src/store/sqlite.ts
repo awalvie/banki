@@ -2,7 +2,7 @@ import * as SQLite from "wa-sqlite/src/sqlite-api.js";
 import SQLiteESMFactory from "wa-sqlite/dist/wa-sqlite.mjs";
 import { MemoryVFS } from "wa-sqlite/src/examples/MemoryVFS.js";
 import { AccessHandlePoolVFS } from "wa-sqlite/src/examples/AccessHandlePoolVFS.js";
-import type { SqlValue, Store } from "../engine/store";
+import type { SqlValue, Store, Statement } from "../engine/store";
 
 /**
  * wa-sqlite (SQLite compiled to WebAssembly). It runs in Node and in the browser,
@@ -57,11 +57,28 @@ async function open({
     sqlite3.result(ctx, typeof text === "string" ? text.toLowerCase() : text);
   });
 
+  // The whole transaction takes one place in the line, so no other call can run inside it.
+  const batch = (statements: Statement[]): Promise<void> => {
+    const result = line.then(async () => {
+      await unqueuedAll("BEGIN");
+      try {
+        for (const s of statements) await unqueuedAll(s.sql, s.params);
+        await unqueuedAll("COMMIT");
+      } catch (e) {
+        await unqueuedAll("ROLLBACK");
+        throw e;
+      }
+    });
+    line = result.catch(() => undefined);
+    return result;
+  };
+
   await all("PRAGMA foreign_keys = ON");
 
   return {
     run: async (sql, params) => void (await all(sql, params)),
     all,
+    batch,
     close: async () => {
       await line;
       await sqlite3.close(db);
