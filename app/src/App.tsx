@@ -3,9 +3,15 @@ import { Button } from "./components/Button";
 import { DrawingDefs } from "./components/Drawings";
 import { ReviewCard } from "./components/ReviewCard";
 import { Switch } from "./components/Switch";
+import { ReviewPrototype, isReviewPrototype } from "./prototype/review";
 import "./App.css";
 
 export function App() {
+  if (isReviewPrototype()) return <ReviewPrototype />;
+  return <Demo />;
+}
+
+function Demo() {
   const params = new URLSearchParams(location.search);
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
 
