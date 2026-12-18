@@ -67,7 +67,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
     <>
       <DropZone className={`bk-dz${error ? " is-error" : ""}`} aria-label="Drop your Anki deck" onDrop={onDrop}>
         <BoxArt />
-        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Choose an .apkg file" : "Drop an .apkg file here"}</p>
+        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop an .apkg file here"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
         <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>
@@ -89,7 +89,7 @@ function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }
   const { start, reset } = useImport();
   return (
     <Sheet isOpen alert title={`${pathLabel(phase.deck)} is already here.`} onClose={reset}>
-      <p className="bk-dialog-body"><b>Update it</b> brings in the new text and keeps your progress. <b>Keep both</b> adds the deck again as a copy.</p>
+      <p className="bk-dialog-body"><b>Update it</b> keeps your progress. <b>Keep both</b> adds a copy.</p>
       <div className="bk-dialog-actions">
         <Button variant="secondary" onPress={() => start(phase.file, "keepBoth")}>Keep both</Button>
         <Button onPress={() => start(phase.file, "update")}>Update it</Button>

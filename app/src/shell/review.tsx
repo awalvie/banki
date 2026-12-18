@@ -138,7 +138,7 @@ export function Review({ id }: { id: number }) {
       <header className="bk-top">
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-top-text">
-          <h2 className="bk-title" title={deck.name}>{deck.name}</h2>
+          <h1 className="bk-title" title={deck.name}>{deck.name}</h1>
           <span className="bk-left">{left} left</span>
         </div>
         <div className="bk-top-tools">

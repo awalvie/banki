@@ -113,7 +113,7 @@ function SunStrip({ progress, sunDown }: { progress: number; sunDown: boolean })
  */
 export function Stage({ cover, progress, sunDown = false, className = "", children }: { cover: CoverId; progress: number; sunDown?: boolean; className?: string; children: ReactNode }) {
   return (
-    <main className={`bk-stage cover-${cover}`}>
+    <main className={`bk-stage cover-${cover}`} data-uicheck-scene>
       <Scene progress={progress} sunDown={sunDown} />
       <section className={`bk-panel ${className}`}>
         <SunStrip progress={sunDown ? 1 : progress} sunDown={sunDown} />

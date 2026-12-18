@@ -81,8 +81,7 @@ export function Done() {
       <div className="bk-done-main">
         <div className="bk-done-body">
           <h1 className="bk-h1">{skippedOnly ? "Nothing to review here." : `${deckLabel(flat, deck)} is done for today.`}</h1>
-          {cards > 0 && <p className="bk-sub">{doneLine(cards, ms)}</p>}
-          {!skippedOnly && nextDue && <p className="bk-sub">{nextDue}</p>}
+          {(cards > 0 || (!skippedOnly && nextDue)) && <p className="bk-sub">{[cards > 0 && doneLine(cards, ms), !skippedOnly && nextDue].filter(Boolean).join(" ")}</p>}
         </div>
         <div className="bk-actions is-center">
           {other ? (

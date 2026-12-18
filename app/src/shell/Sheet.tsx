@@ -15,7 +15,7 @@ export function Sheet({ isOpen, onClose, title, alert = false, hideTitle = false
       <Drawer.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <Drawer.Portal>
           <Drawer.Overlay className="bk-overlay" />
-          <Drawer.Content ref={content} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); requestAnimationFrame(() => { if (!content.current?.contains(document.activeElement)) content.current?.focus(); }); }} onCloseAutoFocus={(e) => { e.preventDefault(); if (opener.current instanceof HTMLElement) opener.current.focus(); }} role={alert ? "alertdialog" : "dialog"}>
+          <Drawer.Content ref={content} tabIndex={0} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); requestAnimationFrame(() => { if (!content.current?.contains(document.activeElement)) content.current?.focus(); }); }} onCloseAutoFocus={(e) => { e.preventDefault(); if (opener.current instanceof HTMLElement) opener.current.focus(); }} role={alert ? "alertdialog" : "dialog"}>
             <div className="bk-grab" />
             <Drawer.Title className={hideTitle ? "bk-sr" : "bk-dialog-title"}>{title}</Drawer.Title>
             {children}

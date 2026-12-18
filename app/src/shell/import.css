@@ -25,7 +25,7 @@
 
 .bk-dz.is-error { background: color-mix(in srgb, var(--danger) 12%, var(--bg-sunk)); }
 
-.bk-dz.is-error .bk-dz-text { color: var(--danger); }
+.bk-dz.is-error .bk-dz-text { color: var(--danger-text); }
 
 .bk-dz[data-drop-target] { background: color-mix(in srgb, var(--accent) 14%, var(--bg-sunk)); }
 
@@ -124,3 +124,9 @@
   .bk-work { padding: var(--space-6); }
   .bk-panel.bk-arrive { width: 100%; }
 }
+
+/* The title, its line and the link sit close; the buttons get a block of space of their own. */
+.bk-panel.bk-arrive { gap: var(--space-2); }
+.bk-arrive .bk-bignums, .bk-arrive .bk-arrive-note { margin-block: var(--space-2); }
+.bk-arrive .bk-actions { margin-top: var(--space-4); }
+.bk-arrive > .bk-strip { margin-bottom: var(--space-4); }

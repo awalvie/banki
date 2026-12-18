@@ -3,7 +3,7 @@ import {
   Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader,
 } from "react-aria-components";
 import { Button } from "../components/Button";
-import type { Card } from "../engine";
+import { relatives, type Card } from "../engine";
 import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
@@ -49,7 +49,7 @@ function useNearEnd(onNear: () => void, active: boolean) {
 
 /** The editor for a card that is already there. It waits for the card, and leaves if the card is gone. */
 function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
-  const { engine } = useEngine();
+  const { engine, flat } = useEngine();
   const [card, setCard] = useState<Card | null>(null);
   const close = () => leave({ name: "deck", id: deckId });
 
@@ -57,7 +57,8 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
     let live = true;
     engine?.getCard(cardId).then((found) => {
       if (!live) return;
-      if (found && found.deckId === deckId) setCard(found);
+      // A deck lists the cards of its sub-decks too, so a card may belong to one of them.
+      if (found && (found.deckId === deckId || relatives(flat, deckId).has(found.deckId))) setCard(found);
       else leave({ name: "deck", id: deckId });
     }, (e) => console.error(e));
     return () => { live = false; };

@@ -72,7 +72,7 @@
 .bk-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 
 .bk-row {
-  cursor: pointer; outline: none;
+  position: relative; cursor: pointer; outline: none;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
   padding: var(--space-4); min-height: 72px;
   background: var(--bg-sunk); border-radius: var(--radius-md);
@@ -113,6 +113,11 @@
 .bk-row-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); justify-items: start; min-width: 0; max-width: 100%; }
 
 .bk-row-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / 1.1 var(--font-display); color: var(--text); text-decoration: none; outline: none; }
+
+/* The name link covers the whole row, so the row is one big hit area. The buttons sit above it. */
+.bk-row-name::after { content: ""; position: absolute; inset: 0; }
+
+.bk-row-actions { position: relative; z-index: 1; }
 
 .bk-row-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -348,7 +353,7 @@
 @media (max-width: 759px) {
   .bk-row-counts { flex-wrap: nowrap; white-space: nowrap; }
 
-  .bk-row-actions { gap: var(--space-1); }
+  .bk-row-actions { gap: var(--space-2); }
 }
 
 /* Counts are never cut: when they do not fit beside each other, the next one goes on a new line. */
@@ -419,7 +424,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-item { display: flex; align-items: center; min-height: var(--hit-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer; outline: none; font-size: var(--text-md); }
 .bk-item[data-focused], .bk-item[data-hovered] { background: var(--control-hover); }
 :root:not([data-theme="dark"]) .bk-item[data-focused] { background: var(--bg-sunk); }
-.bk-item.is-danger { color: var(--danger); }
+.bk-item.is-danger { color: var(--danger-text); }
 .bk-sep { height: 1px; margin: var(--space-2) var(--space-1); background: var(--line); border: 0; }
 .bk-menu.is-sheet .bk-item { min-height: 52px; }
 .bk-band-menu { position: absolute; right: var(--gutter); top: var(--space-6); }
@@ -465,7 +470,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
   .bk-row { padding-inline: var(--space-3); }
 
-  .bk-row-actions { gap: var(--space-1); }
+  .bk-row-actions { gap: var(--space-2); }
 
   .bk-row-counts { column-gap: var(--space-2); font-size: var(--text-xs); }
   .bk-row-counts > * + *::before { margin-right: var(--space-2); }

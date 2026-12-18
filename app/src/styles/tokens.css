@@ -30,6 +30,7 @@
   --on-accent: var(--paper);
   --progress: var(--sun);      /* bars, the sun, the wavy rule */
   --danger: var(--cabin);
+  --danger-text: #b23d1c;       /* small danger text on light grounds: 6:1 */
   --on-danger: var(--cream);
   --control: var(--sand);      /* quiet buttons */
   --control-hover: #e9d9bb;
@@ -104,6 +105,7 @@
 
 /* dark: one deep blue-grey, softer yellow takes the accent, the sun becomes a moon */
 :root[data-theme="dark"] {
+  --danger-text: #f08a6b;
   --bg: #15242e;
   --bg-sunk: #0f1a22;
   --surface: #1d303c;

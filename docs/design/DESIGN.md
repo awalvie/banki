@@ -41,6 +41,7 @@ Check every screen and state against this list, phone and desktop, before the ow
 | `--progress` | sun `#F6B93B` | `#E9B04F` | sun, bars, the wavy rule |
 | `--danger` | cabin `#D9532F` | | errors only |
 
+`--danger-text` is the cabin red, darkened on light grounds, for small danger text (6:1).
 The palette (sun, peach, fjord, fjord-soft, cabin, mist) is for drawings and deck fields.
 Cream is the owner's choice and stays, even though the detector flags it.
 
