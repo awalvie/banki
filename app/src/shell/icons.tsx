@@ -12,3 +12,4 @@ export const IconMoon = () => <Icon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 
 export const IconSystem = () => <Icon><rect x="3" y="4" width="18" height="12" rx="3" /><path d="M9 20h6M12 16v4" /></Icon>;
 export const IconKeys = () => <Icon><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></Icon>;
 export const IconPencil = () => <Icon><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></Icon>;
+export const IconDots = () => <Icon><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></Icon>;

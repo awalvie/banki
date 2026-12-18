@@ -1,0 +1,3 @@
+.bk-cover { position: relative; aspect-ratio: 5 / 2; border-radius: var(--radius-md); overflow: hidden; --sun-o: 1; --moon-o: 0; }
+:root[data-theme="dark"] .bk-cover { --sun-o: 0; --moon-o: 1; }
+.bk-cover .strip-svg { position: absolute; inset: 0; width: 100%; height: 100%; }

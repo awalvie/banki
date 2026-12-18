@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { DrawingDefs } from "../components/Drawings";
+import { Toaster } from "sonner";
+import { DeckPage } from "./deck-page";
 import { Decks } from "./decks";
 import { EngineProvider } from "./engine-context";
 import { useKeys } from "./keys";
@@ -23,7 +25,7 @@ function Soon({ title }: { title: string }) {
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "import": return <Soon title="Import" />;
-    case "deck": return <Soon title="Deck" />;
+    case "deck": return <DeckPage id={route.id} />;
     case "review": return <Soon title="Review" />;
     case "done": return <Soon title="Done for today" />;
     case "decks": return <Decks />;
@@ -39,6 +41,7 @@ export function Shell() {
     <EngineProvider>
       <div className="bk-root">
         <DrawingDefs />
+        <Toaster position="bottom-center" />
         {hidesNav(route) ? <Screen route={route} /> : (
           <div className="bk-app">
             <Nav route={route} dialog={navDialog} onDialog={setNavDialog} />

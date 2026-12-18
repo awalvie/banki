@@ -78,3 +78,16 @@ All strings below are new. They were not in the design flow.
 - Backup dialog (until backup is built): "Backup is not ready yet." Button **Close**. Link: **About banki**
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
 - Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck · I Import
+
+## 7. Deck options (new)
+
+All strings below are new.
+
+- Deck button: **Deck menu**. Items: **Rename** · **Change cover** · **New cards a day** · **Delete deck**
+- Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
+- Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
+- New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
+- Delete dialog: title **Delete Norsk ord?**, body "Its 1,240 cards go too." ("Its 1 card goes too."), buttons **Cancel** · **Delete**
+- Toast after delete: "Deleted Norsk ord." Button **Undo**
+- Save error toast: "banki couldn't save that." Undo error toast: "banki couldn't bring it back."
+- Deck route placeholder, deck missing: **That deck isn't here.** Link **Back to decks**
