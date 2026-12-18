@@ -328,6 +328,13 @@
 
 .bk-nodue { flex: none; }
 
+/* On a phone the counts stay on one line, and the row buttons sit close, so "6 new" does not wrap. */
+@media (max-width: 759px) {
+  .bk-row-counts { flex-wrap: nowrap; white-space: nowrap; }
+
+  .bk-row-actions { gap: var(--space-1); }
+}
+
 /* Counts are never cut: when they do not fit beside each other, the next one goes on a new line. */
 .bk-nodue, .bk-new { display: block; white-space: nowrap; line-height: var(--pill-h); color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; }
 
@@ -434,3 +441,14 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
 /* A lead line belongs to the list under it: closer than the page gap. */
 .bk-page > .bk-note { margin-bottom: calc(-1 * var(--space-2)); }
+
+/* On the narrowest phones the emoji tile is smaller still, which leaves the counts about 36px more. */
+@media (max-width: 400px) {
+  .bk-row .bk-emoji { width: 32px; height: 32px; font-size: 20px; }
+
+  .bk-row { padding-left: var(--space-2); }
+
+  .bk-row-actions { gap: 0; }
+
+  .bk-row-counts { column-gap: var(--space-1); font-size: var(--text-xs); }
+}
