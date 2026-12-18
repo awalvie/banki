@@ -61,12 +61,12 @@ Sample cards (Norsk ord):
 - Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
   - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg files exported from Anki."
-  - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." Any error we do not know shows this too.
+  - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." A fault inside banki shows **Something went wrong in banki.** "Your file is fine. Reload the page and try again."
   - Too big: **This deck is too big for banki.** "Split it into smaller decks in Anki and export them one by one." _(new)_
   - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
   - Out of room: **banki ran out of room.** "Free some space on this device and try again. Nothing was saved." _(new)_
   - Storage blocked: **banki can't use storage here.** "Allow this site to store data in your browser settings, then try again." _(new)_ A failed save or rating shows the same two storage lines (out of room, blocked) as its toast, in place of the usual one.
-  - Already here (dialog): **Norsk ord is already here.** **Update it** · **Keep both** · **Cancel**. On a phone it is a bottom sheet. _(new)_
+  - Already here (dialog): **Norsk ord is already here.** Under it: "**Update it** brings in the new text and keeps your progress. **Keep both** adds the deck again as a copy." One 50/50 row: **Keep both** · **Update it**; close the sheet to cancel. On a phone it is a bottom sheet. _(new)_
   - Result after **Update it**: **Updated Norsk ord.** with the counts "updated", "added", "kept" and "Text from the file where it was newer. Your newer progress stays." _(new)_
   - Result note after **Update it**, when some cards were skipped: "2 cards were left alone: the card type is not the same as in banki." (one: "1 card was left alone ...") _(new)_
 
@@ -181,5 +181,13 @@ All strings below are new.
   - Any other: "banki couldn't restore that backup."
 - Export (new): **Export to Anki** in the deck menu, and **Export Norsk ord to Anki** in Ctrl+K. It downloads `<deck name>.apkg` (the deck with its sub-decks) at once, then the toast "Exported Norsk ord."
   - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported."
-- Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup."
+- Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup." (a notice box, same as the memory notice)
 - Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet".
+
+## 12. Review fixes (new)
+
+- Deck sub-line: "143 cards · 3 due" or "143 cards · nothing due". The deck list says "Nothing due" the same way.
+- A deck with sub-decks, closed: "2 sub-decks" in its counts line. The chevron button is on the right, before Study.
+- Import result, any file: the deck's emoji, the title, the big count, one short line. With no history: "No review history, so every card starts as new." plus the export tip.
+- A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
+- About: the version is the one in `package.json`.

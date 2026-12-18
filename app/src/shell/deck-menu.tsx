@@ -93,8 +93,8 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
       {narrow ? (
         <>
           <RACButton ref={trigger} className="bk-icon" aria-label="Deck menu" onPress={() => setSheetOpen(true)}><IconDots /></RACButton>
-          <Sheet isOpen={sheetOpen} title="Deck menu" hideTitle onClose={() => setSheetOpen(false)}>
-            <Menu className="bk-menu is-sheet" aria-label="Deck menu" autoFocus="first" onAction={pick}>{items()}</Menu>
+          <Sheet isOpen={sheetOpen} title={deck.name} onClose={() => setSheetOpen(false)}>
+            <Menu className="bk-menu is-sheet" aria-label="Deck menu" autoFocus onAction={pick}>{items()}</Menu>
           </Sheet>
         </>
       ) : (

@@ -23,6 +23,10 @@
 
 .bk-dz-sub { margin: 0; align-self: start; color: var(--text-muted); }
 
+.bk-dz.is-error { background: color-mix(in srgb, var(--danger) 12%, var(--bg-sunk)); }
+
+.bk-dz.is-error .bk-dz-text { color: var(--danger); }
+
 .bk-dz[data-drop-target] { background: color-mix(in srgb, var(--accent) 14%, var(--bg-sunk)); }
 
 .bk-dz[data-drop-target] .bk-dz-border rect { stroke: var(--accent); }

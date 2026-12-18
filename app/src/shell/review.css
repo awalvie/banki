@@ -1,8 +1,8 @@
 /* Review and Done for today. The panel and the scene are in components/Stage.css. */
 
 .bk-top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.bk-top-text { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
-.bk-title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
+.bk-top-text { flex: 1 1 0; display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.bk-root .bk-top .bk-title { text-wrap: nowrap; margin: 0; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
 .bk-left { color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; line-height: var(--leading-tight); white-space: nowrap; }
 .bk-top-tools { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 .bk-undo {
@@ -77,9 +77,9 @@
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
   .bk-done .bk-actions { grid-auto-flow: row; }
-  /* The text and the buttons sit together in the middle, under the strip. */
-  .bk-panel.bk-done { grid-template-rows: auto 1fr 1fr; }
-  .bk-done-body { align-self: end; }
-  .bk-done .bk-actions { align-self: start; }
+  /* A tall strip so the sun is seen to set, the text in the middle, the buttons at the bottom. */
+  .bk-done .bk-strip-box { aspect-ratio: 5 / 2; }
+  .bk-panel.bk-done { grid-template-rows: auto 1fr auto; }
+  .bk-done-body { align-self: center; }
   .bk-done-body .bk-h1 { font-size: var(--text-2xl); }
 }

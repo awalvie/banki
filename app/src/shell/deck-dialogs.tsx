@@ -16,7 +16,7 @@ type DialogProps = { onClose: () => void };
 function Actions({ onClose, cta, isDisabled, danger }: { onClose: () => void; cta: string; isDisabled?: boolean; danger?: boolean }) {
   return (
     <div className={`bk-dialog-actions${danger ? " is-danger" : ""}`}>
-      <Button variant="secondary" autoFocus={danger} onPress={onClose}>Cancel</Button>
+      <Button variant="secondary" onPress={onClose}>Cancel</Button>
       <Button type="submit" isDisabled={isDisabled}>{cta}</Button>
     </div>
   );

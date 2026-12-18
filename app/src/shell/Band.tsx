@@ -7,7 +7,7 @@ import type { CoverId } from "../engine";
 /** Wide drawn band for the top of a page. A cover class on a parent sets the sky. */
 function Landscape() {
   return (
-    <svg className="bk-band-art" viewBox="0 -180 1600 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <svg className="bk-band-art" viewBox="0 -180 1600 500" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
       <g filter="url(#hand)">
         <Sun x={1240} y={190} r={44} cut={{ dx: 28, dy: -16, r: 42 }} />
         <g transform="translate(0 28)">

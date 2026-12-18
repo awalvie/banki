@@ -44,7 +44,7 @@
                   "dist"
                 ];
             };
-            npmDepsHash = "sha256-TmWQjDamrwIemiYzGrtFqS9z5xY5bZrJliLbrcZ7/bE=";
+            npmDepsHash = "sha256-DNuhfqIvaPtDvkVlsTV4oZYWVwSNE+TCrdNgQCuf1GM=";
             installPhase = "cp -r dist $out";
           };
           # Browsers must check for a new copy on every visit (no-cache), or a

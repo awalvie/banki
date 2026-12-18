@@ -14,11 +14,11 @@
 
 .bk-deck-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
 
-.bk-deck-title .bk-h1 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; padding-right: var(--space-12); }
+.bk-deck-title .bk-h1 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding-right: var(--space-12); }
 
 .bk-deck-emoji { font-size: var(--text-3xl); line-height: 1; }
 
-.bk-deck-title .bk-sub { grid-column: 1 / -1; justify-self: start; padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--surface); }
+.bk-deck-title .bk-sub { grid-column: 1 / -1; justify-self: start; }
 
 .bk-empty.is-plain { padding: var(--space-8) 0; gap: var(--space-5); }
 
@@ -57,9 +57,9 @@
 
 .bk-table th.bk-th-next, .bk-td-next { text-align: right; }
 
-.bk-table th:nth-child(1) { width: 34%; }
+.bk-table th:nth-child(1) { width: 32%; }
 
-.bk-table th:nth-child(3) { width: 24%; }
+.bk-table th:nth-child(3) { width: 18%; }
 
 .bk-tr { cursor: pointer; outline: none; }
 

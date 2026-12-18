@@ -34,7 +34,7 @@ describe("parseRoute", () => {
   it("hides the nav on Review, Done and the import result only", () => {
     expect(hidesNav(parseRoute("#/review/1"))).toBe(true);
     expect(hidesNav(parseRoute("#/done"))).toBe(true);
-    expect(hidesNav(parseRoute("#/imported"))).toBe(false);
+    expect(hidesNav(parseRoute("#/imported"))).toBe(true);
     expect(hidesNav(parseRoute("#/import"))).toBe(false);
     expect(hidesNav(parseRoute("#/decks"))).toBe(false);
   });

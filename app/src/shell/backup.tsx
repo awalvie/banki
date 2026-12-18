@@ -2,12 +2,12 @@ import { useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import { Strip } from "../components/Drawings";
 import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
 import { download } from "./download";
 import { useEngine } from "./engine-context";
 import { failedLine, logUnexpected } from "./failed";
 import { backupFileName, backupTimeText } from "./format";
+import { NotABackup } from "../engine";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
 
@@ -45,8 +45,11 @@ export function useRestore(onRestored: () => void) {
     picked,
     busy,
     error,
-    pick(file: File) {
+    // Look at the file first: a file that is no backup never gets the "replaces what is here" question.
+    async pick(file: File) {
       setError(null);
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (new TextDecoder("latin1").decode(head) !== "SQLite format 3\0") return setError(restoreError(new NotABackup()));
       setPicked(file);
     },
     clearError: () => setError(null),
@@ -89,7 +92,7 @@ export function RestoreConfirm({ restore }: { restore: ReturnType<typeof useRest
       <div className="bk-form">
         <p className="bk-dialog-body">This replaces what is here now.</p>
         <div className="bk-dialog-actions is-danger">
-          <Button variant="secondary" autoFocus isDisabled={restore.busy} onPress={restore.cancel}>Cancel</Button>
+          <Button variant="secondary" isDisabled={restore.busy} onPress={restore.cancel}>Cancel</Button>
           <Button isDisabled={restore.busy} onPress={() => void restore.confirm()}>{restore.busy ? "Restoring…" : "Restore"}</Button>
         </div>
       </div>
@@ -105,11 +108,6 @@ export function RestoreError({ error }: { error: RestoreError | null }) {
       {error.line && <p className="bk-err-line">{error.line}</p>}
     </div>
   );
-}
-
-/** The same drawing as the Decks band, small. */
-function BackupArt() {
-  return <div className="bk-backup-art"><Strip /></div>;
 }
 
 /** The Backup sheet: save everything to one file, or restore from one. */
@@ -143,7 +141,6 @@ export function BackupDialog({ isOpen, onClose }: { isOpen: boolean; onClose: ()
     <>
       <Sheet isOpen={isOpen && !restore.picked} onClose={() => { restore.clearError(); onClose(); }} title="Backup">
         <div className="bk-form">
-          <BackupArt />
           <p className="bk-dialog-body">{at ? `Last backup: ${backupTimeText(at)}.` : "No backup yet."}</p>
           <RestoreError error={restore.error} />
           <div className="bk-dialog-actions is-stack">

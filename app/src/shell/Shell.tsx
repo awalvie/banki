@@ -65,7 +65,7 @@ function Frame() {
   return (
     <div className="bk-root">
       <DrawingDefs />
-      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: "var(--space-4)" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? <Screen route={route} /> : (
         <div className="bk-app">
           <Nav route={route} theme={theme} onDialog={setNavDialog} />

@@ -138,7 +138,7 @@ export function Review({ id }: { id: number }) {
       <header className="bk-top">
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-top-text">
-          <h2 className="bk-title">{deck.name}</h2>
+          <h2 className="bk-title" title={deck.name}>{deck.name}</h2>
           <span className="bk-left">{left} left</span>
         </div>
         <div className="bk-top-tools">
@@ -153,7 +153,10 @@ export function Review({ id }: { id: number }) {
       <div className="bk-face" key={`${answers}-${card.id}`} onClick={show}>
         {card.kind === "cloze" ? (
           // One sentence: the blank turns into the answer.
-          <CardContent className="bk-word bk-cloze" html={answerShown ? card.back : card.front} />
+          <>
+            <CardContent className="bk-word bk-cloze" html={answerShown ? card.back : card.front} />
+            {answerShown && <Rule />}
+          </>
         ) : (
           <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
         )}

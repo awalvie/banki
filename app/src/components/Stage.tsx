@@ -82,7 +82,7 @@ const stripAt = (t: number): [number, number] => {
 };
 
 /** The phone strip: the deck's drawing with the sun on its path. */
-function SunStrip({ progress }: { progress: number }) {
+function SunStrip({ progress, sunDown }: { progress: number; sunDown: boolean }) {
   const [x, y] = stripAt(progress);
   const done = clamp(progress) * (STRIP_PATH.length - 1) + 0.001;
   return (
@@ -96,7 +96,7 @@ function SunStrip({ progress }: { progress: number }) {
             ))}
           </g>
         </svg>
-        <div className="bk-strip-sun" style={{ left: `${(x / 600) * 100}%`, top: `${(y / 120) * 100}%` }}>
+        <div className={`bk-strip-sun${sunDown ? " is-down" : ""}`} style={{ left: `${(x / 600) * 100}%`, top: `${(y / 120) * 100}%` }}>
           <svg className="bk-orb" aria-hidden="true">
             <use href="#i-sun" style={{ opacity: "var(--orb-sun)" }} />
             <use href="#i-moon" style={{ opacity: "var(--orb-moon)" }} />
@@ -116,7 +116,7 @@ export function Stage({ cover, progress, sunDown = false, className = "", childr
     <main className={`bk-stage cover-${cover}`}>
       <Scene progress={progress} sunDown={sunDown} />
       <section className={`bk-panel ${className}`}>
-        <SunStrip progress={sunDown ? 1 : progress} />
+        <SunStrip progress={sunDown ? 1 : progress} sunDown={sunDown} />
         {children}
       </section>
     </main>

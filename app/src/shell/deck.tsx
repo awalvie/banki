@@ -152,7 +152,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         <div className="bk-deck-title">
           <span className="bk-deck-emoji" aria-hidden="true">{deck.emoji}</span>
           <h1 className="bk-h1">{deck.name}</h1>
-          <p className="bk-sub">{cardCount(deck.cards)} · {deck.due} due</p>
+          <p className="bk-sub">{cardCount(deck.cards)} · {deck.due > 0 ? `${deck.due} due` : "nothing due"}</p>
         </div>
       </Band>
       <main className="bk-page">
@@ -178,7 +178,6 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
             {shown === null ? null : shown.cards.length === 0 ? (
               <section className="bk-empty is-plain">
                 <h2 className="bk-h2">No cards match ‘{needle.trim()}’.</h2>
-                <Button variant="secondary" onPress={() => setQuery("")}>Clear search</Button>
               </section>
             ) : (
               <>

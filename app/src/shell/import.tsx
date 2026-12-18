@@ -86,10 +86,10 @@ function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }
   const { start, reset } = useImport();
   return (
     <Sheet isOpen alert title={`${pathLabel(phase.deck)} is already here.`} onClose={reset}>
-      <div className="bk-dialog-actions is-stack">
-        <Button autoFocus onPress={() => start(phase.file, "update")}>Update it</Button>
+      <p className="bk-dialog-body"><b>Update it</b> brings in the new text and keeps your progress. <b>Keep both</b> adds the deck again as a copy.</p>
+      <div className="bk-dialog-actions">
         <Button variant="secondary" onPress={() => start(phase.file, "keepBoth")}>Keep both</Button>
-        <Button variant="secondary" onPress={reset}>Cancel</Button>
+        <Button onPress={() => start(phase.file, "update")}>Update it</Button>
       </div>
     </Sheet>
   );
@@ -170,7 +170,7 @@ export function ImportedScreen() {
   return (
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
-        {only && <span className="bk-arrive-emoji" aria-hidden="true">{only.emoji}</span>}
+        {first && <span className="bk-arrive-emoji" aria-hidden="true">{first.emoji}</span>}
         {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${listed.length} decks.`}
       </h1>
       {!only && (
@@ -197,8 +197,11 @@ export function ImportedScreen() {
         </>
       ) : (
         <>
-          <p className="bk-sub">{cardCount(cards)} · no review history. All cards start as new.</p>
-          <p className="bk-note">{HELP}</p>
+          <dl className="bk-bignums">
+            {stat(cards, cards === 1 ? "card" : "cards")}
+            {media > 0 && stat(media, "media files")}
+          </dl>
+          <p className="bk-kept">No review history, so every card starts as new. {HELP}</p>
         </>
       )}
       {notes.length > 0 && (
@@ -208,7 +211,7 @@ export function ImportedScreen() {
         </p>
       )}
       <div className="bk-actions is-center bk-arrive-actions">
-        <Button autoFocus onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
+        <Button onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
         <Button variant="secondary" onPress={() => go({ name: "decks" })}>Back to decks</Button>
       </div>
     </Stage>

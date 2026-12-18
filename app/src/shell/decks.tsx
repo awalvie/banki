@@ -63,7 +63,12 @@ export function Decks() {
             <span>Decks aren't saved in this window. They're gone when you close it.</span>
           </p>
         )}
-        {keepBackup && <p className="bk-note">Your decks live in this browser. Keep a backup.</p>}
+        {keepBackup && (
+          <p className="bk-notice" role="status">
+            <IconInfo />
+            <span>Your decks live in this browser. Keep a backup.</span>
+          </p>
+        )}
         {status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
@@ -122,21 +127,18 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
           return (
         <div className="bk-row">
           <div className="bk-row-body">
-            {deck.children.length > 0 ? (
-              <RACButton slot="chevron" className="bk-chevron"><IconChevron /></RACButton>
-            ) : (
-              <span className="bk-chevron" aria-hidden="true" />
-            )}
             <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
             <div className="bk-row-text">
               <a className="bk-row-name" href={href({ name: "deck", id: deck.id })}>{deck.name}</a>
               <span className="bk-row-counts">
                 {deck.due > 0 ? <b className="bk-due">{deck.due} due</b> : <span className="bk-nodue">Nothing due</span>}
                 {deck.new > 0 && <span className="bk-new">{deck.new} new</span>}
+                {deck.children.length > 0 && <span className="bk-subs">{deck.children.length} sub-deck{deck.children.length === 1 ? "" : "s"}</span>}
               </span>
             </div>
           </div>
           <div className="bk-row-actions">
+            {deck.children.length > 0 && <RACButton slot="chevron" className="bk-chevron" aria-label={`Sub-decks of ${deck.name}`}><IconChevron /></RACButton>}
             <Button size="sm" aria-label={`Study ${deck.name}`} onPress={() => onStudy(deck.id)}><span className="bk-study-text">Study</span><span className="bk-study-icon"><IconPlay /></span></Button>
             <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
           </div>

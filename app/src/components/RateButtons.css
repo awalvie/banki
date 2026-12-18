@@ -33,5 +33,5 @@
 :root[data-theme="dark"] .rate-good { box-shadow: none; }
 .rate-good[data-hovered] { background: var(--accent); filter: brightness(1.06); }
 .rate-good .rate-interval { color: var(--on-accent); opacity: 1; }
-.rate-btn .bk-keyhint { right: var(--space-2); top: var(--space-2); background: none; color: var(--text-muted-strong); padding: 0; }
+.rate-btn .bk-keyhint { position: static; margin-top: var(--space-1); padding: 0 var(--space-2); min-width: var(--space-5); text-align: center; color: var(--text-muted-strong); background: color-mix(in srgb, currentColor 12%, transparent); }
 .rate-good .bk-keyhint { color: var(--on-accent); }

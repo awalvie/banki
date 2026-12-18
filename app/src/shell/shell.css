@@ -75,13 +75,26 @@
 
 :root[data-theme="dark"] .bk-row { --control: transparent; --control-hover: var(--bg); }
 
-.bk-node { outline: none; margin-left: calc((var(--tree-item-level) - 1) * var(--space-6)); }
+/* One indent per level, on every size. Sub-decks sit closer to their parent, on a lighter fill, so a parent and its children read as one group. */
+.bk-rows { --tree-indent: var(--space-6); }
+
+.bk-node { outline: none; margin-left: calc((var(--tree-item-level) - 1) * var(--tree-indent)); }
+
+.bk-node:not([data-level="1"]) { margin-top: calc(-1 * var(--space-2)); }
+
+.bk-node:not([data-level="1"]) .bk-row { background: color-mix(in srgb, var(--bg-sunk) 50%, var(--bg)); --control: var(--bg-sunk); }
+
+:root[data-theme="dark"] .bk-node:not([data-level="1"]) .bk-row { --control: transparent; }
+
+.bk-subs { display: none; }
+
+.bk-node:not([data-expanded]) .bk-subs { display: inline; }
 
 .bk-node[data-focus-visible] .bk-row { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.bk-chevron { display: grid; place-items: center; flex: none; width: var(--space-6); height: var(--space-6); margin-left: calc(-1 * var(--space-2)); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted-strong); cursor: pointer; outline: none; }
+.bk-chevron { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--control); color: var(--text-muted-strong); cursor: pointer; outline: none; }
 
-.bk-chevron svg { width: 18px; height: 18px; transition: transform 120ms; }
+.bk-chevron svg { width: 22px; height: 22px; transition: transform 120ms; }
 
 .bk-node[data-expanded] .bk-chevron svg { transform: rotate(90deg); }
 
@@ -115,6 +128,10 @@
 }
 
 .bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Dark: a stronger dimmer and a thin edge, so a sheet stands off the page. */
+:root[data-theme="dark"] .bk-overlay { background: rgba(4, 9, 12, 0.72); }
+:root[data-theme="dark"] .bk-sheet { box-shadow: 0 -1px 0 var(--line); }
 
 .bk-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--ink) 45%, transparent); }
 
@@ -196,11 +213,11 @@
 .bk-grab { width: var(--space-12); height: 5px; border-radius: var(--radius-pill); background: var(--text-muted); opacity: 0.55; margin: 0 auto var(--space-2); }
 
 .bk-root [data-sonner-toaster][data-sonner-theme] {
-  --normal-bg: var(--surface); --normal-text: var(--text); --normal-border: var(--line); --border-radius: var(--radius-md);
+  --normal-bg: var(--text); --normal-text: var(--bg); --normal-border: transparent; --border-radius: var(--radius-md);
   font-family: var(--font-ui);
 }
 
-.bk-root [data-sonner-toast] [data-button] { background: var(--accent); color: var(--on-accent); border-radius: var(--radius-pill); font: 700 var(--text-sm) / 1 var(--font-display); height: var(--control-h-sm); padding: 0 var(--space-4); }
+.bk-root [data-sonner-toast][data-styled="true"] [data-button] { background: var(--bg); color: var(--text); border-radius: var(--radius-pill); font: 700 var(--text-sm) / 1 var(--font-display); height: var(--control-h-sm); min-width: var(--hit-min); padding: 0 var(--space-4); }
 
 @media (max-width: 759px) {
 
@@ -225,11 +242,6 @@
 .bk-study-icon { display: grid; }
 
 .bk-row-counts { column-gap: var(--space-2); }
-
-.bk-node { margin-left: calc((var(--tree-item-level) - 1) * var(--space-4)); }
-
-/* A sub-deck with no sub-decks of its own needs no room for a chevron here. */
-.bk-node:not([data-level="1"]):not([data-has-child-items]) .bk-chevron { display: none; }
 
 .bk-keys { grid-template-columns: 1fr; }
 

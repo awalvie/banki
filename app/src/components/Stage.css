@@ -17,6 +17,7 @@
 .bk-strip .strip-svg, .bk-strip-dots { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bk-strip-dots { pointer-events: none; }
 .bk-strip-sun { position: absolute; width: 0; height: 0; transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease); }
+.bk-strip-sun.is-down { opacity: 0; transform: translateY(var(--space-6)); transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
 .bk-orb { position: absolute; width: 40px; height: 40px; left: -20px; top: -20px; }
 
 @media (max-width: 759px) {
