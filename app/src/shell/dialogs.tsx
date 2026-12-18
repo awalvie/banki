@@ -26,8 +26,8 @@ export function NameDialog({
 
 const KEYS: [string, [string, string][]][] = [
   ["Everywhere", [["?", "This list"]]],
-  ["Decks", [["Up / Down", "Move"], ["Enter", "Study"], ["→", "Open deck"], ["I", "Import"]]],
-  ["Deck", [["/", "Search cards"], ["N", "Add card"], ["S", "Study"], ["Esc", "Clear search, or back"]]],
+  ["Decks", [["Up / Down", "Move"], ["Enter", "Study"], ["→", "Open deck"], ["N", "Add card"], ["I", "Import"]]],
+  ["Deck", [["/", "Search cards"], ["N", "Add card"], ["S", "Study"], ["Esc", "Clear search, then back"]]],
   ["Card editor", [["Ctrl+Enter", "Save"], ["Ctrl+Shift+Enter", "Save and add another"], ["Esc", "Close"]]],
 ];
 

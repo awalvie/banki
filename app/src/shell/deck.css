@@ -20,7 +20,7 @@
 .bk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 .bk-search {
-  flex: 1 1 240px; display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); padding: 0 var(--space-4);
+  flex: 1 1 calc(var(--space-12) * 5); display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); padding: 0 var(--space-4);
   border-radius: var(--radius-md); background: var(--bg-sunk); color: var(--text-muted);
 }
 
@@ -100,14 +100,25 @@
 
 .bk-delete[data-disabled] { opacity: 0.45; cursor: default; }
 
-@media (max-width: 899px) {
-  .bk-root [data-sonner-toaster] { --offset-bottom: 84px !important; --mobile-offset-bottom: 84px !important; }
+.bk-label { font: 700 var(--text-sm) / 1 var(--font-display); }
+
+.bk-select {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--control-h); padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-md); background: var(--bg); color: var(--text); cursor: pointer; outline: none; text-align: left;
+  font: var(--text-md) / var(--leading) var(--font-ui);
 }
 
+:root[data-theme="dark"] .bk-select { background: var(--bg-sunk); }
+
+.bk-select[data-focus-visible] { box-shadow: inset 0 0 0 2px var(--focus); }
+
 @media (max-width: 759px) {
-  .bk-band.is-tall { min-height: 232px; }
+  /* Three buttons on a phone: Save and add another on its own row, then Cancel and Save 50/50. */
+  .bk-editor-actions > :nth-child(2):nth-last-child(2) { order: -1; grid-column: 1 / -1; }
 
   .bk-search { flex: 1 0 100%; }
 
   .bk-bar .btn { flex: 1 1 0; }
 }
+
+.bk-pop.is-select { width: var(--trigger-width); }

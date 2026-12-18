@@ -45,11 +45,52 @@ export function useRoute(): Route {
   return parseRoute(hash);
 }
 
-export const go = (path: string) => {
-  location.hash = path;
+/** The address of a screen, for a link or for `go`: `#/deck/3/card/7`. */
+export function href(route: Route): string {
+  switch (route.name) {
+    case "decks":
+    case "import":
+    case "done":
+      return `#/${route.name}`;
+    case "review":
+      return `#/review/${route.id}`;
+    case "deck":
+      if (route.card === undefined) return `#/deck/${route.id}`;
+      return route.card === "new" ? `#/deck/${route.id}/add` : `#/deck/${route.id}/card/${route.card}`;
+  }
+}
+
+/** The bits of `window` that moving between screens needs. */
+type Win = {
+  location: { hash: string; replace(url: string): void };
+  history: { state: unknown; back(): void; replaceState(state: unknown, unused: string): void };
 };
 
-/** Like `go`, but the page we leave is not kept in the history (closing the editor must not leave it behind Back). */
-export const replace = (path: string) => {
-  location.replace(`#${path}`);
-};
+const isOurs = (state: unknown) => typeof state === "object" && state !== null && "banki" in state;
+
+/** Moving between screens. `win` is a function so tests can hand over a fake. */
+export function makeNav(win: () => Win) {
+  return {
+    /** Open a screen, as a new history entry that we mark as ours. */
+    go(route: Route) {
+      const w = win();
+      w.location.hash = href(route);
+      w.history.replaceState({ banki: true }, "");
+    },
+    /** Open a screen in place of this one. */
+    replace(route: Route) {
+      win().location.replace(href(route));
+    },
+    /**
+     * Close a screen that `go` opened (the card editor): Back, so Back does not meet the same screen twice.
+     * Opened by a link or a reload, there is nothing of ours behind it, so open `route` in its place.
+     */
+    leave(route: Route) {
+      const w = win();
+      if (isOurs(w.history.state)) w.history.back();
+      else w.location.replace(href(route));
+    },
+  };
+}
+
+export const { go, replace, leave } = makeNav(() => window);

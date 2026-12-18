@@ -3,7 +3,7 @@ import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
 import { AboutDialog, ShortcutsDialog } from "./dialogs";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
-import type { Route } from "./route";
+import { href, type Route } from "./route";
 import { Sheet } from "./Sheet";
 import { useTheme, type ThemePref } from "./theme";
 
@@ -34,7 +34,7 @@ export function Nav({ route, dialog, onDialog }: { route: Route; dialog: NavDial
   const close = () => onDialog(null);
 
   const link = (id: "decks" | "import", label: string, icon: ReactNode) => (
-    <a className="bk-nav-item" href={`#/${id}`} aria-current={here === id ? "page" : undefined} aria-label={label}>
+    <a className="bk-nav-item" href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>
       {icon}<span className="bk-nav-label">{label}</span>
     </a>
   );
@@ -47,7 +47,7 @@ export function Nav({ route, dialog, onDialog }: { route: Route; dialog: NavDial
   return (
     <>
       <nav className="bk-nav" aria-label="Main">
-        <a className="bk-nav-home" href="#/decks" aria-label="banki, all decks"><Mark /></a>
+        <a className="bk-nav-home" href={href({ name: "decks" })} aria-label="banki, all decks"><Mark /></a>
         <div className="bk-nav-main">
           {link("decks", "Decks", <IconDecks />)}
           {link("import", "Import", <IconImport />)}

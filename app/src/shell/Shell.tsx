@@ -6,7 +6,7 @@ import { Decks } from "./decks";
 import { EngineProvider } from "./engine-context";
 import { useKeys } from "./keys";
 import { Nav, type NavDialog } from "./nav";
-import { hidesNav, useRoute, type Route } from "./route";
+import { hidesNav, href, useRoute, type Route } from "./route";
 import "./shell.css";
 
 /** Screens that come in later tickets. */
@@ -16,7 +16,7 @@ function Soon({ title }: { title: string }) {
       <section className="bk-empty">
         <h1 className="bk-h2">{title}</h1>
         <p className="bk-sub">Not built yet.</p>
-        <p><a className="bk-textlink" href="#/decks">Back to decks</a></p>
+        <p><a className="bk-textlink" href={href({ name: "decks" })}>Back to decks</a></p>
       </section>
     </main>
   );
@@ -41,7 +41,7 @@ export function Shell() {
     <EngineProvider>
       <div className="bk-root">
         <DrawingDefs />
-        <Toaster position="bottom-center" />
+        <Toaster position="bottom-center" offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
         {hidesNav(route) ? <Screen route={route} /> : (
           <div className="bk-app">
             <Nav route={route} dialog={navDialog} onDialog={setNavDialog} />

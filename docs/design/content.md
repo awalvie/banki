@@ -100,11 +100,12 @@ All strings below are new. They were not in the design flow.
 - Search placeholder: **Search cards**. Clear button label: **Clear search**
 - Empty deck: **No cards yet.** Button **Add card**
 - No match: **No cards match ‘glemme’.** Button **Clear search**
-- Count under the table: "5 of 1,240 cards"
-- Editor: titles **Add card** · **Edit card**. Fields **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
+- Count under the table: "5 of 1,240 cards" (cards found, then all cards in the deck)
+- Next review column: **new** · **today** · **in 1 day** · **in 3 days**
+- Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back."
-- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days."
-- Close with text: **Discard this card?** Buttons **Keep editing** · **Discard**
+- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day."
+- Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** · **Discard**
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
-- Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, or back. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
+- Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, then back to Decks. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close

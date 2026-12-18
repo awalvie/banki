@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hidesNav, parseRoute } from "./route";
+import { hidesNav, href, makeNav, parseRoute } from "./route";
 
 describe("parseRoute", () => {
   it("opens Decks when the hash is empty or unknown", () => {
@@ -34,5 +34,52 @@ describe("parseRoute", () => {
     expect(hidesNav(parseRoute("#/review/1"))).toBe(true);
     expect(hidesNav(parseRoute("#/done"))).toBe(true);
     expect(hidesNav(parseRoute("#/decks"))).toBe(false);
+  });
+});
+
+describe("href", () => {
+  it("writes the address parseRoute reads", () => {
+    for (const hash of ["#/decks", "#/import", "#/done", "#/review/4", "#/deck/3", "#/deck/3/add", "#/deck/3/card/7"]) {
+      expect(href(parseRoute(hash))).toBe(hash);
+    }
+  });
+});
+
+describe("moving between screens", () => {
+  const fake = () => {
+    const log: string[] = [];
+    const win = {
+      location: {
+        set hash(h: string) { log.push(`hash ${h}`); },
+        get hash() { return ""; },
+        replace: (url: string) => log.push(`replace ${url}`),
+      },
+      history: {
+        state: null as unknown,
+        back: () => log.push("back"),
+        replaceState: (state: unknown) => { log.push("mark"); win.history.state = state; },
+      },
+    };
+    return { log, win, nav: makeNav(() => win) };
+  };
+
+  it("opens a screen as a new entry and marks it", () => {
+    const { log, nav } = fake();
+    nav.go({ name: "deck", id: 3, card: "new" });
+    expect(log).toEqual(["hash #/deck/3/add", "mark"]);
+  });
+
+  it("closes an editor that was opened by go with Back", () => {
+    const { log, nav } = fake();
+    nav.go({ name: "deck", id: 3, card: 7 });
+    log.length = 0;
+    nav.leave({ name: "deck", id: 3 });
+    expect(log).toEqual(["back"]);
+  });
+
+  it("closes an editor that was opened by a link by opening the deck in its place", () => {
+    const { log, nav } = fake();
+    nav.leave({ name: "deck", id: 3 });
+    expect(log).toEqual(["replace #/deck/3"]);
   });
 });

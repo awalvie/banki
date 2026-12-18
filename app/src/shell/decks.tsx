@@ -7,7 +7,7 @@ import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { IconPencil } from "./icons";
 import { useKeys } from "./keys";
-import { go } from "./route";
+import { go, href } from "./route";
 
 export function Decks() {
   const { decks, status, mode, change } = useEngine();
@@ -18,8 +18,9 @@ export function Decks() {
   // The deck whose row has focus. Right arrow opens it.
   const focusedDeck = useRef<number | null>(null);
   useKeys({
-    i: () => go("/import"),
-    ArrowRight: () => focusedDeck.current !== null && go(`/deck/${focusedDeck.current}`),
+    i: () => go({ name: "import" }),
+    ArrowRight: () => focusedDeck.current !== null && go({ name: "deck", id: focusedDeck.current }),
+    n: () => focusedDeck.current !== null && go({ name: "deck", id: focusedDeck.current, card: "new" }),
   });
 
   return (
@@ -41,7 +42,7 @@ export function Decks() {
             <h2 className="bk-h2">No decks yet.</h2>
             <p className="bk-sub">Bring your Anki decks over, progress and all.</p>
             <div className="bk-actions is-center">
-              <Button onPress={() => go("/import")}>Import from Anki</Button>
+              <Button onPress={() => go({ name: "import" })}>Import from Anki</Button>
               <Button variant="secondary" onPress={() => setNaming(true)}>Start a new deck</Button>
             </div>
           </section>
@@ -61,7 +62,7 @@ export function Decks() {
           <NameDialog title="New deck" cta="Create" onClose={() => setNaming(false)} onSave={async (name) => {
             const deck = await change((e) => e.createDeck(name));
             setNaming(false);
-            go(`/deck/${deck.id}`);
+            go({ name: "deck", id: deck.id });
           }} />
         )}
       </main>
@@ -69,9 +70,9 @@ export function Decks() {
   );
 }
 
-/** Up and Down move between rows. Enter or a click studies. Right arrow opens the deck. */
+/** Up and Down move between rows. Enter or a click studies. Right arrow opens the deck. N adds a card to it. */
 function DeckRow({ deck, onFocusChange }: { deck: Deck; onFocusChange: (on: boolean) => void }) {
-  const study = () => go(`/review/${deck.id}`);
+  const study = () => go({ name: "review", id: deck.id });
   return (
     <GridListItem
       id={deck.id}
@@ -84,7 +85,7 @@ function DeckRow({ deck, onFocusChange }: { deck: Deck; onFocusChange: (on: bool
       <div className="bk-row-body">
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-row-text">
-          <a className="bk-row-name" href={`#/deck/${deck.id}`}>{deck.name}</a>
+          <a className="bk-row-name" href={href({ name: "deck", id: deck.id })}>{deck.name}</a>
           <span className="bk-row-counts">
             {deck.due > 0 ? <b className="bk-due">{deck.due} due</b> : <span className="bk-nodue">Nothing due</span>}
             {deck.new > 0 && <span className="bk-new">{deck.new} new</span>}
@@ -93,7 +94,7 @@ function DeckRow({ deck, onFocusChange }: { deck: Deck; onFocusChange: (on: bool
       </div>
       <div className="bk-row-actions">
         <Button size="sm" onPress={study}>Study</Button>
-        <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go(`/deck/${deck.id}`)}><IconPencil /></RACButton>
+        <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
       </div>
     </GridListItem>
   );

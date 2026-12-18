@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { Button as RACButton, Input, Label, TextArea, TextField } from "react-aria-components";
+import {
+  Button as RACButton, Input, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextArea, TextField,
+} from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import type { Card } from "../engine";
@@ -8,27 +10,32 @@ import { nextReview } from "./format";
 import { useKeys } from "./keys";
 import { Sheet } from "./Sheet";
 
-/** One sentence from the same text the table shows. */
+/** One sentence from the same data the table shows. */
 const nextNote = (card: Card, now: number) => {
   const next = nextReview(card, now);
-  return next === "new" ? "New card, not seen yet." : next === "today" ? "Due today." : `Next review ${next}.`;
+  switch (next.kind) {
+    case "new": return "New card, not seen yet.";
+    case "today": return "Due today.";
+    case "days": return `Next review in ${next.days === 1 ? "1 day" : `${next.days} days`}.`;
+  }
 };
 
 /** Add a card (no `card`) or edit one. `onClose` leaves the editor. */
 export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: Card; onClose: () => void }) {
-  const { cards } = useEngine();
+  const { decks, engine, change } = useEngine();
   const [front, setFront] = useState(card?.front ?? "");
   const [back, setBack] = useState(card?.back ?? "");
+  const [target, setTarget] = useState(deckId);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const frontField = useRef<HTMLInputElement>(null);
 
   const filled = front.trim() !== "" && back.trim() !== "";
-  const canSave = filled && !busy && !asking;
+  const canSave = filled && !busy && !asking && engine !== null;
   const showFront = front.trim() === "" && (card !== undefined || back.trim() !== "");
   const showBack = back.trim() === "" && (card !== undefined || front.trim() !== "");
-  // A new card with text in it asks before it is thrown away.
-  const dirty = !card && (front.trim() !== "" || back.trim() !== "");
+  // Any unsaved change asks before it is thrown away.
+  const dirty = front !== (card?.front ?? "") || back !== (card?.back ?? "");
 
   const close = () => {
     if (asking) setAsking(false);
@@ -37,11 +44,10 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
   };
 
   const save = async (another: boolean) => {
-    if (!cards || !canSave) return;
+    if (!canSave) return;
     setBusy(true);
     try {
-      if (card) await cards.edit(card.id, { front, back });
-      else await cards.add(deckId, { front, back });
+      await change((e) => (card ? e.editCard(card.id, { front, back }) : e.addCard(target, { front, back })));
     } catch (e) {
       console.error(e);
       toast.error("banki couldn't save the card.");
@@ -58,15 +64,15 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
   };
 
   const remove = async () => {
-    if (!cards || !card || busy) return;
+    if (!card || busy) return;
     setBusy(true);
     try {
-      const deleted = await cards.remove(card.id);
+      const deleted = await change((e) => e.deleteCard(card.id));
       onClose();
       toast("Card deleted", {
         action: {
           label: "Undo",
-          onClick: () => deleted.undo().catch((e) => {
+          onClick: () => change(() => deleted.undo()).catch((e) => {
             console.error(e);
             toast.error("banki couldn't bring the card back.");
           }),
@@ -101,6 +107,22 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
   return (
     <Sheet isOpen title={card ? "Edit card" : "Add card"} onClose={close}>
       <div className="bk-form">
+        {!card && (
+          <Select className="bk-field" selectedKey={target} onSelectionChange={(key) => setTarget(Number(key))}>
+            <Label className="bk-label">Deck</Label>
+            <RACButton className="bk-select">
+              <SelectValue />
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+            </RACButton>
+            <Popover className="bk-pop is-select">
+              <ListBox className="bk-menu">
+                {decks.map((d) => (
+                  <ListBoxItem key={d.id} id={d.id} textValue={d.name} className="bk-item">{d.emoji} {d.name}</ListBoxItem>
+                ))}
+              </ListBox>
+            </Popover>
+          </Select>
+        )}
         <TextField className="bk-field" value={front} onChange={setFront} autoFocus isInvalid={showFront}>
           <Label>Front</Label>
           <Input ref={frontField} />

@@ -8,53 +8,111 @@ import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
-import { formatCount, nextReview } from "./format";
+import { formatCount, nextReview, nextReviewText } from "./format";
 import { useKeys } from "./keys";
 import { useNarrow } from "./media";
-import { go, replace } from "./route";
+import { go, href, leave } from "./route";
 import "./deck.css";
 
-const openCard = (deckId: number, cardId: number) => go(`/deck/${deckId}/card/${cardId}`);
+/** Cards read at a time. More come when you scroll to the end. */
+const PAGE = 100;
+const SEARCH_DELAY_MS = 150;
+
+/** The value, once it has stopped changing for `ms`. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [later, setLater] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setLater(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return later;
+}
+
+/**
+ * Calls `onNear` when the returned element is within a screen of the bottom of the window. Put it after the list.
+ * React Aria's load-more item measures against the whole page when the page scrolls, so it would load every page at once.
+ */
+function useNearEnd(onNear: () => void, active: boolean) {
+  const latest = useRef(onNear);
+  latest.current = onNear;
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!node || !active) return;
+    const watch = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { rootMargin: "0px 0px 100% 0px" });
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [node, active]);
+  return setNode;
+}
 
 /** The editor for a card that is already there. It waits for the card, and leaves if the card is gone. */
 function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
-  const { cards } = useEngine();
+  const { engine } = useEngine();
   const [card, setCard] = useState<Card | null>(null);
-  const close = () => replace(`/deck/${deckId}`);
+  const close = () => leave({ name: "deck", id: deckId });
 
   useEffect(() => {
     let live = true;
-    cards?.get(cardId).then((found) => {
+    engine?.getCard(cardId).then((found) => {
       if (!live) return;
       if (found && found.deckId === deckId) setCard(found);
-      else replace(`/deck/${deckId}`);
+      else leave({ name: "deck", id: deckId });
     }, (e) => console.error(e));
     return () => { live = false; };
-  }, [cards, cardId, deckId]);
+  }, [engine, cardId, deckId]);
 
   return card ? <CardEditor deckId={deckId} card={card} onClose={close} /> : null;
 }
 
+/** What the table shows: the cards read so far, and how many match in all. */
+type Shown = { cards: Card[]; total: number };
+
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
-  const { decks, status, cards } = useEngine();
+  const { decks, status, engine, changes } = useEngine();
   const narrow = useNarrow();
   const deck = decks.find((d) => d.id === id);
   const [query, setQuery] = useState("");
-  const [rows, setRows] = useState<Card[] | null>(null);
+  const needle = useDebounced(query, SEARCH_DELAY_MS);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  // How many cards a reload reads again, so a change does not throw away the pages you scrolled to.
+  const read = useRef({ key: "", count: 0 });
 
-  // `decks` changes after every card write, so the table refreshes with it.
   useEffect(() => {
+    if (!engine) return;
     let live = true;
-    cards?.list(id, query).then((found) => live && setRows(found), (e) => console.error(e));
+    const key = `${id}|${needle}`;
+    const limit = read.current.key === key ? Math.max(PAGE, read.current.count) : PAGE;
+    Promise.all([engine.listCards(id, needle, { limit }), engine.countCards(id, needle)]).then(([cards, total]) => {
+      if (!live) return;
+      read.current = { key, count: cards.length };
+      setShown({ cards, total });
+    }, (e) => console.error(e));
     return () => { live = false; };
-  }, [cards, id, query, decks]);
+  }, [engine, id, needle, changes]);
+
+  async function loadMore() {
+    if (!engine || !shown || loadingMore || shown.cards.length >= shown.total) return;
+    setLoadingMore(true);
+    try {
+      const next = await engine.listCards(id, needle, { after: shown.cards.at(-1)?.id, limit: PAGE });
+      read.current.count += next.length;
+      setShown({ ...shown, cards: [...shown.cards, ...next] });
+    } catch (e) {
+      console.error(e);
+    }
+    setLoadingMore(false);
+  }
+
+  const more = shown !== null && shown.cards.length < shown.total;
+  const endRef = useNearEnd(loadMore, more && !loadingMore);
 
   useKeys({
     "/": (e) => { e.preventDefault(); search.current?.focus(); },
-    s: () => go(`/review/${id}`),
-    n: () => go(`/deck/${id}/add`),
-    Escape: () => (query ? setQuery("") : go("/decks")),
+    s: () => go({ name: "review", id }),
+    n: () => go({ name: "deck", id, card: "new" }),
+    Escape: () => (query ? setQuery("") : go({ name: "decks" })),
   });
 
   if (status === "loading") return null;
@@ -63,23 +121,25 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
       <main className="bk-page">
         <section className="bk-empty">
           <h1 className="bk-h2">That deck isn't here.</h1>
-          <p><a className="bk-textlink" href="#/decks">Back to decks</a></p>
+          <p><a className="bk-textlink" href={href({ name: "decks" })}>Back to decks</a></p>
         </section>
       </main>
     );
   }
 
   const now = Date.now();
-  const closeEditor = () => replace(`/deck/${id}`);
+  const add = () => go({ name: "deck", id, card: "new" });
+  const open = (cardId: number) => go({ name: "deck", id, card: cardId });
+  const closeEditor = () => leave({ name: "deck", id });
 
   return (
     <>
       <Band cover={deck.cover} tall>
-        <a className="bk-back" href="#/decks">
+        <a className="bk-back" href={href({ name: "decks" })}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
           Decks
         </a>
-        <div className="bk-band-menu"><DeckMenu deck={deck} onDeleted={() => go("/decks")} /></div>
+        <div className="bk-band-menu"><DeckMenu deck={deck} onDeleted={() => go({ name: "decks" })} /></div>
         <div className="bk-deck-title">
           <span className="bk-deck-emoji" aria-hidden="true">{deck.emoji}</span>
           <h1 className="bk-h1">{deck.name}</h1>
@@ -90,7 +150,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         {deck.cards === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No cards yet.</h2>
-            <Button onPress={() => go(`/deck/${id}/add`)}>Add card</Button>
+            <Button onPress={add}>Add card</Button>
           </section>
         ) : (
           <>
@@ -102,46 +162,47 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
                 </RACButton>
               </SearchField>
-              <Button size="sm" variant="secondary" onPress={() => go(`/deck/${id}/add`)}>Add card</Button>
-              <Button size="sm" onPress={() => go(`/review/${id}`)}>Study</Button>
+              <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
+              <Button size="sm" onPress={() => go({ name: "review", id })}>Study</Button>
             </div>
 
-            {rows === null ? null : rows.length === 0 ? (
+            {shown === null ? null : shown.cards.length === 0 ? (
               <section className="bk-empty is-plain">
-                <h2 className="bk-h2">No cards match ‘{query.trim()}’.</h2>
+                <h2 className="bk-h2">No cards match ‘{needle.trim()}’.</h2>
                 <Button variant="secondary" onPress={() => setQuery("")}>Clear search</Button>
               </section>
             ) : (
               <>
                 {narrow ? (
-                  <GridList aria-label="Cards" className="bk-cardlist" onAction={(key) => openCard(id, Number(key))}>
-                    {rows.map((c) => (
+                  <GridList aria-label="Cards" className="bk-cardlist" onAction={(key) => open(Number(key))}>
+                    {shown.cards.map((c) => (
                       <GridListItem key={c.id} id={c.id} textValue={c.front} className="bk-cardrow">
                         <span className="bk-cr-front">{c.front}</span>
                         <span className="bk-cr-back">{c.back}</span>
-                        <span className="bk-cr-next">{nextReview(c, now)}</span>
+                        <span className="bk-cr-next">{nextReviewText(nextReview(c, now))}</span>
                       </GridListItem>
                     ))}
                   </GridList>
                 ) : (
-                  <Table aria-label="Cards" className="bk-table" onRowAction={(key) => openCard(id, Number(key))}>
+                  <Table aria-label="Cards" className="bk-table" onRowAction={(key) => open(Number(key))}>
                     <TableHeader>
                       <Column isRowHeader>Front</Column>
                       <Column>Back</Column>
                       <Column className="bk-th-next">Next review</Column>
                     </TableHeader>
-                    <TableBody items={rows}>
-                      {(c) => (
-                        <Row id={c.id} className="bk-tr">
+                    <TableBody>
+                      {shown.cards.map((c) => (
+                        <Row key={c.id} id={c.id} className="bk-tr">
                           <Cell className="bk-td bk-td-front">{c.front}</Cell>
                           <Cell className="bk-td">{c.back}</Cell>
-                          <Cell className="bk-td bk-td-next">{nextReview(c, now)}</Cell>
+                          <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
                         </Row>
-                      )}
+                      ))}
                     </TableBody>
                   </Table>
                 )}
-                <p className="bk-count">{formatCount(rows.length)} of {formatCount(deck.cards)} cards</p>
+                <div ref={endRef} aria-hidden="true" />
+                <p className="bk-count">{formatCount(shown.total)} of {formatCount(deck.cards)} cards</p>
               </>
             )}
           </>
