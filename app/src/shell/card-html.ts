@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { mediaName, mediaRefs, stripSounds } from "../engine";
 
 /** A src or href that points at a card's own media (a plain file name) or an inline image. Anything else is remote or active. */
 const isLocal = (value: string) => {
@@ -29,27 +30,11 @@ export const cleanCardHtml = (html: string): string =>
     ALLOW_DATA_ATTR: false,
   });
 
-const SOUND = /\[sound:([^\]]+)\]/g;
-
-/** A media name as the importer stores it: percent codes decoded, Unicode in NFC. */
-const mediaName = (raw: string) => {
-  let name = raw.trim();
-  try {
-    name = decodeURIComponent(name);
-  } catch {
-    // Not valid percent codes: the name is plain text.
-  }
-  return name.normalize("NFC");
-};
-
 /** `[sound:file.mp3]` marks are not markup. This takes them out of the text and lists the file names. */
-export const takeSounds = (html: string): { html: string; sounds: string[] } => ({
-  html: html.replace(SOUND, ""),
-  sounds: soundNames(html),
-});
+export const takeSounds = (html: string): { html: string; sounds: string[] } => ({ html: stripSounds(html), sounds: soundNames(html) });
 
 /** The sound file names in card text, in order. */
-export const soundNames = (html: string): string[] => [...html.matchAll(SOUND)].map((m) => mediaName(m[1]));
+export const soundNames = (html: string): string[] => mediaRefs(html).sounds;
 
 const parse = (clean: string) => new DOMParser().parseFromString(clean, "text/html").body;
 
@@ -75,7 +60,7 @@ export function withMedia(clean: string, urls: Map<string, string>): string {
 
 /** The plain text of card text, on one line, cut to `max` characters with an ellipsis. For toasts and labels. */
 export function previewText(html: string, max = 40): string {
-  const root = purify.sanitize(html.replace(SOUND, ""), { ALLOWED_TAGS: [], RETURN_DOM: true });
+  const root = purify.sanitize(stripSounds(html), { ALLOWED_TAGS: [], RETURN_DOM: true });
   const text = (root?.textContent ?? "").replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

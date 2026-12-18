@@ -13,7 +13,7 @@ import { undoneText } from "./format";
 import { IconClose, IconPencil, IconUndo } from "./icons";
 import { useKeys } from "./keys";
 import { leave, replace } from "./route";
-import { useSound } from "./sound";
+import { stopSound, useSound } from "./sound";
 import { useStudy } from "./study";
 import { useWrite } from "./use-write";
 import "./review.css";
@@ -45,6 +45,10 @@ export function Review({ id }: { id: number }) {
     else if (!runIsHere) void study(id, { swap: true });
     else if (!card) replace({ name: "done" });
   }, [status, deck, runIsHere, card, id, study]);
+
+  // A sound ends with its card: on the next card, after a rating, and on leaving Review.
+  const answered = run?.summary().answers;
+  useEffect(() => stopSound, [answered, card?.id]);
 
   /** After a write: on to the next card, or to Done. */
   const next = () => {

@@ -57,7 +57,7 @@ Sample cards (Norsk ord):
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
 - Result (as built): **Imported Norsk ord.** with the big counts (cards, media files) and "Due dates and review history kept for 1,103 cards." _(new)_. Several decks: **Imported 3 decks.** and one line each, "Norsk::Verb · 3 cards" _(new)_.
 - Result with no history: "1,240 cards · no review history. All cards start as new." and the help line above.
-- Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.")
+- Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
   - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg files exported from Anki."
   - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." Any error we do not know shows this too.
@@ -140,5 +140,5 @@ All strings below are new. They were not in the design flow.
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Card type banki cannot show (cloze and others): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off.
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
-- Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. Toasts: "banki can't find that sound in the deck." · "banki couldn't play that sound." _(new)_
+- Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
 - Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks

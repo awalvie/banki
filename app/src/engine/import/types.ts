@@ -30,8 +30,10 @@ export interface ImportedDeck {
   withHistory: number;
   /** Media files the cards use and the file holds. */
   media: number;
-  /** Media files the cards use and the file does not hold. */
-  missingMedia: number;
+  /** Images the cards use and the file does not hold. */
+  missingImages: number;
+  /** Sounds the cards use and the file does not hold. */
+  missingSounds: number;
   /** Cards kept but not shown (image occlusion, scripts, LaTeX, text-to-speech). */
   cannotShow: number;
 }

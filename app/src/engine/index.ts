@@ -11,3 +11,4 @@ export { BrokenFile, NotAnAnkiDeck, TooLarge, TooOld } from "./apkg/errors";
 export { readApkg } from "./apkg/read-apkg";
 export type { ReadOptions } from "./apkg/read-apkg";
 export type * from "./apkg/types";
+export { mediaName, mediaRefs, stripSounds } from "./apkg/media";

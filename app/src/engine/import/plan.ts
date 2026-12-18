@@ -1,5 +1,5 @@
 import { BrokenFile } from "../apkg/errors";
-import { mediaNamesIn, safeMediaName } from "../apkg/media";
+import { mediaRefs, safeMediaName } from "../apkg/media";
 import type { ReadCard, ReadCollection, ReadDeck, ReadNoteType, ReadReview } from "../apkg/types";
 import { COVERS, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY } from "../engine";
 import { insertRows, sql, type Row } from "../rows";
@@ -71,7 +71,7 @@ const REVIEW_KIND: Record<ReadReview["kind"], string> = {
 export async function planImport(col: ReadCollection, ctx: PlanContext): Promise<Plan> {
   const decks = flattenDecks(col.decks).map((d, i) => ({ ...d, cover: COVERS[(ctx.existingDecks + i) % COVERS.length] }));
   const deckIndex = new Map(decks.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
-  const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missing: new Set<string>() }));
+  const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missingImages: new Set<string>(), missingSounds: new Set<string>() }));
 
   // A name is checked again here, because it becomes a key in the database.
   const media = new Map<string, Uint8Array>();
@@ -128,10 +128,10 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     if (card.state !== "new" || log.length > 0) s.withHistory++;
     if (kind === "other") s.cannotShow++;
     for (const field of note.fields) {
-      for (const raw of mediaNamesIn(field)) {
-        const name = raw.normalize("NFC");
-        (media.has(name) ? s.media : s.missing).add(name);
-      }
+      const { images, sounds } = mediaRefs(field);
+      for (const name of [...images, ...sounds]) if (media.has(name)) s.media.add(name);
+      for (const name of images) if (!media.has(name)) s.missingImages.add(name);
+      for (const name of sounds) if (!media.has(name)) s.missingSounds.add(name);
     }
     if (cardRows.length % CARD_BATCH === 0) await ctx.tick(cardRows.length, col.cards.length);
   }
@@ -149,7 +149,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     noteDecks,
     decks: decks.map((d, i) => ({
       name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
-      media: stats[i].media.size, missingMedia: stats[i].missing.size, cannotShow: stats[i].cannotShow,
+      media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
     })),
   };
 }

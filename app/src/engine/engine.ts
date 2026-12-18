@@ -1,7 +1,7 @@
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
-import { dropUnusedMedia, readMedia, type MediaFile } from "./media";
+import { purgeStatements, readMedia, type MediaFile } from "./media";
 import { insertRows } from "./rows";
 import { migrate } from "./schema";
 import type { SqlValue, Store } from "./store";
@@ -198,8 +198,7 @@ const one = (rows: DeckRow[]): Deck => {
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
 export async function createEngine({ store, clock, importer }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer }): Promise<Engine> {
   await migrate(store);
-  const purged = await store.all("DELETE FROM deck WHERE deleted_at < ? RETURNING id", [clock.now() - UNDO_MS]);
-  if (purged.length > 0) await dropUnusedMedia(store);
+  await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
   /** Write a note and a card in one statement (see `card_in` in the schema). */
   const insertCard = (v: Record<string, SqlValue>) =>

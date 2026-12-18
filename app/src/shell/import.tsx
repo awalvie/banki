@@ -127,13 +127,15 @@ export function ImportedScreen() {
   const cards = total((d) => d.cards);
   const withHistory = total((d) => d.withHistory);
   const media = total((d) => d.media);
-  const missing = total((d) => d.missingMedia);
+  const missingImages = total((d) => d.missingImages);
+  const missingSounds = total((d) => d.missingSounds);
   const hidden = total((d) => d.cannotShow);
   const first = decks.find((d) => d.cards > 0) ?? decks[0];
   const [only] = decks.length === 1 ? decks : [];
   const notes = [
     hidden > 0 && `${formatCount(hidden)} ${hidden === 1 ? "card" : "cards"} banki can't show yet. They are kept and will come back in an export.`,
-    missing > 0 && `${formatCount(missing)} ${missing === 1 ? "image was" : "images were"} missing from the file.`,
+    missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image was" : "images were"} missing from the file.`,
+    missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound was" : "sounds were"} missing from the file.`,
   ].filter(Boolean);
   const stat = (n: number, label: string) => <div><dd>{formatCount(n)}</dd><dt>{label}</dt></div>;
 

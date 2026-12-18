@@ -6,7 +6,7 @@ import { readLegacyCatalog, readModernCatalog } from "./catalog";
 import { readReviews } from "./collection";
 import { BrokenFile, TooLarge, TooOld } from "./errors";
 import { Budget, inflateZstd } from "./limits";
-import { mediaNamesIn, readLegacyMediaMap, safeMediaName } from "./media";
+import { mediaName, mediaNamesIn, mediaRefs, readLegacyMediaMap, safeMediaName, stripSounds } from "./media";
 import { decodeMessage, repeatedBytes, varintField } from "./protobuf";
 
 const wasm = readFileSync(createRequire(import.meta.url).resolve("wa-sqlite/dist/wa-sqlite.wasm"));
@@ -66,6 +66,17 @@ describe("media names", () => {
   it("finds images and sounds, decoding entities, URL escapes and NFC", () => {
     const field = `<img class="a" src="x&amp;y.png"> <IMG src='e\u0301.png'><img src=plain.png> [sound:s%20t.mp3]`;
     expect(mediaNamesIn(field)).toEqual(["x&y.png", "\u00e9.png", "plain.png", "s t.mp3"]);
+  });
+
+  it("reads every name one way: trimmed, decoded, NFC", () => {
+    expect(mediaName(" caf\u00e9%20bar.png ")).toBe("caf\u00e9 bar.png");
+    expect(mediaName("cafe\u0301.png")).toBe("caf\u00e9.png");
+    expect(mediaName("100%.png")).toBe("100%.png");
+    expect(mediaRefs('<img src=" a%20b.png "> [sound: e\u0301.mp3 ]')).toEqual({ images: ["a b.png"], sounds: ["\u00e9.mp3"] });
+  });
+
+  it("takes sound marks out of text", () => {
+    expect(stripSounds("a [sound:x.mp3]b[sound:y.mp3] [sound:open")).toBe("a b [sound:open");
   });
 
   it("skips remote and inline sources", () => {

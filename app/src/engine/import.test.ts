@@ -47,7 +47,7 @@ describe("import: old-format and new-format .apkg", () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf(file));
     expect(result.decks).toHaveLength(1);
-    expect(result.decks[0]).toMatchObject({ name: "Norsk ord", cards: 5, withHistory: 3, media: 0, missingMedia: 0, cannotShow: 0 });
+    expect(result.decks[0]).toMatchObject({ name: "Norsk ord", cards: 5, withHistory: 3, media: 0, missingImages: 0, missingSounds: 0, cannotShow: 0 });
     expect(result.hasScheduling).toBe(true);
 
     const cards = byFront(await allCards(engine));
@@ -160,7 +160,7 @@ describe("import: old-format and new-format .apkg", () => {
   it("counts the media a deck holds and the media it misses", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("media.apkg"));
-    expect(result.decks[0]).toMatchObject({ cards: 3, media: 2, missingMedia: 1 });
+    expect(result.decks[0]).toMatchObject({ cards: 3, media: 2, missingImages: 1, missingSounds: 0 });
   });
 
   it("brings in every deck of a file, named in full, the parent too, and no empty Default deck", async () => {
@@ -389,7 +389,12 @@ describe("import: planning", () => {
 
   it("finds a media file whose name is written in another Unicode form in the card text", async () => {
     const { decks } = await plan(col({ media: new Map([["\u00e9.png", new Uint8Array([1])]]) }));
-    expect(decks[0]).toMatchObject({ media: 1, missingMedia: 0 });
+    expect(decks[0]).toMatchObject({ media: 1, missingImages: 0, missingSounds: 0 });
+  });
+
+  it("counts a missing sound apart from a missing image", async () => {
+    const { decks } = await plan(col({ notes: [{ id: 3, guid: "g", noteTypeId: 7, fields: ['<img src="a.png">[sound:a.mp3]', "[sound:b.mp3]"], tags: [], modifiedAt: 0 }] }));
+    expect(decks[0]).toMatchObject({ media: 0, missingImages: 1, missingSounds: 2 });
   });
 
   it("does not write a media file with an unsafe name", async () => {

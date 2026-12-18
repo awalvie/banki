@@ -45,14 +45,21 @@ describe("reading media", () => {
 });
 
 describe("keeping media", () => {
-  it("keeps the files when a card is deleted and put back", async () => {
-    const { engine, store } = await setup();
+  it("keeps the files of a card that was deleted and put back, after a restart", async () => {
+    const { engine, start, store } = await setup();
     const { cards } = await importMedia(engine);
     const card = cards.find((c) => c.front.includes("<img"))!;
-    const deleted = await engine.deleteCard(card.id);
-    expect(await store.all("SELECT name FROM media")).toHaveLength(2);
-    expect((await deleted.undo()).front).toBe(card.front);
-    expect(await store.all("SELECT name FROM media")).toHaveLength(2);
+    await (await engine.deleteCard(card.id)).undo();
+    await start();
+    expect((await store.all<{ name: string }>("SELECT name FROM media ORDER BY name")).map((r) => r.name)).toEqual(["hus.png", "huske.wav"]);
+  });
+
+  it("removes the files of a card deleted for good, at the next start", async () => {
+    const { engine, start, store } = await setup();
+    const { cards } = await importMedia(engine);
+    await engine.deleteCard(cards.find((c) => c.front.includes("<img"))!.id);
+    await start();
+    expect((await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name)).toEqual(["huske.wav"]);
   });
 
   it("keeps the files of a deleted deck while Undo still works", async () => {
@@ -90,5 +97,40 @@ describe("keeping media", () => {
     later(HOUR + 1);
     await start();
     expect(await store.all("SELECT name FROM media")).toHaveLength(2);
+  });
+});
+
+describe("matching names", () => {
+  const put = (store: Awaited<ReturnType<typeof setup>>["store"], name: string) =>
+    store.run("INSERT INTO media (name, bytes) VALUES (?, ?)", [name, new Uint8Array([1])]);
+
+  it.each([
+    ["a percent-encoded name", "caf%C3%A9.png", "caf\u00e9.png"],
+    ["a name in NFD", "cafe\u0301.png", "caf\u00e9.png"],
+    ["a name with a space", "my%20cat.png", "my cat.png"],
+    ["a name with spaces around it", " my cat.png ", "my cat.png"],
+  ])("keeps a file that a note names with %s", async (_label, written, stored) => {
+    const { engine, start, store } = await setup();
+    await put(store, stored);
+    await put(store, "other.png");
+    const deck = await engine.createDeck("Test");
+    await engine.addCard(deck.id, { front: `<img src="${written}">`, back: "x" });
+    await start();
+    expect((await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name)).toEqual([stored]);
+  });
+
+  it("keeps files named by images and sounds in the same note", async () => {
+    const { engine, start, store } = await setup();
+    for (const name of ["a.png", "b.mp3", "c.png"]) await put(store, name);
+    const deck = await engine.createDeck("Test");
+    await engine.addCard(deck.id, { front: '<img src="a.png"> [sound:b.mp3]', back: "x" });
+    await start();
+    expect((await store.all<{ name: string }>("SELECT name FROM media ORDER BY name")).map((r) => r.name)).toEqual(["a.png", "b.mp3"]);
+  });
+
+  it("serves svg as a download, not as an image", async () => {
+    const { engine, store } = await setup();
+    await put(store, "pic.svg");
+    expect((await engine.media(["pic.svg"])).get("pic.svg")?.type).toBe("application/octet-stream");
   });
 });

@@ -62,19 +62,44 @@ const decodeUri = (text: string) => {
   }
 };
 
+/** The one way a media name is read from card text: trimmed, percent codes decoded, Unicode in NFC. Import, cleanup, review and replay all use it. */
+export const mediaName = (raw: string): string => decodeUri(raw.trim()).normalize("NFC");
+
 const SRC = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 const IMG_START = /<img\b/gi;
 const SOUND_START = "[sound:";
 
-/**
- * Media names a note field uses: `<img src="...">` and `[sound:...]`, as the file
- * names would be written in the media map (not checked with `safeMediaName`).
- * Remote and inline sources are skipped. The scan walks the text once and never
- * backtracks over the rest of the field, so a hostile field cannot make it slow.
- */
-export function mediaNamesIn(field: string): string[] {
-  const raw: string[] = [];
+const isRemote = (name: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(name);
 
+/** Each `[sound:name]` mark in the text: where it starts and ends, and the name inside as written. */
+function* soundMarks(text: string): Generator<{ start: number; end: number; raw: string }> {
+  for (let at = text.indexOf(SOUND_START); at !== -1; ) {
+    const from = at + SOUND_START.length;
+    const close = text.indexOf("]", from);
+    if (close === -1) return;
+    if (close > from) yield { start: at, end: close + 1, raw: text.slice(from, close) };
+    at = text.indexOf(SOUND_START, close);
+  }
+}
+
+/** The text without its `[sound:...]` marks. */
+export function stripSounds(text: string): string {
+  let out = "";
+  let from = 0;
+  for (const { start, end } of soundMarks(text)) {
+    out += text.slice(from, start);
+    from = end;
+  }
+  return out + text.slice(from);
+}
+
+/**
+ * Media names a note field uses, as `mediaName` reads them: `<img src="...">` for images and
+ * `[sound:...]` for sounds (not checked with `safeMediaName`). Remote and inline sources are skipped.
+ * The scan walks the text once and never backtracks over the rest of the field, so a hostile field cannot make it slow.
+ */
+export function mediaRefs(field: string): { images: string[]; sounds: string[] } {
+  const images: string[] = [];
   let tagEnd = 0;
   for (const start of field.matchAll(IMG_START)) {
     // A start inside the last tag is part of that tag, as in a browser.
@@ -83,18 +108,15 @@ export function mediaNamesIn(field: string): string[] {
     if (end === -1) break;
     tagEnd = end;
     const src = SRC.exec(field.slice(start.index, end));
-    if (src) raw.push(decodeEntities(src[1] ?? src[2] ?? src[3]));
+    if (src) images.push(decodeEntities(src[1] ?? src[2] ?? src[3]));
   }
+  const sounds = [...soundMarks(field)].map((m) => m.raw);
+  const keep = (raw: string[]) => raw.filter((name) => !isRemote(name)).map(mediaName);
+  return { images: keep(images), sounds: keep(sounds) };
+}
 
-  for (let at = field.indexOf(SOUND_START); at !== -1; ) {
-    const from = at + SOUND_START.length;
-    const end = field.indexOf("]", from);
-    if (end === -1) break;
-    if (end > from) raw.push(field.slice(from, end));
-    at = field.indexOf(SOUND_START, end);
-  }
-
-  return raw
-    .filter((name) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(name))
-    .map((name) => decodeUri(name).normalize("NFC"));
+/** Every media name a field uses, images first. */
+export function mediaNamesIn(field: string): string[] {
+  const { images, sounds } = mediaRefs(field);
+  return [...images, ...sounds];
 }
