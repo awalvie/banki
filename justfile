@@ -2,16 +2,21 @@
 install:
     cd app && npm ci
 
+# Install only when the lock file is newer than node_modules
+[private]
+deps:
+    cd app && if [ ! node_modules/.package-lock.json -nt package-lock.json ]; then npm ci; fi
+
 # Run the app in dev mode
-dev:
+dev: deps
     cd app && npm run dev
 
 # Build the app into app/dist
-build:
+build: deps
     cd app && npm run build
 
-# Type-check and build
-check:
+# Type-check, test and build
+check: deps
     cd app && npx tsc --noEmit && npm test && npm run build
 
 # Rebuild the .apkg test fixtures with real Anki (needs nix)

@@ -5,7 +5,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 ## Commands
 
 - Dev shell: `nix develop`. Run node and npm only inside it.
-- App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build).
+- App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build). `dev`, `build` and `check` run `npm ci` first when the lock file changed.
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
 
