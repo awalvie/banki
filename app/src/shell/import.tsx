@@ -4,7 +4,7 @@ import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import type { ImportedDeck } from "../engine";
 import { Band } from "./Band";
-import { formatCount, pathLabel } from "./format";
+import { cardCount, formatCount, pathLabel } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
 import { defineKeys, useKeys } from "./keys";
 import { go, replace } from "./route";
@@ -166,7 +166,7 @@ export function ImportedScreen() {
       </h1>
       {!only && (
         <ul className="bk-arrive-decks">
-          {decks.map((d) => <li key={d.id}>{pathLabel(d.name)} · {formatCount(d.cards)} cards</li>)}
+          {decks.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
         </ul>
       )}
       {update ? (
@@ -181,14 +181,14 @@ export function ImportedScreen() {
       ) : hasScheduling && withHistory > 0 ? (
         <>
           <dl className="bk-bignums">
-            {stat(cards, "cards")}
+            {stat(cards, cards === 1 ? "card" : "cards")}
             {media > 0 && stat(media, "media files")}
           </dl>
-          <p className="bk-kept">Due dates and review history kept for {formatCount(withHistory)} cards.</p>
+          <p className="bk-kept">Due dates and review history kept for {cardCount(withHistory)}.</p>
         </>
       ) : (
         <>
-          <p className="bk-sub">{formatCount(cards)} cards · no review history. All cards start as new.</p>
+          <p className="bk-sub">{cardCount(cards)} · no review history. All cards start as new.</p>
           <p className="bk-note">{HELP}</p>
         </>
       )}

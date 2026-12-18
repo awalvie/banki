@@ -27,6 +27,9 @@ export function deckLabel(decks: { name: string; path: string }[], deck: { name:
 
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
+/** `1 card`, `1,240 cards`. */
+export const cardCount = (n: number) => `${formatCount(n)} ${n === 1 ? "card" : "cards"}`;
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

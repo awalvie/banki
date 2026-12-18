@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backupFileName, backupTimeText, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
+import { backupFileName, cardCount, backupTimeText, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -102,5 +102,11 @@ describe("backupFileName", () => {
 describe("backupTimeText", () => {
   it("gives the local day, month and time", () => {
     expect(backupTimeText(new Date(2026, 11, 18, 14, 2).getTime())).toBe("18 Dec, 14:02");
+  });
+});
+
+describe("cardCount", () => {
+  it("says card for one and cards for the rest, with commas", () => {
+    expect([0, 1, 2, 1240].map(cardCount)).toEqual(["0 cards", "1 card", "2 cards", "1,240 cards"]);
   });
 });

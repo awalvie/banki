@@ -11,6 +11,7 @@ import { IconChevron, IconPencil, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
+import { cardCount } from "./format";
 import { useStudy } from "./study";
 
 export const DECKS_KEYS = defineKeys(
@@ -52,7 +53,7 @@ export function Decks() {
       <Band cover="sun">
         <h1 className="bk-h1">Decks</h1>
         {ready && decks.length > 0 && (
-          <p className="bk-sub">{dueToday > 0 ? `${dueToday} cards due today` : "Nothing due today."}</p>
+          <p className="bk-sub">{dueToday > 0 ? `${cardCount(dueToday)} due today` : "Nothing due today."}</p>
         )}
       </Band>
       <main className="bk-page">

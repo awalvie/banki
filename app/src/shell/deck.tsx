@@ -9,7 +9,7 @@ import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
-import { formatCount, nextReview, nextReviewText } from "./format";
+import { cardCount, formatCount, nextReview, nextReviewText } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
@@ -152,7 +152,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         <div className="bk-deck-title">
           <span className="bk-deck-emoji" aria-hidden="true">{deck.emoji}</span>
           <h1 className="bk-h1">{deck.name}</h1>
-          <p className="bk-sub">{formatCount(deck.cards)} cards · {deck.due} due</p>
+          <p className="bk-sub">{cardCount(deck.cards)} · {deck.due} due</p>
         </div>
       </Band>
       <main className="bk-page">
@@ -211,7 +211,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                   </Table>
                 )}
                 <div ref={endRef} aria-hidden="true" />
-                <p className="bk-count">{formatCount(shown.total)} of {formatCount(deck.cards)} cards</p>
+                <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>
               </>
             )}
           </>
