@@ -1,16 +1,17 @@
 import { daysAhead, type Card, type Rating } from "../engine";
 
 /** When a card is next reviewed: as data, so the text is made in one place (`nextReviewText`). */
-export type NextReview = { kind: "new" } | { kind: "today" } | { kind: "days"; days: number };
+export type NextReview = { kind: "paused" } | { kind: "new" } | { kind: "today" } | { kind: "days"; days: number };
 
 /** Whole study days from now (a day starts at 4 am). */
-export function nextReview({ state, due }: Pick<Card, "state" | "due">, now: number): NextReview {
+export function nextReview({ state, due, paused }: Pick<Card, "state" | "due" | "paused">, now: number): NextReview {
+  if (paused) return { kind: "paused" };
   if (state === "new" || due === null) return { kind: "new" };
   const days = daysAhead(due, now);
   return days <= 0 ? { kind: "today" } : { kind: "days", days };
 }
 
-/** `new`, `today`, `in 1 day`, `in 3 days`. */
+/** `paused`, `new`, `today`, `in 1 day`, `in 3 days`. */
 export function nextReviewText(next: NextReview): string {
   if (next.kind !== "days") return next.kind;
   return next.days === 1 ? "in 1 day" : `in ${next.days} days`;

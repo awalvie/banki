@@ -14,6 +14,7 @@ import { Sheet } from "./Sheet";
 const nextNote = (card: Card, now: number) => {
   const next = nextReview(card, now);
   switch (next.kind) {
+    case "paused": return "Paused. It stays out of review.";
     case "new": return "New card, not seen yet.";
     case "today": return "Due today.";
     case "days": return `Next review in ${next.days === 1 ? "1 day" : `${next.days} days`}.`;

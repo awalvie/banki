@@ -2,6 +2,7 @@ export { COVERS, EMOJI, createEngine } from "./engine";
 export { daysAhead } from "./day";
 export { RATINGS } from "./schedule";
 export type { Card, CardPage, CardState, CardText, Clock, CoverId, Deck, DeletedCard, EmojiId, Engine, Rating, Run } from "./engine";
+export { AlreadyHere, OutOfRoom } from "./import/errors";
 export { makeImporter } from "./import/import-apkg";
 export type { ImportedDeck, ImportOptions, ImportProgress, ImportResult, Importer } from "./import/types";
 export type { SqlValue, Statement, Store } from "./store";

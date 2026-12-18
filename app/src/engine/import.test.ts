@@ -221,6 +221,78 @@ describe("import: old-format and new-format .apkg", () => {
   });
 });
 
+describe("import: rare files", () => {
+  const FRONTS = ["huske", "kanskje", "selvfølgelig", "å glede seg til", "vanskelig"];
+
+  it("a file with no scheduling says so, and every card is new and playable", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("basic-no-scheduling.apkg"));
+    expect(result).toMatchObject({ hasScheduling: false });
+    const run = await engine.startRun(result.decks[0].id);
+    expect(run.cardsLeft()).toBe(5);
+  });
+
+  it("marks a suspended card paused and keeps it out of review, even when it is due", async () => {
+    const { engine } = await setup();
+    const { decks } = await engine.importApkg(bytesOf("suspended.apkg"));
+    const cards = byFront(await engine.listCards(decks[0].id));
+    expect(cards.get("huske")).toMatchObject({ paused: true, state: "review" });
+    expect(cards.get("kanskje")!.paused).toBe(false);
+
+    // A month on, huske is due. It is still not offered.
+    const later: Clock = { now: () => EXPORTED + 30 * DAY };
+    const store = await memoryStore();
+    const lateEngine = await createEngine({ store, clock: later, importer: makeImporter({ store, clock: later, openFile }) });
+    const imported = await lateEngine.importApkg(bytesOf("suspended.apkg"));
+    const run = await lateEngine.startRun(imported.decks[0].id);
+    const seen: string[] = [];
+    for (let card = run.current(); card; card = run.current()) {
+      seen.push(card.front);
+      await run.rate("good");
+    }
+    expect(seen).not.toContain("huske");
+    expect(seen.length).toBeGreaterThan(0);
+    expect((await lateEngine.listDecks())[0].due).toBe(0);
+  });
+
+  it.each(["collection.colpkg", "collection-legacy.colpkg"])("%s imports as everything, with its filtered card in its home deck and its paused card", async (name) => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf(name));
+    expect(result.hasScheduling).toBe(true);
+    expect(result.decks.map((d) => d.name).sort()).toEqual(["Norsk ord"]);
+    const cards = byFront(await allCards(engine));
+    expect([...cards.keys()].sort()).toEqual([...FRONTS].sort());
+    expect(cards.get("huske")).toMatchObject({ paused: true });
+    // The filtered-deck card comes in with its real due date.
+    expect(Math.round((cards.get("kanskje")!.due! - EXPORTED) / DAY)).toBe(-7);
+  });
+
+  it("does not look at a file name: a full collection saved as collection.apkg imports the same", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("collection.colpkg"));
+    expect(result.decks.reduce((n, d) => n + d.cards, 0)).toBe(5);
+  });
+
+  it("says banki ran out of room when the write hits a full disk, and saves nothing", async () => {
+    const full = (store: Store): Store => ({
+      ...store,
+      batch: async (statements) => {
+        await store.batch([...statements, { sql: "INSERT INTO no_such_table VALUES (1)" }]).catch(() => undefined);
+        throw Object.assign(new Error("database or disk is full"), { code: 13 });
+      },
+    });
+    const { engine } = await setup(full);
+    await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "OutOfRoom", message: "banki ran out of room." });
+    expect(await engine.listDecks()).toEqual([]);
+  });
+
+  it("maps the browser's quota error the same way", async () => {
+    const full = (store: Store): Store => ({ ...store, batch: () => Promise.reject(new DOMException("full", "QuotaExceededError")) });
+    const { engine } = await setup(full);
+    await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "OutOfRoom" });
+  });
+});
+
 describe("import: all or nothing", () => {
   it("a cancel before the write leaves nothing", async () => {
     const { engine } = await setup();

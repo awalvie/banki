@@ -1,7 +1,7 @@
 import { readApkg, type ReadOptions } from "../apkg/read-apkg";
 import type { Clock } from "../engine";
 import type { Store } from "../store";
-import { AlreadyHere } from "./errors";
+import { AlreadyHere, isOutOfRoom, OutOfRoom } from "./errors";
 import { replayMemory } from "./memory";
 import { planImport } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
@@ -40,7 +40,11 @@ export function makeImporter({ store, clock, openFile }: Context): Importer {
     // The point of no return. The caller hears of it first and can still say no; after this the write is one transaction.
     signal?.throwIfAborted();
     await onProgress?.({ step: "writing", done: 0, total: plan.statements.length });
-    await store.batch(plan.statements);
+    try {
+      await store.batch(plan.statements);
+    } catch (e) {
+      throw isOutOfRoom(e) ? new OutOfRoom() : e;
+    }
 
     return {
       hasScheduling: collection.hasScheduling,

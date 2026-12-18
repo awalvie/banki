@@ -63,12 +63,13 @@ Sample cards (Norsk ord):
   - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." Any error we do not know shows this too.
   - Too big: **This deck is too big for banki.** "Split it into smaller decks in Anki and export them one by one." _(new)_
   - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
+  - Out of room: **banki ran out of room.** "Free some space on this device and try again. Nothing was saved." _(new)_
   - Already here: **Norsk ord is already here.** "banki cannot update a deck yet." _(new; the Update it · Keep both · Cancel dialog comes with re-import)_
 
 ## 5. Deck
 - Title: **Norsk ord** · "1,240 cards · 37 due"
 - Search: "Search cards"
-- Table: Front · Back · Next review ("today", "in 3 days", "new")
+- Table: Front · Back · Next review ("today", "in 3 days", "new", "paused" for a paused card _(new)_)
 - Actions: **Study** · **Add card** · **Rename** · **Delete deck**
 
 ## 6. Add / edit card
@@ -116,7 +117,7 @@ All strings below are new. They were not in the design flow.
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back."
-- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day."
+- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
 - Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** · **Discard**
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."

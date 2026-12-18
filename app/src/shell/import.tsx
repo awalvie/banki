@@ -42,6 +42,7 @@ const FAILED: Record<string, (message: string) => { title: string; line: string 
   NotAnAnkiDeck: () => ({ title: "This file isn't an Anki deck.", line: "banki reads .apkg files exported from Anki." }),
   TooLarge: () => ({ title: "This deck is too big for banki.", line: "Split it into smaller decks in Anki and export them one by one." }),
   TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
+  OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
   AlreadyHere: (message) => ({ title: message, line: "banki cannot update a deck yet." }),
 };
 const BROKEN = { title: "banki couldn't read this file.", line: "Export it from Anki again and try once more." };
@@ -98,7 +99,9 @@ function Working({ phase }: { phase: Extract<ImportPhase, { name: "working" }> }
 }
 
 export function ImportScreen() {
-  const { phase, cancel } = useImport();
+  const { phase, cancel, reset } = useImport();
+  // An error belongs to one visit: coming back to the screen shows a fresh drop zone.
+  useEffect(() => reset, [reset]);
   useKeys({ Escape: () => (phase.name === "working" ? cancel() : go({ name: "decks" })) });
   return (
     <>

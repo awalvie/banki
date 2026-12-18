@@ -47,6 +47,8 @@ export type Card = {
   linked: boolean;
   /** false for a card type banki cannot edit yet (cloze and others). */
   editable: boolean;
+  /** The card is paused (Anki: suspended). It stays out of review. */
+  paused: boolean;
 };
 
 export type CardText = { front: string; back: string };
@@ -82,7 +84,7 @@ export interface Engine {
   studyMore(deckId: number, count: number): Promise<Run>;
   /**
    * Import an Anki package (.apkg or .colpkg). All or nothing: a cancel or an error leaves no data.
-   * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, or the signal's abort error.
+   * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere`, `OutOfRoom`, or the signal's abort error.
    */
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
 }
@@ -104,6 +106,7 @@ type CardRow = {
   ord: number;
   state: CardState;
   due: number | null;
+  suspended: number;
   created_at: number;
   kind: NoteKind;
   fields: string;
@@ -139,11 +142,12 @@ const toCard = (r: CardRow): Card => {
     createdAt: r.created_at,
     linked: r.siblings > 1,
     editable: EDITABLE.includes(r.kind),
+    paused: r.suspended === 1,
   };
 };
 
 /** A card with its note's kind and fields. Only cards in a deck that is not deleted. */
-const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, note.kind, note.fields,
+const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields,
     (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 

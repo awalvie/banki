@@ -15,7 +15,7 @@ type ImportState = {
   result: ImportResult | null;
   start: (file: File) => void;
   cancel: () => void;
-  /** Go back to Ready, for "Try another file". */
+  /** Clears a failure and goes back to Ready. */
   reset: () => void;
 };
 
@@ -79,6 +79,9 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     [change],
   );
 
+  // Only a failure is cleared: a running import goes on when the screen is left.
+  const reset = useCallback(() => setPhase((p) => (p.name === "failed" ? { name: "ready" } : p)), []);
+
   // A file dropped anywhere on the app starts an import. The Import screen's own drop zone handles its drop first.
   useEffect(() => {
     const over = (e: DragEvent) => hasFiles(e) && e.preventDefault();
@@ -103,7 +106,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     cancel: () => {
       if (!writing.current) running.current?.abort();
     },
-    reset: () => setPhase({ name: "ready" }),
+    reset,
   };
   return <ImportContext.Provider value={value}>{children}</ImportContext.Provider>;
 }
