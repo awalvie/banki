@@ -3,6 +3,7 @@ import { createEngine, flatDecks, type DeckNode, type Engine, type FlatDeck, typ
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
+import { noteChange } from "./backup-state";
 
 type EngineState = {
   status: "loading" | "error" | "ready";
@@ -46,8 +47,8 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     let live = true;
     (async () => {
       try {
-        const { store, mode, importer } = await openAppStore();
-        const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer });
+        const { store, mode, importer, backup } = await openAppStore();
+        const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer, backup });
         const list = await engine.listDecks();
         if (!live) return;
         setDecks(list);
@@ -65,6 +66,7 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   const change = useCallback(async <T,>(run: (engine: Engine) => Promise<T>) => {
     if (!engine) throw new Error("The decks are not open yet.");
     const result = await run(engine);
+    noteChange();
     setDecks(await engine.listDecks());
     setChanges((n) => n + 1);
     return result;

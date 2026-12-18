@@ -3,6 +3,7 @@ import { Button as RACButton, Tree, TreeItem, TreeItemContent, type TreeState } 
 import { Button } from "../components/Button";
 import type { DeckNode } from "../engine";
 import { Band } from "./Band";
+import { useBackupState } from "./backup-state";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
@@ -23,6 +24,8 @@ export function Decks() {
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
+  // Until the first backup. Not in the memory fallback: that one has its own line.
+  const keepBackup = useBackupState() === null && mode === "opfs" && decks.length > 0;
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
 
   // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
@@ -54,6 +57,7 @@ export function Decks() {
       </Band>
       <main className="bk-page">
         {mode === "memory" && <p className="bk-note">Decks aren't saved in this window.</p>}
+        {keepBackup && <p className="bk-note">Your decks live in this browser. Keep a backup.</p>}
         {status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>

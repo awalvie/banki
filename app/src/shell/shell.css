@@ -121,6 +121,8 @@
 
 :root[data-theme="dark"] .bk-dialog-actions { --control: transparent; }
 
+.bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
+
 .bk-form { display: grid; gap: var(--space-4); --control: var(--bg-sunk); }
 
 :root[data-theme="dark"] .bk-form { --control: transparent; }
@@ -215,6 +217,8 @@
 
 .bk-dialog-actions:not(.is-stack) > .btn:only-child { grid-column: 1 / -1; }
 
+.bk-dialog-actions.is-stack { grid-template-columns: 1fr; }
+
 }
 
 .bk-app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100dvh; }
@@ -251,6 +255,8 @@
 .bk-nav-item[data-hovered], a.bk-nav-item:hover { background: var(--side-hover); }
 
 .bk-nav-item[aria-current="page"] { background: var(--side-active); }
+
+.bk-nav-dot { position: absolute; left: calc(var(--space-3) + 22px + var(--space-1)); top: calc(50% - 15px); width: 9px; height: 9px; border-radius: 50%; background: var(--progress); box-shadow: 0 0 0 2px var(--side-bg); }
 
 .bk-nav-item[data-focus-visible], a.bk-nav-item:focus-visible { outline: 2px solid var(--side-focus); outline-offset: -3px; }
 
@@ -323,6 +329,8 @@
   }
 
 :root[data-theme="dark"] .bk-nav-main { box-shadow: inset 0 1.5px 0 var(--line); }
+
+.bk-nav-dot { left: calc(50% + 8px); top: 6px; }
 
 .bk-nav-main .bk-nav-item { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 52px; padding: 0 var(--space-2); font-size: var(--text-xs); line-height: 1; }
 

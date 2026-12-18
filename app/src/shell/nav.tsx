@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
-import { Button } from "../components/Button";
+import { BackupDialog } from "./backup";
+import { useBackupState } from "./backup-state";
+import { useEngine } from "./engine-context";
 import { AboutDialog } from "./dialogs";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
-import { Sheet } from "./Sheet";
 import type { Theme, ThemePref } from "./theme";
 
 export type NavDialog = "backup" | "shortcuts" | "about" | null;
@@ -29,6 +30,10 @@ function Mark() {
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
 export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: Theme; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
+  const { decks } = useEngine();
+  // A hint, not an alarm: only when there is something to lose, and no backup holds it.
+  const backup = useBackupState();
+  const unsaved = decks.length > 0 && backup !== "saved";
   const here = route.name === "import" ? "import" : "decks";
   const close = () => onDialog(null);
 
@@ -37,9 +42,10 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
       {icon}<span className="bk-nav-label">{label}</span>
     </a>
   );
-  const action = (label: string, icon: ReactNode, onPress: () => void, className = "") => (
-    <RACButton className={`bk-nav-item ${className}`} aria-label={label} onPress={onPress}>
+  const action = (label: string, icon: ReactNode, onPress: () => void, className = "", hint = false) => (
+    <RACButton className={`bk-nav-item ${className}`} aria-label={hint ? `${label}, not saved yet` : label} onPress={onPress}>
       {icon}<span className="bk-nav-label">{label}</span>
+      {hint && <span className="bk-nav-dot" aria-hidden="true" />}
     </RACButton>
   );
 
@@ -50,7 +56,7 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
         <div className="bk-nav-main">
           {link("decks", "Decks", <IconDecks />)}
           {link("import", "Import", <IconImport />)}
-          {action("Backup", <IconBackup />, () => onDialog("backup"))}
+          {action("Backup", <IconBackup />, () => onDialog("backup"), "", unsaved)}
         </div>
         <div className="bk-nav-foot">
           {action(THEME[theme.pref].label, THEME[theme.pref].icon, theme.step, "bk-nav-theme")}
@@ -58,15 +64,7 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
         </div>
       </nav>
 
-      <Sheet isOpen={dialog === "backup"} onClose={close} title="Backup">
-        <div className="bk-form">
-          <p className="bk-dialog-body">Backup is not ready yet.</p>
-          <div className="bk-dialog-actions"><Button variant="secondary" onPress={close}>Close</Button></div>
-          <p className="bk-about-line">
-            <RACButton className="bk-textlink" onPress={() => onDialog("about")}>About banki</RACButton>
-          </p>
-        </div>
-      </Sheet>
+      <BackupDialog isOpen={dialog === "backup"} onClose={close} onAbout={() => onDialog("about")} />
       {dialog === "about" && <AboutDialog onClose={close} />}
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
+import { backupFileName, deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -90,5 +90,11 @@ describe("doneLine", () => {
 describe("undoneText", () => {
   it("names the rating and the card", () => {
     expect(undoneText("good", "huske")).toBe("Undid Good on huske");
+  });
+});
+
+describe("backupFileName", () => {
+  it("uses the local date", () => {
+    expect(backupFileName(new Date(2026, 11, 8, 23, 30).getTime())).toBe("banki-backup-2026-12-08.banki");
   });
 });

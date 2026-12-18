@@ -50,3 +50,10 @@ export const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Har
 
 /** The toast after Undo: `Undid Good on huske`. */
 export const undoneText = (rating: Rating, front: string) => `Undid ${RATING_LABEL[rating]} on ${front}`;
+
+/** The name of a backup file, from the local date: `banki-backup-2026-12-18.banki`. */
+export function backupFileName(now: number): string {
+  const d = new Date(now);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `banki-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.banki`;
+}

@@ -92,7 +92,7 @@ All strings below are new. They were not in the design flow.
 - Nothing due line (only after decks load): "Nothing due today."
 - New deck dialog: title **New deck**, field **Name**, buttons **Cancel** · **Create**
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
-- Backup dialog (until backup is built): "Backup is not ready yet." Button **Close**. Link: **About banki**
+- Backup dialog (as built): title **Backup**, "Your decks live in this browser. Keep a backup." Buttons **Back up everything** · **Restore from backup**. Link: **About banki**. File name: `banki-backup-2026-12-18.banki`
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
 - Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
@@ -161,3 +161,19 @@ All strings below are new.
 - Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Esc Stop the import, or back to decks.
 - Each screen names its keys next to its handlers, and the list is built from them. The Back up row comes with backup (#13).
 - `?` and Ctrl+K work on every screen, Review and Done too. Ctrl+K also works while you type in a field. No other key does.
+
+## 11. Backup and restore (new)
+
+All strings below are new.
+
+- After a backup: toast "Backup saved." After a restore: toast "Backup restored." and Decks opens.
+- Failed backup: toast "banki couldn't make the backup." with **Try again** (a full or blocked disk shows its storage line instead).
+- Restore confirm: title **Restore from backup?**, "This replaces what is here now." Buttons **Cancel** · **Restore** (**Restoring…** while it works)
+- Restore errors, one line each, in the Backup dialog:
+  - Not a banki backup: "This is not a banki backup."
+  - Newer banki: "This backup is from a newer banki. Update banki to restore it."
+  - Broken: "This backup file is broken. Nothing was changed."
+  - Out of room: "banki ran out of room." · Storage blocked: "banki can't use storage here."
+  - Any other: "banki couldn't restore that backup."
+- Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup."
+- Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet".
