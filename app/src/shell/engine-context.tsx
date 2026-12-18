@@ -19,6 +19,11 @@ type EngineState = {
   change: <T>(run: (engine: Engine) => Promise<T>) => Promise<T>;
   /** Counts the writes. A screen that lists cards reads them again when this changes. */
   changes: number;
+  /**
+   * Replace all data with a backup, then show the decks. Works also on the error screen, when the store is open but the decks are not.
+   * null when there is no store to write to (still loading, or the store would not open).
+   */
+  restore: ((bytes: Uint8Array) => Promise<void>) | null;
   /** The review run that Review and Done show. Kept here so Done can undo the last rating. */
   run: Run | null;
   /**
@@ -36,7 +41,19 @@ export const useEngine = () => {
   return value;
 };
 
-type Open = { status: "loading" } | { status: "error" } | { status: "ready"; engine: Engine; mode: StoreMode };
+type Open =
+  | { status: "loading" }
+  /** `rescue` replaces the data with a backup when the store is open but the decks would not load. */
+  | { status: "error"; rescue: ((bytes: Uint8Array) => Promise<void>) | null }
+  | { status: "ready"; engine: Engine; mode: StoreMode };
+
+type Opened = Awaited<ReturnType<typeof openAppStore>>;
+
+/** The engine on an open store, and the deck list it starts with. */
+async function begin({ store, importer, backup }: Opened) {
+  const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer, backup });
+  return { engine, list: await engine.listDecks() };
+}
 
 /** Opens the store and the engine, then hands the deck list to the screens. */
 export function EngineProvider({ children }: { children: ReactNode }) {
@@ -46,31 +63,42 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     (async () => {
+      let opened: Opened | null = null;
       try {
-        const { store, mode, importer, backup } = await openAppStore();
-        const engine = await createEngine({ store, clock: { now: () => Date.now() }, importer, backup });
-        const list = await engine.listDecks();
+        opened = await openAppStore();
+        const { engine, list } = await begin(opened);
         if (!live) return;
         setDecks(list);
-        setOpen({ status: "ready", engine, mode });
+        setOpen({ status: "ready", engine, mode: opened.mode });
       } catch (e) {
         console.error(e);
-        if (live) setOpen({ status: "error" });
+        if (!live) return;
+        const store = opened;
+        const rescue = store && (async (bytes: Uint8Array) => {
+          await store.backup.restore(bytes);
+          const { engine, list } = await begin(store);
+          setDecks(list);
+          setOpen({ status: "ready", engine, mode: store.mode });
+        });
+        setOpen({ status: "error", rescue });
       }
     })();
     return () => { live = false; };
   }, []);
 
   const engine = open.status === "ready" ? open.engine : null;
+  // The nav dot and the Decks line watch decks and cards, not ratings.
+  useEffect(() => engine?.onContentChange(noteChange), [engine]);
   const [changes, setChanges] = useState(0);
   const change = useCallback(async <T,>(run: (engine: Engine) => Promise<T>) => {
     if (!engine) throw new Error("The decks are not open yet.");
     const result = await run(engine);
-    noteChange();
     setDecks(await engine.listDecks());
     setChanges((n) => n + 1);
     return result;
   }, [engine]);
+
+  const restore = engine ? (bytes: Uint8Array) => change((e) => e.restore(bytes)) : open.status === "error" ? open.rescue : null;
 
   const [run, setRun] = useState<Run | null>(null);
   const startRun = useCallback(async (deckId: number, more?: number) => {
@@ -87,6 +115,6 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   }, [engine]);
 
   const flat = useMemo(() => flatDecks(decks), [decks]);
-  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, run, startRun };
+  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, restore, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

@@ -3,7 +3,7 @@ import { Button as RACButton, Tree, TreeItem, TreeItemContent, type TreeState } 
 import { Button } from "../components/Button";
 import type { DeckNode } from "../engine";
 import { Band } from "./Band";
-import { useBackupState } from "./backup-state";
+import { RestoreButton, RestoreConfirm, RestoreError, useBackupHint, useRestore } from "./backup";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
@@ -20,12 +20,12 @@ export const DECKS_KEYS = defineKeys(
 );
 
 export function Decks() {
-  const { decks, flat, status, mode, change } = useEngine();
+  const { decks, flat, status, mode, change, restore: rescue } = useEngine();
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
-  // Until the first backup. Not in the memory fallback: that one has its own line.
-  const keepBackup = useBackupState() === null && mode === "opfs" && decks.length > 0;
+  const { line: keepBackup } = useBackupHint();
+  const restore = useRestore(() => undefined);
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
 
   // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
@@ -61,6 +61,9 @@ export function Decks() {
         {status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
+            <RestoreError error={restore.error} />
+            {rescue && <div className="bk-actions is-center"><RestoreButton restore={restore} variant="primary" /></div>}
+            <RestoreConfirm restore={restore} />
           </section>
         ) : ready && decks.length === 0 ? (
           <section className="bk-empty">

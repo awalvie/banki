@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
-import { BackupDialog } from "./backup";
-import { useBackupState } from "./backup-state";
-import { useEngine } from "./engine-context";
+import { BackupDialog, useBackupHint } from "./backup";
 import { AboutDialog } from "./dialogs";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
@@ -30,10 +28,7 @@ function Mark() {
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
 export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: Theme; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
-  const { decks } = useEngine();
-  // A hint, not an alarm: only when there is something to lose, and no backup holds it.
-  const backup = useBackupState();
-  const unsaved = decks.length > 0 && backup !== "saved";
+  const { dot } = useBackupHint();
   const here = route.name === "import" ? "import" : "decks";
   const close = () => onDialog(null);
 
@@ -44,8 +39,8 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
   );
   const action = (label: string, icon: ReactNode, onPress: () => void, className = "", hint = false) => (
     <RACButton className={`bk-nav-item ${className}`} aria-label={hint ? `${label}, not saved yet` : label} onPress={onPress}>
-      {icon}<span className="bk-nav-label">{label}</span>
-      {hint && <span className="bk-nav-dot" aria-hidden="true" />}
+      <span className="bk-nav-icon">{icon}{hint && <span className="bk-nav-dot" aria-hidden="true" />}</span>
+      <span className="bk-nav-label">{label}</span>
     </RACButton>
   );
 
@@ -56,7 +51,7 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
         <div className="bk-nav-main">
           {link("decks", "Decks", <IconDecks />)}
           {link("import", "Import", <IconImport />)}
-          {action("Backup", <IconBackup />, () => onDialog("backup"), "", unsaved)}
+          {action("Backup", <IconBackup />, () => onDialog("backup"), "", dot)}
         </div>
         <div className="bk-nav-foot">
           {action(THEME[theme.pref].label, THEME[theme.pref].icon, theme.step, "bk-nav-theme")}

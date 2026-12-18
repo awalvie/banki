@@ -2,15 +2,32 @@ import { useState } from "react";
 import { Button as RACButton, FileTrigger } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import { noteBackup } from "./backup-state";
+import { noteBackup, useBackupState } from "./backup-state";
 import { useEngine } from "./engine-context";
+import { failedLine } from "./failed";
 import { backupFileName } from "./format";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
 
-/** Errors that have a line of their own. The engine's message is that line. Any other error shows the fallback. */
-const OWN_LINE = ["NotABackup", "BackupTooNew", "BrokenBackup", "OutOfRoom", "StorageBlocked"];
-const line = (e: unknown, fallback: string) => (e instanceof Error && OWN_LINE.includes(e.name) ? e.message : fallback);
+/** What a failed restore shows: the line, and for a full disk what to do. */
+const restoreError = (e: unknown) => ({
+  title: failedLine(e, "banki couldn't restore that backup."),
+  line: e instanceof Error && e.name === "OutOfRoom" ? "Free some space on this device and try again. Nothing was changed." : null,
+});
+
+type RestoreError = ReturnType<typeof restoreError>;
+
+/**
+ * The two quiet hints, from one rule. The nav dot shows while there are decks and no backup holds their latest
+ * decks and cards (none yet, or an add, edit or delete since; a rating does not count). The Decks line shows only until
+ * the first backup, and only where the browser keeps the data: the memory fallback has its own line.
+ */
+export function useBackupHint() {
+  const { decks, mode } = useEngine();
+  const state = useBackupState();
+  const unsaved = decks.length > 0 && state !== "saved";
+  return { dot: unsaved, line: unsaved && state === null && mode === "opfs" };
+}
 
 /** Hands the bytes to the browser as a download. */
 function download(bytes: Uint8Array, name: string) {
@@ -21,17 +38,94 @@ function download(bytes: Uint8Array, name: string) {
   setTimeout(() => URL.revokeObjectURL(url));
 }
 
+/**
+ * The restore steps: pick a file, confirm, replace. `onRestored` runs when the data is replaced.
+ * The Backup sheet and the error screen both use it.
+ */
+export function useRestore(onRestored: () => void) {
+  const { restore } = useEngine();
+  const [picked, setPicked] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<RestoreError | null>(null);
+
+  return {
+    picked,
+    busy,
+    error,
+    pick(file: File) {
+      setError(null);
+      setPicked(file);
+    },
+    clearError: () => setError(null),
+    cancel: () => setPicked(null),
+    async confirm() {
+      if (!picked || !restore) return;
+      setBusy(true);
+      try {
+        await restore(new Uint8Array(await picked.arrayBuffer()));
+        noteBackup();
+        setPicked(null);
+        // An Undo that was on screen would bring back a card or deck that the backup does not hold.
+        toast.dismiss();
+        onRestored();
+        toast("Backup restored.");
+      } catch (e) {
+        console.error(e);
+        setPicked(null);
+        setError(restoreError(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
+}
+
+/** The picker button of a restore. */
+export function RestoreButton({ restore, variant = "secondary", isDisabled }: { restore: ReturnType<typeof useRestore>; variant?: "primary" | "secondary"; isDisabled?: boolean }) {
+  return (
+    <FileTrigger onSelect={(files) => files?.[0] && restore.pick(files[0])}>
+      <Button variant={variant} isDisabled={isDisabled || restore.busy}>Restore from backup</Button>
+    </FileTrigger>
+  );
+}
+
+/** The question before a restore replaces the data. */
+export function RestoreConfirm({ restore }: { restore: ReturnType<typeof useRestore> }) {
+  return (
+    <Sheet isOpen={restore.picked !== null} onClose={() => !restore.busy && restore.cancel()} title="Restore from backup?" alert>
+      <div className="bk-form">
+        <p className="bk-dialog-body">This replaces what is here now.</p>
+        <div className="bk-dialog-actions is-danger">
+          <Button variant="secondary" autoFocus isDisabled={restore.busy} onPress={restore.cancel}>Cancel</Button>
+          <Button isDisabled={restore.busy} onPress={() => void restore.confirm()}>{restore.busy ? "Restoring…" : "Restore"}</Button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The failed restore, as lines. */
+export function RestoreError({ error }: { error: RestoreError | null }) {
+  return error && (
+    <div role="alert">
+      <p className="bk-err">{error.title}</p>
+      {error.line && <p className="bk-err-line">{error.line}</p>}
+    </div>
+  );
+}
+
 /** The Backup sheet: save everything to one file, or restore from one. */
 export function BackupDialog({ isOpen, onClose, onAbout }: { isOpen: boolean; onClose: () => void; onAbout: () => void }) {
-  const { engine, change } = useEngine();
-  const [busy, setBusy] = useState(false);
-  /** The file waiting for the user to confirm. */
-  const [picked, setPicked] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { engine } = useEngine();
+  const [saving, setSaving] = useState(false);
+  const restore = useRestore(() => {
+    onClose();
+    go({ name: "decks" });
+  });
 
   const save = async () => {
-    if (!engine || busy) return;
-    setBusy(true);
+    if (!engine || saving) return;
+    setSaving(true);
     try {
       download(await engine.backup(), backupFileName(Date.now()));
       noteBackup();
@@ -39,57 +133,29 @@ export function BackupDialog({ isOpen, onClose, onAbout }: { isOpen: boolean; on
       toast("Backup saved.");
     } catch (e) {
       console.error(e);
-      toast.error(line(e, "banki couldn't make the backup."), { action: { label: "Try again", onClick: () => void save() } });
+      toast.error(failedLine(e, "banki couldn't make the backup."), { action: { label: "Try again", onClick: () => void save() } });
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
-  const restore = async (file: File) => {
-    setBusy(true);
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      await change((engine) => engine.restore(bytes));
-      noteBackup();
-      setPicked(null);
-      onClose();
-      go({ name: "decks" });
-      toast("Backup restored.");
-    } catch (e) {
-      console.error(e);
-      setPicked(null);
-      setError(line(e, "banki couldn't restore that backup."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const busy = saving || restore.busy;
   return (
     <>
-      <Sheet isOpen={isOpen && !picked} onClose={() => { setError(null); onClose(); }} title="Backup">
+      <Sheet isOpen={isOpen && !restore.picked} onClose={() => { restore.clearError(); onClose(); }} title="Backup">
         <div className="bk-form">
           <p className="bk-dialog-body">Your decks live in this browser. Keep a backup.</p>
-          {error && <p className="bk-err" role="alert">{error}</p>}
+          <RestoreError error={restore.error} />
           <div className="bk-dialog-actions is-stack">
             <Button isDisabled={!engine || busy} onPress={() => void save()}>Back up everything</Button>
-            <FileTrigger onSelect={(files) => { setError(null); if (files?.[0]) setPicked(files[0]); }}>
-              <Button variant="secondary" isDisabled={!engine || busy}>Restore from backup</Button>
-            </FileTrigger>
+            <RestoreButton restore={restore} isDisabled={!engine || busy} />
           </div>
           <p className="bk-about-line">
             <RACButton className="bk-textlink" onPress={onAbout}>About banki</RACButton>
           </p>
         </div>
       </Sheet>
-      <Sheet isOpen={picked !== null} onClose={() => !busy && setPicked(null)} title="Restore from backup?" alert>
-        <div className="bk-form">
-          <p className="bk-dialog-body">This replaces what is here now.</p>
-          <div className="bk-dialog-actions is-danger">
-            <Button variant="secondary" autoFocus isDisabled={busy} onPress={() => setPicked(null)}>Cancel</Button>
-            <Button isDisabled={busy} onPress={() => picked && void restore(picked)}>{busy ? "Restoring…" : "Restore"}</Button>
-          </div>
-        </div>
-      </Sheet>
+      <RestoreConfirm restore={restore} />
     </>
   );
 }
