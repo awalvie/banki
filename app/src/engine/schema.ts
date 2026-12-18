@@ -18,6 +18,18 @@ const MIGRATIONS: string[] = [
   // a later migration that adds a deck column must drop and make the view again.
   `ALTER TABLE deck ADD COLUMN deleted_at INTEGER;
    CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
+  // `state` and `due` are the schedule. Cards start 'new' with no due date; the scheduler ticket fills them in.
+  // `due` is a UTC time in ms.
+  `CREATE TABLE card (
+     id INTEGER PRIMARY KEY,
+     deck_id INTEGER NOT NULL REFERENCES deck (id) ON DELETE CASCADE,
+     front TEXT NOT NULL,
+     back TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'new' CHECK (state IN ('new', 'learning', 'review', 'relearning')),
+     due INTEGER,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX card_deck ON card (deck_id, id)`,
 ];
 
 export async function migrate(store: Store): Promise<void> {
