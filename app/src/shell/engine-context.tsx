@@ -1,7 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { createEngine, type Deck, type Engine } from "../engine";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createEngine, type Card, type CardText, type Deck, type DeletedCard, type Engine } from "../engine";
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
+
+/** The card calls. A write also refreshes the deck list, so the counts stay true. */
+export type Cards = {
+  list: (deckId: number, query: string) => Promise<Card[]>;
+  get: (id: number) => Promise<Card | null>;
+  add: (deckId: number, text: CardText) => Promise<Card>;
+  edit: (id: number, text: CardText) => Promise<Card>;
+  remove: (id: number) => Promise<DeletedCard>;
+};
 
 type EngineState = {
   status: "loading" | "error" | "ready";
@@ -10,6 +19,8 @@ type EngineState = {
   mode: StoreMode | null;
   /** Run one engine call, then read the deck list again. Gives back the deck the call returned. */
   change: (run: (engine: Engine) => Promise<Deck>) => Promise<Deck>;
+  /** null until the store is open. */
+  cards: Cards | null;
 };
 
 const EngineContext = createContext<EngineState | null>(null);
@@ -53,6 +64,26 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     return deck;
   }, [engine]);
 
-  const value: EngineState = { status: open.status, decks, mode: open.status === "ready" ? open.mode : null, change };
+  const cards = useMemo<Cards | null>(() => {
+    if (!engine) return null;
+    const refresh = async () => setDecks(await engine.listDecks());
+    const after = async <T,>(write: Promise<T>) => {
+      const result = await write;
+      await refresh();
+      return result;
+    };
+    return {
+      list: (deckId, query) => engine.listCards(deckId, query),
+      get: (id) => engine.getCard(id),
+      add: (deckId, text) => after(engine.addCard(deckId, text)),
+      edit: (id, text) => after(engine.editCard(id, text)),
+      remove: async (id) => {
+        const deleted = await after(engine.deleteCard(id));
+        return { undo: () => after(deleted.undo()) };
+      },
+    };
+  }, [engine]);
+
+  const value: EngineState = { status: open.status, decks, mode: open.status === "ready" ? open.mode : null, change, cards };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

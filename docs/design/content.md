@@ -91,3 +91,20 @@ All strings below are new.
 - Toast after delete: "Deleted Norsk ord." Button **Undo**
 - Save error toast: "banki couldn't save that." Undo error toast: "banki couldn't bring it back."
 - Deck route placeholder, deck missing: **That deck isn't here.** Link **Back to decks**
+
+## 8. Deck screen and card editor (new)
+
+All strings below are new. They were not in the design flow.
+
+- Back link: **Decks**. Line under the name: "5 cards · 0 due"
+- Search placeholder: **Search cards**. Clear button label: **Clear search**
+- Empty deck: **No cards yet.** Button **Add card**
+- No match: **No cards match ‘glemme’.** Button **Clear search**
+- Count under the table: "5 of 1,240 cards"
+- Editor: titles **Add card** · **Edit card**. Fields **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
+- Empty field: "Write something on the front." · "Write something on the back."
+- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days."
+- Close with text: **Discard this card?** Buttons **Keep editing** · **Discard**
+- Toasts: "Card saved" · "Card deleted" with **Undo**
+- Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
+- Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, or back. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close

@@ -19,6 +19,17 @@ describe("parseRoute", () => {
     expect(parseRoute("#/deck/abc")).toEqual({ name: "decks" });
   });
 
+  it("reads the card editor on a deck", () => {
+    expect(parseRoute("#/deck/3/add")).toEqual({ name: "deck", id: 3, card: "new" });
+    expect(parseRoute("#/deck/3/card/7")).toEqual({ name: "deck", id: 3, card: 7 });
+  });
+
+  it("shows the deck alone when the card is missing or not a number", () => {
+    expect(parseRoute("#/deck/3/card")).toEqual({ name: "deck", id: 3 });
+    expect(parseRoute("#/deck/3/card/x")).toEqual({ name: "deck", id: 3 });
+    expect(parseRoute("#/deck/3/other")).toEqual({ name: "deck", id: 3 });
+  });
+
   it("hides the nav on Review and Done only", () => {
     expect(hidesNav(parseRoute("#/review/1"))).toBe(true);
     expect(hidesNav(parseRoute("#/done"))).toBe(true);

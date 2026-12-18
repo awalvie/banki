@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { DrawingDefs } from "../components/Drawings";
-import { DeckPage } from "./deck-page";
+import { DeckScreen } from "./deck";
 import { Decks } from "./decks";
 import { EngineProvider } from "./engine-context";
 import { useKeys } from "./keys";
@@ -25,7 +25,7 @@ function Soon({ title }: { title: string }) {
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "import": return <Soon title="Import" />;
-    case "deck": return <DeckPage id={route.id} />;
+    case "deck": return <DeckScreen id={route.id} editing={route.card} />;
     case "review": return <Soon title="Review" />;
     case "done": return <Soon title="Done for today" />;
     case "decks": return <Decks />;

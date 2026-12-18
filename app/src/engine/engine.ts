@@ -39,7 +39,7 @@ export type Card = {
 export type CardText = { front: string; back: string };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
-export type DeletedCard = { card: Card; undo(): Promise<Card> };
+export type DeletedCard = { undo(): Promise<Card> };
 
 export interface Engine {
   createDeck(name: string): Promise<Deck>;
@@ -214,7 +214,6 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
       if (!row) throw new Error("That card is not there.");
       const card = toCard(row);
       return {
-        card,
         async undo() {
           const [back] = await store.all<CardRow>(
             `INSERT INTO card (id, deck_id, front, back, state, due, created_at)

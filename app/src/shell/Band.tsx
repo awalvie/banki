@@ -41,9 +41,9 @@ function Landscape() {
 }
 
 /** Page head on the band. The title sits on the drawing. */
-export function Band({ cover, children }: { cover: CoverId; children: ReactNode }) {
+export function Band({ cover, tall = false, children }: { cover: CoverId; tall?: boolean; children: ReactNode }) {
   return (
-    <header className={`bk-band cover-${cover}`}>
+    <header className={`bk-band cover-${cover}${tall ? " is-tall" : ""}`}>
       <Landscape />
       <div className="bk-band-in">{children}</div>
     </header>
