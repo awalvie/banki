@@ -1,0 +1,41 @@
+# banki
+
+An offline flashcard app that takes in Anki decks with their progress and schedules reviews.
+
+## Language
+
+**Card**:
+One thing to remember, with a front and a back. Two **Cards** made from the same Anki note are edited together.
+_Avoid_: Note, fact
+
+**Deck**:
+A named group of **Cards**. A **Deck** can hold **Sub-decks**; studying a **Deck** studies its **Sub-decks** too.
+_Avoid_: Collection, set
+
+**Sub-deck**:
+A **Deck** inside another **Deck**, from Anki's `Parent::Child` names.
+_Avoid_: Child deck, folder
+
+**Review**:
+Seeing a **Card**'s front, showing its back, and giving it a **Rating**.
+_Avoid_: Study session, quiz
+
+**Rating**:
+How well you knew a **Card**: Again, Hard, Good or Easy. It sets when the **Card** is **Due** next.
+_Avoid_: Grade, ease, answer
+
+**Due**:
+A **Card** whose next **Review** is today or earlier.
+_Avoid_: Scheduled, pending
+
+**New card**:
+A **Card** never reviewed. Each **Deck** lets in a set number of **New cards** a day.
+_Avoid_: Unseen card, fresh card
+
+**Cards left**:
+**Due** and **New cards** still to review in this **Review** run of a **Deck**.
+_Avoid_: Remaining, queue
+
+**Backup**:
+One file with every **Deck**, **Card**, its progress and media, that banki can restore.
+_Avoid_: Export, sync
