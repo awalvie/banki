@@ -1,3 +1,5 @@
 .impeccable/mocks/
 .impeccable/review/
 .taste-skill/
+node_modules/
+dist/
