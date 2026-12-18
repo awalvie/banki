@@ -37,6 +37,19 @@ const rateAll = async (run: Awaited<ReturnType<Ctx["engine"]["startRun"]>>, rati
 const scheduleOf = (store: Ctx["store"], id: number) =>
   store.all(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE id = ?`, [id]);
 
+describe("next due", () => {
+  it("is the soonest card that is not due yet", async () => {
+    const { engine, deck, add } = await setup();
+    expect(await engine.nextDue(deck.id)).toBeNull();
+    await add(2);
+    expect(await engine.nextDue(deck.id)).toBeNull();
+    const run = await engine.startRun(deck.id);
+    await rateAll(run, "easy");
+    const due = await engine.nextDue(deck.id);
+    expect(due).toBeGreaterThan(at(18, 10));
+  });
+});
+
 describe("a run", () => {
   it("shows new cards, then Done, and each card once when rated Easy", async () => {
     const { engine, deck, add } = await setup();

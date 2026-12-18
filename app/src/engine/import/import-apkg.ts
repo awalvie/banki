@@ -36,11 +36,13 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     const now = clock.now();
     // The new decks carry this key, so they are found again by it, whatever ids they got and whoever else writes.
     const importKey = uuid();
+    const topNames = (await store.all<{ name: string }>("SELECT name FROM live_deck WHERE parent_id IS NULL")).map((d) => d.name);
     const plan = await planImport(collection, {
       now,
       importKey,
       existingDecks,
-      keepBoth: ifHere === "keepBoth" ? { deckNames: (await store.all<{ name: string }>("SELECT name FROM live_deck WHERE parent_id IS NULL")).map((d) => d.name) } : undefined,
+      keepBoth: ifHere === "keepBoth" ? { deckNames: topNames } : undefined,
+      taken: topNames,
       mediaHere: await readMedia(store, [...collection.media.keys()]),
       existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
       replay: await replayMemory(),

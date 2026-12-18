@@ -106,6 +106,8 @@ export interface Engine {
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
   /** How many cards `listCards` would find with no page. */
   countCards(deckId: number, query?: string): Promise<number>;
+  /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
+  nextDue(deckId: number): Promise<number | null>;
   /** Change the text only. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   editCard(id: number, text: CardText): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
@@ -388,6 +390,14 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       const { where, params } = cardFilter(deckId, query);
       const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
       return row.n;
+    },
+
+    async nextDue(deckId) {
+      const [row] = await store.all<{ due: number | null }>(
+        `SELECT MIN(card.due) AS due FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${IN_TREE} AND card.suspended = 0 AND card.state != 'new' AND card.due > ?`,
+        [deckId, clock.now()],
+      );
+      return row?.due ?? null;
     },
 
     async editCard(id, rawText) {

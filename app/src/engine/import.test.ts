@@ -551,6 +551,14 @@ describe("import: the same deck again", () => {
     expect(await engine.listCards(decks[1].id)).toHaveLength(5);
   });
 
+  it("A new import whose deck has the name of another deck is named (2)", async () => {
+    const { engine } = await setup();
+    await engine.createDeck("Norsk ord");
+    const result = await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    expect((await engine.listDecks()).map((d) => d.name)).toEqual(["Norsk ord", "Norsk ord (2)"]);
+    expect(result.decks[0].name).toBe("Norsk ord (2)");
+  });
+
   it("Keep both gives every note a guid of its own and names the next copy (3)", async () => {
     const { engine, store } = await setup();
     await engine.importApkg(bytesOf("reimport-v1.apkg"));

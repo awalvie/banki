@@ -41,6 +41,8 @@ export interface PlanContext {
    * name a top-level deck that is here "<name> (2)", or the next free number. `deckNames` are the live decks.
    */
   keepBoth?: { deckNames: string[] };
+  /** The top-level decks that are here. A new deck with one of these names is named "<name> (2)", or the next free number. */
+  taken?: string[];
   /** The bytes banki holds for the media names of the file. A name with other bytes is renamed, as Anki does. */
   mediaHere?: Map<string, MediaFile>;
   /** Set for an update: what banki holds. Notes, cards and decks that are there are changed, not made again. */
@@ -152,7 +154,8 @@ const storedKind = (r: ReadReview) =>
 export async function planImport(col: ReadCollection, ctx: PlanContext): Promise<Plan> {
   const { existing } = ctx;
   const flat = flattenDecks(col.decks);
-  const pathOf = ctx.keepBoth ? keepBothNames(flat.map((d) => d.path), ctx.keepBoth.deckNames) : (path: string) => path;
+  const avoid = ctx.keepBoth?.deckNames ?? (existing ? undefined : ctx.taken);
+  const pathOf = avoid ? keepBothNames(flat.map((d) => d.path), avoid) : (path: string) => path;
   const deckIndex = new Map(flat.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
 
   const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
