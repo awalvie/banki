@@ -26,6 +26,40 @@
         };
       });
 
+      # The built web app plus a tiny server. `nix run` serves it on port 8080
+      # (set PORT to change it). The app keeps its data in the browser, not here.
+      packages = forAllSystems (
+        pkgs:
+        let
+          web = pkgs.buildNpmPackage {
+            pname = "banki-web";
+            version = "0.1.0";
+            nodejs = pkgs.nodejs_22;
+            src = pkgs.lib.cleanSourceWith {
+              src = ./app;
+              filter =
+                path: _:
+                !builtins.elem (baseNameOf path) [
+                  "node_modules"
+                  "dist"
+                ];
+            };
+            npmDepsHash = "sha256-TmWQjDamrwIemiYzGrtFqS9z5xY5bZrJliLbrcZ7/bE=";
+            installPhase = "cp -r dist $out";
+          };
+          banki = pkgs.writeShellApplication {
+            name = "banki";
+            text = ''
+              exec ${pkgs.busybox}/bin/httpd -f -p "''${PORT:-8080}" -h ${web}
+            '';
+          };
+        in
+        {
+          inherit banki web;
+          default = banki;
+        }
+      );
+
       # `nix fmt` formats the whole tree.
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
 

@@ -6,6 +6,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 
 - Dev shell: `nix develop`. Run node and npm only inside it.
 - App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build). `dev`, `build` and `check` run `npm ci` first when the lock file changed.
+- Serve the built app: `nix run` (port 8080, or set `PORT`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
 
@@ -19,6 +20,9 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Real content only: sample text comes from `docs/design/content.md`.
 
 ## Gotchas
+
+- After `app/package-lock.json` changes, update `npmDepsHash` in `flake.nix`: set it to `lib.fakeHash`, run `nix build`, and copy the hash it prints.
+- Data lives in the browser (OPFS), which needs a secure context: `https` or `localhost`. Over plain `http` on another host name, the app falls back to memory.
 
 - `app/vite.config.ts` uses `base: './'`, a classic deferred script and no `crossorigin`, so `app/dist` opens from `file://`.
 - `file://` cannot keep data: the page falls back to memory and shows "Decks aren't saved in this window." To test that data survives a reload, use `just dev` or serve `app/dist` over http.
