@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
 
+env:
+  UICHECK: github:awalvie/uicheck
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,3 +17,4 @@ jobs:
       - run: nix flake check
       - run: nix develop -c just install
       - run: nix develop -c just check
+      - run: nix develop -c just audit

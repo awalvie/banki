@@ -9,6 +9,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Serve the built app: `nix run` (port 8080, or set `PORT`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
+- UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check.
 
 ## Conventions
 

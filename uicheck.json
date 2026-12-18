@@ -1,0 +1,9 @@
+{
+  "tokens": "app/src/styles/tokens.css",
+  "src": ["app/src"],
+  "html": ["app/index.html"],
+  "ignore": ["node_modules", "dist"],
+  "baseUrl": "http://localhost:8099",
+  "server": "PORT=8099 nix run .",
+  "urls": ["/"]
+}
