@@ -13,20 +13,12 @@ const loadWasm = async () => (await fetch(wasmUrl)).arrayBuffer();
 
 async function start(): Promise<Backend> {
   const wasm = await loadWasm();
-  // An import reads the package in its own SQLite, in this worker, and writes through the store below.
+  // An import and a backup read their file in their own SQLite, in this worker, and write through the store below.
   // Only a disk store can run out of room. A memory store has its own limit.
-  const backend = (store: Store, mode: StoreMode): Backend => ({
-    store,
-    mode,
-    importer: makeImporter({
-      store,
-      clock: { now: () => Date.now() },
-      openFile: (file) => openMemoryStore({ wasm, file }),
-      checkRoom: mode === "opfs" ? checkRoom : undefined,
-    }),
-    // A backup is built and read in its own SQLite too, and written through the store below.
-    backup: makeBackup({ store, openFile: (file) => openMemoryStore({ wasm, file }), checkRoom: mode === "opfs" ? checkRoom : undefined }),
-  });
+  const backend = (store: Store, mode: StoreMode): Backend => {
+    const parts = { store, openFile: (file?: Uint8Array) => openMemoryStore({ wasm, file }), checkRoom: mode === "opfs" ? checkRoom : undefined };
+    return { store, mode, importer: makeImporter({ ...parts, clock: { now: () => Date.now() } }), backup: makeBackup(parts) };
+  };
   try {
     return backend(await openOpfsStore({ wasm }), "opfs");
   } catch (e) {
@@ -37,5 +29,5 @@ async function start(): Promise<Backend> {
 }
 
 // The store keeps its own line, so messages run in the order they arrive.
-const handle = createHandler(start(), (reply) => self.postMessage(reply));
+const handle = createHandler(start(), (reply, transfer) => self.postMessage(reply, { transfer }));
 self.onmessage = (e: MessageEvent) => void handle(e.data);

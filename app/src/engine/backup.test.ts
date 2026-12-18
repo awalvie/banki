@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { memoryStore, openFile, testBackup, testImporter } from "../test/memory-store";
 import { BackupTooNew, BrokenBackup, makeBackup, NotABackup } from "./backup";
 import { createEngine } from "./engine";
+import { MIGRATIONS } from "./schema";
 import type { Clock } from "./engine";
 import { OutOfRoom, type Store } from "./store";
 
@@ -150,27 +151,137 @@ describe("a file that is not a good backup", () => {
   });
 });
 
+/** A backup file changed by SQL, as a hostile or odd file would be. `foreign_keys` is off so a table can be dropped. */
+const crafted = async (change: string[]) => {
+  const { engine, store } = await filled();
+  const file = await openFile(await engine.backup());
+  await file.run("PRAGMA foreign_keys = OFF");
+  for (const sql of change) await file.run(sql);
+  return { file: file.file(), source: store };
+};
+
+describe("a backup file that is made up", () => {
+  const refusedFile = async (change: string[]) => {
+    const { file } = await crafted(change);
+    const { store, engine } = await filled();
+    const before = await dump(store);
+    await expect(engine.restore(file)).rejects.toBeInstanceOf(BrokenBackup);
+    expect(await dump(store)).toEqual(before);
+  };
+
+  it("refuses a view where a table should be", () => refusedFile(["DROP TABLE review", "CREATE VIEW review AS SELECT 1 AS id"]));
+  it("refuses a table that is missing", () => refusedFile(["DROP TABLE media"]));
+  it("refuses a table that lacks a column", () => refusedFile(["ALTER TABLE card DROP COLUMN flags"]));
+  it("refuses a file with a damaged schema page", async () => {
+    const { file } = await crafted([]);
+    const { store, engine } = await filled();
+    const before = await dump(store);
+    file.fill(0xff, 100, 200);
+    await expect(engine.restore(file)).rejects.toBeInstanceOf(BrokenBackup);
+    expect(await dump(store)).toEqual(before);
+  });
+
+  it("restores a file with an extra column, with a hostile name, and leaves the column out", async () => {
+    const hostile = 'x"); DROP TABLE card; --';
+    const { file, source: store } = await crafted([`ALTER TABLE card ADD COLUMN "${hostile.replaceAll('"', '""')}" TEXT DEFAULT 'boo'`]);
+    const target = await setup();
+    await target.engine.restore(file);
+    expect(await dump(target.store)).toEqual(await dump(store));
+  });
+
+  it("ignores a view or a trigger the file adds", async () => {
+    const { file, source: store } = await crafted([
+      "CREATE VIEW extra AS SELECT 1",
+      "CREATE TRIGGER sneaky AFTER INSERT ON card BEGIN DELETE FROM deck; END",
+    ]);
+    const target = await setup();
+    await target.engine.restore(file);
+    expect(await dump(target.store)).toEqual(await dump(store));
+  });
+});
+
+describe("sub-decks", () => {
+  /** A tree: Norsk > Verb > Past, and the child Verb re-parented to a parent with a higher id. */
+  const tree = async () => {
+    const { store, engine } = await setup();
+    const norsk = await engine.createDeck("Norsk");
+    const verb = await engine.createDeck("Verb");
+    const past = await engine.createDeck("Past");
+    const other = await engine.createDeck("Other");
+    // Parents with a higher id than their child, and a key an import sets.
+    await store.run("UPDATE deck SET parent_id = ?, import_key = ? WHERE id = ?", [other.id, "k1", norsk.id]);
+    await store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [norsk.id, verb.id]);
+    await store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [verb.id, past.id]);
+    await engine.addCard(past.id, { front: "gikk", back: "went" });
+    return { store, engine, ids: { norsk: norsk.id, verb: verb.id, past: past.id, other: other.id } };
+  };
+
+  it("round trips a tree, a child with a lower id than its parent, and import_key", async () => {
+    const { store, engine } = await tree();
+    const target = await setup();
+    await target.engine.restore(await engine.backup());
+    expect(await dump(target.store)).toEqual(await dump(store));
+    expect((await dump(target.store)).deck.some((d) => (d as { import_key: string | null }).import_key === "k1")).toBe(true);
+    expect((await target.engine.listDecks()).map((d) => d.name)).toEqual(["Other"]);
+  });
+
+  it("leaves out a deck whose parent is deleted, with its tree", async () => {
+    const { store, engine, ids } = await tree();
+    // Only the parent is marked deleted (the engine marks a whole tree).
+    await store.run("UPDATE deck SET deleted_at = ? WHERE id = ?", [clock.now(), ids.verb]);
+    const target = await setup();
+    await target.engine.restore(await engine.backup());
+    const kept = (await dump(target.store)).deck.map((d) => (d as { id: number }).id).sort();
+    expect(kept).toEqual([ids.norsk, ids.other].sort());
+    expect((await dump(target.store)).card).toEqual([]);
+  });
+});
+
 describe("a backup from an older banki", () => {
   it("is brought up to date when it is restored", async () => {
-    const { engine, store } = await filled();
-    const file = await engine.backup();
-    // Make it look like version 10: before media and the cleanup note (the last two migrations).
-    const old = await openFile(file);
-    const media = await old.all("SELECT * FROM media");
-    expect(media.length).toBeGreaterThan(0);
-    await old.run("DROP TRIGGER note_gone");
-    await old.run("DROP TRIGGER note_changed");
-    await old.run("DROP TABLE pending_cleanup");
-    await old.run("DROP TABLE media");
-    await old.run("PRAGMA user_version = 10");
-    const oldFile = old.file();
+    // A database at version 11: before sub-decks, with a deck named "Norsk::Verb".
+    const old = await openFile();
+    await old.run("PRAGMA foreign_keys = ON");
+    for (const [i, step] of MIGRATIONS.slice(0, 11).entries()) {
+      if (typeof step !== "string") throw new Error("expected SQL");
+      await old.run(step);
+      await old.run(`PRAGMA user_version = ${i + 1}`);
+    }
+    await old.run("INSERT INTO deck (id, name, emoji, cover, new_per_day, created_at) VALUES (1, 'Norsk::Verb', '📚', 'sun', 10, 1)");
+    await old.run("INSERT INTO note (id, guid, kind, fields, field_names, tags, mod) VALUES (1, 'g', 'basic', '[\"hus\",\"house\"]', '[\"Front\",\"Back\"]', '[]', 1)");
+    await old.run("INSERT INTO card (id, deck_id, note_id, ord, created_at) VALUES (1, 1, 1, 0, 1)");
+    await old.run("INSERT INTO review (card_id, reviewed_at, rating, kind) VALUES (1, 2, 3, 'review')");
+    await old.run("INSERT INTO media (name, bytes) VALUES ('a.png', x'89504e47')");
+    await old.run("PRAGMA application_id = 1650552427");
 
     const target = await setup();
-    await target.engine.restore(oldFile);
-    const after = await dump(target.store);
-    const before = await dump(store);
-    expect({ ...after, media: [] }).toEqual({ ...before, media: [] });
-    expect(after.media).toEqual([]);
-    expect((await target.store.all<{ user_version: number }>("PRAGMA user_version"))[0].user_version).toBeGreaterThan(10);
+    await target.engine.restore(old.file());
+    const [norsk] = await target.engine.listDecks();
+    expect(norsk).toMatchObject({ name: "Norsk", children: [{ name: "Verb", cards: 1 }] });
+    expect((await dump(target.store)).review).toHaveLength(1);
+    expect((await dump(target.store)).media).toHaveLength(1);
+    expect((await target.store.all<{ user_version: number }>("PRAGMA user_version"))[0].user_version).toBe(MIGRATIONS.length);
+  });
+});
+
+describe("content changes", () => {
+  it("tell the listener after adds, edits, deletes, imports and restores, but not after a rating", async () => {
+    const { engine } = await setup();
+    let seen = 0;
+    const stop = engine.onContentChange(() => void seen++);
+    const deck = await engine.createDeck("Norsk");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    await engine.editCard(card.id, { front: "a", back: "c" });
+    expect(seen).toBe(3);
+    await (await engine.startRun(deck.id)).rate("good");
+    expect(seen).toBe(3);
+    const gone = await engine.deleteCard(card.id);
+    await gone.undo();
+    expect(seen).toBe(5);
+    await engine.restore(await engine.backup());
+    expect(seen).toBe(6);
+    stop();
+    await engine.renameDeck(deck.id, "Norsk 2");
+    expect(seen).toBe(6);
   });
 });

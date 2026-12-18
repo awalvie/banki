@@ -52,19 +52,31 @@ const MAGIC = "SQLite format 3\0";
 const MEDIA_PER_STATEMENT = 20;
 
 /**
- * What a backup copies, in the order that keeps foreign keys happy. A deck that was deleted (its Undo time
- * has not run out) is left out, and so are its cards. `pending_cleanup` is a note to the engine, not data.
+ * The decks a backup holds: a deck that is not deleted and has no deleted deck above it. A deck whose parent is
+ * deleted (its Undo time has not run out) would come back as a deck with no parent, so it stays out with its tree.
  */
-const LIVE = "deck_id IN (SELECT id FROM live_deck)";
+const KEPT_DECKS = `WITH RECURSIVE kept(id) AS (
+  SELECT id FROM deck WHERE parent_id IS NULL AND deleted_at IS NULL
+  UNION SELECT child.id FROM deck child JOIN kept ON child.parent_id = kept.id WHERE child.deleted_at IS NULL
+) SELECT id FROM kept`;
+const KEPT = `deck_id IN (${KEPT_DECKS})`;
+
+/**
+ * What a backup copies, in the order that keeps foreign keys happy. `pending_cleanup` is a note to the engine, not data.
+ * `where` picks the rows to back up; a restore reads every row of the file.
+ */
 const TABLES: { table: string; where: string; maxRows?: number }[] = [
-  { table: "deck", where: "deleted_at IS NULL" },
-  { table: "note", where: `id IN (SELECT note_id FROM card WHERE ${LIVE})` },
-  { table: "card", where: LIVE },
-  { table: "review", where: `card_id IN (SELECT id FROM card WHERE ${LIVE})` },
+  { table: "deck", where: `id IN (${KEPT_DECKS})` },
+  { table: "note", where: `id IN (SELECT note_id FROM card WHERE ${KEPT})` },
+  { table: "card", where: KEPT },
+  { table: "review", where: `card_id IN (SELECT id FROM card WHERE ${KEPT})` },
   { table: "media", where: "1", maxRows: MEDIA_PER_STATEMENT },
 ];
 
-const readRows = (store: Store, table: string, where: string) => store.all<Row>(`SELECT * FROM ${table} WHERE ${where}`);
+const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
+
+const readRows = (store: Store, table: string, where: string, columns: string[] = ["*"]) =>
+  store.all<Row>(`SELECT ${columns.join(", ")} FROM ${table} WHERE ${where}`);
 
 /** What the first 100 bytes of a SQLite file say (https://www.sqlite.org/fileformat2.html#the_database_header). */
 function readHeader(bytes: Uint8Array) {
@@ -72,6 +84,21 @@ function readHeader(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const pageSize = view.getUint16(16) === 1 ? 65536 : view.getUint16(16);
   return { pageSize, pages: view.getUint32(28), version: view.getUint32(60), applicationId: view.getUint32(68) };
+}
+
+type SourceObject = { type: string; name: string; sql: string | null };
+
+/**
+ * Every table of `TABLES` that is in the file must be a real table (not a view, not a virtual table).
+ * A table that is missing is allowed only when `mayLack` says the migrations will make it.
+ */
+async function checkTables(source: Store, mayLack: boolean) {
+  const objects = await source.all<SourceObject>("SELECT type, name, sql FROM sqlite_master");
+  for (const { table } of TABLES) {
+    const found = objects.find((o) => o.name === table);
+    if (!found && mayLack) continue;
+    if (!found || found.type !== "table" || /^\s*CREATE\s+VIRTUAL/i.test(found.sql ?? "")) throw new BrokenBackup();
+  }
 }
 
 export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
@@ -97,25 +124,37 @@ export function makeBackup({ store, openFile, checkRoom }: Context): Backup {
       if (header.pages * header.pageSize > bytes.length) throw new BrokenBackup();
       await checkRoom?.(bytes.byteLength);
 
-      // Read everything first. The write below is one transaction, so a bad file changes nothing.
+      // The file is not trusted. Read everything first, from tables and columns named by the live schema (never by
+      // the file), so a bad file changes nothing. The write below is one transaction.
       const source = await openFile(bytes).catch(() => {
         throw new BrokenBackup();
       });
       let rows: { table: string; rows: Row[]; maxRows?: number }[];
       try {
-        await migrate(source);
         const [check] = await source.all<{ quick_check: string }>("PRAGMA quick_check(1)");
         if (check.quick_check !== "ok") throw new BrokenBackup();
+        const older = header.version < SCHEMA_VERSION;
+        await checkTables(source, older);
+        if (older) {
+          await migrate(source);
+          await checkTables(source, false);
+        }
         rows = [];
-        for (const { table, maxRows } of TABLES) rows.push({ table, rows: await readRows(source, table, "1"), maxRows });
-      } catch (e) {
-        throw e instanceof BrokenBackup ? e : new BrokenBackup();
+        for (const { table, maxRows } of TABLES) {
+          // A column the file has beyond these is left out.
+          const columns = (await store.all<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => quote(c.name));
+          rows.push({ table, rows: await readRows(source, quote(table), "1", columns), maxRows });
+        }
+      } catch {
+        throw new BrokenBackup();
       } finally {
         await source.close();
       }
 
       // Deleting the decks takes their cards, review rows and notes with them (ON DELETE CASCADE and the `card_orphan` trigger).
+      // A sub-deck may come before its parent, so foreign keys are checked at the commit.
       await store.batch([
+        { sql: "PRAGMA defer_foreign_keys = ON" },
         { sql: "DELETE FROM deck" },
         { sql: "DELETE FROM note" },
         { sql: "DELETE FROM media" },

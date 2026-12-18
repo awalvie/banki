@@ -13,7 +13,7 @@ export interface Backend {
  * What the worker does with a message. `post` sends a reply to the page. It has no worker code in it,
  * so a test can run it beside the client.
  */
-export function createHandler(ready: Promise<Backend>, post: (reply: Reply) => void) {
+export function createHandler(ready: Promise<Backend>, post: (reply: Reply, transfer?: Transferable[]) => void) {
   /** The imports that are running, so a cancel can find them. */
   const imports = new Map<number, AbortController>();
   /** The imports that said `writing` and wait for the page to say go. */
@@ -62,6 +62,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply) => v
     }
     imports.delete(msg.id);
     waiting.delete(msg.id);
-    post(reply);
+    // The backup file moves to the page, not copied.
+    post(reply, reply.ok && msg.op === "backup" ? [(reply.value as Uint8Array).buffer as ArrayBuffer] : undefined);
   };
 }

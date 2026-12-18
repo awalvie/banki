@@ -169,7 +169,7 @@ describe("sub-decks", () => {
     await engine.addCard(dyr.id, { front: "hund", back: "dog" });
     await engine.deleteDeck(norsk.id);
     clock.set(clock.now() + 61 * 60 * 1000);
-    await createEngine({ store, clock, importer: testImporter(store, clock) });
+    await createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
     expect(await store.all("SELECT id FROM deck WHERE id <> (SELECT MAX(id) FROM deck)")).toEqual([]);
     expect(await store.all("SELECT id FROM card")).toEqual([]);
     expect(await store.all("SELECT id FROM note")).toEqual([]);
@@ -753,7 +753,7 @@ describe("flat deck names from before sub-decks", () => {
     }
     await store.run(`PRAGMA user_version = ${user_version - 1}`);
     await migrate(store);
-    return createEngine({ store, clock, importer: testImporter(store, clock) });
+    return createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store) });
   };
 
   it("makes a tree of them, and makes the parents that are missing", async () => {

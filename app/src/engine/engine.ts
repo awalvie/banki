@@ -122,7 +122,12 @@ export interface Engine {
   backup(): Promise<Uint8Array>;
   /** Replaces all data with a backup, all or nothing. Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`. */
   restore(bytes: Uint8Array): Promise<void>;
+  /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
+  onContentChange(listener: () => void): () => void;
 }
+
+/** The writes that change decks or cards. A review rating is not one. */
+const CONTENT_WRITES = ["createDeck", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "deleteCard", "importApkg", "restore"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -289,7 +294,10 @@ export async function createEngine({ store, clock, importer, backup }: { store: 
   };
   const reviews = createReviews({ store, clock, scheduler: await createScheduler(), getCard });
 
-  return {
+  const listeners = new Set<() => void>();
+  const contentChanged = () => listeners.forEach((l) => l());
+
+  const engine: Engine = {
     startRun: reviews.startRun,
     studyMore: reviews.studyMore,
 
@@ -415,9 +423,26 @@ export async function createEngine({ store, clock, importer, backup }: { store: 
           await store.batch([...(noteStays ? [] : insertRows("note", [note])), ...insertRows("card", [card]), ...insertRows("review", reviews)]);
           const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
           if (!row) throw new Error("The card was not put back.");
+          contentChanged();
           return toCard(row);
         },
       };
     },
+
+    onContentChange(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
   };
+
+  // Each of these tells the listeners when it is done. A rating and its Undo are not here, so they do not count.
+  for (const name of CONTENT_WRITES) {
+    const write = engine[name] as (...args: unknown[]) => Promise<unknown>;
+    (engine as unknown as Record<string, unknown>)[name] = async (...args: unknown[]) => {
+      const result = await write(...args);
+      contentChanged();
+      return result;
+    };
+  }
+  return engine;
 }

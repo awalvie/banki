@@ -91,6 +91,16 @@ async function open({
 }
 
 /**
+ * A copy of the file `name` that a MemoryVFS holds. wa-sqlite has no serialize call, and MemoryVFS keeps each
+ * file as one ArrayBuffer (`data`, possibly bigger than the file) and its `size`. It is the one place that reads them.
+ */
+function memoryFile(vfs: MemoryVFS, name: string): Uint8Array {
+  const file = vfs.mapNameToFile.get(name);
+  if (!file) throw new Error("The database file is not there.");
+  return new Uint8Array(file.data, 0, file.size).slice();
+}
+
+/**
  * A database in memory. `wasm` is the wasm file, if the loader cannot find it.
  * `file` is an existing SQLite file to open, for example one from an Anki package.
  * It stays read-only in practice: the file system keeps the bytes it is given.
@@ -114,10 +124,7 @@ export async function openMemoryStore(
   });
   return {
     ...store,
-    file() {
-      const { data, size } = vfs.mapNameToFile.get("banki")!;
-      return new Uint8Array(data, 0, size).slice();
-    },
+    file: () => memoryFile(vfs, "banki"),
   };
 }
 

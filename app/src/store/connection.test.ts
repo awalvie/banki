@@ -28,8 +28,8 @@ async function setup() {
     },
     terminate() {},
   };
-  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer, backup: testBackup(store) }), (reply: Reply) =>
-    later(() => worker.onmessage?.({ data: structuredClone(reply) } as MessageEvent<Reply>)),
+  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer, backup: testBackup(store) }), (reply: Reply, transfer?: Transferable[]) =>
+    later(() => worker.onmessage?.({ data: structuredClone(reply, { transfer }) } as MessageEvent<Reply>)),
   );
   const connection = await connect(worker);
   const engine = await createEngine({ store: connection.store, clock, importer: connection.importer, backup: connection.backup });
