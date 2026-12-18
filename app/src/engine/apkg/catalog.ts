@@ -53,7 +53,8 @@ function counterFrom(crt: number, settings: Settings): DayCounter {
   }
   return {
     crt,
-    // Very old files have no offset. Anki then uses the computer's offset at the creation time.
+    // Very old files have no offset. We use this computer's offset at the creation time.
+    // Not checked against Anki's source yet: confirm in rslib/src/scheduler/timing.rs.
     creationOffset: settings.creationOffset ?? new Date(crt * 1000).getTimezoneOffset(),
     rollover: settings.rollover ?? DEFAULT_ROLLOVER,
   };
