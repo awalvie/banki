@@ -1,6 +1,6 @@
 import { DefaultScheduler, Rating } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
-import { memoryStore } from "../test/memory-store";
+import { memoryStore, testImporter } from "../test/memory-store";
 import { createEngine } from "./engine";
 import { SCHEDULE_COLUMNS } from "./review";
 import type { Clock, Rating as Grade } from "./engine";
@@ -14,7 +14,7 @@ const setup = async (start = at(18, 10)) => {
   const store = await memoryStore();
   let t = start;
   const clock: Clock & { set(ms: number): void } = { now: () => t, set: (ms) => (t = ms) };
-  const engine = await createEngine({ store, clock });
+  const engine = await createEngine({ store, clock, importer: testImporter(store, clock) });
   const deck = await engine.createDeck("Norsk ord");
   const add = async (n: number, to = deck.id) => {
     for (let i = 0; i < n; i++) await engine.addCard(to, { front: `f${i}`, back: `b${i}` });
@@ -94,7 +94,7 @@ describe("a run", () => {
     const card = run.current()!;
     await run.rate("good");
     // A new engine on the same store sees it: nothing waits for the end of the run.
-    const again = await createEngine({ store, clock });
+    const again = await createEngine({ store, clock, importer: testImporter(store, clock) });
     expect(await again.getCard(card.id)).toMatchObject({ state: "learning", due: clock.now() + 10 * MIN });
     const [log] = await store.all<{ rating: number; kind: string; reviewed_at: number; before: string }>("SELECT * FROM review");
     expect(log).toMatchObject({ rating: 3, kind: "learn", reviewed_at: clock.now() });

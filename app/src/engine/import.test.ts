@@ -339,3 +339,33 @@ describe("import: planning", () => {
     expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk", 0], ["Norsk::Verb", 1]]);
   });
 });
+
+describe("import with review", () => {
+  it("an imported deck studies at once: the overdue cards come first and a rating is saved", async () => {
+    const { engine, store } = await setup();
+    const { decks } = await engine.importApkg(bytesOf("basic-new.apkg"));
+    const run = await engine.startRun(decks[0].id);
+    // Two cards were overdue and two are new; the one due in 15 days stays out.
+    expect(run.cardsLeft()).toBe(4);
+    const card = run.current()!;
+    expect(card.state).toBe("review");
+    await run.rate("good");
+    const [row] = await store.all<{ reps: number; last_review: number }>("SELECT reps, last_review FROM card WHERE id = ?", [card.id]);
+    expect(row.last_review).toBe(EXPORTED);
+    expect(row.reps).toBeGreaterThan(0);
+  });
+
+  it("a learning card from the import, with step 0, can be rated", async () => {
+    const { engine, store } = await setup();
+    const { decks } = await engine.importApkg(bytesOf("fsrs-legacy.apkg"));
+    const [card] = (await engine.listCards(decks[0].id)).filter((c) => c.state === "review");
+    // Anki's learning cards come in as `learning` with step 0.
+    await store.run("UPDATE card SET state = 'learning', due = ?, step = 0 WHERE id = ?", [EXPORTED - 60_000, card.id]);
+    const run = await engine.startRun(decks[0].id);
+    const first = run.current()!;
+    expect(first.id).toBe(card.id);
+    await run.rate("good");
+    const [after] = await store.all<{ state: string; due: number }>("SELECT state, due FROM card WHERE id = ?", [card.id]);
+    expect(after.due).toBeGreaterThan(EXPORTED);
+  });
+});
