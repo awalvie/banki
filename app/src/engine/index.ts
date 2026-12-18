@@ -1,7 +1,7 @@
 export { COVERS, EMOJI, createEngine } from "./engine";
 export { daysAhead } from "./day";
 export { RATINGS } from "./schedule";
-export type { Card, CardPage, CardState, CardText, Clock, CoverId, Deck, DeletedCard, EmojiId, Engine, MediaFile, Rating, Run } from "./engine";
+export type { Card, CardKind, CardPage, CardState, CardText, Clock, CoverId, Deck, DeletedCard, EmojiId, Engine, MediaFile, Rating, Run } from "./engine";
 export { AlreadyHere } from "./import/errors";
 export { OutOfRoom, StorageBlocked } from "./store";
 export { makeImporter } from "./import/import-apkg";

@@ -1,3 +1,4 @@
+import { revealCloze, unwrapClozes } from "./cloze";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
@@ -47,11 +48,15 @@ export type Card = {
   createdAt: number;
   /** The text comes from a note with more than one card. An edit changes all of them. */
   linked: boolean;
+  /** What banki can do with the card: "basic" and "reversed" show and edit, "cloze" shows only, "other" is kept but not shown. */
+  kind: CardKind;
   /** false for a card type banki cannot edit yet (cloze and others). */
   editable: boolean;
   /** The card is paused (Anki: suspended). It stays out of review. */
   paused: boolean;
 };
+
+export type CardKind = "basic" | "reversed" | "cloze" | "other";
 
 export type CardText = { front: string; back: string };
 
@@ -103,7 +108,6 @@ export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
 type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
-type NoteKind = "basic" | "reversed" | "cloze" | "other";
 type CardRow = {
   id: number;
   deck_id: number;
@@ -112,7 +116,7 @@ type CardRow = {
   due: number | null;
   suspended: number;
   created_at: number;
-  kind: NoteKind;
+  kind: CardKind;
   fields: string;
   siblings: number;
 };
@@ -130,17 +134,33 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   newAvailable: r.new_available ?? 0,
 });
 
-const EDITABLE: NoteKind[] = ["basic", "reversed"];
+const EDITABLE: CardKind[] = ["basic", "reversed"];
+
+/** A cloze card: the sentence with its blank, and the sentence with the answer, then the note's extra text. Card N has cloze N+1. */
+const clozeText = (fields: string[], ord: number): CardText => {
+  const extra = (fields[1] ?? "").trim();
+  return {
+    front: revealCloze(fields[0] ?? "", ord + 1, true),
+    back: revealCloze(fields[0] ?? "", ord + 1, false) + (extra ? `<div class="cloze-extra">${extra}</div>` : ""),
+  };
+};
+
+/** The first field with words, for a card banki cannot show. */
+const plainText = (fields: string[]): CardText => ({ front: fields.map(unwrapClozes).find((f) => f.trim() !== "") ?? "", back: "" });
 
 /** Front and back come from the note's fields. Card 1 of a two-way note shows them the other way round. */
 const toCard = (r: CardRow): Card => {
   const fields: string[] = JSON.parse(r.fields);
   const swapped = r.kind === "reversed" && r.ord === 1;
+  const text: CardText =
+    r.kind === "cloze" ? clozeText(fields, r.ord)
+    : r.kind === "other" ? plainText(fields)
+    : { front: (swapped ? fields[1] : fields[0]) ?? "", back: (swapped ? fields[0] : fields[1]) ?? "" };
   return {
     id: r.id,
     deckId: r.deck_id,
-    front: (swapped ? fields[1] : fields[0]) ?? "",
-    back: (swapped ? fields[0] : fields[1]) ?? "",
+    ...text,
+    kind: r.kind,
     state: r.state,
     due: r.due,
     createdAt: r.created_at,

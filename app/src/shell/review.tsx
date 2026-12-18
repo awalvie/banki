@@ -57,7 +57,7 @@ export function Review({ id }: { id: number }) {
   };
 
   // A card banki cannot show has no answer to show and no rating: only Skip works.
-  const playable = card?.editable === true;
+  const playable = card !== null && card.kind !== "other";
   const show = () => {
     if (playable) setAnswerShown(true);
   };
@@ -139,9 +139,14 @@ export function Review({ id }: { id: number }) {
       </header>
 
       <div className="bk-face" key={`${answers}-${card.id}`} onClick={show}>
-        <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
+        {card.kind === "cloze" ? (
+          // One sentence: the blank turns into the answer.
+          <CardContent className="bk-word bk-cloze" html={answerShown ? card.back : card.front} />
+        ) : (
+          <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
+        )}
         {!playable && <p className="bk-note">banki can't show this card type yet.</p>}
-        {answerShown && playable && (
+        {answerShown && playable && card.kind !== "cloze" && (
           <>
             <Rule />
             <CardContent className="bk-answer" html={card.back} />

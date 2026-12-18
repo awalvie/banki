@@ -122,6 +122,8 @@ All strings below are new. They were not in the design flow.
 - Empty field: "Write something on the front." · "Write something on the back."
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
 - Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** · **Discard**
+- Card editor, a card with a partner (two-way note): "Both cards change when you save." _(new)_
+- Card editor, read-only (opens from the pencil on a cloze card): the text, no fields, "banki can't edit cloze cards yet." and **Close**. _(new)_
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
 - Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, then back to Decks. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
@@ -140,7 +142,8 @@ All strings below are new. They were not in the design flow.
 - New cards a day counts only banki's own answers. Anki answers from before an import do not use up today's limit.
 - Another deck is due: "World capitals has 12 due →" (a link to its review)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
-- Card type banki cannot show (cloze and others): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off.
+- Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra text. Other numbers in the sentence stay as text. Rating works as for any card.
+- Card type banki cannot show (image occlusion, scripts, LaTeX, text to speech): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
 - Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
 - Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks

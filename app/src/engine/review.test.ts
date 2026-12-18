@@ -203,9 +203,9 @@ describe("a run", () => {
   it("never rates or gives intervals for a card it cannot show", async () => {
     const { engine, store, deck, add } = await setup();
     await add(2);
-    await store.run("UPDATE note SET kind = 'cloze' WHERE id = (SELECT MIN(id) FROM note)");
+    await store.run("UPDATE note SET kind = 'other' WHERE id = (SELECT MIN(id) FROM note)");
     const run = await engine.startRun(deck.id);
-    expect(run.current()?.editable).toBe(false);
+    expect(run.current()?.kind).toBe("other");
     expect(run.intervals()).toBeNull();
     await expect(run.rate("good")).rejects.toThrow(/cannot show/i);
     expect(await store.all("SELECT * FROM review")).toEqual([]);

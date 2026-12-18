@@ -9,6 +9,7 @@ import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { nextReview } from "./format";
 import { useKeys } from "./keys";
+import { CardContent } from "./CardContent";
 import { Sheet } from "./Sheet";
 
 /** One sentence from the same data the table shows. */
@@ -95,6 +96,22 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
     { inDialog: true },
   );
 
+  // A card banki cannot edit: its text, no fields, one line why.
+  if (card && !card.editable) {
+    return (
+      <Sheet isOpen title="Card" onClose={onClose}>
+        <div className="bk-form">
+          <div className="bk-readonly">
+            <CardContent className="bk-ro-front" html={card.front} />
+            {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
+          </div>
+          <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
+          <div className="bk-dialog-actions"><Button onPress={onClose}>Close</Button></div>
+        </div>
+      </Sheet>
+    );
+  }
+
   if (asking) {
     return (
       <Sheet isOpen title="Discard this card?" onClose={close}>
@@ -135,6 +152,7 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
           <TextArea rows={3} />
           {showBack && <span className="bk-err">Write something on the back.</span>}
         </TextField>
+        {card?.linked && <p className="bk-note">Both cards change when you save.</p>}
         {card && <p className="bk-note">{nextNote(card, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>

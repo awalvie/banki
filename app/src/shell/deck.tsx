@@ -6,6 +6,7 @@ import { Button } from "../components/Button";
 import type { Card } from "../engine";
 import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
+import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { formatCount, nextReview, nextReviewText } from "./format";
@@ -178,9 +179,9 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                 {narrow ? (
                   <GridList aria-label="Cards" className="bk-cardlist" onAction={(key) => open(Number(key))}>
                     {shown.cards.map((c) => (
-                      <GridListItem key={c.id} id={c.id} textValue={c.front} className="bk-cardrow">
-                        <span className="bk-cr-front">{c.front}</span>
-                        <span className="bk-cr-back">{c.back}</span>
+                      <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
+                        <span className="bk-cr-front">{previewText(c.front, 80)}</span>
+                        <span className="bk-cr-back">{previewText(c.back, 80)}</span>
                         <span className="bk-cr-next">{nextReviewText(nextReview(c, now))}</span>
                       </GridListItem>
                     ))}
@@ -195,8 +196,8 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                     <TableBody>
                       {shown.cards.map((c) => (
                         <Row key={c.id} id={c.id} className="bk-tr">
-                          <Cell className="bk-td bk-td-front">{c.front}</Cell>
-                          <Cell className="bk-td">{c.back}</Cell>
+                          <Cell className="bk-td bk-td-front">{previewText(c.front, 80)}</Cell>
+                          <Cell className="bk-td">{previewText(c.back, 80)}</Cell>
                           <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
                         </Row>
                       ))}

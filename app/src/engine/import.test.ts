@@ -147,14 +147,14 @@ describe("import: old-format and new-format .apkg", () => {
     const [one, two] = linked.slice(0, 2);
     expect(one.front).toBe(two.back);
     expect(one.back).toBe(two.front);
-    expect(linked.every((c) => c.editable)).toBe(true);
+    expect(linked.every((c) => c.kind === "reversed" && c.editable)).toBe(true);
   });
 
   it("counts cards banki cannot show, and keeps them", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("image-occlusion.apkg"));
     expect(result.decks[0]).toMatchObject({ cards: 2, cannotShow: 2 });
-    expect((await allCards(engine)).every((c) => !c.editable)).toBe(true);
+    expect((await allCards(engine)).every((c) => c.kind === "other" && !c.editable)).toBe(true);
   });
 
   it("counts the media a deck holds and the media it misses", async () => {
@@ -184,11 +184,52 @@ describe("import: old-format and new-format .apkg", () => {
     expect(Math.round((card.due! - EXPORTED) / DAY)).toBe(-7);
   });
 
-  it("keeps a cloze card but does not make it editable", async () => {
+  it("shows each cloze card with its own blank on the front and its answer on the back, read-only", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("cloze.apkg"));
     expect(result.decks[0]).toMatchObject({ cards: 3, cannotShow: 0 });
-    expect((await allCards(engine)).every((c) => !c.editable)).toBe(true);
+    const cards = await allCards(engine);
+    expect(cards.every((c) => c.kind === "cloze" && !c.editable)).toBe(true);
+    // Note 1 makes card 1 and card 2: the other cloze stays as text.
+    const [one, two, three] = ["gleder", "til", "Kanskje"].map((word) => cards.find((c) => c.back.includes(`<span class="cloze">${word}</span>`))!);
+    expect(one.front).toBe('Jeg <span class="cloze cloze-blank">•••</span> meg til ferien.');
+    expect(one.back).toBe('Jeg <span class="cloze">gleder</span> meg til ferien.<div class="cloze-extra">to look forward to</div>');
+    expect(two.front).toBe('Jeg gleder meg <span class="cloze cloze-blank">•••</span> ferien.');
+    expect(two.back).toBe('Jeg gleder meg <span class="cloze">til</span> ferien.<div class="cloze-extra">to look forward to</div>');
+    expect(three.front).toBe('<span class="cloze cloze-blank">•••</span> kommer han i morgen.');
+    expect([one.linked, two.linked, three.linked]).toEqual([true, true, false]);
+  });
+
+  it("rates a cloze card and keeps its Anki schedule", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("cloze.apkg"));
+    const [deck] = await engine.listDecks();
+    const run = await engine.startRun(deck.id);
+    expect(run.current()?.kind).toBe("cloze");
+    expect(run.intervals()).not.toBeNull();
+    await run.rate("good");
+    expect(run.summary().answers).toBe(1);
+  });
+
+  it("shows a type-in-the-answer card as a basic card", async () => {
+    const { engine } = await setup();
+    const result = await engine.importApkg(bytesOf("reversed-and-typein.apkg"));
+    expect(result.decks[0]).toMatchObject({ cards: 6, cannotShow: 0 });
+    const typein = (await allCards(engine)).filter((c) => /type it/.test(c.front));
+    expect(typein).toHaveLength(2);
+    expect(typein.every((c) => c.kind === "basic" && c.editable && !c.linked)).toBe(true);
+  });
+
+  it("keeps image occlusion cards as plain text it cannot show", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("image-occlusion.apkg"));
+    const cards = await allCards(engine);
+    expect(cards.map((c) => c.kind)).toEqual(["other", "other"]);
+    expect(cards.map((c) => c.front)).toEqual([expect.not.stringContaining("image-occlusion"), expect.not.stringContaining("{{")]);
+    const [deck] = await engine.listDecks();
+    const run = await engine.startRun(deck.id);
+    expect(run.intervals()).toBeNull();
+    await expect(run.rate("good")).rejects.toThrow(/cannot show/i);
   });
 
   it("finds the new decks again when the clock moves during the import", async () => {
