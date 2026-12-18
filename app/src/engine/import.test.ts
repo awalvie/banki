@@ -226,7 +226,8 @@ describe("import: old-format and new-format .apkg", () => {
     await engine.importApkg(bytesOf("image-occlusion.apkg"));
     const cards = await allCards(engine);
     expect(cards.map((c) => c.kind)).toEqual(["other", "other"]);
-    expect(cards.map((c) => c.front)).toEqual([expect.not.stringContaining("image-occlusion"), expect.not.stringContaining("{{")]);
+    // The shapes and the image are not text. The header is.
+    expect(cards.map((c) => c.front)).toEqual(["Norge", "Norge"]);
     const [deck] = await engine.listDecks();
     const run = await engine.startRun(deck.id);
     expect(run.intervals()).toBeNull();

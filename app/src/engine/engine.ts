@@ -145,8 +145,11 @@ const clozeText = (r: CardRow, fields: string[]): CardText => {
   };
 };
 
-/** The first field with words, for a card banki cannot show. */
-const plainText = (fields: string[]): CardText => ({ front: fields.map(unwrapClozes).find((f) => f.trim() !== "") ?? "", back: "" });
+/** The first field with words, as plain text with no tags (an image is not text), for a card banki cannot show. */
+const plainText = (fields: string[]): CardText => ({
+  front: fields.map((f) => unwrapClozes(f).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).find((f) => f !== "") ?? "",
+  back: "",
+});
 
 /** Front and back come from the note's fields. Card 1 of a two-way note shows them the other way round. */
 const toCard = (r: CardRow): Card => {
