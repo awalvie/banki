@@ -13,7 +13,7 @@ Headspace's system, banki's own drawings. Drawn but calm. A tool, a bit serious,
 2. **Every drawing means something.** A deck's cover, the import box, the done-for-today window. No decoration for its own sake, and never the same drawing twice on one screen.
 3. **One warm colour owns a surface.** Flat colour, edge to edge, behind a drawing. No gradients.
 4. **Plain ground, lots of room.** One idea per surface. Colour goes in drawings and fields; the working parts stay quiet.
-5. **Little text.** Show, don't label. No key hints or help lines on the main screens.
+5. **Little text.** Show, don't label. No help lines on the main screens. Small key hints (Space, 1–4) are allowed on desktop review only.
 6. **Every element has a job.** If you can't say why it's there, remove it.
 
 ## Colour
@@ -44,7 +44,13 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 ## Shape and space
 
 - Radius: 12 small · 20 grouped buttons · 28 card face · 32 panels · pill for stand-alone buttons.
-- Space in 4px steps. Hit areas at least 44px.
+- Space scale only: 4 · 8 · 12 · 16 · 24 · 32 · 48. 12 inside a group, 24 between groups, 32 around sections.
+- One content column (840px max), centred in the main area. Titles, back links, lists, tables and drop zones all share its left edge.
+- Heading block: back link, 16, title, 8, sub-line (regular weight, muted).
+- Two control heights: 40 (inline, toolbar) and 48 (primary, dialogs). Inputs match their button row. Paired buttons are equal width.
+- Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows.
+- Mixed text sizes in one row share a baseline. Drawings never clip their own shapes and keep 24 clear of text.
+- Hit areas at least 44px.
 
 ## Motion
 
@@ -55,9 +61,22 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 ## Key pieces
 
-- **Review screen ("Horizon").** The deck's drawing is a strip across the top. The sun walks a dotted path as progress and sets when you're done. Below it: the deck emoji, the deck name and a round × to exit (Esc works). No "12 of 47". Then the card face. Below it, one wide "Show answer" button (Space); once shown, it becomes four rate buttons (1–4): Again · Hard · Good · Easy, each with the next interval. Good is the accent.
+- **Review screen ("Horizon").** One sand panel holds everything. On wide windows the deck's drawing fills the whole window behind the panel; on narrow ones it is a strip on top. The sun walks a dotted path (dots evenly spaced, filling as cards are done) and sets when you're done. Panel header: deck emoji, deck name, "35 left" in muted text, an Edit pencil (E) and a round × to exit (Esc). Then the card face. Below it, one wide teal "Show answer" button (Space); once shown, it becomes four rate buttons (1–4): Again · Hard · Good · Easy, each with the next interval. Good is the accent. After a rating a small Undo button shows (Z); its toast names what it undid.
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
-- **Buttons.** Primary: accent fill, pill. Secondary: 2px inset ink ring, pill. Quiet: `--control` fill, radius 20.
+- **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
+
+## Screens (v1)
+
+The clickable flow prototype shows every screen and state (branch `prototype/flow`, open `app/dist/index.html?flow`). Behaviour and copy are in `docs/prd.md`.
+
+- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Decks, Import, Backup, and theme and shortcuts at the foot. Narrow: a 56px top bar with the mark and the theme button, and a bottom tab bar (Decks, Import, Backup, icon and label) with the active tab as one pill. Review, Done and the import result hide the nav.
+- **Page header band.** Decks, Deck and Import open with a drawn landscape band; the title sits on plain sky, never on the hills. The band grows with window width so the hills stay below the text.
+- **Decks.** Title and "18 cards due today" on the band. A plain list: emoji tile · name and counts · **Study** · pencil **Edit**. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. Empty state: "No decks yet." with **Import from Anki**.
+- **Deck.** Back link, emoji and name, "1,240 cards · 37 due". Toolbar row: search, **Add card**, **Study**, ⋯ (rename, cover, new cards a day, delete). Table: Front · Back · Next review (right-aligned), rows open the card editor.
+- **Card editor.** An overlay (bottom sheet on phones): Front, Back, last seen and next review, **Save** and **Cancel**, and **Delete card** set apart, with an Undo toast.
+- **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)", **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
+- **Done for today.** On the scene: "Done for today.", the run's count and time, one link to another due deck, **Back to decks** and **Study 10 more**.
+- **Dialogs on phones** are bottom sheets with one 50/50 button row.
 
 ## Building
 

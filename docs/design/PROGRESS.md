@@ -27,3 +27,15 @@
 - Review card: "Show answer" button first, then the four rate buttons. Hidden answer takes no room.
 - The answer reveal is instant for now; the slide-up animation broke visibility and was removed. Redo it in step 5.
 - Style page reorganised, then restored to the approved look after the owner flagged drift.
+
+## Notes (step 5)
+
+- Key widget: the review screen (owner, 2026-12-18).
+- Must show: the card, the answer, and cards left.
+- Version A ("Horizon" in one sand panel) kept; "35 left" sits in muted text after the deck name.
+- Then the whole v1 flow was built as a clickable prototype (`app/src/prototype/flow/`, `?flow`), from `docs/prd.md`.
+
+## Notes (step 6)
+
+- Two critique rounds (Opus critic on screenshots + persona walk), then a spacing audit and a 40-item visual-defect pass. Owner decisions are in `docs/prd.md` (rows 11–18) and `DESIGN.md` (Screens).
+- Owner, 2026-12-18: stop polishing the prototype after the last batch; next is `/to-spec`.
