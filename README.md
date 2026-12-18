@@ -4,20 +4,11 @@
 
 <h1 align="center">banki</h1>
 
+<p align="center">Flashcards that work offline. Bring your Anki decks, progress and all.</p>
+
 <p align="center">
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
   <img src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-555?style=flat-square" alt="AGPL-3.0-or-later">
-</p>
-
-<p align="center">Open source, offline-first flashcards. Import your Anki decks with their progress.</p>
-
-<p align="center">
-  <a href="#what-works">What works</a> &nbsp;|&nbsp;
-  <a href="#not-yet">Not yet</a> &nbsp;|&nbsp;
-  <a href="#your-data">Your data</a> &nbsp;|&nbsp;
-  <a href="#run-it">Run it</a> &nbsp;|&nbsp;
-  <a href="#keys">Keys</a>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
 </p>
 
 <p align="center"><img src="docs/screenshots/decks-wide.png" alt="The deck list" width="900"></p>
@@ -25,73 +16,55 @@
 <table>
   <tr>
     <td width="70%" align="center"><img src="docs/screenshots/review-wide.png" alt="Reviewing a card"><br><sub>Review</sub></td>
-    <td width="30%" align="center"><img src="docs/screenshots/review-phone.png" alt="Reviewing a card on a phone"><br><sub>Review on a phone</sub></td>
+    <td width="30%" align="center"><img src="docs/screenshots/review-phone.png" alt="Reviewing a card on a phone"><br><sub>On a phone</sub></td>
   </tr>
 </table>
 
-banki keeps what is good in Anki, the scheduler, and drops the old shell. Bring your decks. Your review history comes with them.
+## Why
 
-## What works
+Anki's scheduler is great. The app around it feels old. banki keeps your decks and your review history, and gives them a calmer place to live. No account, no server, nothing leaves your device.
 
-- **Import** `.apkg` and `.colpkg` files, with review progress and media. A bar shows the progress, and you can cancel.
-- **Review** with the FSRS scheduler. Intervals carry over from Anki.
-- **Sub-decks**, as a tree.
-- **Cloze cards** show correctly. They are read-only.
-- **Add and edit** basic cards.
-- **Back up and restore** all your data as one file.
-- **Export a deck to Anki** (`.apkg`, with its sub-decks, progress, review log and media). It is the new package format that Anki writes when "Support older Anki versions" is off. Anki 2.1.50 or later reads it: Anki's manual says backups made with 2.1.50 do not import into older versions, and the same change brought this format (`docs/research-apkg.md` section 2). We could not find the version number for `.apkg` itself in the Anki source.
-- **Keyboard first**: one key for each action, and a command menu on Ctrl+K.
+## What you can do
 
-## Not yet
+- **Import from Anki.** Drop in an `.apkg` or `.colpkg` file. Your cards, images, sounds and review history come across, and your intervals pick up where Anki left off.
+- **Review** with FSRS, the scheduler modern Anki uses.
+- **Organise** decks into sub-decks.
+- **Add and edit** basic cards. Cloze cards show fine but can't be edited yet.
+- **Back up** everything to one file, and restore it on any browser.
+- **Export a deck back to Anki** as an `.apkg`, with progress and media. It needs Anki 2.1.50 or newer.
+- **Use the keyboard** for everything. Press `?` to see the keys, or `Ctrl+K` for the command menu.
 
-- No sync.
-- No accounts.
-- Export writes only the new Anki file format. Old Anki versions cannot open it.
-- No cloze editing.
-- Web only. No phone app.
+## Not there yet
 
-## Your data
+- Sync between devices
+- Editing cloze cards
+- A phone app (the web app works on phones in the meantime)
 
-Decks stay in your browser. banki has no server and sends nothing. The data lives in the browser's private file store (OPFS), or in IndexedDB on plain `http` pages. Opened from a file, banki may forget everything on reload, and says so.
+## Where your decks live
 
-Back up often. Clearing site data in your browser deletes your decks.
+In your browser, on your device. banki has no server and never sends your data anywhere.
 
-## Run it
+That also means clearing your browser's site data deletes your decks, so make a backup now and then. The Backup tab shows a dot when you have changes since the last one.
+
+## Run it yourself
+
+You need [Nix](https://nixos.org/download) with flakes turned on.
 
 ```sh
-nix develop      # dev shell
-just dev         # run the app
-just build       # build into app/dist
-just check       # type-check, test and build
-nix run          # serve the built app on port 8080
+nix run github:awalvie/banki   # serve the app on http://localhost:8080
 ```
 
-Set `PORT` to change the port: `PORT=3000 nix run`.
+Set `PORT` to pick another port. To work on the code:
 
-## Keys
-
-`?` lists all keys.
-
-| Key | Does |
-|---|---|
-| `Ctrl+K` | Command menu |
-| `Space` | Show the answer |
-| `1` to `4` | Rate the card |
-| `Z` | Undo the last rating |
-| `E` | Edit the card |
-| `N` | Add a card |
-| `I` | Import |
-| `Esc` | Leave |
-
-## Built with
-
-TypeScript, React, [react-aria-components](https://react-spectrum.adobe.com/react-aria/components.html), Vite and SQLite (wa-sqlite) in a web worker.
+```sh
+nix develop   # shell with everything you need
+just dev      # run the app with live reload
+just check    # type-check, test and build
+```
 
 ## Thanks
 
-banki reads [Anki](https://apps.ankiweb.net/) decks. Anki is by Damien Elmes and its contributors. The review scheduler is FSRS, through [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). banki is not part of Anki.
-
-Design docs are in [docs/design/](docs/design/DESIGN.md).
+banki reads decks made by [Anki](https://apps.ankiweb.net/), by Damien Elmes and many contributors. Scheduling comes from [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). banki is a separate project, not part of Anki.
 
 ## Licence
 
