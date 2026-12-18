@@ -21,3 +21,4 @@ dist/
 .impeccable/review/
 .taste-skill/
 .claude/worktrees/
+.impeccable/config.local.json
