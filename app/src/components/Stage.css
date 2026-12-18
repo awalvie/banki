@@ -2,6 +2,8 @@
 .bk-stage { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-8) var(--gutter); overflow: hidden; background: var(--n-sky); }
 /* Inside the app frame the stage fills what the nav leaves. */
 .bk-content > .bk-stage { flex: 1; min-height: 0; }
+/* The result is as tall as it is: the frame grows, it never cuts. */
+.bk-content > .bk-stage:has(> .bk-arrive) { min-height: min-content; }
 .bk-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bk-scene-sun { transition: cx var(--dur-slow) var(--ease), cy var(--dur-slow) var(--ease); }
 .bk-panel {

@@ -5,7 +5,7 @@
 
 :root[data-theme="dark"] .bk-root { --orb-sun: 0; --orb-moon: 1; --moon-o: 1; }
 
-:root { --tabbar-h: 0px; --pill-h: calc(var(--text-sm) * 1.3 + var(--space-2)); --col: 840px; --hero-h: 208px; }
+:root { --tabbar-h: 0px; --pill-h: calc(var(--text-sm) * 1.3 + var(--space-2)); --col: 840px; --hills-h: clamp(80px, 14vw, 168px); }
 
 .bk-root h1, .bk-root h2, .bk-root h3, .bk-root .bk-dialog-title { text-wrap: balance; }
 
@@ -20,6 +20,8 @@
 :root[data-theme="dark"] .cover-peach { --n-sky: var(--n-land); }
 
 .bk-page { max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-8) var(--gutter) var(--space-16); display: grid; gap: var(--space-6); align-content: start; grid-template-columns: minmax(0, 1fr); }
+
+.bk-page.is-empty { flex: 1; align-content: center; padding-top: var(--space-6); padding-bottom: var(--space-16); }
 
 .bk-h1 { margin: 0; font: 800 var(--text-2xl) / var(--leading-tight) var(--font-display); letter-spacing: -0.01em; }
 
@@ -226,7 +228,6 @@
 
 @media (max-width: 759px) {
 
-:root { --hero-h: 152px; }
 
 .bk-page { padding-top: var(--space-6); }
 
@@ -250,9 +251,11 @@
 
 .bk-keys { grid-template-columns: 1fr; }
 
-.bk-actions.is-center { flex-direction: column; }
+.bk-actions { flex-direction: column; }
 
-.bk-actions.is-center .btn { width: 100%; }
+.bk-actions .btn { width: 100%; }
+
+.bk-empty .bk-actions { justify-self: stretch; }
 
 .bk-dialog-actions:not(.is-stack) { display: grid; grid-template-columns: 1fr 1fr; }
 
@@ -311,13 +314,14 @@
 
 :root[data-theme="dark"] .bk-nav { box-shadow: inset -1.5px 0 0 var(--line); }
 
-.bk-band { position: relative; min-height: var(--hero-h); overflow: hidden; --sun-o: 1; --moon-o: 0; background: var(--n-sky); }
+.bk-band { position: relative; overflow: hidden; --sun-o: 1; --moon-o: 0; background: var(--n-sky); }
 
 :root[data-theme="dark"] .bk-band { --moon-o: 1; }
 
-.bk-band-art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
+.bk-band-art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: var(--hills-h); }
 
-.bk-band-in { position: relative; max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-8) var(--gutter) 0; color: var(--text); }
+/* The band is as tall as its text: space above, the same space below, then the hills (about 60% of the art is hill). */
+.bk-band-in { position: relative; max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-6) var(--gutter) calc(var(--hills-h) * 0.62 + var(--space-6)); color: var(--text); }
 
 .bk-band-in .bk-h1 { font-size: var(--text-3xl); }
 
@@ -371,7 +375,8 @@
 
 .bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
 
-.bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The button has its own aria-label, so the visible label can go. */
+.bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { display: none; }
 
 .bk-nav-main {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0;
@@ -387,7 +392,7 @@
 }
 
 @media (max-width: 759px) {
-.bk-band-in { padding-top: var(--space-4); }
+.bk-band-in { padding-top: var(--space-4); padding-bottom: calc(var(--hills-h) * 0.62 + var(--space-4)); }
 
 .bk-band-in .bk-h1 { font-size: var(--text-2xl); }
 

@@ -7,6 +7,7 @@ import { Band } from "./Band";
 import { cardCount, formatCount, pathLabel } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
 import { defineKeys, useKeys } from "./keys";
+import { useNoDrop } from "./media";
 import { go, replace } from "./route";
 import { Sheet } from "./Sheet";
 
@@ -16,6 +17,7 @@ export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the im
 
 const FILE_TYPES = [".apkg", ".colpkg"];
 const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
+const EXPORT_HELP = "https://docs.ankiweb.net/exporting.html";
 const NBSP = "\u00a0";
 
 /** The small drawn box and the card that drops into it. */
@@ -54,6 +56,7 @@ const BROKEN = { title: "Something went wrong in banki.", line: "Your file is fi
 function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | null }) {
   const { start } = useImport();
   const error = failed && (FAILED[failed.error]?.(failed.message) ?? BROKEN);
+  const noDrop = useNoDrop();
 
   const onDrop = async ({ items }: Parameters<NonNullable<DropZoneProps["onDrop"]>>[0]) => {
     const item = items.find((i) => i.kind === "file");
@@ -64,7 +67,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
     <>
       <DropZone className={`bk-dz${error ? " is-error" : ""}`} aria-label="Drop your Anki deck" onDrop={onDrop}>
         <BoxArt />
-        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : "Drop your Anki deck (.apkg)"}</p>
+        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Choose your Anki deck (.apkg)" : "Drop your Anki deck (.apkg)"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
         <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>
@@ -187,21 +190,22 @@ export function ImportedScreen() {
           </dl>
           <p className="bk-kept">Text from the file where it was newer. Your newer progress stays.</p>
         </>
-      ) : hasScheduling && withHistory > 0 ? (
-        <>
-          <dl className="bk-bignums">
-            {stat(cards, cards === 1 ? "card" : "cards")}
-            {media > 0 && stat(media, "media files")}
-          </dl>
-          <p className="bk-kept">Due dates and review history kept for {cardCount(withHistory)}.</p>
-        </>
       ) : (
         <>
-          <dl className="bk-bignums">
-            {stat(cards, cards === 1 ? "card" : "cards")}
-            {media > 0 && stat(media, "media files")}
-          </dl>
-          <p className="bk-kept">No review history, so every card starts as new. {HELP}</p>
+          {/* A list of decks has its card counts already: the big number would say it twice. */}
+          {(only || media > 0) && (
+            <dl className="bk-bignums">
+              {only && stat(cards, cards === 1 ? "card" : "cards")}
+              {media > 0 && stat(media, "media files")}
+            </dl>
+          )}
+          <p className="bk-kept">{hasScheduling && withHistory > 0 ? `Due dates and review history kept for ${cardCount(withHistory)}.` : "No review history, so every card starts as new."}</p>
+          {!(hasScheduling && withHistory > 0) && (
+            <p className="bk-tip">
+              Next time, tick ‘Include scheduling information’ when you export, to keep your progress.{" "}
+              <a className="bk-quietlink" href={EXPORT_HELP} target="_blank" rel="noopener">How do I export from Anki?</a>
+            </p>
+          )}
         </>
       )}
       {notes.length > 0 && (
@@ -210,7 +214,7 @@ export function ImportedScreen() {
           <span>{notes.map((n) => <span key={String(n)} className="bk-arrive-line">{n}</span>)}</span>
         </p>
       )}
-      <div className="bk-actions is-center bk-arrive-actions">
+      <div className="bk-actions is-center">
         <Button onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
         <Button variant="secondary" onPress={() => go({ name: "decks" })}>Back to decks</Button>
       </div>

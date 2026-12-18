@@ -28,7 +28,7 @@ export function useBackupHint() {
   const { decks, mode } = useEngine();
   const state = useBackupState();
   const unsaved = decks.length > 0 && state !== "saved";
-  return { dot: unsaved, line: unsaved && state === null && mode !== null && mode !== "memory" };
+  return { dot: unsaved, changed: unsaved && state === "changed", line: unsaved && state === null && mode !== null && mode !== "memory" };
 }
 
 /**
@@ -137,12 +137,14 @@ export function BackupDialog({ isOpen, onClose }: { isOpen: boolean; onClose: ()
 
   const busy = saving || restore.busy;
   const at = useBackupAt();
+  const { changed } = useBackupHint();
   return (
     <>
       <Sheet isOpen={isOpen && !restore.picked} onClose={() => { restore.clearError(); onClose(); }} title="Backup">
         <div className="bk-form">
           <p className="bk-dialog-body">{at ? `Last backup: ${backupTimeText(at)}.` : "No backup yet."}</p>
           <RestoreError error={restore.error} />
+          {changed && <p className="bk-note">Changes since your last backup.</p>}
           <div className="bk-dialog-actions is-stack">
             <Button isDisabled={!engine || busy} onPress={() => void save()}>Back up everything</Button>
             <RestoreButton restore={restore} isDisabled={!engine || busy} />

@@ -34,7 +34,7 @@ export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; on
   );
   const action = (label: string, icon: ReactNode, onPress: () => void, className = "", hint = false) => (
     <RACButton className={`bk-nav-item ${className}`} aria-label={hint ? `${label}, not saved yet` : label} onPress={onPress}>
-      <span className="bk-nav-icon">{icon}{hint && <span className="bk-nav-dot" aria-hidden="true" />}</span>
+      <span className="bk-nav-icon">{icon}{hint && <span className="bk-nav-dot" role="img" aria-label="Changes not backed up" title="Changes not backed up" />}</span>
       <span className="bk-nav-label">{label}</span>
     </RACButton>
   );

@@ -7,7 +7,7 @@ import type { CoverId } from "../engine";
 /** Wide drawn band for the top of a page. A cover class on a parent sets the sky. */
 function Landscape() {
   return (
-    <svg className="bk-band-art" viewBox="0 -180 1600 500" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+    <svg className="bk-band-art" viewBox="0 100 1600 220" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
       <g filter="url(#hand)">
         <Sun x={1240} y={190} r={44} cut={{ dx: 28, dy: -16, r: 42 }} />
         <g transform="translate(0 28)">
@@ -26,10 +26,10 @@ function Landscape() {
   );
 }
 
-/** Page head on the band. The title sits on the drawing. */
-export function Band({ cover, tall = false, children }: { cover: CoverId; tall?: boolean; children: ReactNode }) {
+/** Page head on the band: the title sits on plain sky and the hills are right under it. */
+export function Band({ cover, children }: { cover: CoverId; children: ReactNode }) {
   return (
-    <header className={`bk-band cover-${cover}${tall ? " is-tall" : ""}`}>
+    <header className={`bk-band cover-${cover}`}>
       <Landscape />
       <div className="bk-band-in">{children}</div>
     </header>

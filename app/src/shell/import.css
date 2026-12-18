@@ -99,9 +99,12 @@
 
 .bk-arrive-note svg { flex: none; margin-top: calc((1lh - 18px) / 2); }
 
-.bk-arrive-actions { justify-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-3); }
+.bk-arrive .bk-actions { justify-self: center; }
 
-.bk-arrive-actions .btn { width: 100%; }
+/* A quiet note, on the left, under the line it belongs to. */
+.bk-tip { margin: 0; justify-self: stretch; text-align: left; color: var(--text-muted); font-size: var(--text-sm); }
+
+.bk-tip .bk-quietlink { display: inline; min-height: 0; }
 
 @media (max-width: 759px) {
   .bk-dz { min-height: 0; grid-template-columns: 1fr; place-items: center; text-align: center; row-gap: var(--space-3); padding: var(--space-6); }
@@ -114,7 +117,8 @@
   .bk-bignums dd { font-size: var(--text-2xl); }
   .bk-arrive-emoji { font-size: var(--text-3xl); margin: 0 0 var(--space-2); }
   .bk-arrive-name { flex-direction: column; font-size: var(--text-xl); }
-  .bk-arrive-actions { grid-auto-flow: row; }
+  .bk-arrive .bk-actions { justify-self: stretch; }
+  .bk-arrive .bk-strip-box { aspect-ratio: 5 / 2; }
   .bk-work { padding: var(--space-6); }
   .bk-panel.bk-arrive { width: 100%; }
 }
