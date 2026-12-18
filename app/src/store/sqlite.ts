@@ -62,13 +62,24 @@ async function open({
   return { run: async (sql, params) => void (await all(sql, params)), all };
 }
 
-/** An empty database in memory. Tests use this. `wasm` is the wasm file, if the loader cannot find it. */
+/**
+ * A database in memory. Tests use this. `wasm` is the wasm file, if the loader cannot find it.
+ * `file` is an existing SQLite file to open (empty database when missing).
+ */
 export function openMemoryStore(
-  opts: { wasm?: BufferSource } = {},
+  opts: { wasm?: BufferSource; file?: Uint8Array } = {},
 ): Promise<Store> {
+  const { file, ...rest } = opts;
   return open({
-    ...opts,
-    vfs: async () => ({ vfs: new MemoryVFS(), name: "banki" }),
+    ...rest,
+    vfs: async () => {
+      const vfs = new MemoryVFS();
+      if (file) {
+        const data = new Uint8Array(file).buffer;
+        vfs.mapNameToFile.set("banki", { name: "banki", flags: 0, size: file.byteLength, data });
+      }
+      return { vfs, name: "banki" };
+    },
   });
 }
 

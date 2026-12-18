@@ -142,6 +142,7 @@ From `rslib/src/card/mod.rs` L53-67 (`CardQueue`) and the field list L80-110:
 - Banki therefore needs a small protobuf reader for the `anki21b` path (note types, templates, CSS), or it can read the legacy JSON when it is there. A protobuf library is needed anyway for `meta` and the media map.
 - **Gotcha (own test, SQLite 3.54):** the new tables use a custom collation `unicase` (`schema15_upgrade.sql`, `name text ... COLLATE unicase`). Plain `select * from decks` works without it. `order by name` or `where name = ...` fails with "no such collation sequence: unicase". So read those tables with plain `select *` and sort in JS. I found no collation API in sql.js `src/api.js` (grep "collation": nothing). Not tested in sql.js itself.
 - **WAL gotcha (not tested):** Anki closes schema-18 files without switching the journal mode back to "delete": `storage/sqlite.rs` L549-555 and `storage/mod.rs` L32-34 (`has_journal_mode_delete` is true only for V11). So the file header says WAL. Test that sql.js or wa-sqlite open it from bytes.
+  - **Tested with wa-sqlite 1.0 (memory file system):** the header says WAL (bytes 18 and 19 are 2). A plain read fails with "unable to open database file", because the memory file system has no shared memory. After `PRAGMA locking_mode = EXCLUSIVE` the file opens and reads. `apkg/read-apkg.ts` does this.
 
 ## 10. Browser libraries
 

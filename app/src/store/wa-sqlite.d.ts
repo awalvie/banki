@@ -11,7 +11,9 @@ declare module "wa-sqlite/dist/wa-sqlite.mjs" {
   export default factory;
 }
 declare module "wa-sqlite/src/examples/MemoryVFS.js" {
-  export class MemoryVFS {}
+  export class MemoryVFS {
+    mapNameToFile: Map<string, { name: string; flags: number; size: number; data: ArrayBuffer }>;
+  }
 }
 declare module "wa-sqlite/src/examples/AccessHandlePoolVFS.js" {
   export class AccessHandlePoolVFS {
