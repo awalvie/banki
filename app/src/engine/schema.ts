@@ -96,6 +96,12 @@ const MIGRATIONS: string[] = [
      name TEXT PRIMARY KEY,
      bytes BLOB NOT NULL
    )`,
+  // A row here means "some note went or changed, so unused media may be left". The engine checks media only then, at start, and clears the row.
+  // The first row is there so a database from before this table gets one check.
+  `CREATE TABLE pending_cleanup (id INTEGER PRIMARY KEY CHECK (id = 1));
+   INSERT INTO pending_cleanup (id) VALUES (1);
+   CREATE TRIGGER note_gone AFTER DELETE ON note BEGIN INSERT OR IGNORE INTO pending_cleanup (id) VALUES (1); END;
+   CREATE TRIGGER note_changed AFTER UPDATE OF fields ON note BEGIN INSERT OR IGNORE INTO pending_cleanup (id) VALUES (1); END`,
 ];
 
 export async function migrate(store: Store): Promise<void> {

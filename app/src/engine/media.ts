@@ -24,12 +24,16 @@ export async function readMedia(store: Store, names: string[]): Promise<Map<stri
 }
 
 /**
- * The statements that drop the decks deleted before `cutoff` and then the files no note uses.
+ * The statements that drop the decks deleted before `cutoff`, and then the files no note uses.
  * Media has no owner: one file can serve notes in many decks, so a file goes only when no note
  * that stays names it. A deleted deck inside its Undo time stays, and so do its files.
- * Run as one batch, at start-up: a card deleted in an earlier session cannot be undone, so its files are free.
+ * Nothing runs unless a deck has expired or a note went or changed since the last run (`pending_cleanup`, set by triggers),
+ * so a normal start reads no notes. Run as one batch, at start-up: a card deleted in an earlier session cannot be undone, so its files are free.
  */
 export async function purgeStatements(store: Store, cutoff: number): Promise<Statement[]> {
+  const [expired] = await store.all("SELECT 1 FROM deck WHERE deleted_at < ? LIMIT 1", [cutoff]);
+  const [pending] = await store.all("SELECT 1 FROM pending_cleanup");
+  if (!expired && !pending) return [];
   const staying = await store.all<{ fields: string }>(
     `SELECT fields FROM note WHERE EXISTS (
        SELECT 1 FROM card JOIN deck ON deck.id = card.deck_id
@@ -42,5 +46,7 @@ export async function purgeStatements(store: Store, cutoff: number): Promise<Sta
   return [
     { sql: "DELETE FROM deck WHERE deleted_at < ?", params: [cutoff] },
     ...(unused.length > 0 ? [{ sql: "DELETE FROM media WHERE name IN (SELECT value FROM json_each(?))", params: [JSON.stringify(unused)] }] : []),
+    // Last, so it also clears the row the deck delete just made.
+    { sql: "DELETE FROM pending_cleanup" },
   ];
 }
