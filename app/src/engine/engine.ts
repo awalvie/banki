@@ -34,9 +34,16 @@ export type Card = {
   /** When the card is due (UTC ms). null for a new card. */
   due: number | null;
   createdAt: number;
+  /** The text comes from a note with more than one card. An edit changes all of them. */
+  linked: boolean;
+  /** false for a card type banki cannot edit yet (cloze and others). */
+  editable: boolean;
 };
 
 export type CardText = { front: string; back: string };
+
+/** A page of cards: the ones after card `after`, at most `limit`. */
+export type CardPage = { after?: number; limit?: number };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
 export type DeletedCard = { undo(): Promise<Card> };
@@ -54,8 +61,10 @@ export interface Engine {
   addCard(deckId: number, text: CardText): Promise<Card>;
   getCard(id: number): Promise<Card | null>;
   /** The cards of one deck, oldest first. `query` keeps cards whose front or back holds that text. */
-  listCards(deckId: number, query?: string): Promise<Card[]>;
-  /** Change the text only. The schedule stays. */
+  listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
+  /** How many cards `listCards` would find with no page. */
+  countCards(deckId: number, query?: string): Promise<number>;
+  /** Change the text only. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   editCard(id: number, text: CardText): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
 }
@@ -70,7 +79,27 @@ const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
 type DeckCountRow = DeckRow & { card_count: number; new_count: number };
-type CardRow = { id: number; deck_id: number; front: string; back: string; state: CardState; due: number | null; created_at: number };
+type NoteKind = "basic" | "reversed" | "cloze" | "other";
+type CardRow = {
+  id: number;
+  deck_id: number;
+  ord: number;
+  state: CardState;
+  due: number | null;
+  created_at: number;
+  kind: NoteKind;
+  fields: string;
+  siblings: number;
+};
+/** What Undo needs on top of a card row: the whole note, in case Delete removed it. */
+type CardSnapshot = CardRow & {
+  note_id: number;
+  guid: string;
+  field_names: string;
+  tags: string;
+  mod: number;
+  source: string | null;
+};
 
 const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   id: r.id,
@@ -84,15 +113,44 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   new: r.new_count ?? 0,
 });
 
-const toCard = (r: CardRow): Card => ({
-  id: r.id,
-  deckId: r.deck_id,
-  front: r.front,
-  back: r.back,
-  state: r.state,
-  due: r.due,
-  createdAt: r.created_at,
-});
+const EDITABLE: NoteKind[] = ["basic", "reversed"];
+
+/** Front and back come from the note's fields. Card 1 of a two-way note shows them the other way round. */
+const toCard = (r: CardRow): Card => {
+  const fields: string[] = JSON.parse(r.fields);
+  const swapped = r.kind === "reversed" && r.ord === 1;
+  return {
+    id: r.id,
+    deckId: r.deck_id,
+    front: (swapped ? fields[1] : fields[0]) ?? "",
+    back: (swapped ? fields[0] : fields[1]) ?? "",
+    state: r.state,
+    due: r.due,
+    createdAt: r.created_at,
+    linked: r.siblings > 1,
+    editable: EDITABLE.includes(r.kind),
+  };
+};
+
+/** A card with its note's kind and fields. Only cards in a deck that is not deleted. */
+const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, note.kind, note.fields,
+    (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings
+  FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
+
+const SNAPSHOT_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, note.kind, note.fields,
+    (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings,
+    note.id AS note_id, note.guid, note.field_names, note.tags, note.mod, note.source
+  FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
+
+/** The WHERE for the cards of a deck that hold `query` in the front or the back. Case does not matter. */
+const cardFilter = (deckId: number, query: string): { where: string; params: SqlValue[] } => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return { where: "card.deck_id = ?", params: [deckId] };
+  return {
+    where: `card.deck_id = ? AND (instr(fold(json_extract(note.fields, '$[0]')), ?) > 0 OR instr(fold(json_extract(note.fields, '$[1]')), ?) > 0)`,
+    params: [deckId, needle, needle],
+  };
+};
 
 const cleanText = ({ front, back }: CardText): CardText => {
   const text = { front: front.trim(), back: back.trim() };
@@ -105,6 +163,7 @@ const cleanText = ({ front, back }: CardText): CardText => {
 const NEXT_COVER = `CASE (SELECT COUNT(*) FROM live_deck) % ${COVERS.length} ${COVERS.map((c, i) => `WHEN ${i} THEN '${c}'`).join(" ")} END`;
 
 const NO_DECK = "There is no deck with that id.";
+const NO_CARD = "That card is not there.";
 
 /** A deck name: trimmed, not empty, not too long. */
 const cleanName = (raw: string) => {
@@ -126,6 +185,10 @@ const one = (rows: DeckRow[]): Deck => {
 export async function createEngine({ store, clock }: { store: Store; clock: Clock }): Promise<Engine> {
   await migrate(store);
   await store.run("DELETE FROM deck WHERE deleted_at < ?", [clock.now() - UNDO_MS]);
+
+  /** Write a note and a card in one statement (see `card_in` in the schema). */
+  const insertCard = (v: Record<string, SqlValue>) =>
+    store.run(`INSERT INTO card_in (${Object.keys(v).join(", ")}) VALUES (${Object.keys(v).map(() => "?").join(", ")})`, Object.values(v));
 
   /** Change a live deck and give it back. `set` is the SQL after SET, with `?` for each of `params`. */
   const updateDeck = async (id: number, set: string, params: SqlValue[]) =>
@@ -178,50 +241,65 @@ export async function createEngine({ store, clock }: { store: Store; clock: Cloc
 
     async addCard(deckId, rawText) {
       const { front, back } = cleanText(rawText);
-      // Only a live deck takes cards: a deleted deck waiting for Undo gives no row.
-      const [row] = await store.all<CardRow>(
-        "INSERT INTO card (deck_id, front, back, created_at) SELECT id, ?, ?, ? FROM live_deck WHERE id = ? RETURNING *",
-        [front, back, clock.now(), deckId],
-      );
-      if (!row) throw new Error(NO_DECK);
+      const guid = crypto.randomUUID();
+      const now = clock.now();
+      await insertCard({
+        guid, kind: "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: "[]",
+        mod: now, source: null, note_id: null, card_id: null, deck_id: deckId, ord: 0, state: "new", due: null, created_at: now,
+      });
+      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?)`, [guid]);
+      if (!row) throw new Error("The card was not saved.");
       return toCard(row);
     },
 
     async getCard(id) {
-      const [row] = await store.all<CardRow>("SELECT * FROM card WHERE id = ?", [id]);
+      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       return row ? toCard(row) : null;
     },
 
-    async listCards(deckId, query = "") {
-      const rows = await store.all<CardRow>("SELECT * FROM card WHERE deck_id = ? ORDER BY id", [deckId]);
-      // SQLite lower() only knows ASCII, so the match is made here: "Å" must find "å".
-      const needle = query.trim().toLowerCase();
-      const hits = needle
-        ? rows.filter((r) => r.front.toLowerCase().includes(needle) || r.back.toLowerCase().includes(needle))
-        : rows;
-      return hits.map(toCard);
+    async listCards(deckId, query = "", { after = 0, limit = -1 } = {}) {
+      const { where, params } = cardFilter(deckId, query);
+      const rows = await store.all<CardRow>(`${CARD_SQL} WHERE ${where} AND card.id > ? ORDER BY card.id LIMIT ?`, [...params, after, limit]);
+      return rows.map(toCard);
+    },
+
+    async countCards(deckId, query = "") {
+      const { where, params } = cardFilter(deckId, query);
+      const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
+      return row.n;
     },
 
     async editCard(id, rawText) {
       const { front, back } = cleanText(rawText);
-      const [row] = await store.all<CardRow>("UPDATE card SET front = ?, back = ? WHERE id = ? RETURNING *", [front, back, id]);
-      if (!row) throw new Error("That card is not there.");
-      return toCard(row);
+      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+      if (!row) throw new Error(NO_CARD);
+      if (!EDITABLE.includes(row.kind)) throw new Error("banki cannot edit this kind of card yet.");
+      // The note is written, so every card made from it shows the new text.
+      const swapped = row.kind === "reversed" && row.ord === 1;
+      const changed = await store.all<{ id: number }>("UPDATE note SET fields = json_set(fields, ?, ?, ?, ?), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?) RETURNING id", [
+        swapped ? "$[1]" : "$[0]", front, swapped ? "$[0]" : "$[1]", back, clock.now(), id,
+      ]);
+      if (!changed[0]) throw new Error(NO_CARD);
+      const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+      return toCard(fresh);
     },
 
     async deleteCard(id) {
-      const [row] = await store.all<CardRow>("DELETE FROM card WHERE id = ? RETURNING *", [id]);
-      if (!row) throw new Error("That card is not there.");
-      const card = toCard(row);
+      const [snap] = await store.all<CardSnapshot>(`${SNAPSHOT_SQL} WHERE card.id = ?`, [id]);
+      if (!snap) throw new Error(NO_CARD);
+      // A trigger removes the note when this was its last card.
+      const gone = await store.all<{ id: number }>("DELETE FROM card WHERE id = ? RETURNING id", [id]);
+      if (!gone[0]) throw new Error(NO_CARD);
       return {
         async undo() {
-          const [back] = await store.all<CardRow>(
-            `INSERT INTO card (id, deck_id, front, back, state, due, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-            [card.id, card.deckId, card.front, card.back, card.state, card.due, card.createdAt],
-          );
-          if (!back) throw new Error("The card was not put back.");
-          return toCard(back);
+          await insertCard({
+            guid: snap.guid, kind: snap.kind, fields: snap.fields, field_names: snap.field_names, tags: snap.tags, mod: snap.mod,
+            source: snap.source, note_id: snap.note_id, card_id: snap.id, deck_id: snap.deck_id, ord: snap.ord, state: snap.state,
+            due: snap.due, created_at: snap.created_at,
+          });
+          const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+          if (!row) throw new Error("The card was not put back.");
+          return toCard(row);
         },
       };
     },

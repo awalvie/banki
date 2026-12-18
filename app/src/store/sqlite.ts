@@ -51,6 +51,12 @@ async function open({
     return result;
   };
 
+  // SQLite lower() only knows ASCII. `fold` lowers every letter, so a search for "å" finds "Å".
+  sqlite3.create_function(db, "fold", 1, SQLite.SQLITE_UTF8 | SQLite.SQLITE_DETERMINISTIC, 0, (ctx: number, values: Uint32Array) => {
+    const text = sqlite3.value(values[0]);
+    sqlite3.result(ctx, typeof text === "string" ? text.toLowerCase() : text);
+  });
+
   await all("PRAGMA foreign_keys = ON");
 
   return { run: async (sql, params) => void (await all(sql, params)), all };

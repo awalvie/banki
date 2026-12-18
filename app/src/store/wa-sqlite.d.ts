@@ -1,6 +1,8 @@
 // wa-sqlite ships types only for its package root. Loose types for the files we import.
 declare module "wa-sqlite/src/sqlite-api.js" {
   export const SQLITE_ROW: number;
+  export const SQLITE_UTF8: number;
+  export const SQLITE_DETERMINISTIC: number;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   export function Factory(module: unknown): any;
 }

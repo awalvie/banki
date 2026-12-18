@@ -348,7 +348,7 @@ describe("cards", () => {
   it("edits the text and keeps the schedule", async () => {
     const { engine, store, deck } = await withDeck();
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
-    // Scheduling is not built yet, so give the card a schedule by hand.
+    // TODO(#5): scheduling is not built yet, so the schedule is set by hand. The review ticket replaces this.
     await store.run("UPDATE card SET state = 'review', due = ? WHERE id = ?", [1_800_000_000_000, card.id]);
     const edited = await engine.editCard(card.id, { front: " A ", back: "B" });
     expect(edited).toMatchObject({ id: card.id, front: "A", back: "B", state: "review", due: 1_800_000_000_000 });
@@ -366,6 +366,7 @@ describe("cards", () => {
   it("deletes a card, and undo brings it back as it was", async () => {
     const { engine, store, deck } = await withDeck();
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    // TODO(#5): set the schedule by hand until the review ticket builds it.
     await store.run("UPDATE card SET state = 'review', due = 5 WHERE id = ?", [card.id]);
     const before = await engine.getCard(card.id);
     const deleted = await engine.deleteCard(card.id);
@@ -409,6 +410,7 @@ describe("cards", () => {
     const { engine, store, deck } = await withDeck();
     const card = await engine.addCard(deck.id, { front: "a", back: "b" });
     await engine.addCard(deck.id, { front: "c", back: "d" });
+    // TODO(#5): set the schedule by hand until the review ticket builds it.
     await store.run("UPDATE card SET state = 'review', due = 1 WHERE id = ?", [card.id]);
     expect((await engine.listDecks())[0]).toMatchObject({ cards: 2, new: 1 });
   });
@@ -435,5 +437,153 @@ describe("cards", () => {
     ]);
     expect([a.front, b.front]).toEqual(["a", "b"]);
     expect(a.id).not.toBe(b.id);
+  });
+});
+
+describe("notes behind cards", () => {
+  /** A note with one card per `ords`. TODO(import ticket): use the real import when it exists. */
+  const addNote = async (
+    store: Awaited<ReturnType<typeof setup>>["store"],
+    deckId: number,
+    kind: string,
+    fields: string[],
+    ords: number[],
+  ) => {
+    await store.run(
+      "INSERT INTO note (guid, kind, fields, field_names, mod) VALUES (?, ?, ?, '[]', 0)",
+      [`g-${kind}-${fields[0]}`, kind, JSON.stringify(fields)],
+    );
+    const [{ id }] = await store.all<{ id: number }>("SELECT id FROM note WHERE guid = ?", [`g-${kind}-${fields[0]}`]);
+    const ids: number[] = [];
+    for (const ord of ords) {
+      const [row] = await store.all<{ id: number }>(
+        "INSERT INTO card (deck_id, note_id, ord, created_at) VALUES (?, ?, ?, 0) RETURNING id",
+        [deckId, id, ord],
+      );
+      ids.push(row.id);
+    }
+    return ids;
+  };
+  const noteCount = async (store: Awaited<ReturnType<typeof setup>>["store"]) =>
+    (await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM note"))[0].n;
+
+  it("shows the second card of a two-way note the other way round", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const [a, b] = await addNote(store, deck.id, "reversed", ["hund", "dog"], [0, 1]);
+    expect(await engine.getCard(a)).toMatchObject({ front: "hund", back: "dog", linked: true, editable: true });
+    expect(await engine.getCard(b)).toMatchObject({ front: "dog", back: "hund", linked: true });
+  });
+
+  it("changes both cards of a two-way note with one edit", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const [a, b] = await addNote(store, deck.id, "reversed", ["hund", "dog"], [0, 1]);
+    await engine.editCard(b, { front: "puppy", back: "valp" });
+    expect(await engine.getCard(a)).toMatchObject({ front: "valp", back: "puppy" });
+    expect(await engine.getCard(b)).toMatchObject({ front: "puppy", back: "valp" });
+  });
+
+  it("makes a card from banki a one-card note that is not linked", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    expect(card).toMatchObject({ linked: false, editable: true });
+    expect(await store.all("SELECT kind, guid FROM note")).toEqual([{ kind: "basic", guid: expect.stringMatching(/.{8,}/) }]);
+  });
+
+  it("gives each new card its own guid", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    await engine.addCard(deck.id, { front: "a", back: "b" });
+    await engine.addCard(deck.id, { front: "a", back: "b" });
+    expect(await noteCount(store)).toBe(2);
+  });
+
+  it("removes the note with its last card, and Undo brings both back", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    const deleted = await engine.deleteCard(card.id);
+    expect(await noteCount(store)).toBe(0);
+    expect(await deleted.undo()).toEqual(card);
+    expect(await noteCount(store)).toBe(1);
+  });
+
+  it("keeps the note while another card needs it", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const [a, b] = await addNote(store, deck.id, "reversed", ["hund", "dog"], [0, 1]);
+    const first = await engine.deleteCard(a);
+    expect(await noteCount(store)).toBe(1);
+    expect(await engine.getCard(b)).toMatchObject({ linked: false });
+    const second = await engine.deleteCard(b);
+    expect(await noteCount(store)).toBe(0);
+    await second.undo();
+    await first.undo();
+    expect(await noteCount(store)).toBe(1);
+    expect(await engine.getCard(a)).toMatchObject({ front: "hund", linked: true });
+    expect(await engine.getCard(b)).toMatchObject({ front: "dog", linked: true });
+  });
+
+  it("drops the notes of a deck that is deleted for good", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    await engine.addCard(deck.id, { front: "a", back: "b" });
+    await store.run("DELETE FROM deck WHERE id = ?", [deck.id]);
+    expect(await noteCount(store)).toBe(0);
+  });
+
+  it("reads a cloze card but does not edit it", async () => {
+    const { engine, store } = await setup();
+    const deck = await engine.createDeck("D");
+    const [id] = await addNote(store, deck.id, "cloze", ["A {{c1::b}}", ""], [0]);
+    expect(await engine.getCard(id)).toMatchObject({ editable: false });
+    await expect(engine.editCard(id, { front: "x", back: "y" })).rejects.toThrow(/cannot edit/i);
+  });
+});
+
+describe("cards in a deleted deck", () => {
+  it("cannot be read, listed, counted, edited or deleted, and come back with the deck", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("D");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    await engine.deleteDeck(deck.id);
+    expect(await engine.getCard(card.id)).toBeNull();
+    expect(await engine.listCards(deck.id)).toEqual([]);
+    expect(await engine.countCards(deck.id)).toBe(0);
+    await expect(engine.editCard(card.id, { front: "x", back: "y" })).rejects.toThrow(/card/i);
+    await expect(engine.deleteCard(card.id)).rejects.toThrow(/card/i);
+    await engine.undeleteDeck(deck.id);
+    expect(await engine.getCard(card.id)).toMatchObject({ front: "a" });
+  });
+
+  it("cannot get a card back by Undo while the deck is deleted", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("D");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    const deleted = await engine.deleteCard(card.id);
+    await engine.deleteDeck(deck.id);
+    await expect(deleted.undo()).rejects.toThrow(/deck/i);
+    await engine.undeleteDeck(deck.id);
+    expect(await engine.listCards(deck.id)).toEqual([]);
+    await deleted.undo();
+    expect(await engine.getCard(card.id)).toMatchObject({ front: "a" });
+  });
+});
+
+describe("paging and counting", () => {
+  it("pages by card id and counts the matches", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("D");
+    for (let i = 1; i <= 5; i++) await engine.addCard(deck.id, { front: `f${i}`, back: i % 2 ? "odd" : "even" });
+    const first = await engine.listCards(deck.id, "", { limit: 2 });
+    const second = await engine.listCards(deck.id, "", { after: first[1].id, limit: 2 });
+    const third = await engine.listCards(deck.id, "", { after: second[1].id, limit: 2 });
+    expect([...first, ...second, ...third].map((c) => c.front)).toEqual(["f1", "f2", "f3", "f4", "f5"]);
+    expect(third).toHaveLength(1);
+    expect(await engine.countCards(deck.id)).toBe(5);
+    expect(await engine.countCards(deck.id, "ODD")).toBe(3);
+    expect((await engine.listCards(deck.id, "odd", { limit: 2 })).map((c) => c.front)).toEqual(["f1", "f3"]);
   });
 });
