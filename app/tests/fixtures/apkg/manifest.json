@@ -1,0 +1,980 @@
+{
+ "basic-new.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "basic-legacy.apkg": {
+  "format": "legacy (anki21)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "basic-no-scheduling.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": false,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "sm2-new.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 77,
+    "reps": 4,
+    "lapses": 0,
+    "dueInDays": 65
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 4,
+    "reps": 4,
+    "lapses": 1,
+    "dueInDays": -8
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 5,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": 0
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -2
+   }
+  ]
+ },
+ "fsrs-new.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 103,
+    "reps": 4,
+    "lapses": 0,
+    "dueInDays": 94,
+    "s": 102.5178,
+    "d": 2.097
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 10,
+    "reps": 4,
+    "lapses": 1,
+    "dueInDays": 1,
+    "s": 8.1855,
+    "d": 8.362
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 10,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": 1,
+    "s": 8.2956,
+    "d": 1.0
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 2,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -1,
+    "s": 2.3065,
+    "d": 2.118
+   }
+  ]
+ },
+ "fsrs-legacy.apkg": {
+  "format": "legacy (anki21)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 103,
+    "reps": 4,
+    "lapses": 0,
+    "dueInDays": 94,
+    "s": 102.5178,
+    "d": 2.097
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 10,
+    "reps": 4,
+    "lapses": 1,
+    "dueInDays": 1,
+    "s": 8.1855,
+    "d": 8.362
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 10,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": 1,
+    "s": 8.2956,
+    "d": 1.0
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 2,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -1,
+    "s": 2.3065,
+    "d": 2.118
+   }
+  ]
+ },
+ "cloze.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "Jeg {{c1::gleder}} meg {{c2::til}} ferien.",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -5
+   },
+   {
+    "front": "Jeg {{c1::gleder}} meg {{c2::til}} ferien.",
+    "deck": "Norsk ord",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "{{c1::Kanskje}} kommer han i morgen.",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   }
+  ]
+ },
+ "reversed-and-typein.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "difficult (type it)",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "to remember (type it)",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -6
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   }
+  ]
+ },
+ "image-occlusion.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "{{c1::image-occlusion:rect:left=.1:top=.1:width=.3:height=.3:oi=1}}{{c2::image-occlusion:rect:left=.5:top=.5:width=.3:height=.3:oi=1}}",
+    "deck": "Default",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "{{c1::image-occlusion:rect:left=.1:top=.1:width=.3:height=.3:oi=1}}{{c2::image-occlusion:rect:left=.5:top=.5:width=.3:height=.3:oi=1}}",
+    "deck": "Default",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   }
+  ]
+ },
+ "media.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "bok<br><img src=\"mangler.png\">",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "hus<br><img src=\"hus.png\">",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   }
+  ]
+ },
+ "subdecks.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "bok",
+    "deck": "Norsk::Substantiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "hus",
+    "deck": "Norsk::Substantiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "vann",
+    "deck": "Norsk::Substantiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 6
+   },
+   {
+    "front": "å bo",
+    "deck": "Norsk::Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "å lese",
+    "deck": "Norsk::Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "å spise",
+    "deck": "Norsk::Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   }
+  ]
+ },
+ "suspended.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": -1,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "inFilteredDeck": "Øving",
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "collection.colpkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": -1,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "inFilteredDeck": "Øving",
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "collection-legacy.colpkg": {
+  "format": "legacy (anki21)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": -1,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "inFilteredDeck": "Øving",
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "reimport-v1.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 28,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 19
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -8
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "reimport-v2.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -24
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -9
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -1
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   }
+  ]
+ },
+ "not-a-deck.txt": {
+  "note": "plain text"
+ },
+ "cut-off.apkg": {
+  "note": "first half of basic-new.apkg"
+ }
+}

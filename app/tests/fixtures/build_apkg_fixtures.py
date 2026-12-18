@@ -1,0 +1,462 @@
+"""Build the .apkg test fixtures with real Anki code (the `anki` Python package).
+
+Run it with `just fixtures` (needs nix). It writes to app/tests/fixtures/apkg/.
+The clock is fixed with libfaketime, so the Rust core of Anki sees fake time too.
+Every collection starts on CREATED. Reviews happen on days before EXPORT.
+"""
+
+import json
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import time
+import wave
+import zlib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "apkg"
+OSLO = ZoneInfo("Europe/Oslo")
+CREATED = datetime(2026, 9, 1, 8, 0, tzinfo=timezone.utc)
+EXPORT = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+CLOCK_FILE = os.environ.get("FIXTURE_CLOCK_FILE")
+
+
+def reexec_with_fake_clock():
+    """Restart under libfaketime. The clock file is re-read on every call."""
+    if CLOCK_FILE:
+        return
+    lib = os.environ["FAKETIME_LIB"]
+    tmp = tempfile.mkdtemp(prefix="banki-clock-")
+    env = dict(os.environ)
+    env.update(
+        LD_PRELOAD=lib,
+        TZ="Europe/Oslo",
+        FAKETIME_NO_CACHE="1",
+        FIXTURE_CLOCK_FILE=f"{tmp}/clock",
+        FAKETIME_TIMESTAMP_FILE=f"{tmp}/clock",
+    )
+    Path(env["FIXTURE_CLOCK_FILE"]).write_text(fmt_local(CREATED))
+    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+
+
+def fmt_local(dt):
+    return dt.astimezone(OSLO).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def set_clock(dt):
+    """Freeze the clock at dt (UTC). Atomic write: libfaketime dies on a half file."""
+    tmp = CLOCK_FILE + ".tmp"
+    Path(tmp).write_text(fmt_local(dt))
+    os.replace(tmp, CLOCK_FILE)
+    assert abs(time.time() - dt.timestamp()) < 1, "fake clock is not active"
+
+
+def days_before_export(n, hour=10):
+    d = EXPORT - timedelta(days=n)
+    return d.replace(hour=hour, minute=0)
+
+
+reexec_with_fake_clock()
+
+from anki.collection import (  # noqa: E402
+    Collection,
+    DeckIdLimit,
+    ExportAnkiPackageOptions,
+    ImportAnkiPackageOptions,
+    ImportAnkiPackageRequest,
+)
+from anki.decks import DeckId  # noqa: E402
+from anki.scheduler.v3 import CardAnswer  # noqa: E402
+
+AGAIN, HARD, GOOD, EASY = (
+    CardAnswer.AGAIN,
+    CardAnswer.HARD,
+    CardAnswer.GOOD,
+    CardAnswer.EASY,
+)
+
+# Real sample words from docs/design/content.md, plus a few more.
+WORDS = [
+    ("huske", "to remember"),
+    ("kanskje", "maybe"),
+    ("selvfølgelig", "of course"),
+    ("å glede seg til", "to look forward to"),
+    ("vanskelig", "difficult"),
+]
+VERBS = [("å spise", "to eat"), ("å lese", "to read"), ("å bo", "to live")]
+NOUNS = [("hus", "house"), ("bok", "book"), ("vann", "water")]
+
+manifest = {}
+
+
+class Work:
+    """One scratch collection."""
+
+    def __init__(self, name, fsrs=False, copy_of=None):
+        set_clock(CREATED)
+        self.name = name
+        self.dir = tempfile.mkdtemp(prefix=f"banki-{name}-")
+        path = os.path.join(self.dir, "collection.anki2")
+        if copy_of:
+            shutil.copy(copy_of, path)
+        self.col = Collection(path)
+        if copy_of:
+            self.fsrs = fsrs
+            return
+        self.col.set_config("fsrs", fsrs)
+        self.fsrs = fsrs
+        # No learning steps: one "Good" on a new card makes it a review card.
+        conf = self.col.decks.get_config(1)
+        conf["new"]["delays"] = []
+        conf["lapse"]["delays"] = []
+        self.col.decks.update_config(conf)
+
+    def deck(self, name):
+        return self.col.decks.id(name)
+
+    def note(self, model, fields, deck="Norsk ord", tags=()):
+        m = self.col.models.by_name(model)
+        n = self.col.new_note(m)
+        for i, v in enumerate(fields):
+            n.fields[i] = v
+        n.tags = list(tags)
+        self.col.add_note(n, self.deck(deck))
+        return n
+
+    def basic(self, pairs, deck="Norsk ord"):
+        return [self.note("Basic", [f, b], deck) for f, b in pairs]
+
+    def review(self, card_id, steps):
+        """steps: list of (days_before_export, rating)."""
+        for days, rating in steps:
+            set_clock(days_before_export(days))
+            card = self.col.get_card(card_id)
+            card.start_timer()
+            states = self.col._backend.get_scheduling_states(card.id)
+            ans = self.col.sched.build_answer(card=card, states=states, rating=rating)
+            self.col.sched.answer_card(ans)
+
+    def export(self, filename, *, legacy=False, scheduling=True, deck=None, colpkg=False):
+        set_clock(EXPORT)
+        path = str(OUT / filename)
+        if colpkg:
+            self.record(filename, legacy, scheduling, source=self.col)
+        if colpkg:
+            self.col.export_collection_package(path, include_media=True, legacy=legacy)
+            self.col.reopen()  # a full export closes the collection
+        else:
+            limit = DeckIdLimit(DeckId(self.deck(deck))) if deck else None
+            opts = ExportAnkiPackageOptions(
+                with_scheduling=scheduling,
+                with_deck_configs=True,
+                with_media=True,
+                legacy=legacy,
+            )
+            self.col.export_anki_package(out_path=path, options=opts, limit=limit)
+            self.record(filename, legacy, scheduling)
+
+    def record(self, filename, legacy, scheduling, source=None):
+        """Write what real Anki sees in each card. Due is days from EXPORT.
+
+        For an .apkg we import the file into a fresh Anki collection and read that,
+        so the numbers are what Anki itself makes of the file. A .colpkg is read
+        from the source collection (Anki would replace a collection with it).
+        """
+        if source is None:
+            fresh = Work("check")
+            req = ImportAnkiPackageRequest(
+                package_path=str(OUT / filename),
+                options=ImportAnkiPackageOptions(
+                    with_scheduling=True, with_deck_configs=True
+                ),
+            )
+            set_clock(EXPORT)
+            fresh.col.import_anki_package(req)
+            source = fresh.col
+        cards = dump_cards(source, scheduling)
+        if source is not self.col:
+            fresh.close()
+        manifest[filename] = {
+            "format": "legacy (anki21)" if legacy else "new (anki21b)",
+            "withScheduling": scheduling,
+            "exportedAt": EXPORT.isoformat(),
+            "collectionCreated": CREATED.isoformat(),
+            "cards": cards,
+        }
+
+    def close(self):
+        self.col.close()
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def dump_cards(col, scheduling):
+    today = col.sched.today
+    cards = []
+    for cid in col.find_cards(""):
+        c = col.get_card(cid)
+        note = c.note()
+        item = {
+            "front": note.fields[0].replace("\x1f", " | "),
+            "deck": col.decks.name(c.odid or c.did),
+            "ord": c.ord,
+            "type": c.type,
+            "queue": c.queue,
+            "ivl": c.ivl,
+            "reps": c.reps,
+            "lapses": c.lapses,
+        }
+        if c.odid:
+            item["inFilteredDeck"] = col.decks.name(c.did)
+        real_due = c.odue if c.odid else c.due
+        if c.type in (2, 3) or (c.type == 1 and c.queue == 3):
+            item["dueInDays"] = real_due - today
+        elif c.type == 1 and c.queue == 1:
+            item["dueSecondsFromExport"] = real_due - int(EXPORT.timestamp())
+        elif c.type == 0:
+            item["newPosition"] = real_due
+        if c.memory_state and scheduling:
+            item["s"] = round(c.memory_state.stability, 4)
+            item["d"] = round(c.memory_state.difficulty, 4)
+        cards.append(item)
+    cards.sort(key=lambda i: (i["deck"], i["front"], i["ord"]))
+    return cards
+
+
+def png(path, w=64, h=48, rgb=(200, 120, 60)):
+    """Write a plain PNG with the stdlib."""
+    row = b"\x00" + bytes(rgb) * w
+    raw = row * h
+
+    def chunk(tag, data):
+        body = tag + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    data = b"\x89PNG\r\n\x1a\n"
+    data += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    data += chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+    Path(path).write_bytes(data)
+
+
+def wav(path):
+    """A 0.2 s quiet tone."""
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(8000)
+        f.writeframes(b"".join(struct.pack("<h", 800 if (i // 20) % 2 else -800) for i in range(1600)))
+
+
+def first_card(work, note):
+    return note.card_ids()[0]
+
+
+# ---------------------------------------------------------------------------
+# Builders
+# ---------------------------------------------------------------------------
+
+
+def history_basic(w, notes):
+    """SM-2 history shared by several fixtures."""
+    huske, kanskje, selv, glede, vansk = notes
+    w.review(first_card(w, huske), [(21, GOOD), (19, GOOD), (8, GOOD)])
+    w.review(first_card(w, kanskje), [(10, GOOD)])
+    w.review(first_card(w, selv), [(15, GOOD), (14, AGAIN)])  # a lapse
+    # glede and vansk stay new
+
+
+def build_basic():
+    w = Work("basic")
+    notes = w.basic(WORDS)
+    history_basic(w, notes)
+    w.export("basic-new.apkg")
+    w.export("basic-legacy.apkg", legacy=True)
+    w.export("basic-no-scheduling.apkg", scheduling=False)
+    w.close()
+
+
+def build_sm2():
+    w = Work("sm2")
+    notes = w.basic(WORDS)
+    c = [first_card(w, n) for n in notes]
+    w.review(c[0], [(40, GOOD), (38, GOOD), (30, EASY), (12, GOOD)])
+    w.review(c[1], [(30, HARD), (28, GOOD), (20, AGAIN), (19, GOOD)])
+    w.review(c[2], [(5, EASY)])
+    w.review(c[3], [(3, GOOD)])
+    # c[4] stays new
+    w.export("sm2-new.apkg")
+    w.close()
+
+
+def build_fsrs():
+    w = Work("fsrs", fsrs=True)
+    notes = w.basic(WORDS)
+    c = [first_card(w, n) for n in notes]
+    w.review(c[0], [(40, GOOD), (36, GOOD), (24, GOOD), (9, GOOD)])
+    w.review(c[1], [(30, HARD), (27, GOOD), (20, AGAIN), (19, GOOD)])
+    w.review(c[2], [(12, EASY)])
+    w.review(c[3], [(3, GOOD)])
+    w.export("fsrs-new.apkg")
+    w.export("fsrs-legacy.apkg", legacy=True)
+    w.close()
+
+
+def build_cloze():
+    w = Work("cloze")
+    w.note("Cloze", ["Jeg {{c1::gleder}} meg {{c2::til}} ferien.", "to look forward to"])
+    w.note("Cloze", ["{{c1::Kanskje}} kommer han i morgen.", "maybe"])
+    n = w.col.find_notes("")[0]
+    w.review(w.col.get_note(n).card_ids()[0], [(6, GOOD)])
+    w.export("cloze.apkg")
+    w.close()
+
+
+def build_note_types():
+    w = Work("types")
+    w.note("Basic (and reversed card)", ["huske", "to remember"])
+    w.note("Basic (and reversed card)", ["vanskelig", "difficult"])
+    typed = [
+        w.note("Basic (type in the answer)", ["to remember (type it)", "huske"]),
+        w.note("Basic (type in the answer)", ["difficult (type it)", "vanskelig"]),
+    ]
+    w.review(typed[0].card_ids()[0], [(7, GOOD)])
+    w.export("reversed-and-typein.apkg")
+    w.close()
+
+
+def build_image_occlusion():
+    w = Work("io")
+    img = Path(w.dir) / "kart.png"
+    png(img, 120, 80)
+    try:
+        w.col.add_image_occlusion_notetype()
+        mid = w.col.models.by_name("Image Occlusion")["id"]
+        w.col.add_image_occlusion_note(
+            mid,
+            str(img),
+            "{{c1::image-occlusion:rect:left=.1:top=.1:width=.3:height=.3:oi=1}}"
+            "{{c2::image-occlusion:rect:left=.5:top=.5:width=.3:height=.3:oi=1}}",
+            "Norge",
+            "",
+            [],
+        )
+        w.export("image-occlusion.apkg")
+        print("image occlusion: made")
+    except Exception as e:  # noqa: BLE001
+        print("image occlusion: SKIPPED:", e)
+    w.close()
+
+
+def build_media():
+    w = Work("media")
+    media = Path(w.dir) / "m"
+    media.mkdir()
+    png(media / "hus.png")
+    wav(media / "huske.wav")
+    w.col.media.add_file(str(media / "hus.png"))
+    w.col.media.add_file(str(media / "huske.wav"))
+    w.note("Basic", ['hus<br><img src="hus.png">', "house"])
+    w.note("Basic", ["huske", "to remember [sound:huske.wav]"])
+    w.note("Basic", ['bok<br><img src="mangler.png">', "book"])  # file does not exist
+    w.export("media.apkg")
+    w.close()
+
+
+def build_subdecks():
+    w = Work("subdecks")
+    w.basic(VERBS, "Norsk::Verb")
+    w.basic(NOUNS, "Norsk::Substantiv")
+    w.export("subdecks.apkg", deck="Norsk")
+    w.close()
+
+
+def build_states():
+    """Suspended card, filtered-deck card, and a .colpkg of the whole collection."""
+    w = Work("states")
+    notes = w.basic(WORDS)
+    history_basic(w, notes)
+    huske, kanskje = first_card(w, notes[0]), first_card(w, notes[1])
+    # Suspended: a review card, so its due date must survive.
+    w.col.sched.suspend_cards([huske])
+    # Filtered deck holds `kanskje`.
+    set_clock(days_before_export(2))
+    fd = w.col.sched.get_or_create_filtered_deck(DeckId(0))
+    fd.name = "Øving"
+    fd.allow_empty = True
+    term = fd.config.search_terms[0]
+    term.search = f"cid:{kanskje}"
+    term.limit = 10
+    fd.config.reschedule = True
+    w.col.sched.add_or_update_filtered_deck(fd)
+    w.export("suspended.apkg")
+    w.export("collection.colpkg", colpkg=True)
+    w.export("collection-legacy.colpkg", colpkg=True, legacy=True)
+    w.close()
+
+
+def build_reimport():
+    """Two exports of the same deck: same note GUIDs, same note type ids.
+
+    Both start from one saved copy of a fresh deck. v1 is studied more on
+    `huske`. v2 has OLDER progress on `huske`, changes the text of `kanskje`
+    (newer mod time) and studies `selvfølgelig`.
+    """
+    base = Work("reimport-base")
+    base.basic(WORDS)
+    base.col.close()
+    base_file = os.path.join(base.dir, "collection.anki2")
+    for tag in ("v1", "v2"):
+        w = Work(f"reimport-{tag}", copy_of=base_file)
+        notes = [w.col.get_note(i) for i in sorted(w.col.find_notes(""))]
+        c = [n.card_ids()[0] for n in notes]
+        if tag == "v1":
+            w.review(c[0], [(25, GOOD), (20, GOOD), (9, GOOD)])
+            w.review(c[1], [(10, GOOD)])
+        else:
+            w.review(c[0], [(25, GOOD)])  # older progress than v1
+            w.review(c[1], [(10, GOOD)])
+            w.review(c[2], [(2, GOOD)])
+            set_clock(days_before_export(1))
+            note = w.col.get_note(notes[1].id)
+            note.fields[1] = "perhaps"  # changed text, newer mod time
+            w.col.update_note(note)
+        w.export(f"reimport-{tag}.apkg")
+        w.close()
+    shutil.rmtree(base.dir, ignore_errors=True)
+
+
+def build_bad_files():
+    (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
+    data = (OUT / "basic-new.apkg").read_bytes()
+    (OUT / "cut-off.apkg").write_bytes(data[: len(data) // 2])
+    manifest["not-a-deck.txt"] = {"note": "plain text"}
+    manifest["cut-off.apkg"] = {"note": "first half of basic-new.apkg"}
+
+
+def main():
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    for build in (
+        build_basic,
+        build_sm2,
+        build_fsrs,
+        build_cloze,
+        build_note_types,
+        build_image_occlusion,
+        build_media,
+        build_subdecks,
+        build_states,
+        build_reimport,
+        build_bad_files,
+    ):
+        build()
+    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
+    print("done:", len(manifest), "entries")
+
+
+main()
