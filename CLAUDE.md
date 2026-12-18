@@ -6,7 +6,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 
 - Dev shell: `nix develop`. Run node and npm only inside it.
 - App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build). `dev`, `build` and `check` run `npm ci` first when the lock file changed.
-- Serve the built app: `nix run` (port 8080, or set `PORT`). Deploy: the owner's dotfiles build `packages.default` in Docker.
+- Serve the built app: `nix run` (Caddy, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
 - UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check.

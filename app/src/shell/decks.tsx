@@ -7,7 +7,7 @@ import { RestoreButton, RestoreConfirm, RestoreError, useBackupHint, useRestore 
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
-import { IconChevron, IconPencil, IconPlay } from "./icons";
+import { IconChevron, IconInfo, IconPencil, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
@@ -57,7 +57,12 @@ export function Decks() {
         )}
       </Band>
       <main className="bk-page">
-        {mode === "memory" && <p className="bk-note">Decks aren't saved in this window.</p>}
+        {mode === "memory" && (
+          <p className="bk-notice" role="status">
+            <IconInfo />
+            <span>Decks aren't saved in this window. They're gone when you close it.</span>
+          </p>
+        )}
         {keepBackup && <p className="bk-note">Your decks live in this browser. Keep a backup.</p>}
         {status === "error" ? (
           <section className="bk-empty">

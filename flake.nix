@@ -47,17 +47,33 @@
             npmDepsHash = "sha256-TmWQjDamrwIemiYzGrtFqS9z5xY5bZrJliLbrcZ7/bE=";
             installPhase = "cp -r dist $out";
           };
+          # Browsers must check for a new copy on every visit (no-cache), or a
+          # phone keeps an old index.html after a deploy.
+          caddyfile = pkgs.writeText "Caddyfile" ''
+            {
+              admin off
+              auto_https off
+              persist_config off
+            }
+            :{$PORT:8080} {
+              root * {$BANKI_ROOT}
+              header Cache-Control "no-cache"
+              file_server
+            }
+          '';
           banki = pkgs.writeShellApplication {
             name = "banki";
-            # Store files all date from 1970, so a browser would keep an old
-            # index.html after a deploy. Serve a fresh copy, dated now.
+            # Store files all date from 1970 and Caddy's ETag uses the date and
+            # size, so serve a copy dated now: then each deploy has new ETags.
             text = ''
               bb=${pkgs.busybox}/bin
               root=$("$bb/mktemp" -d)
               "$bb/cp" -r ${web}/. "$root"
               "$bb/chmod" -R u+w "$root"
               "$bb/find" "$root" -exec "$bb/touch" {} +
-              exec "$bb/httpd" -f -p "''${PORT:-8080}" -h "$root"
+              state=$("$bb/mktemp" -d)
+              export BANKI_ROOT="$root" XDG_DATA_HOME="$state" XDG_CONFIG_HOME="$state"
+              exec ${pkgs.caddy}/bin/caddy run --adapter caddyfile --config ${caddyfile}
             '';
           };
         in

@@ -29,6 +29,13 @@
 
 .bk-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
+/* A message about the whole page: full width, so it never floats on its own. */
+.bk-notice {
+  display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4);
+  background: var(--bg-sunk); border-radius: var(--radius-md); color: var(--text); font-size: var(--text-sm);
+}
+.bk-notice svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
+
 /* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */
 .cloze { color: var(--accent); }
 .cloze-blank { display: inline-block; min-width: 2.6em; padding: 0 0.3em; border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); text-align: center; letter-spacing: 0.08em; }

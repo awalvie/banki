@@ -87,7 +87,7 @@ Sample cards (Norsk ord):
 
 All strings below are new. They were not in the design flow.
 
-- Memory fallback line on Decks: "Decks aren't saved in this window."
+- Memory fallback notice on Decks (a full-width bar with an info icon): "Decks aren't saved in this window. They're gone when you close it."
 - Store error on Decks: **banki couldn't open your decks.**
 - Nothing due line (only after decks load): "Nothing due today."
 - New deck dialog: title **New deck**, field **Name**, buttons **Cancel** · **Create**
