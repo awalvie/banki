@@ -1,10 +1,10 @@
 /* Review and Done for today. The panel and the scene are in components/Stage.css. */
 
-.bk-top { display: flex; align-items: center; gap: var(--space-3); }
+.bk-top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .bk-top-text { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
-.bk-title { margin: 0; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
+.bk-title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
 .bk-left { color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; line-height: var(--leading-tight); white-space: nowrap; }
-.bk-top-tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+.bk-top-tools { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 .bk-undo {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); padding: 0 var(--space-4) 0 var(--space-3); border: 0; border-radius: var(--radius-pill);
   background: var(--control); color: var(--text); cursor: pointer; outline: none; font: 700 var(--text-sm) / 1 var(--font-display);
@@ -64,6 +64,11 @@
 
 @media (max-width: 759px) {
   .bk-review { grid-template-rows: auto auto 1fr auto; }
+  /* Grid items default to their content width; a long word must not widen the screen. */
+  .bk-review > * { min-width: 0; }
+  /* Undo is icon only on phones, so the top row fits. */
+  .bk-undo { position: relative; width: var(--control-h-sm); padding: 0; justify-content: center; }
+  .bk-undo-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bk-face { height: auto; min-height: 260px; padding: var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { min-height: 0; align-content: start; }

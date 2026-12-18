@@ -143,7 +143,7 @@ export function Review({ id }: { id: number }) {
         </div>
         <div className="bk-top-tools">
           {run.canUndo() && (
-            <RACButton className="bk-undo" onPress={() => void undo()}><IconUndo />Undo</RACButton>
+            <RACButton className="bk-undo" onPress={() => void undo()}><IconUndo /><span className="bk-undo-label">Undo</span></RACButton>
           )}
           <RACButton className="bk-icon bk-edit" aria-label="Edit card" isDisabled={!playable} onPress={edit}><IconPencil /></RACButton>
           <RACButton className="bk-icon" aria-label="Exit" onPress={exit}><IconClose /></RACButton>
