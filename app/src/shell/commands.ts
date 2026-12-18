@@ -4,7 +4,7 @@ import type { Route } from "./route";
 import type { ThemePref } from "./theme";
 
 /** What a command does. */
-export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" };
+export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" };
 
 export type CommandGroup = "decks" | "do";
 
@@ -48,6 +48,7 @@ export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; t
     ...(addTo
       ? [{ id: "add-card", label: `Add card to ${pathLabel(addTo.path)}`, group: "do", keywords: ["new", "card"], action: { kind: "go", route: { name: "deck", id: addTo.id, card: "new" } } } satisfies MenuCommand]
       : []),
+    { id: "backup", label: "Back up", group: "do", keywords: ["backup", "save", "restore", "export"], action: { kind: "backup" } },
     { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },
     { id: "shortcuts", label: "Keyboard shortcuts", group: "do", keywords: ["keys"], action: { kind: "shortcuts" } },
   ];

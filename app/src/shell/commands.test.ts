@@ -38,6 +38,7 @@ describe("buildCommands", () => {
 
   it("opens the keys list", () => {
     expect(find("shortcuts")?.action).toEqual({ kind: "shortcuts" });
+    expect(find("backup")?.action).toEqual({ kind: "backup" });
   });
 });
 

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { DrawingDefs } from "../components/Drawings";
+import { BackupDialog } from "./backup";
 import { CommandMenu } from "./command-menu";
 import { buildCommands, currentDeckId, type MenuCommand } from "./commands";
 import { DeckScreen } from "./deck";
 import { Done } from "./done";
 import { Decks } from "./decks";
-import { ShortcutsDialog } from "./dialogs";
+import { AboutDialog, ShortcutsDialog } from "./dialogs";
 import { EngineProvider, useEngine } from "./engine-context";
 import { FocusedDeckProvider, focusedDeckId, useFocusedDeck } from "./focused-deck";
 import { ImportedScreen, ImportScreen } from "./import";
@@ -56,6 +57,7 @@ function Frame() {
     if (action?.kind === "go") go(action.route);
     else if (action?.kind === "theme") theme.step();
     else if (action?.kind === "shortcuts") setNavDialog("shortcuts");
+    else if (action?.kind === "backup") setNavDialog("backup");
   };
 
   return (
@@ -64,10 +66,12 @@ function Frame() {
       <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: "var(--space-4)" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? <Screen route={route} /> : (
         <div className="bk-app">
-          <Nav route={route} theme={theme} dialog={navDialog} onDialog={setNavDialog} />
+          <Nav route={route} theme={theme} onDialog={setNavDialog} />
           <div className="bk-content"><Screen route={route} /></div>
         </div>
       )}
+      <BackupDialog isOpen={navDialog === "backup"} onClose={() => setNavDialog(null)} onAbout={() => setNavDialog("about")} />
+      {navDialog === "about" && <AboutDialog onClose={() => setNavDialog(null)} />}
       <ShortcutsDialog groups={SHORTCUTS} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
       <CommandMenu isOpen={menuOpen} commands={commands} onRun={run} onClose={() => setMenuOpen(false)} />
     </div>

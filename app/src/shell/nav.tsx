@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
-import { BackupDialog, useBackupHint } from "./backup";
-import { AboutDialog } from "./dialogs";
+import { useBackupHint } from "./backup";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
 import type { Theme, ThemePref } from "./theme";
@@ -27,10 +26,9 @@ function Mark() {
 }
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
-export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: Theme; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
+export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void }) {
   const { dot } = useBackupHint();
   const here = route.name === "import" ? "import" : "decks";
-  const close = () => onDialog(null);
 
   const link = (id: "decks" | "import", label: string, icon: ReactNode) => (
     <a className="bk-nav-item" href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>
@@ -58,9 +56,6 @@ export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: T
           {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys")}
         </div>
       </nav>
-
-      <BackupDialog isOpen={dialog === "backup"} onClose={close} onAbout={() => onDialog("about")} />
-      {dialog === "about" && <AboutDialog onClose={close} />}
     </>
   );
 }
