@@ -9,7 +9,8 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Serve the built app: `nix run` (Caddy, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Format: `nix fmt`
 - Check: `nix flake check` and `just check` (CI runs both on push and PR)
-- UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check.
+- UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
+- `just shots`: one PNG per screen and a contact sheet per viewport in `shots/`. Look at every sheet at full size before you hand over UI work.
 
 ## Conventions
 

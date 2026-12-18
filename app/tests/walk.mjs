@@ -1,0 +1,161 @@
+// The walk for uicheck (`just audit`, `just shots`): drives the app through every screen.
+// uicheck calls the default export once per viewport, colour scheme and mode, in a fresh browser.
+// It calls `state(name)` at each screen; the audit checks the page then, the shots tool shoots it.
+// Decks come from app/tests/fixtures/apkg only, so CI has everything it needs.
+import path from 'node:path';
+
+const FIXTURES = path.resolve(import.meta.dirname, 'fixtures/apkg');
+const fx = (name) => path.join(FIXTURES, name);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The owner opens banki on a plain-http host name (a tailnet name, say). There the browser has
+// no OPFS: banki uses IndexedDB, or memory when that fails too. `banki.test` is mapped to 127.0.0.1
+// by --host-resolver-rules in uicheck.json, which makes the page a non-secure context.
+// SQLite runs in a worker, and the worker picks the store. A page script cannot reach it, so wrap
+// `Worker`: each new worker first removes `indexedDB`, then runs the real script.
+const NO_IDB = `(() => {
+  const Real = window.Worker;
+  window.Worker = class extends Real {
+    constructor(url, opts) {
+      const src = 'Object.defineProperty(self, "indexedDB", { value: undefined }); importScripts(' + JSON.stringify(String(url)) + ');';
+      super(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), opts);
+    }
+  };
+})();`;
+
+export const modes = [
+  { name: 'default' },
+  { name: 'http-idb', host: 'banki.test' },
+  { name: 'http-memory', host: 'banki.test', initScript: NO_IDB },
+];
+
+// The first visible, uncovered control whose text is `text` (or starts with it).
+async function byText(page, text, sel = 'a, button, [role=button], [role=tab]') {
+  for (const el of await page.$$(sel)) {
+    const t = await el.evaluate((e) => (e.textContent || '').replace(/\s+/g, ' ').trim());
+    if (!(t === text || t.startsWith(text))) continue;
+    const hit = await el.evaluate((e) => {
+      const b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2) return false;
+      const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!top && (e.contains(top) || top.contains(e));
+    });
+    if (hit) return el;
+  }
+  return null;
+}
+
+async function click(page, text, sel) {
+  let el = null;
+  for (let i = 0; i < 20 && !el; i++) { el = await byText(page, text, sel); if (!el) await sleep(100); }
+  if (!el) throw new Error(`no "${text}" to click`);
+  await el.click();
+  await sleep(600);
+}
+
+// Imports a file. A deck that is already here asks first: `onAsk` is the button to press (and `ask` names the state).
+async function importFile(page, file, { onAsk = 'Keep both', ask, state } = {}) {
+  await click(page, 'Import', 'nav a, nav button, [role=tab], a, button');
+  const input = await page.waitForSelector('input[type=file]');
+  await input.uploadFile(file);
+  const waitText = (re) => page.waitForFunction((src) => new RegExp(src).test(document.body.innerText), { timeout: 60000 }, re.source);
+  await waitText(/is in\.|are in\.|updated\.|Imported|Updated|already here/);
+  if (/already here/.test(await page.evaluate(() => document.body.innerText))) {
+    if (ask && state) await state(ask);
+    await click(page, onAsk);
+    await waitText(/is in\.|are in\.|updated\.|Imported|Updated/);
+  }
+}
+
+async function pressDown(page, key) { await page.keyboard.press(key); await sleep(500); }
+
+export default async function walk({ page, base, mode, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(800);
+
+  if (mode.name !== 'default') {
+    // The owner's path: first visit, then one import, in each plain-http mode.
+    await state('first visit');
+    await importFile(page, fx('basic-new.apkg'));
+    await state('import result');
+    await click(page, 'Back to decks');
+    await state('decks');
+    return;
+  }
+
+  await state('decks empty');
+
+  await click(page, 'Import');
+  await state('import');
+  await (await page.waitForSelector('input[type=file]')).uploadFile(fx('not-a-deck.txt'));
+  await page.waitForFunction(() => /isn.t an Anki deck/i.test(document.body.innerText), { timeout: 15000 });
+  await state('import error');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+
+  await importFile(page, fx('subdecks.apkg'));
+  await state('import result several decks');
+  await importFile(page, fx('basic-new.apkg'));
+  await state('import result one deck');
+  await importFile(page, fx('basic-no-scheduling.apkg'), { ask: 'import deck already here', state });
+  await state('import result no history');
+  await importFile(page, fx('reimport-v1.apkg'));
+  await importFile(page, fx('reimport-v2.apkg'), { onAsk: 'Update it' });
+  await state('import result update');
+
+  await click(page, 'Back to decks');
+  await state('decks with sub-decks');
+
+  await page.evaluate(() => document.querySelector('.bk-row-name')?.click());
+  await sleep(800);
+  await state('deck');
+
+  // The card editor and the deck menu.
+  // A card row must open the editor. If it does not, finish the walk first, then fail.
+  let editorFailed = false;
+  const row = await page.$('.bk-tr, .bk-cardrow');
+  if (row) {
+    await row.click();
+    try {
+      await page.waitForSelector('[role=dialog]', { timeout: 5000 });
+      await sleep(800);
+      await state('card editor');
+      await page.keyboard.press('Escape');
+    } catch { editorFailed = true; }
+    await sleep(500);
+  }
+  const menu = await page.$('[aria-label="Deck menu"]');
+  if (menu) { await menu.click(); await sleep(700); await state('deck menu'); await page.keyboard.press('Escape'); await sleep(500); }
+
+  await click(page, 'Study');
+  await sleep(600);
+  await state('card front');
+  await click(page, 'Show answer');
+  await state('card back');
+  for (let i = 0; i < 30; i++) {
+    const good = await byText(page, 'Good');
+    if (!good) break;
+    await good.click();
+    await sleep(350);
+    const show = await byText(page, 'Show answer');
+    if (show) { await show.click(); await sleep(250); }
+  }
+  await state('done for today');
+
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await click(page, 'Backup');
+  await state('backup');
+  await pressDown(page, 'Escape');
+
+  const about = (await page.$('[aria-label="About banki"]')) || (await byText(page, 'About banki'));
+  if (about) { await about.click(); await sleep(500); await state('about'); await pressDown(page, 'Escape'); }
+
+  await page.keyboard.press('?');
+  await sleep(500);
+  await state('shortcuts');
+  await pressDown(page, 'Escape');
+
+  const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
+  if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); }
+  if (editorFailed) throw new Error('A card row did not open the card editor.');
+}

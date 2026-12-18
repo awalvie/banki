@@ -53,3 +53,7 @@ audit:
         nix run {{uicheck}}#audit -- uicheck.json || rc=1
     fi
     exit $rc
+
+# Shoot every screen into shots/: one PNG per state and a contact sheet per viewport
+shots:
+    nix run {{uicheck}}#shots -- uicheck.json

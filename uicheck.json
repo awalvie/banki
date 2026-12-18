@@ -1,9 +1,47 @@
 {
   "tokens": "app/src/styles/tokens.css",
-  "src": ["app/src"],
-  "html": ["app/index.html"],
-  "ignore": ["node_modules", "dist"],
+  "src": [
+    "app/src"
+  ],
+  "html": [
+    "app/index.html"
+  ],
+  "ignore": [
+    "node_modules",
+    "dist"
+  ],
   "baseUrl": "http://localhost:8099",
   "server": "PORT=8099 nix run .",
-  "urls": ["/"]
+  "urls": [
+    "/"
+  ],
+  "walk": "app/tests/walk.mjs",
+  "audit": {
+    "chromeArgs": [
+      "--host-resolver-rules=MAP banki.test 127.0.0.1"
+    ],
+    "viewports": [
+      {
+        "name": "phone",
+        "width": 390,
+        "height": 844,
+        "isMobile": true,
+        "hasTouch": true,
+        "deviceScaleFactor": 2
+      },
+      {
+        "name": "phone-wide",
+        "width": 430,
+        "height": 932,
+        "isMobile": true,
+        "hasTouch": true,
+        "deviceScaleFactor": 2
+      },
+      {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      }
+    ]
+  }
 }
