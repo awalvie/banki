@@ -12,6 +12,8 @@ const MIGRATIONS: string[] = [
      new_per_day INTEGER NOT NULL,
      created_at INTEGER NOT NULL
    )`,
+  // A deleted deck keeps its row until the next start, so Undo can bring it back as it was.
+  `ALTER TABLE deck ADD COLUMN deleted_at INTEGER`,
 ];
 
 export async function migrate(store: Store): Promise<void> {

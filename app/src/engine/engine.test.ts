@@ -91,3 +91,130 @@ describe("decks", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("rename", () => {
+  it("renames a deck and trims the name", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Old");
+    const renamed = await engine.renameDeck(deck.id, "  New name ");
+    expect(renamed).toEqual({ ...deck, name: "New name" });
+    expect(await engine.listDecks()).toEqual([renamed]);
+  });
+
+  it("refuses an empty name and keeps the old one", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Keep");
+    await expect(engine.renameDeck(deck.id, "  ")).rejects.toThrow(/name/i);
+    expect((await engine.listDecks())[0].name).toBe("Keep");
+  });
+
+  it("refuses a deck that is not there", async () => {
+    const { engine } = await setup();
+    await expect(engine.renameDeck(99, "x")).rejects.toThrow(/no deck/i);
+  });
+});
+
+describe("cover", () => {
+  it("changes the drawing and the emoji", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Pics");
+    const changed = await engine.setCover(deck.id, { cover: "mist", emoji: "🔭" });
+    expect(changed).toMatchObject({ id: deck.id, name: "Pics", cover: "mist", emoji: "🔭" });
+    expect(await engine.listDecks()).toEqual([changed]);
+  });
+
+  it("refuses a drawing or emoji that is not built in", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Pics");
+    // @ts-expect-error not a CoverId
+    await expect(engine.setCover(deck.id, { cover: "nope", emoji: "🔭" })).rejects.toThrow(/cover/i);
+    await expect(engine.setCover(deck.id, { cover: "sun", emoji: "x" })).rejects.toThrow(/emoji/i);
+    expect(await engine.listDecks()).toEqual([deck]);
+  });
+
+  it("refuses a deck that is not there", async () => {
+    const { engine } = await setup();
+    await expect(engine.setCover(99, { cover: "sun", emoji: "📚" })).rejects.toThrow(/no deck/i);
+  });
+});
+
+describe("new cards a day", () => {
+  it("sets the number, zero included", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Cap");
+    expect((await engine.setNewPerDay(deck.id, 25)).newPerDay).toBe(25);
+    expect((await engine.setNewPerDay(deck.id, 0)).newPerDay).toBe(0);
+    expect((await engine.listDecks())[0].newPerDay).toBe(0);
+  });
+
+  it.each([-1, 2.5, Number.NaN, Infinity])("refuses %s", async (n) => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Cap");
+    await expect(engine.setNewPerDay(deck.id, n)).rejects.toThrow(/whole number/i);
+    expect((await engine.listDecks())[0].newPerDay).toBe(10);
+  });
+
+  it("refuses a deck that is not there", async () => {
+    const { engine } = await setup();
+    await expect(engine.setNewPerDay(99, 5)).rejects.toThrow(/no deck/i);
+  });
+});
+
+describe("delete and undo", () => {
+  it("removes a deck from the list", async () => {
+    const { engine } = await setup();
+    const a = await engine.createDeck("A");
+    const b = await engine.createDeck("B");
+    await engine.deleteDeck(a.id);
+    expect(await engine.listDecks()).toEqual([b]);
+  });
+
+  it("brings the deck back exactly, in its old place", async () => {
+    const { engine, clock } = await setup();
+    const a = await engine.createDeck("A");
+    clock.set(clock.now() + 1000);
+    const b = await engine.createDeck("B");
+    await engine.setNewPerDay(a.id, 3);
+    await engine.setCover(a.id, { cover: "peach", emoji: "🎸" });
+    const before = (await engine.listDecks())[0];
+    expect(before).toMatchObject({ id: a.id, newPerDay: 3, cover: "peach" });
+    await engine.deleteDeck(a.id);
+    const back = await engine.undeleteDeck(a.id);
+    expect(back).toEqual(before);
+    expect(await engine.listDecks()).toEqual([before, b]);
+  });
+
+  it("refuses to change a deleted deck", async () => {
+    const { engine } = await setup();
+    const a = await engine.createDeck("A");
+    await engine.deleteDeck(a.id);
+    await expect(engine.renameDeck(a.id, "x")).rejects.toThrow(/no deck/i);
+  });
+
+  it("refuses to delete a deck twice or one that is not there", async () => {
+    const { engine } = await setup();
+    const a = await engine.createDeck("A");
+    await engine.deleteDeck(a.id);
+    await expect(engine.deleteDeck(a.id)).rejects.toThrow(/no deck/i);
+    await expect(engine.deleteDeck(99)).rejects.toThrow(/no deck/i);
+  });
+
+  it("refuses to bring back a deck that was not deleted", async () => {
+    const { engine } = await setup();
+    const a = await engine.createDeck("A");
+    await expect(engine.undeleteDeck(a.id)).rejects.toThrow(/not deleted/i);
+  });
+
+  it("drops deleted decks for good when the engine starts again", async () => {
+    const { store, clock, engine } = await setup();
+    const a = await engine.createDeck("A");
+    await engine.deleteDeck(a.id);
+    const again = await createEngine({ store, clock });
+    await expect(again.undeleteDeck(a.id)).rejects.toThrow(/not deleted/i);
+  });
+
+  it("counts the cards in the deck", async () => {
+    const { engine } = await setup();
+    expect((await engine.createDeck("A")).cards).toBe(0);
+  });
+});
