@@ -68,7 +68,7 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
 type Shown = { cards: Card[]; total: number };
 
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
-  const { decks, status, engine, changes } = useEngine();
+  const { decks, status, engine, changes, study } = useEngine();
   const narrow = useNarrow();
   const deck = decks.find((d) => d.id === id);
   const [query, setQuery] = useState("");
@@ -110,7 +110,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
 
   useKeys({
     "/": (e) => { e.preventDefault(); search.current?.focus(); },
-    s: () => go({ name: "review", id }),
+    s: () => void study(id),
     n: () => go({ name: "deck", id, card: "new" }),
     Escape: () => (query ? setQuery("") : go({ name: "decks" })),
   });
@@ -163,7 +163,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                 </RACButton>
               </SearchField>
               <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
-              <Button size="sm" onPress={() => go({ name: "review", id })}>Study</Button>
+              <Button size="sm" onPress={() => void study(id)}>Study</Button>
             </div>
 
             {shown === null ? null : shown.cards.length === 0 ? (

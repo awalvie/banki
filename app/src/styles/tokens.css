@@ -91,6 +91,7 @@
   --control-h: 48px;     /* primary, dialog */
   --control-h-sm: 40px;  /* inline, toolbar */
   --hit-min: 44px;
+  --rate-h: calc(var(--space-12) + var(--space-6)); /* Show answer and the rate buttons */
 
   /* motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

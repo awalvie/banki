@@ -1,4 +1,4 @@
-import { daysAhead, type Card } from "../engine";
+import { daysAhead, type Card, type Rating } from "../engine";
 
 /** When a card is next reviewed: as data, so the text is made in one place (`nextReviewText`). */
 export type NextReview = { kind: "new" } | { kind: "today" } | { kind: "days"; days: number };
@@ -31,3 +31,13 @@ export function formatInterval(ms: number): string {
   if (days < 365) return `${Math.round(days / 30)}mo`;
   return `${Number((days / 365).toFixed(1))}y`;
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** The line on Done for today: `47 cards in 14 minutes.` A run is at least 1 minute long. */
+export const doneLine = (cards: number, ms: number) => `${plural(cards, "card")} in ${plural(Math.max(1, Math.round(ms / MINUTE)), "minute")}.`;
+
+export const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
+
+/** The toast after Undo: `Undid Good on huske`. */
+export const undoneText = (rating: Rating, front: string) => `Undid ${RATING_LABEL[rating]} on ${front}`;

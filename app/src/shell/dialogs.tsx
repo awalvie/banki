@@ -28,6 +28,8 @@ const KEYS: [string, [string, string][]][] = [
   ["Everywhere", [["?", "This list"]]],
   ["Decks", [["Up / Down", "Move"], ["Enter", "Study"], ["→", "Open deck"], ["N", "Add card"], ["I", "Import"]]],
   ["Deck", [["/", "Search cards"], ["N", "Add card"], ["S", "Study"], ["Esc", "Clear search, then back"]]],
+  ["Review", [["Space", "Show answer"], ["1–4", "Rate"], ["Z", "Undo"], ["E", "Edit card"], ["Esc", "Leave"]]],
+  ["Done for today", [["Enter", "Back to decks"], ["Z", "Undo"]]],
   ["Card editor", [["Ctrl+Enter", "Save"], ["Ctrl+Shift+Enter", "Save and add another"], ["Esc", "Close"]]],
 ];
 

@@ -12,6 +12,7 @@
     "@fontsource/gabarito": "^5.3.1",
     "@fontsource/onest": "^5.3.2",
     "cmdk": "^1.1.1",
+    "dompurify": "3.5.1",
     "fflate": "^0.8.4",
     "fzstd": "^0.1.1",
     "react": "^19.3.1",
@@ -27,6 +28,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "31.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

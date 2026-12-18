@@ -9,8 +9,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: var(--hit-min);
-  padding: var(--space-4) var(--space-2) var(--space-4);
+  position: relative;
+  height: var(--rate-h);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--control);
@@ -32,3 +33,5 @@
 :root[data-theme="dark"] .rate-good { box-shadow: none; }
 .rate-good[data-hovered] { background: var(--accent); filter: brightness(1.06); }
 .rate-good .rate-interval { color: var(--on-accent); opacity: 1; }
+.rate-btn .bk-keyhint { right: var(--space-2); top: var(--space-2); background: none; color: var(--text-muted-strong); padding: 0; }
+.rate-good .bk-keyhint { color: var(--on-accent); }

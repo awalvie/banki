@@ -1,22 +1,8 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Sun } from "../components/Sun";
 import type { CoverId } from "../engine";
 
 /* Drawn landscape for the top of a page: sky, hills, water, a small cabin. */
-
-/** The sun. At night the same disc is a crescent: a mask cuts it, so the grain stays on the moon. */
-function Sun({ x, y, r, cut }: { x: number; y: number; r: number; cut: { dx: number; dy: number; r: number } }) {
-  const id = useId();
-  const px = (n: number) => `${n}px`;
-  return (
-    <>
-      <mask id={id} maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000">
-        <rect x="-3000" y="-3000" width="8000" height="8000" fill="white" />
-        <circle r={cut.r} style={{ fill: "black", opacity: "var(--moon-o)", cx: px(x + cut.dx), cy: px(y + cut.dy) }} />
-      </mask>
-      <circle r={r} mask={`url(#${id})`} style={{ fill: "var(--n-sun)", cx: px(x), cy: px(y) }} />
-    </>
-  );
-}
 
 /** Wide drawn band for the top of a page. A cover class on a parent sets the sky. */
 function Landscape() {

@@ -10,7 +10,7 @@ import { useKeys } from "./keys";
 import { go, href } from "./route";
 
 export function Decks() {
-  const { decks, status, mode, change } = useEngine();
+  const { decks, status, mode, change, study } = useEngine();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
@@ -49,7 +49,7 @@ export function Decks() {
         ) : ready ? (
           <>
             <GridList aria-label="Decks" className="bk-rows" keyboardNavigationBehavior="tab">
-              {decks.map((d) => <DeckRow key={d.id} deck={d} onFocusChange={(on) => { focusedDeck.current = on ? d.id : null; }} />)}
+              {decks.map((d) => <DeckRow key={d.id} deck={d} onStudy={() => void study(d.id)} onFocusChange={(on) => { focusedDeck.current = on ? d.id : null; }} />)}
             </GridList>
             <RACButton className="bk-new-row" onPress={() => setNaming(true)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></svg>
@@ -71,14 +71,13 @@ export function Decks() {
 }
 
 /** Up and Down move between rows. Enter or a click studies. Right arrow opens the deck. N adds a card to it. */
-function DeckRow({ deck, onFocusChange }: { deck: Deck; onFocusChange: (on: boolean) => void }) {
-  const study = () => go({ name: "review", id: deck.id });
+function DeckRow({ deck, onStudy, onFocusChange }: { deck: Deck; onStudy: () => void; onFocusChange: (on: boolean) => void }) {
   return (
     <GridListItem
       id={deck.id}
       textValue={deck.name}
       className="bk-row"
-      onAction={study}
+      onAction={onStudy}
       onFocus={() => onFocusChange(true)}
       onBlur={() => onFocusChange(false)}
     >
@@ -93,7 +92,7 @@ function DeckRow({ deck, onFocusChange }: { deck: Deck; onFocusChange: (on: bool
         </div>
       </div>
       <div className="bk-row-actions">
-        <Button size="sm" onPress={study}>Study</Button>
+        <Button size="sm" onPress={onStudy}>Study</Button>
         <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
       </div>
     </GridListItem>

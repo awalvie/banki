@@ -247,6 +247,28 @@ describe("what is due", () => {
   });
 });
 
+describe("cards that came from an import", () => {
+  it("runs a learning card with step 0 and no memory state", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(1);
+    await store.run("UPDATE card SET state = 'learning', due = ?, step = 0, stability = NULL, difficulty = NULL", [clock.now() - MIN]);
+    const run = await engine.startRun(deck.id);
+    expect(run.current()?.front).toBe("f0");
+    expect(run.intervals()?.again).toBe(MIN);
+    await run.rate("good");
+    expect((await engine.getCard(run.current()?.id ?? 1))?.state).toBe("learning");
+  });
+
+  it("runs a learning card with step 0 and a memory state", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(1);
+    await store.run("UPDATE card SET state = 'learning', due = ?, step = 0, stability = 1.5, difficulty = 5, reps = 2, last_review = ?", [clock.now(), clock.now() - 5 * MIN]);
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy");
+    expect(run.current()).toBeNull();
+  });
+});
+
 describe("new cards a day", () => {
   it("lets in at most the deck's limit", async () => {
     const { engine, deck, add } = await setup();

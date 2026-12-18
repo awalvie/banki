@@ -1,0 +1,25 @@
+/* Wide: the scene fills the window. Phone: the panel keeps the strip. */
+.bk-stage { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-8) var(--space-6); overflow: hidden; background: var(--n-sky); }
+.bk-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bk-scene-sun { transition: cx var(--dur-slow) var(--ease), cy var(--dur-slow) var(--ease); }
+.bk-panel {
+  position: relative; width: min(720px, 100%); display: grid; gap: var(--space-6); padding: var(--space-8);
+  background: var(--bg-sunk); border-radius: var(--radius-xl); overflow: hidden;
+  --control: var(--bg); --control-hover: var(--surface);
+}
+:root[data-theme="dark"] .bk-panel { --control: transparent; --control-hover: var(--bg); }
+
+/* the strip hides the sun and dots that are drawn into it, and draws its own */
+.bk-strip { display: none; --sun-o: 0; --moon-o: 0; --dots-o: 0; position: relative; background: var(--n-sky); margin: calc(-1 * var(--space-8)) calc(-1 * var(--space-8)) 0; overflow: hidden; }
+.bk-strip-box { position: relative; aspect-ratio: 5 / 1; }
+.bk-strip .strip-svg, .bk-strip-dots { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bk-strip-dots { pointer-events: none; }
+.bk-strip-sun { position: absolute; width: 0; height: 0; transition: left var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease); }
+.bk-orb { position: absolute; width: 40px; height: 40px; left: -20px; top: -20px; }
+
+@media (max-width: 759px) {
+  .bk-scene { display: none; }
+  .bk-strip { display: block; margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0; }
+  .bk-stage { background: var(--bg); padding: var(--space-4); align-items: start; }
+  .bk-panel { padding: var(--space-6); min-height: calc(100dvh - 2 * var(--space-4)); align-content: start; }
+}

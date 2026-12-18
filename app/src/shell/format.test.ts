@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatInterval, nextReview, nextReviewText } from "./format";
+import { doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -54,5 +54,19 @@ describe("nextReviewText", () => {
 describe("formatCount", () => {
   it("groups thousands", () => {
     expect(formatCount(1240)).toBe("1,240");
+  });
+});
+
+describe("doneLine", () => {
+  it("counts cards and whole minutes", () => {
+    expect(doneLine(47, 14 * 60_000)).toBe("47 cards in 14 minutes.");
+    expect(doneLine(1, 20_000)).toBe("1 card in 1 minute.");
+    expect(doneLine(3, 89_000)).toBe("3 cards in 1 minute.");
+  });
+});
+
+describe("undoneText", () => {
+  it("names the rating and the card", () => {
+    expect(undoneText("good", "huske")).toBe("Undid Good on huske");
   });
 });

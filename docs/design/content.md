@@ -29,7 +29,7 @@ Sample cards (Norsk ord):
 - Empty state (first run): **No decks yet.** "Bring your Anki decks over, progress and all." Buttons: **Import from Anki** · **Start a new deck**
 
 ## 2. Review
-- Top: deck name "Norsk ord" · "12 of 47" · **Exit** (Esc)
+- Top: deck emoji, deck name "Norsk ord" · "35 left" (muted) · **Edit card** (E) · **Exit** (Esc)
 - Front: **huske**
 - Before flip: **Show answer** (Space)
 - After flip: front stays, back shows: **to remember**
@@ -39,6 +39,7 @@ Sample cards (Norsk ord):
   - **Good** · 10m · key 3
   - **Easy** · 4d · key 4
 - Small actions: **Edit card** (E) · **Undo** (Z)
+- The intervals are the real ones from the scheduler (see section 9).
 
 ## 3. Done for today
 - Title: **Done for today.**
@@ -109,3 +110,18 @@ All strings below are new. They were not in the design flow.
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
 - Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, then back to Decks. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
+
+## 9. Review and Done (new)
+
+All strings below are new. They were not in the design flow.
+
+- Interval under a rate button: `1m` · `10m` · `3h` · `4d` · `2mo` · `1.5y`. Under a minute shows `1m`.
+- Muted count after the deck name: "35 left" (this run, the current card too)
+- Key hints on desktop only: **Space** on Show answer, **1** to **4** on the rate buttons
+- Toast after Undo: "Undid Good on huske" (rating, then the card's front)
+- Done for today line: "47 cards in 14 minutes." · "1 card in 1 minute." No line when no card was rated.
+- Another deck is due: "World capitals has 12 due →" (a link to its review)
+- Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
+- Card type banki cannot show (cloze and others): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off.
+- Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
+- Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
