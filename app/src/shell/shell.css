@@ -325,11 +325,11 @@
 .bk-new-row[data-focus-visible] { outline: 2px solid var(--text); outline-offset: 2px; }
 
 @media (max-width: 899px) {
-:root { --tabbar-h: 76px; }
+:root { --tabbar-h: calc(84px + env(safe-area-inset-bottom)); }
 
 .bk-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
 
-.bk-nav { position: sticky; z-index: 40; height: 56px; flex-direction: row; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); overflow: visible; }
+.bk-nav { position: sticky; z-index: 40; height: calc(56px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); flex-direction: row; align-items: center; gap: var(--space-2); padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); overflow: visible; }
 
 .bk-nav-home { display: flex; align-items: center; height: 56px; padding: 0; margin-right: auto; }
 
@@ -345,7 +345,7 @@
 
 .bk-nav-main {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0;
-    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom)); background: var(--side-bg); color: var(--side-text);
+    padding: var(--space-2) var(--space-3) max(var(--space-4), calc(var(--space-2) + env(safe-area-inset-bottom))); background: var(--side-bg); color: var(--side-text);
   }
 
 :root[data-theme="dark"] .bk-nav-main { box-shadow: inset 0 1.5px 0 var(--line); }
