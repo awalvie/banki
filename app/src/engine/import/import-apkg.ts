@@ -3,6 +3,7 @@ import type { Clock } from "../engine";
 import type { Store } from "../store";
 import { AlreadyHere } from "./errors";
 import { replayMemory } from "./memory";
+import { readMedia } from "../media";
 import { loadExisting } from "./existing";
 import { planImport, type Plan } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
@@ -36,7 +37,8 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     const plan = await planImport(collection, {
       now,
       existingDecks,
-      freshGuids: ifHere === "keepBoth",
+      keepBoth: ifHere === "keepBoth" ? { deckNames: (await store.all<{ name: string }>("SELECT name FROM live_deck")).map((d) => d.name) } : undefined,
+      mediaHere: await readMedia(store, [...collection.media.keys()]),
       existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
       replay: await replayMemory(),
       tick: async (done, total) => {

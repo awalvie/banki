@@ -1,9 +1,11 @@
 import { BrokenFile } from "../apkg/errors";
-import { mediaRefs, safeMediaName } from "../apkg/media";
+import { mediaNamesIn, mediaRefs, renameMediaIn, safeMediaName } from "../apkg/media";
 import type { ReadCard, ReadCollection, ReadDeck, ReadNoteType, ReadReview } from "../apkg/types";
 import { COVERS, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY } from "../engine";
-import { insertRows, sql, type Row } from "../rows";
-import type { SqlValue, Statement } from "../store";
+import { SCHEDULE_COLUMNS } from "../review";
+import { insertRows, sql, updateRows, type Row, type RowUpdate } from "../rows";
+import type { MediaFile } from "../media";
+import type { Statement } from "../store";
 import { answersOf } from "./answers";
 import { cardKey, type Existing } from "./existing";
 import type { Memory } from "./memory";
@@ -30,10 +32,69 @@ export interface PlanContext {
   replay: (log: ReadReview[]) => Memory | null;
   /** Called every thousand cards. It may wait, so a cancel can get in. */
   tick: (done: number, total: number) => Promise<void>;
-  /** Give every note a new guid, so it cannot meet the notes that are already here ("Keep both"). */
-  freshGuids?: boolean;
+  /**
+   * "Keep both": give every note a new guid, so it cannot meet the notes that are already here, and
+   * name a top-level deck that is here "<name> (2)", or the next free number. `deckNames` are the live decks.
+   */
+  keepBoth?: { deckNames: string[] };
+  /** The bytes banki holds for the media names of the file. A name with other bytes is renamed, as Anki does. */
+  mediaHere?: Map<string, MediaFile>;
   /** Set for an update: what banki holds. Notes, cards and decks that are there are changed, not made again. */
   existing?: Existing;
+}
+
+const hex = async (bytes: Uint8Array) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", bytes as Uint8Array<ArrayBuffer>)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+const MAX_MEDIA_NAME = 120;
+
+/** foo.jpg becomes foo-<sha1>.jpg. Anki's `add_hash_suffix_to_file_stem` (`rslib/src/media/files.rs` L219-226), without its byte-exact truncation. */
+const withHash = (name: string, hash: string) => {
+  const dot = name.lastIndexOf(".");
+  const [stem, ext] = dot === -1 ? [name, ""] : [name.slice(0, dot), name.slice(dot + 1).slice(0, 10)];
+  return `${stem.slice(0, MAX_MEDIA_NAME - 41 - ext.length - 2)}-${hash}.${ext}`;
+};
+
+/** Anki leaves the files whose name starts with `_` or `latex-` as they are when the name is taken (`apkg/import/media.rs` L143-145). */
+const isStatic = (name: string) => name.startsWith("_") || name.startsWith("latex-");
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * The media to write, and the names to change in the notes. Anki's rules (`rslib/src/import_export/package/apkg/import/media.rs`
+ * L85-101): a name that is here with the same bytes is not written again; with other bytes, the new file gets
+ * its name with its SHA-1 added, and the notes use that name.
+ */
+async function resolveMedia(media: Map<string, Uint8Array>, here: Map<string, MediaFile>) {
+  const write = new Map<string, Uint8Array>();
+  const renames = new Map<string, string>();
+  for (const [name, bytes] of media) {
+    const old = here.get(name);
+    if (!old) write.set(name, bytes);
+    else if (!isStatic(name) && !sameBytes(old.bytes, bytes)) {
+      const fresh = withHash(name, await hex(bytes));
+      renames.set(name, fresh);
+      write.set(fresh, bytes);
+    }
+  }
+  return { write, renames };
+}
+
+/** "Norsk" becomes "Norsk (2)", or the next number that no deck uses. Only the top-level name changes, so a sub-deck stays in its parent. */
+function keepBothNames(names: string[], taken: string[]) {
+  const top = (name: string) => name.split("::")[0];
+  const used = new Set(taken.map(top));
+  const renamed = new Map<string, string>();
+  for (const t of new Set(names.map(top))) {
+    if (!used.has(t)) continue;
+    let n = 2;
+    while (used.has(`${t} (${n})`)) n++;
+    renamed.set(t, `${t} (${n})`);
+  }
+  return (name: string) => {
+    const [first, ...rest] = name.split("::");
+    return [renamed.get(first) ?? first, ...rest].join("::");
+  };
 }
 
 /** Every deck of the tree, parents first, with the full name. A parent that only shows in a sub-deck's name is a deck too. */
@@ -77,11 +138,31 @@ const REVIEW_KIND: Record<ReadReview["kind"], string> = {
  */
 export async function planImport(col: ReadCollection, ctx: PlanContext): Promise<Plan> {
   const { existing } = ctx;
-  const all = flattenDecks(col.decks).map((d) => ({ ...d, known: existing?.decks.get(d.name) }));
+  const flat = flattenDecks(col.decks);
+  const nameOf = ctx.keepBoth ? keepBothNames(flat.map((d) => d.name), ctx.keepBoth.deckNames) : (name: string) => name;
+  const deckIndex = new Map(flat.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
+
+  const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
+  const notes = new Map(col.notes.map((n) => [n.id, n]));
+
+  // An update puts a deck of the file where its notes are already: the deck the user has now, even a renamed one.
+  // A deck with no note here is the deck with the same name, if there is one.
+  const known = flat.map(() => undefined as Existing["decks"][number] | undefined);
+  if (existing) {
+    for (const card of col.cards) {
+      const at = deckIndex.get(card.deckId);
+      const guid = notes.get(card.noteId)?.guid;
+      const here = at !== undefined && guid !== undefined ? existing.cards.get(cardKey(guid, card.template)) : undefined;
+      if (at !== undefined && !known[at]) known[at] = existing.decks.find((d) => d.id === here?.deckId);
+    }
+    flat.forEach((d, i) => (known[i] ??= existing.decks.find((x) => x.name === d.name)));
+  }
   // Only the decks that are not here yet are made. They take the covers in order.
-  const made = all.filter((d) => d.known === undefined);
-  const decks = all.map((d) => ({ ...d, cover: COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] }));
-  const deckIndex = new Map(decks.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
+  const made = flat.filter((_, i) => !known[i]);
+  const decks = flat.map((d, i) => {
+    const deck = known[i];
+    return { ...d, name: deck?.name ?? nameOf(d.name), known: deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
+  });
   const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missingImages: new Set<string>(), missingSounds: new Set<string>() }));
 
   // A name is checked again here, because it becomes a key in the database.
@@ -90,10 +171,11 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const safe = safeMediaName(name);
     if (safe) media.set(safe, bytes);
   }
+  const { write: mediaWrite, renames } = await resolveMedia(media, ctx.mediaHere ?? new Map());
+  // A renamed file is written only when a note that is written uses it, as Anki does (`apkg/import/media.rs` L117-122).
+  const renamed = new Set(renames.values());
 
-  const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
   const kinds = new Map<number, NoteKind>();
-  const notes = new Map(col.notes.map((n) => [n.id, n]));
   const reviews = new Map<number, ReadReview[]>();
   for (const r of col.reviews) {
     const log = reviews.get(r.cardId);
@@ -102,11 +184,14 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const noteRows: Row[] = [];
-  const noteUpdates: Statement[] = [];
-  const cardUpdates: Statement[] = [];
+  const noteUpdates: RowUpdate[] = [];
+  const cardUpdates: RowUpdate[] = [];
   const guids = new Map<number, string>();
-  const counts: UpdateCounts = { updated: 0, added: 0, kept: 0 };
+  const counts: UpdateCounts = { updated: 0, added: 0, kept: 0, skipped: 0 };
   const textChanged = new Set<string>();
+  const skipped = new Set<string>();
+  /** The media names the notes that are written use. */
+  const used = new Set<string>();
   const noteDecks: Plan["noteDecks"] = [];
   const seenNotes = new Set<number>();
   const cardRows: Row[] = [];
@@ -122,43 +207,55 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
 
     if (!seenNotes.has(note.id)) {
       seenNotes.add(note.id);
-      guids.set(note.id, ctx.freshGuids ? crypto.randomUUID() : note.guid);
-      noteDecks.push([note.guid, decks[at].name]);
-      const row: Row = {
-        guid: guids.get(note.id)!, kind, fields: JSON.stringify(note.fields), field_names: JSON.stringify(type.fields),
+      guids.set(note.id, ctx.keepBoth ? crypto.randomUUID() : note.guid);
+      noteDecks.push([note.guid, flat[at].name]);
+      const fields = renames.size > 0 ? note.fields.map((f) => renameMediaIn(f, renames)) : note.fields;
+      const row = {
+        kind, fields: JSON.stringify(fields), field_names: JSON.stringify(type.fields),
         tags: JSON.stringify(note.tags), mod: note.modifiedAt, source: sourceOf(type),
       };
       const here = existing?.notes.get(note.guid);
-      if (!here) noteRows.push(row);
-      // Anki takes a note when its `mod` is newer, and skips one whose note type differs (research-apkg.md, section 7).
-      else if (note.modifiedAt > here.mod && here.kind === kind) {
-        const { guid, ...set } = row;
-        noteUpdates.push({ sql: `UPDATE note SET ${Object.keys(set).map((c) => `${c} = ?`).join(", ")} WHERE guid = ?`, params: [...Object.values(set) as SqlValue[], guid as string] });
+      if (!here) {
+        noteRows.push({ guid: guids.get(note.id)!, ...row });
+        for (const f of fields) for (const name of mediaNamesIn(f)) used.add(name);
+      }
+      // Anki skips a note whose note type differs (`apkg/import/notes.rs` L416-419) and takes one whose `mod` is newer (L521-529).
+      else if (here.kind !== kind) skipped.add(note.guid);
+      else if (note.modifiedAt > here.mod) {
+        noteUpdates.push({ set: row, where: { guid: note.guid } });
+        for (const f of fields) for (const name of mediaNamesIn(f)) used.add(name);
         if (here.fields !== row.fields) textChanged.add(note.guid);
       }
+    }
+    if (skipped.has(note.guid)) {
+      counts.skipped++;
+      continue;
     }
     const guid = guids.get(note.id)!;
 
     const log = reviews.get(card.id) ?? [];
     const memory = card.state === "new" ? null : (card.memory ?? ctx.replay(log));
-    const deckId = decks[at].known ?? sql("(SELECT MAX(id) FROM deck) - ?", made.length - 1 - made.indexOf(all[at]));
+    const deckId = decks[at].known?.id ?? sql("(SELECT MAX(id) FROM deck) - ?", made.length - 1 - made.indexOf(flat[at]));
     const row = cardRow(card, guid, deckId, memory, log);
     const banki = existing?.cards.get(cardKey(note.guid, card.template));
+    // Reviews the card does not have yet: all of them for a new card, the newer ones when the file's progress is taken.
+    let fresh = log;
     if (banki === undefined) {
       cardRows.push(row);
       counts.added++;
-      for (const r of log) {
-        reviewRows.push({
-          card_id: sql("(SELECT card.id FROM card JOIN note ON note.id = card.note_id WHERE note.guid = ? AND card.ord = ?)", guid, card.template),
-          reviewed_at: r.id, rating: r.rating, kind: REVIEW_KIND[r.kind], duration_ms: r.timeMs,
-        });
-      }
     } else {
       // Anki never updates a card; banki takes the file's progress when it is newer than its own.
-      const newer = Math.max(card.modifiedAt, Number(row.last_review ?? 0)) > banki;
-      if (newer) cardUpdates.push(progressUpdate(row, guid, card.template));
+      const newer = Math.max(card.modifiedAt, Number(row.last_review ?? 0)) > banki.progressAt;
+      if (newer) cardUpdates.push({ set: Object.fromEntries(PROGRESS.map((c) => [c, row[c]])), where: { note_id: row.note_id, ord: card.template } });
       if (newer || textChanged.has(note.guid)) counts.updated++;
       else counts.kept++;
+      fresh = newer ? log.filter((r) => r.id > banki.latestReview) : [];
+    }
+    for (const r of fresh) {
+      reviewRows.push({
+        card_id: sql("(SELECT card.id FROM card JOIN note ON note.id = card.note_id WHERE note.guid = ? AND card.ord = ?)", guid, card.template),
+        reviewed_at: r.id, rating: r.rating, kind: REVIEW_KIND[r.kind], duration_ms: r.timeMs,
+      });
     }
 
     const s = stats[at];
@@ -175,14 +272,13 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const statements = [
-    ...insertRows("deck", decks.filter((d) => d.known === undefined).map((d) => ({ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now }))),
+    ...insertRows("deck", decks.filter((d) => !d.known).map((d) => ({ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now }))),
     ...insertRows("note", noteRows),
-    ...noteUpdates,
+    ...updateRows("note", noteUpdates),
     ...insertRows("card", cardRows),
-    ...cardUpdates,
+    ...updateRows("card", cardUpdates),
     ...insertRows("review", reviewRows),
-    // A file that is imported again brings the same names. The media that is there stays.
-    ...insertRows("media", [...media].map(([name, bytes]) => ({ name, bytes })), 20, true),
+    ...insertRows("media", [...mediaWrite].filter(([name]) => !renamed.has(name) || used.has(name)).map(([name, bytes]) => ({ name, bytes })), 20),
   ];
 
   return {
@@ -190,21 +286,14 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     noteDecks,
     update: existing && counts,
     decks: decks.map((d, i) => ({
-      id: d.known, name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
+      id: d.known?.id, name: d.name, emoji: d.known?.emoji ?? DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
       media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
     })),
   };
 }
 
-/** The progress columns of a card that is already here, from the file's row. */
-const PROGRESS = ["state", "due", "position", "stability", "difficulty", "reps", "lapses", "last_review", "modified_at"];
-
-function progressUpdate(row: Row, guid: string, ord: number): Statement {
-  return {
-    sql: `UPDATE card SET ${PROGRESS.map((c) => `${c} = ?`).join(", ")} WHERE note_id = (SELECT id FROM note WHERE guid = ?) AND ord = ?`,
-    params: [...PROGRESS.map((c) => row[c] as SqlValue), guid, ord],
-  };
-}
+/** What an update copies from the file's card: its schedule. `position` goes too, for a card that is still new. */
+const PROGRESS = [...SCHEDULE_COLUMNS.split(", "), "position"];
 
 function cardRow(card: ReadCard, guid: string, deckId: Row[string], memory: Memory | null, log: ReadReview[]): Row {
   const fresh = card.state === "new";
@@ -223,6 +312,7 @@ function cardRow(card: ReadCard, guid: string, deckId: Row[string], memory: Memo
     difficulty: memory?.difficulty ?? null,
     reps: card.reps,
     lapses: card.lapses,
+    step: 0,
     last_review: fresh ? null : (card.lastReviewedAt ?? answers.at(-1)?.id ?? null),
     suspended: card.suspended ? 1 : 0,
     flags: card.flag,

@@ -1,5 +1,4 @@
-import type { Importer } from "../engine";
-import type { ImportProgress } from "../engine";
+import { AlreadyHere, type Importer, type ImportProgress } from "../engine";
 import type { Store } from "../engine/store";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
@@ -35,7 +34,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
     if ("progress" in reply) return void w.progress?.(reply.progress);
     waiting.delete(reply.id);
     if (reply.ok) w.ok(reply.value);
-    else w.fail(Object.assign(new Error(reply.error.message), { name: reply.error.name }));
+    else w.fail(reply.error.deck !== undefined ? new AlreadyHere(reply.error.deck) : Object.assign(new Error(reply.error.message), { name: reply.error.name }));
   };
 
   // If the worker dies or sends something we cannot read, no call may wait for ever.

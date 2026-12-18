@@ -120,3 +120,39 @@ export function mediaNamesIn(field: string): string[] {
   const { images, sounds } = mediaRefs(field);
   return [...images, ...sounds];
 }
+
+/**
+ * The field with every media name in `renames` written as its new name, in `<img src>` and `[sound:]`.
+ * Names are read as `mediaRefs` reads them. Anki does the same when it renames a clashing file
+ * (`rslib/src/import_export/package/apkg/import/notes.rs` L484-508, `munge_media`).
+ */
+export function renameMediaIn(field: string, renames: Map<string, string>): string {
+  let text = "";
+  let from = 0;
+  for (const { start, end, raw } of soundMarks(field)) {
+    const to = renames.get(mediaName(raw));
+    if (to === undefined) continue;
+    text += `${field.slice(from, start)}[sound:${to}]`;
+    from = end;
+  }
+  text += field.slice(from);
+
+  let out = "";
+  from = 0;
+  let tagEnd = 0;
+  for (const start of text.matchAll(IMG_START)) {
+    if (start.index < tagEnd) continue;
+    const end = text.indexOf(">", start.index);
+    if (end === -1) break;
+    tagEnd = end;
+    const src = SRC.exec(text.slice(start.index, end));
+    if (!src) continue;
+    const raw = src[1] ?? src[2] ?? src[3];
+    const to = renames.get(mediaName(decodeEntities(raw)));
+    if (to === undefined) continue;
+    const at = start.index + src.index + src[0].lastIndexOf(raw);
+    out += text.slice(from, at) + to;
+    from = at + raw.length;
+  }
+  return out + text.slice(from);
+}

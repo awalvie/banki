@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ImportOptions, ImportProgress, ImportResult } from "../engine";
+import { AlreadyHere, type ImportOptions, type ImportProgress, type ImportResult } from "../engine";
 import { useEngine } from "./engine-context";
 import { go, replace } from "./route";
 
@@ -8,8 +8,8 @@ export type ImportPhase =
   | { name: "working"; file: string; progress: ImportProgress | null }
   /** `error` is the name of the error (`NotAnAnkiDeck`, `AlreadyHere` ...), `message` its text. */
   | { name: "failed"; error: string; message: string }
-  /** The deck is in banki already. The dialog asks what to do with `file`; `message` is "<deck> is already here." */
-  | { name: "here"; file: File; message: string };
+  /** The deck is in banki already. The dialog asks what to do with `file`. */
+  | { name: "here"; file: File; deck: string };
 
 type ImportState = {
   phase: ImportPhase;
@@ -75,7 +75,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         // A cancel is not a failure: the screen goes back to Ready.
         const error = e instanceof Error ? e : new Error(String(e));
         if (abort.signal.aborted) setPhase({ name: "ready" });
-        else if (error.name === "AlreadyHere") setPhase({ name: "here", file, message: error.message });
+        else if (error instanceof AlreadyHere) setPhase({ name: "here", file, deck: error.deck });
         else setPhase({ name: "failed", error: error.name, message: error.message });
       } finally {
         running.current = null;

@@ -26,6 +26,6 @@ export interface Answers {
 
 export type Reply =
   | { id: number; ok: true; value: Answers[keyof Answers] }
-  | { id: number; ok: false; error: { name: string; message: string } }
+  | { id: number; ok: false; error: { name: string; message: string; /** The deck of an `AlreadyHere`. */ deck?: string } }
   /** Sent while an import runs, before its reply. */
   | { id: number; progress: ImportProgress };

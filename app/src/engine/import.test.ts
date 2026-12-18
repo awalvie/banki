@@ -382,7 +382,7 @@ describe("import: the same deck again", () => {
     const { engine } = await setup();
     await engine.importApkg(bytesOf("reimport-v1.apkg"));
     const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
-    expect(update).toEqual({ updated: 2, added: 0, kept: 3 });
+    expect(update).toEqual({ updated: 2, added: 0, kept: 3, skipped: 0 });
   });
 
   it("Update it twice changes nothing the second time", async () => {
@@ -392,18 +392,38 @@ describe("import: the same deck again", () => {
     const dump = () => store.all("SELECT * FROM card ORDER BY id");
     const before = await dump();
     const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
-    expect(update).toEqual({ updated: 0, added: 0, kept: 5 });
+    expect(update).toEqual({ updated: 0, added: 0, kept: 5, skipped: 0 });
     expect(await dump()).toEqual(before);
   });
 
   it("keeps a card's progress when banki's rating is newer than the file", async () => {
+    let now = EXPORTED;
+    const { engine, store } = await setup((s) => s, { now: () => now });
+    const { decks } = await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    now = EXPORTED + DAY;
+    const run = await engine.startRun(decks[0].id);
+    while (run.current() && run.current()!.front !== "selvfølgelig") await run.rate("good");
+    await run.rate("good");
+    const mine = await front(store, "selvfølgelig");
+    expect(mine.state).not.toBe("new");
+    const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(await front(store, "selvfølgelig")).toEqual(mine);
+    expect(update!.kept).toBeGreaterThanOrEqual(1);
+  });
+
+  it("takes the learning step and the file's newer reviews with the progress", async () => {
     const { engine, store } = await setup();
-    await engine.importApkg(bytesOf("reimport-v1.apkg"));
-    const [deck] = await engine.listDecks();
-    const new1 = (await engine.listCards(deck.id)).find((c) => c.front === "selvfølgelig")!;
-    await store.run("UPDATE card SET state = 'learning', modified_at = ?, last_review = ? WHERE id = ?", [EXPORTED + DAY, EXPORTED + DAY, new1.id]);
-    await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
-    expect(await front(store, "selvfølgelig")).toMatchObject({ state: "learning" });
+    await engine.importApkg(bytesOf("fsrs-legacy.apkg"));
+    const card = await store.all<{ id: number }>("SELECT card.id FROM card JOIN note ON note.id = card.note_id WHERE json_extract(note.fields, '$[0]') = 'huske'");
+    const log = () => store.all<{ reviewed_at: number }>("SELECT reviewed_at FROM review WHERE card_id = ? ORDER BY reviewed_at", [card[0].id]);
+    const all = await log();
+    expect(all.length).toBeGreaterThan(1);
+    // Banki is behind: its card is older, with the last review row and a learning step missing.
+    await store.run("DELETE FROM review WHERE card_id = ? AND reviewed_at = ?", [card[0].id, all.at(-1)!.reviewed_at]);
+    await store.run("UPDATE card SET modified_at = 0, last_review = 0, step = 5 WHERE id = ?", [card[0].id]);
+    await engine.importApkg(bytesOf("fsrs-legacy.apkg"), { ifHere: "update" });
+    expect(await log()).toEqual(all);
+    expect((await store.all<{ step: number }>("SELECT step FROM card WHERE id = ?", [card[0].id]))[0].step).toBe(0);
   });
 
   it("adds a card that the deck did not have to the deck that is here, and a deck that is not here", async () => {
@@ -414,7 +434,7 @@ describe("import: the same deck again", () => {
     const card = (await engine.listCards(deck.id)).find((c) => c.front === "vanskelig")!;
     await engine.deleteCard(card.id);
     const { update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
-    expect(update).toEqual({ updated: 0, added: 1, kept: 4 });
+    expect(update).toEqual({ updated: 0, added: 1, kept: 4, skipped: 0 });
     expect((await engine.listDecks()).map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5]]);
     expect(await store.all("SELECT 1 FROM note WHERE guid IS NULL")).toEqual([]);
   });
@@ -422,7 +442,7 @@ describe("import: the same deck again", () => {
   it("Update it makes a deck that is not here", async () => {
     const { engine } = await setup();
     const { update, decks } = await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "update" });
-    expect(update).toEqual({ updated: 0, added: 5, kept: 0 });
+    expect(update).toEqual({ updated: 0, added: 5, kept: 0, skipped: 0 });
     expect(decks).toHaveLength(1);
     expect(await engine.listDecks()).toHaveLength(1);
   });
@@ -432,12 +452,67 @@ describe("import: the same deck again", () => {
     await engine.importApkg(bytesOf("reimport-v1.apkg"));
     const result = await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "keepBoth" });
     const decks = await engine.listDecks();
-    expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5], ["Norsk ord", 5]]);
+    expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk ord", 5], ["Norsk ord (2)", 5]]);
     expect(result.decks[0].id).toBe(decks[1].id);
     expect(result.update).toBeUndefined();
     // The first copy still holds its own cards.
     expect(await engine.listCards(decks[0].id)).toHaveLength(5);
     expect(await engine.listCards(decks[1].id)).toHaveLength(5);
+  });
+
+  it("Keep both gives every note a guid of its own and names the next copy (3)", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "keepBoth" });
+    await engine.importApkg(bytesOf("reimport-v1.apkg"), { ifHere: "keepBoth" });
+    expect((await engine.listDecks()).map((d) => d.name)).toEqual(["Norsk ord", "Norsk ord (2)", "Norsk ord (3)"]);
+    const [{ notes, guids }] = await store.all<{ notes: number; guids: number }>("SELECT COUNT(*) AS notes, COUNT(DISTINCT guid) AS guids FROM note");
+    expect(notes).toBe(15);
+    expect(guids).toBe(15);
+  });
+
+  it("Update it finds a deck the user renamed and leaves a moved card where it is", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const [deck] = await engine.listDecks();
+    await engine.renameDeck(deck.id, "Mine");
+    const other = await engine.createDeck("Other");
+    const moved = (await engine.listCards(deck.id)).find((c) => c.front === "vanskelig")!;
+    await store.run("UPDATE card SET deck_id = ? WHERE id = ?", [other.id, moved.id]);
+    const { decks, update } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect((await engine.listDecks()).map((d) => [d.name, d.cards])).toEqual([["Mine", 4], ["Other", 1]]);
+    expect(decks[0]).toMatchObject({ id: deck.id, name: "Mine" });
+    expect(update!.added).toBe(0);
+  });
+
+  it("marks the media for cleanup when an update changes note text", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    await store.run("DELETE FROM pending_cleanup");
+    await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(await store.all("SELECT 1 FROM pending_cleanup")).toHaveLength(1);
+  });
+
+  it("reports the cover and emoji of a deck that is here", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("reimport-v1.apkg"));
+    const [deck] = await engine.listDecks();
+    await engine.setCover(deck.id, { cover: "peach", emoji: "🎸" });
+    const { decks } = await engine.importApkg(bytesOf("reimport-v2.apkg"), { ifHere: "update" });
+    expect(decks[0]).toMatchObject({ cover: "peach", emoji: "🎸" });
+  });
+
+  it("updates the decks of a file with sub-decks, and makes only the ones that are missing", async () => {
+    const { engine } = await setup();
+    const first = await engine.importApkg(bytesOf("subdecks.apkg"));
+    const names = (await engine.listDecks()).map((d) => d.name);
+    expect(names.length).toBeGreaterThan(1);
+    const second = await engine.importApkg(bytesOf("subdecks.apkg"), { ifHere: "update" });
+    expect((await engine.listDecks()).map((d) => d.name)).toEqual(names);
+    expect(second.update).toMatchObject({ added: 0, skipped: 0 });
+    expect(second.decks.map((d) => d.id)).toEqual(first.decks.map((d) => d.id));
+    const copy = await engine.importApkg(bytesOf("subdecks.apkg"), { ifHere: "keepBoth" });
+    expect(copy.decks.every((d) => d.name.split("::")[0].endsWith(" (2)"))).toBe(true);
   });
 
   it("a write that fails leaves the first import whole", async () => {
@@ -504,6 +579,62 @@ describe("import: planning", () => {
   it("makes a real deck of a parent that only shows in a sub-deck's name", async () => {
     const { decks } = await plan(col({ decks: [{ id: null, name: "Norsk", isEmptyDefault: false, children: [{ id: 1, name: "Verb", children: [], isEmptyDefault: false }] }] }));
     expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk", 0], ["Norsk::Verb", 1]]);
+  });
+});
+
+describe("import: planning an update", () => {
+  const type = { id: 7, name: "Basic", kind: "normal" as const, fields: ["Front", "Back"], templates: [{ name: "Card 1", front: "{{Front}}", back: "{{Back}}" }], css: "", source: { config: new Uint8Array(), originalStockKind: 1 } };
+  const col = (over: Partial<ReadCollection> = {}, fields = ["front", "back"], noteType = type): ReadCollection => ({
+    decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }],
+    noteTypes: [noteType],
+    notes: [{ id: 3, guid: "g", noteTypeId: noteType.id, fields, tags: [], modifiedAt: 2000 }],
+    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 1000, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+    reviews: [], media: new Map(), missingMedia: [], hasScheduling: false, ...over,
+  });
+  const here = (kind = "basic", fields = '["old","back"]') => ({
+    decks: [{ id: 1, name: "A", emoji: "📚" as const, cover: "sun" as const }],
+    notes: new Map([["g", { kind, fields, mod: 1000 }]]),
+    cards: new Map([["g#0", { deckId: 1, progressAt: 5000, latestReview: 0 }]]),
+  });
+  const plan = (c: ReadCollection, more: Partial<Parameters<typeof planImport>[1]> = {}) =>
+    planImport(c, { now: 0, existingDecks: 1, replay: () => null, tick: async () => {}, ...more });
+
+  it("counts a card whose text alone changed as updated", async () => {
+    const { update } = await plan(col(), { existing: here() });
+    expect(update).toEqual({ updated: 1, added: 0, kept: 0, skipped: 0 });
+  });
+
+  it("skips a note, and its cards, whose kind differs from the one here", async () => {
+    const { update, statements } = await plan(col(), { existing: here("cloze") });
+    expect(update).toEqual({ updated: 0, added: 0, kept: 0, skipped: 1 });
+    expect(statements).toEqual([]);
+  });
+
+  it("renames a media file whose name is taken by other bytes, in the notes too, and leaves one with the same bytes", async () => {
+    const media = new Map([["a.png", new Uint8Array([1])], ["same.png", new Uint8Array([2])], ["_s.css", new Uint8Array([3])]]);
+    const file = (n: number) => ({ bytes: new Uint8Array([n]), type: "" });
+    const mediaHere = new Map([["a.png", file(9)], ["same.png", file(2)], ["_s.css", file(9)]]);
+    const { statements } = await plan(col({ media }, ['<img src="a.png"> [sound:a.png]', "back"]), { mediaHere });
+    const written = statements.filter((s) => s.sql.includes("INTO media")).flatMap((s) => s.params!.filter((p) => typeof p === "string"));
+    // SHA-1 of the byte 0x01.
+    const renamed = "a-bf8b4530d8d246dd74ac53a13471bba17941dff7.png";
+    expect(written).toEqual([renamed]);
+    const note = statements.find((s) => s.sql.includes("INTO note"))!;
+    expect(note.params).toContain(JSON.stringify([`<img src="${renamed}"> [sound:${renamed}]`, "back"]));
+  });
+});
+
+describe("import: a renamed media file nobody uses", () => {
+  it("is not written", async () => {
+    const type = { id: 7, name: "Basic", kind: "normal" as const, fields: ["Front", "Back"], templates: [{ name: "Card 1", front: "{{Front}}", back: "{{Back}}" }], css: "", source: { config: new Uint8Array(), originalStockKind: 1 } };
+    const col: ReadCollection = {
+      decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }], noteTypes: [type],
+      notes: [{ id: 3, guid: "g", noteTypeId: 7, fields: ["front", "back"], tags: [], modifiedAt: 1 }],
+      cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+      reviews: [], media: new Map([["a.png", new Uint8Array([1])]]), missingMedia: [], hasScheduling: false,
+    };
+    const { statements } = await planImport(col, { now: 0, existingDecks: 0, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });
+    expect(statements.some((s) => s.sql.includes("INTO media"))).toBe(false);
   });
 });
 

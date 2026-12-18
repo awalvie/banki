@@ -67,6 +67,7 @@ Sample cards (Norsk ord):
   - Storage blocked: **banki can't use storage here.** "Allow this site to store data in your browser settings, then try again." _(new)_ A failed save or rating shows the same two storage lines (out of room, blocked) as its toast, in place of the usual one.
   - Already here (dialog): **Norsk ord is already here.** **Update it** · **Keep both** · **Cancel**. On a phone it is a bottom sheet. _(new)_
   - Result after **Update it**: **Updated Norsk ord.** with the counts "updated", "added", "kept" and "Text from the file where it was newer. Your newer progress stays." _(new)_
+  - Result note after **Update it**, when some cards were skipped: "2 cards were left alone: the card type is not the same as in banki." (one: "1 card was left alone ...") _(new)_
 
 ## 5. Deck
 - Title: **Norsk ord** · "1,240 cards · 37 due"

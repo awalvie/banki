@@ -1,4 +1,4 @@
-import type { Importer } from "../engine";
+import { AlreadyHere, type Importer } from "../engine";
 import type { Store } from "../engine/store";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
@@ -55,7 +55,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply) => v
       reply = { id: msg.id, ok: true, value: await answer(msg, cancel) };
     } catch (err) {
       const e = err instanceof Error ? err : new Error(String(err));
-      reply = { id: msg.id, ok: false, error: { name: e.name, message: e.message } };
+      reply = { id: msg.id, ok: false, error: { name: e.name, message: e.message, deck: e instanceof AlreadyHere ? e.deck : undefined } };
     }
     imports.delete(msg.id);
     waiting.delete(msg.id);

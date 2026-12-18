@@ -82,7 +82,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
 function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }) {
   const { start, reset } = useImport();
   return (
-    <Sheet isOpen alert title={phase.message} onClose={reset}>
+    <Sheet isOpen alert title={`${phase.deck} is already here.`} onClose={reset}>
       <div className="bk-dialog-actions is-stack">
         <Button autoFocus onPress={() => start(phase.file, "update")}>Update it</Button>
         <Button variant="secondary" onPress={() => start(phase.file, "keepBoth")}>Keep both</Button>
@@ -145,10 +145,12 @@ export function ImportedScreen() {
   const missingImages = total((d) => d.missingImages);
   const missingSounds = total((d) => d.missingSounds);
   const hidden = total((d) => d.cannotShow);
+  const skipped = update?.skipped ?? 0;
   const first = decks.find((d) => d.cards > 0) ?? decks[0];
   const [only] = decks.length === 1 ? decks : [];
   const notes = [
     hidden > 0 && `${formatCount(hidden)} ${hidden === 1 ? "card" : "cards"} banki can't show yet. They are kept and will come back in an export.`,
+    skipped > 0 && `${formatCount(skipped)} ${skipped === 1 ? "card was" : "cards were"} left alone: the card type is not the same as in banki.`,
     missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image was" : "images were"} missing from the file.`,
     missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound was" : "sounds were"} missing from the file.`,
   ].filter(Boolean);

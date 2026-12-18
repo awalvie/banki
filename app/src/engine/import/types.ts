@@ -59,6 +59,8 @@ export interface UpdateCounts {
   added: number;
   /** Cards that stay as they were: the file had nothing newer. */
   kept: number;
+  /** Cards of notes banki leaves alone because their note type differs from the one here. */
+  skipped: number;
 }
 
 export type Importer = (bytes: Uint8Array, options: ImportOptions) => Promise<ImportResult>;
