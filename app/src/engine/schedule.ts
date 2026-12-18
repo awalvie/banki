@@ -30,7 +30,7 @@ export async function createScheduler() {
   const toCard = (s: Schedule, now: number) => {
     // A card with a state but no memory yet (an import with no history) is scheduled like a new card.
     const known = s.state !== "new" && s.stability !== null && s.difficulty !== null;
-    if (!known) return fsrs.newCard({ now: new Date(now) });
+    if (!known) return { ...fsrs.newCard({ now: new Date(now) }), reps: s.reps, lapses: s.lapses };
     return {
       cardId: "card",
       state: STATE_OF[s.state],

@@ -2,6 +2,7 @@ import { DefaultScheduler, Rating } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import { memoryStore } from "../test/memory-store";
 import { createEngine } from "./engine";
+import { SCHEDULE_COLUMNS } from "./review";
 import type { Clock, Rating as Grade } from "./engine";
 
 const MIN = 60_000;
@@ -34,7 +35,7 @@ const rateAll = async (run: Awaited<ReturnType<Ctx["engine"]["startRun"]>>, rati
 };
 
 const scheduleOf = (store: Ctx["store"], id: number) =>
-  store.all("SELECT state, due, stability, difficulty, reps, lapses, step, last_review, modified_at FROM card WHERE id = ?", [id]);
+  store.all(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE id = ?`, [id]);
 
 describe("a run", () => {
   it("shows new cards, then Done, and each card once when rated Easy", async () => {
@@ -166,9 +167,9 @@ describe("a run", () => {
     await run.rate("easy");
     clock.set(clock.now() + 7_000);
     await run.rate("easy");
-    expect(run.summary()).toEqual({ cards: 2, ms: 12_000 });
+    expect(run.summary()).toEqual({ cards: 2, answers: 2, ms: 12_000 });
     await run.undo();
-    expect(run.summary()).toEqual({ cards: 1, ms: 5_000 });
+    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: 5_000 });
   });
 
   it("caps the time on one card at a minute", async () => {
@@ -177,7 +178,76 @@ describe("a run", () => {
     const run = await engine.startRun(deck.id);
     clock.set(clock.now() + 30 * MIN);
     await run.rate("easy");
-    expect(run.summary()).toEqual({ cards: 1, ms: MIN });
+    expect(run.summary()).toEqual({ cards: 1, answers: 1, ms: MIN });
+  });
+
+  it("counts a card once however often it comes back, and each answer", async () => {
+    const { engine, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    await run.rate("again");
+    await run.rate("again");
+    await run.rate("easy");
+    expect(run.summary()).toMatchObject({ cards: 1, answers: 3 });
+  });
+
+  it("does nothing when a rating comes while another is saving", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    const run = await engine.startRun(deck.id);
+    await Promise.all([run.rate("easy"), run.rate("easy"), run.rate("easy")]);
+    expect(run.summary().answers).toBe(1);
+    expect(run.cardsLeft()).toBe(2);
+  });
+
+  it("never rates or gives intervals for a card it cannot show", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(2);
+    await store.run("UPDATE note SET kind = 'cloze' WHERE id = (SELECT MIN(id) FROM note)");
+    const run = await engine.startRun(deck.id);
+    expect(run.current()?.editable).toBe(false);
+    expect(run.intervals()).toBeNull();
+    await expect(run.rate("good")).rejects.toThrow(/cannot show/i);
+    expect(await store.all("SELECT * FROM review")).toEqual([]);
+    await run.skip();
+    expect(run.current()?.front).toBe("f1");
+  });
+
+  it("undoes a rating whose card was deleted since, and says so", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    const first = run.current()!;
+    await run.rate("easy");
+    await engine.deleteCard(first.id);
+    const undone = await run.undo();
+    expect(undone).toEqual({ rating: "easy", card: null });
+    expect(run.current()?.front).toBe("f1");
+    expect(run.cardsLeft()).toBe(1);
+    expect(run.canUndo()).toBe(false);
+  });
+
+  it("undoes a rating when the card on show was deleted", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy");
+    await engine.deleteCard(run.current()!.id);
+    expect((await run.undo())?.card?.front).toBe("f0");
+    expect(run.current()?.front).toBe("f0");
+  });
+
+  it("shows the interval it saves, even when time passed after the card was shown", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(1);
+    await (await engine.startRun(deck.id)).rate("easy");
+    clock.set(clock.now() + 8 * DAY);
+    const run = await engine.startRun(deck.id);
+    clock.set(clock.now() + 3 * DAY + 5 * 3_600_000);
+    const shown = run.intervals()!;
+    await run.rate("good");
+    const [row] = await store.all<{ due: number }>("SELECT due FROM card");
+    expect(row.due - clock.now()).toBe(shown.good);
   });
 
   it("follows an edit, and drops a card that was deleted", async () => {
@@ -248,6 +318,16 @@ describe("what is due", () => {
 });
 
 describe("cards that came from an import", () => {
+  it("keeps reps and lapses of a card with no memory state", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(1);
+    await store.run("UPDATE card SET state = 'review', due = ?, stability = NULL, difficulty = NULL, reps = 5, lapses = 2", [clock.now() - DAY]);
+    const run = await engine.startRun(deck.id);
+    await run.rate("good");
+    const [row] = await store.all<{ reps: number; lapses: number }>("SELECT reps, lapses FROM card");
+    expect(row).toEqual({ reps: 6, lapses: 2 });
+  });
+
   it("runs a learning card with step 0 and no memory state", async () => {
     const { engine, store, clock, deck, add } = await setup();
     await add(1);
