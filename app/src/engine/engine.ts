@@ -1,4 +1,5 @@
 import { clozeLayout, revealCloze, unwrapClozes } from "./cloze";
+import type { Backup } from "./backup";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
@@ -117,6 +118,10 @@ export interface Engine {
    * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere` (unless `ifHere` says what to do), `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
    */
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
+  /** One file with every deck, card, review row and file of media. See `Backup`. */
+  backup(): Promise<Uint8Array>;
+  /** Replaces all data with a backup, all or nothing. Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`. */
+  restore(bytes: Uint8Array): Promise<void>;
 }
 
 /** Built-in drawings. */
@@ -266,7 +271,7 @@ const one = (rows: DeckRow[]): Deck => {
 };
 
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
-export async function createEngine({ store, clock, importer }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer }): Promise<Engine> {
+export async function createEngine({ store, clock, importer, backup }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer; /** Runs `backup` and `restore`. The same Web Worker. */ backup: Backup }): Promise<Engine> {
   await migrate(store);
   await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
@@ -388,6 +393,9 @@ export async function createEngine({ store, clock, importer }: { store: Store; c
     },
 
     importApkg: (bytes, options = {}) => importer(bytes, options),
+
+    backup: () => backup.create(),
+    restore: (bytes) => backup.restore(bytes),
 
     media: (names) => readMedia(store, names),
 

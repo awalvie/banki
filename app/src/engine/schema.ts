@@ -159,3 +159,6 @@ export async function migrate(store: Store): Promise<void> {
     }
   }
 }
+
+/** The schema version this app writes (SQLite `user_version`). A file with a higher one comes from a newer banki. */
+export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../engine";
 import { makeImporter } from "../engine/import/import-apkg";
-import { memoryStore, openFile } from "../test/memory-store";
+import { memoryStore, openFile, testBackup } from "../test/memory-store";
 import { connect, type WorkerLike } from "./connection";
 import { createHandler } from "./handler";
 import type { Reply, Request } from "./protocol";
@@ -28,11 +28,11 @@ async function setup() {
     },
     terminate() {},
   };
-  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer }), (reply: Reply) =>
+  const handle = createHandler(Promise.resolve({ store, mode: "memory", importer, backup: testBackup(store) }), (reply: Reply) =>
     later(() => worker.onmessage?.({ data: structuredClone(reply) } as MessageEvent<Reply>)),
   );
   const connection = await connect(worker);
-  const engine = await createEngine({ store: connection.store, clock, importer: connection.importer });
+  const engine = await createEngine({ store: connection.store, clock, importer: connection.importer, backup: connection.backup });
   return { engine, seen };
 }
 
@@ -78,5 +78,15 @@ describe("store connection", () => {
   it("gives the name of an error from the worker", async () => {
     const { engine } = await setup();
     await expect(engine.importApkg(bytesOf("not-a-deck.txt"))).rejects.toMatchObject({ name: "NotAnAnkiDeck" });
+  });
+
+  it("backs up and restores through the worker, and gives the name of a bad file", async () => {
+    const { engine } = await setup();
+    await engine.createDeck("Norsk ord");
+    const file = await engine.backup();
+    await engine.createDeck("Extra");
+    await engine.restore(file);
+    expect((await engine.listDecks()).map((d) => d.name)).toEqual(["Norsk ord"]);
+    await expect(engine.restore(bytesOf("not-a-deck.txt"))).rejects.toMatchObject({ name: "NotABackup" });
   });
 });

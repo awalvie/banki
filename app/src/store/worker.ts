@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import wasmUrl from "wa-sqlite/dist/wa-sqlite.wasm?inline";
+import { makeBackup } from "../engine/backup";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { Store } from "../engine/store";
 import { createHandler, type Backend } from "./handler";
@@ -23,6 +24,8 @@ async function start(): Promise<Backend> {
       openFile: (file) => openMemoryStore({ wasm, file }),
       checkRoom: mode === "opfs" ? checkRoom : undefined,
     }),
+    // A backup is built and read in its own SQLite too, and written through the store below.
+    backup: makeBackup({ store, openFile: (file) => openMemoryStore({ wasm, file }), checkRoom: mode === "opfs" ? checkRoom : undefined }),
   });
   try {
     return backend(await openOpfsStore({ wasm }), "opfs");

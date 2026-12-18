@@ -3,7 +3,7 @@ import SQLiteESMFactory from "wa-sqlite/dist/wa-sqlite.mjs";
 import { MemoryVFS } from "wa-sqlite/src/examples/MemoryVFS.js";
 import { AccessHandlePoolVFS } from "wa-sqlite/src/examples/AccessHandlePoolVFS.js";
 import { storageError } from "./storage-errors";
-import type { SqlValue, Store, Statement } from "../engine/store";
+import type { FileStore, SqlValue, Store, Statement } from "../engine/store";
 
 /**
  * wa-sqlite (SQLite compiled to WebAssembly). It runs in Node and in the browser,
@@ -95,14 +95,14 @@ async function open({
  * `file` is an existing SQLite file to open, for example one from an Anki package.
  * It stays read-only in practice: the file system keeps the bytes it is given.
  */
-export function openMemoryStore(
+export async function openMemoryStore(
   opts: { wasm?: BufferSource; file?: Uint8Array } = {},
-): Promise<Store> {
+): Promise<FileStore> {
   const { file, ...rest } = opts;
-  return open({
+  const vfs = new MemoryVFS();
+  const store = await open({
     ...rest,
     vfs: async () => {
-      const vfs = new MemoryVFS();
       if (file) {
         const whole = file.byteOffset === 0 && file.byteLength === file.buffer.byteLength;
         // Take the buffer as it is when the file is all of it, so a big file is not copied.
@@ -112,6 +112,13 @@ export function openMemoryStore(
       return { vfs, name: "banki" };
     },
   });
+  return {
+    ...store,
+    file() {
+      const { data, size } = vfs.mapNameToFile.get("banki")!;
+      return new Uint8Array(data, 0, size).slice();
+    },
+  };
 }
 
 /** A database in the Origin Private File System. Only works inside a Web Worker. Throws if OPFS is missing. */

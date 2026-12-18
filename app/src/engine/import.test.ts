@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { DefaultScheduler, Rating, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
-import { memoryStore, openFile } from "../test/memory-store";
+import { memoryStore, openFile, testBackup } from "../test/memory-store";
 import { canEdit, canShow } from "./card-kind";
 import { createEngine, flatDecks } from "./engine";
 import type { Card, Clock, Engine } from "./engine";
@@ -22,7 +22,7 @@ const clock: Clock = { now: () => EXPORTED };
 
 const setup = async (wrap: (store: Store) => Store = (s) => s, at: Clock = clock) => {
   const store = await memoryStore();
-  const engine = await createEngine({ store, clock: at, importer: makeImporter({ store: wrap(store), clock: at, openFile }) });
+  const engine = await createEngine({ store, clock: at, importer: makeImporter({ store: wrap(store), clock: at, openFile }), backup: testBackup(store) });
   return { store, engine };
 };
 
@@ -286,7 +286,7 @@ describe("import: old-format and new-format .apkg", () => {
     const store = await memoryStore();
     let t = EXPORTED;
     const moving: Clock = { now: () => (t += 7) };
-    const engine = await createEngine({ store, clock: moving, importer: makeImporter({ store, clock: moving, openFile }) });
+    const engine = await createEngine({ store, clock: moving, importer: makeImporter({ store, clock: moving, openFile }), backup: testBackup(store) });
     const result = await engine.importApkg(bytesOf("subdecks.apkg"));
     expect(result.decks.map((d) => d.id).sort()).toEqual(flatDecks(await engine.listDecks()).map((d) => d.id).sort());
   });
@@ -369,7 +369,7 @@ describe("import: rare files", () => {
   it("stops before the write when the package cannot fit", async () => {
     const store = await memoryStore();
     const checkRoom = async () => { throw new OutOfRoom(); };
-    const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile, checkRoom }) });
+    const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile, checkRoom }), backup: testBackup(store) });
     await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "OutOfRoom" });
     expect(await engine.listDecks()).toEqual([]);
   });

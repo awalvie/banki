@@ -41,5 +41,5 @@ _Avoid_: Unseen card, fresh card
 _Avoid_: Remaining, queue
 
 **Backup**:
-One file with every **Deck**, **Card**, its progress and media, that banki can restore.
+One file with every **Deck**, **Card**, its progress and media, that banki can restore. It is a SQLite file (ADR 0002).
 _Avoid_: Export, sync
