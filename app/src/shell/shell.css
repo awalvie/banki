@@ -34,6 +34,9 @@
   display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4);
   background: var(--bg-sunk); border-radius: var(--radius-md); color: var(--text); font-size: var(--text-sm);
 }
+/* Under the page content: a quiet note, not a banner. Centred under an empty state. */
+.bk-notice.is-foot { background: none; padding: 0; color: var(--text-muted); }
+.bk-empty ~ .bk-notice.is-foot { justify-content: center; text-align: center; max-width: 36ch; margin-inline: auto; }
 .bk-notice svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
 
 /* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */

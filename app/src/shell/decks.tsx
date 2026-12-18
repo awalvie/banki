@@ -60,18 +60,6 @@ export function Decks() {
         )}
       </Band>
       <main className="bk-page">
-        {mode === "memory" && (
-          <p className="bk-notice" role="status">
-            <IconInfo />
-            <span>Decks aren't saved in this window. They're gone when you close it.</span>
-          </p>
-        )}
-        {keepBackup && (
-          <p className="bk-notice" role="status">
-            <IconInfo />
-            <span>Your decks live in this browser. Keep a backup.</span>
-          </p>
-        )}
         {status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
@@ -106,6 +94,18 @@ export function Decks() {
             setNaming(false);
             go({ name: "deck", id: deck.id });
           }} />
+        )}
+        {mode === "memory" && (
+          <p className="bk-notice is-foot" role="status">
+            <IconInfo />
+            <span>Decks aren't saved in this window. They're gone when you close it.</span>
+          </p>
+        )}
+        {keepBackup && (
+          <p className="bk-notice is-foot" role="status">
+            <IconInfo />
+            <span>Your decks live in this browser. Keep a backup.</span>
+          </p>
         )}
       </main>
     </>
