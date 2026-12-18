@@ -23,6 +23,20 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - `app/vite.config.ts` uses `base: './'`, a classic deferred script and no `crossorigin`, so `app/dist` opens from `file://`.
 - Nix ignores files git does not know. Run `git add -N` on a new file before `nix develop` or `nix flake check` needs it.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on awalvie/banki, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, unchanged. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root, plus `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Rules
 
 - Before you finish a change, run `nix fmt`, `nix flake check` and `just check`.
