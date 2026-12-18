@@ -182,7 +182,7 @@
 
 .bk-drawer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; gap: var(--space-3); align-content: start;
-  max-height: 92dvh; overflow: auto; padding: var(--space-3) var(--space-4) var(--space-6);
+  max-height: 92dvh; overflow: auto; padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   background: var(--surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; outline: none;
 }
 
@@ -339,7 +339,7 @@
 
 .bk-mark { transform: translateY(-3px); }
 
-.bk-nav-theme, .bk-nav-about { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
+.bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
 
 .bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
