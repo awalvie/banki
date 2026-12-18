@@ -13,7 +13,7 @@
 
 <p align="center"><img src="docs/screenshots/phones.png" alt="Decks, a card, and its answer on a phone" width="760"></p>
 
-<p align="center"><img src="docs/screenshots/desktop.png" alt="Reviewing a card on desktop" width="760"></p>
+<p align="center"><img src="docs/screenshots/desktop.png" alt="The deck list on desktop" width="760"></p>
 
 ## What it does
 
