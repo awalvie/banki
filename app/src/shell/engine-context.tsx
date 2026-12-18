@@ -19,6 +19,8 @@ type EngineState = {
   change: <T>(run: (engine: Engine) => Promise<T>) => Promise<T>;
   /** Counts the writes. A screen that lists cards reads them again when this changes. */
   changes: number;
+  /** Read the deck counts again. Ratings and a new day change them, and neither is a write that `change` sees. */
+  refreshDecks: () => Promise<void>;
   /**
    * Replace all data with a backup, then show the decks. Works also on the error screen, when the store is open but the decks are not.
    * null when there is no store to write to (still loading, or the store would not open).
@@ -98,6 +100,10 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     return result;
   }, [engine]);
 
+  const refreshDecks = useCallback(async () => {
+    if (engine) setDecks(await engine.listDecks());
+  }, [engine]);
+
   const restore = engine ? (bytes: Uint8Array) => change((e) => e.restore(bytes)) : open.status === "error" ? open.rescue : null;
 
   const [run, setRun] = useState<Run | null>(null);
@@ -115,6 +121,6 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   }, [engine]);
 
   const flat = useMemo(() => flatDecks(decks), [decks]);
-  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, restore, run, startRun };
+  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, refreshDecks, restore, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

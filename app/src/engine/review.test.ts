@@ -515,3 +515,38 @@ describe("a run on a parent deck", () => {
     expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(2);
   });
 });
+
+describe("the Decks row and Study agree", () => {
+  const flat = (nodes: Awaited<ReturnType<Ctx["engine"]["listDecks"]>>): typeof nodes => nodes.flatMap((n) => [n, ...flat(n.children)]);
+  const agree = async ({ engine }: Ctx, id: number) => {
+    const row = flat(await engine.listDecks()).find((d) => d.id === id)!;
+    const run = await engine.startRun(id);
+    expect(run.cardsLeft()).toBe(row.due + row.new);
+    return row;
+  };
+
+  it("fresh cards", async () => {
+    const ctx = await setup();
+    await ctx.add(25);
+    expect((await agree(ctx, ctx.deck.id)).new).toBe(10);
+  });
+
+  it("after the day's new cards were introduced", async () => {
+    const ctx = await setup();
+    await ctx.add(25);
+    await rateAll(await ctx.engine.startRun(ctx.deck.id), "easy");
+    expect((await agree(ctx, ctx.deck.id)).new).toBe(0);
+  });
+
+  it("a parent whose sub-decks hold the new cards", async () => {
+    const ctx = await setup();
+    const sub = await ctx.engine.createDeck("Verb");
+    const sub2 = await ctx.engine.createDeck("Noun");
+    await ctx.store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [ctx.deck.id, sub.id]);
+    await ctx.store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [sub.id, sub2.id]);
+    await ctx.add(15, sub.id);
+    await ctx.add(4, sub2.id);
+    expect((await agree(ctx, ctx.deck.id)).new).toBe(14);
+    await agree(ctx, sub.id);
+  });
+});

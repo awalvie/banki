@@ -21,13 +21,16 @@ export const DECKS_KEYS = defineKeys(
 );
 
 export function Decks() {
-  const { decks, flat, status, mode, change, restore: rescue } = useEngine();
+  const { decks, flat, status, mode, change, refreshDecks, restore: rescue } = useEngine();
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
   const { line: keepBackup } = useBackupHint();
   const restore = useRestore(() => undefined);
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
+
+  // Ratings and a new day change the counts. Read them again when the screen opens.
+  useEffect(() => { void refreshDecks(); }, [refreshDecks]);
 
   // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
   // Right arrow opens it, unless it has sub-decks: there it opens the row.
