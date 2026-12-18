@@ -1,27 +1,22 @@
 import type { Store } from "../store";
-import type { Catalog } from "./catalog";
-import { dayStart, studiedDueToMs } from "./due";
+import { dayStart, studiedDueToMs, type DayCounter } from "./due";
 import { BrokenFile } from "./errors";
 import { mediaNamesIn } from "./media";
-import type {
-  CardState,
-  ReadCard,
-  ReadDeck,
-  ReadNote,
-  ReadReview,
-  ReviewKind,
-} from "./types";
+import type { CardState, ReadCard, ReadDeck, ReadNote, ReadReview, ReviewKind } from "./types";
+import type { Row } from "./util";
 
-type Row = Record<string, string | number | null | Uint8Array>;
-
-const CARD_STATES: CardState[] = ["new", "learning", "review", "relearning"];
+export const CARD_STATES: CardState[] = ["new", "learning", "review", "relearning"];
 const REVIEW_KINDS: ReviewKind[] = ["learning", "review", "relearning", "filtered", "manual", "rescheduled"];
 const SUSPENDED_QUEUE = -1;
 const FLAG_BITS = 7;
-const BATCH = 1000;
+/** Anki's built-in deck. A collection always has it. */
+const DEFAULT_DECK_ID = 1;
 
-/** Names like `Norsk::Verb` become a tree. Names are stored with `\x1f` as the separator in new files. */
-export function buildDeckTree(decks: { id: number; name: string }[]): ReadDeck[] {
+/**
+ * Names like `Norsk::Verb` become a tree. New files store the separator as `\x1f`.
+ * `usedDeckIds` are the decks that hold cards.
+ */
+export function buildDeckTree(decks: { id: number; name: string }[], usedDeckIds: Set<number>): ReadDeck[] {
   const roots: ReadDeck[] = [];
   for (const { id, name } of decks) {
     let level = roots;
@@ -29,18 +24,21 @@ export function buildDeckTree(decks: { id: number; name: string }[]): ReadDeck[]
     for (const part of name.split(/::|\x1f/)) {
       node = level.find((d) => d.name === part);
       if (!node) {
-        node = { id: null, name: part, children: [] };
+        node = { id: null, name: part, children: [], isEmptyDefault: false };
         level.push(node);
       }
       level = node.children;
     }
     node!.id = id;
   }
-  const sortByName = (nodes: ReadDeck[]) => {
+  const finish = (nodes: ReadDeck[]) => {
     nodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    nodes.forEach((n) => sortByName(n.children));
+    for (const node of nodes) {
+      node.isEmptyDefault = node.id === DEFAULT_DECK_ID && node.children.length === 0 && !usedDeckIds.has(node.id);
+      finish(node.children);
+    }
   };
-  sortByName(roots);
+  finish(roots);
   return roots;
 }
 
@@ -62,67 +60,57 @@ export async function readReviews(store: Store): Promise<ReadReview[]> {
     id: r.id as number,
     cardId: r.cid as number,
     rating: r.ease as number,
-    // A type this code does not know is not counted as a real answer.
-    kind: REVIEW_KINDS[r.type as number] ?? "manual",
+    kind: REVIEW_KINDS[r.type as number] ?? "unknown",
     interval: r.ivl as number,
     lastInterval: r.lastIvl as number,
     timeMs: r.time as number,
   }));
 }
 
-/** Stability and difficulty, only when Anki stored both. */
-const memoryOf = (data: string): ReadCard["memory"] => {
-  try {
-    const { s, d } = JSON.parse(data);
-    return typeof s === "number" && typeof d === "number" ? { stability: s, difficulty: d } : null;
-  } catch {
-    return null;
-  }
-};
+export const readCardRows = (store: Store): Promise<Row[]> =>
+  store.all<Row>(
+    "SELECT id, nid, did, ord, mod, type, queue, due, ivl, reps, lapses, odue, odid, flags, data FROM cards",
+  );
 
-export interface CardRows {
-  cards: ReadCard[];
-  /** True when some card is not in the new queue. */
-  hasScheduling: boolean;
+/** The card's `data` text is JSON. Anki writes `s` and `d` (FSRS) and `lrt` (last review, seconds). */
+function readCardData(text: string): { memory: ReadCard["memory"]; lastReviewedAt: number | null } {
+  let data: { s?: unknown; d?: unknown; lrt?: unknown } | null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = null;
+  }
+  const { s, d, lrt } = data ?? {};
+  return {
+    memory: typeof s === "number" && typeof d === "number" ? { stability: s, difficulty: d } : null,
+    lastReviewedAt: typeof lrt === "number" ? lrt * 1000 : null,
+  };
 }
 
-export async function readCards(
-  store: Store,
-  { counter }: Catalog,
-  step: (done: number, total: number) => void,
-): Promise<CardRows> {
-  const rows = await store.all<Row>(
-    "SELECT id, nid, did, ord, type, queue, due, ivl, reps, lapses, odue, odid, flags, data FROM cards",
-  );
-  const cards: ReadCard[] = [];
-  for (const r of rows) {
-    const state = CARD_STATES[r.type as number];
-    if (!state) throw new BrokenFile(`Card ${r.id} has an unknown type.`);
-    // A card in a filtered deck keeps its real deck and due in `odid` and `odue`.
-    const inFilteredDeck = r.odid !== 0;
-    const due = (inFilteredDeck ? r.odue : r.due) as number;
-    const base = {
-      id: r.id as number,
-      noteId: r.nid as number,
-      template: r.ord as number,
-      deckId: (inFilteredDeck ? r.odid : r.did) as number,
-      suspended: r.queue === SUSPENDED_QUEUE,
-      interval: r.ivl as number,
-      reps: r.reps as number,
-      lapses: r.lapses as number,
-      flag: (r.flags as number) & FLAG_BITS,
-      memory: memoryOf(r.data as string),
-    };
-    if (state === "new") cards.push({ ...base, state, position: due });
-    else {
-      // Review cards count days. Learning cards may count seconds instead.
-      const dueAt = state === "review" ? dayStart(due, counter) : studiedDueToMs(due, counter);
-      cards.push({ ...base, state, dueAt });
-    }
-    if (cards.length % BATCH === 0) step(cards.length, rows.length);
-  }
-  step(cards.length, rows.length);
-  return { cards, hasScheduling: rows.some((r) => r.queue !== 0) };
+export function cardFromRow(r: Row, counter: DayCounter): ReadCard {
+  const state = CARD_STATES[r.type as number];
+  if (!state) throw new BrokenFile(`Card ${r.id} has an unknown type.`);
+  // A card in a filtered deck keeps its real deck and due in `odid` and `odue`.
+  const inFilteredDeck = r.odid !== 0;
+  const due = (inFilteredDeck ? r.odue : r.due) as number;
+  const sourceData = r.data as string;
+  const base = {
+    id: r.id as number,
+    noteId: r.nid as number,
+    template: r.ord as number,
+    deckId: (inFilteredDeck ? r.odid : r.did) as number,
+    suspended: r.queue === SUSPENDED_QUEUE,
+    interval: r.ivl as number,
+    reps: r.reps as number,
+    lapses: r.lapses as number,
+    flag: (r.flags as number) & FLAG_BITS,
+    modifiedAt: (r.mod as number) * 1000,
+    sourceData,
+    ...readCardData(sourceData),
+  };
+  if (state === "new") return { ...base, state, position: due };
+  // Review cards count days. Learning cards may count seconds instead.
+  return { ...base, state, dueAt: state === "review" ? dayStart(due, counter) : studiedDueToMs(due, counter) };
 }
 
 /** Media names the notes use, once each, in the order they first appear. */

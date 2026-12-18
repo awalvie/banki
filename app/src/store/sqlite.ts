@@ -59,12 +59,20 @@ async function open({
 
   await all("PRAGMA foreign_keys = ON");
 
-  return { run: async (sql, params) => void (await all(sql, params)), all };
+  return {
+    run: async (sql, params) => void (await all(sql, params)),
+    all,
+    close: async () => {
+      await line;
+      await sqlite3.close(db);
+    },
+  };
 }
 
 /**
- * A database in memory. Tests use this. `wasm` is the wasm file, if the loader cannot find it.
- * `file` is an existing SQLite file to open (empty database when missing).
+ * A database in memory. `wasm` is the wasm file, if the loader cannot find it.
+ * `file` is an existing SQLite file to open, for example one from an Anki package.
+ * It stays read-only in practice: the file system keeps the bytes it is given.
  */
 export function openMemoryStore(
   opts: { wasm?: BufferSource; file?: Uint8Array } = {},
@@ -75,7 +83,9 @@ export function openMemoryStore(
     vfs: async () => {
       const vfs = new MemoryVFS();
       if (file) {
-        const data = new Uint8Array(file).buffer;
+        const whole = file.byteOffset === 0 && file.byteLength === file.buffer.byteLength;
+        // Take the buffer as it is when the file is all of it, so a big file is not copied.
+        const data = (whole ? file.buffer : file.slice().buffer) as ArrayBuffer;
         vfs.mapNameToFile.set("banki", { name: "banki", flags: 0, size: file.byteLength, data });
       }
       return { vfs, name: "banki" };

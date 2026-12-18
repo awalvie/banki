@@ -6,4 +6,6 @@ export interface Store {
   run(sql: string, params?: SqlValue[]): Promise<void>;
   /** Run one query. Each row is an object keyed by column name. */
   all<T = Record<string, SqlValue>>(sql: string, params?: SqlValue[]): Promise<T[]>;
+  /** Close the connection. The store cannot be used after this. */
+  close(): Promise<void>;
 }

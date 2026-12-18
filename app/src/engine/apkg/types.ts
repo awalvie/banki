@@ -1,3 +1,6 @@
+// `ReadCollection` and `ReadNote` use Anki's own words ("collection", "note"). They
+// stay inside the reader. The rest of banki says deck and card (see GLOSSARY.md).
+
 export type NoteTypeKind = "normal" | "cloze";
 
 export interface ReadTemplate {
@@ -13,6 +16,13 @@ export interface ReadNoteType {
   fields: string[];
   templates: ReadTemplate[];
   css: string;
+  /** What a later export needs to write the note type back. */
+  source: {
+    /** Protobuf in new files, JSON text in old files. */
+    config: Uint8Array;
+    /** Which stock type Anki made it from (basic, cloze, image occlusion ...). 0 if unknown. */
+    originalStockKind: number;
+  };
 }
 
 /** A deck in the tree. `id` is null for a parent that exists only in the name of a sub-deck. */
@@ -21,6 +31,8 @@ export interface ReadDeck {
   /** The last part of the name: `Verb` for `Norsk::Verb`. */
   name: string;
   children: ReadDeck[];
+  /** Anki's built-in "Default" deck with no cards and no sub-decks. Import can skip it. */
+  isEmptyDefault: boolean;
 }
 
 export interface ReadNote {
@@ -49,6 +61,12 @@ interface CardBase {
   lapses: number;
   /** Colour flag, 0 (none) to 7. */
   flag: number;
+  /** When Anki last changed the card, unix ms. */
+  modifiedAt: number;
+  /** When Anki last reviewed the card (`lrt` in its data), unix ms, if it says. */
+  lastReviewedAt: number | null;
+  /** The card's `data` text as Anki stores it. */
+  sourceData: string;
   /** FSRS memory state, when Anki stored both values. */
   memory: { stability: number; difficulty: number } | null;
 }
@@ -59,7 +77,7 @@ export type ReadCard = CardBase &
     | { state: Exclude<CardState, "new">; /** Unix time, ms. */ dueAt: number }
   );
 
-export type ReviewKind = "learning" | "review" | "relearning" | "filtered" | "manual" | "rescheduled";
+export type ReviewKind = "learning" | "review" | "relearning" | "filtered" | "manual" | "rescheduled" | "unknown";
 
 export interface ReadReview {
   /** Unix time of the review, ms. */

@@ -1,16 +1,26 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { openMemoryStore } from "../../store/sqlite";
+import type { Store } from "../store";
+import { CARD_STATES } from "./collection";
 import { BrokenFile, NotAnAnkiDeck } from "./errors";
-import { readApkg } from "./read-apkg";
+import { readApkg, type ReadOptions } from "./read-apkg";
 import type { Progress, ReadCard, ReadCollection, ReadDeck } from "./types";
 
 const wasm = readFileSync(createRequire(import.meta.url).resolve("wa-sqlite/dist/wa-sqlite.wasm"));
 const fixtures = new URL("../../../tests/fixtures/apkg/", import.meta.url);
 const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(name, fixtures)));
-const read = (name: string, opts: { onProgress?: (p: Progress) => void; signal?: AbortSignal } = {}) =>
-  readApkg(bytesOf(name), { wasm, ...opts });
+const openStore = (file: Uint8Array) => openMemoryStore({ wasm, file });
+const readBytes = (bytes: Uint8Array, opts: Omit<ReadOptions, "openStore"> = {}) =>
+  readApkg(bytes, { openStore, ...opts });
+const read = (name: string, opts: Omit<ReadOptions, "openStore"> = {}) => readBytes(bytesOf(name), opts);
+
+/** A fixture with some zip entries replaced. */
+const repack = (name: string, replace: Record<string, Uint8Array>) =>
+  zipSync({ ...unzipSync(bytesOf(name)), ...replace });
+const text = (s: string) => new TextEncoder().encode(s);
 
 interface ManifestCard {
   front: string;
@@ -68,7 +78,7 @@ describe.each(deckFiles)("%s", (name, expected) => {
       const card = findCard(col, want.front, want.ord);
       expect(card, want.front).toBeDefined();
       expect(names.get(card!.deckId), want.front).toBe(want.deck);
-      expect(card!.state).toBe(["new", "learning", "review", "relearning"][want.type]);
+      expect(card!.state).toBe(CARD_STATES[want.type]);
       expect(card!.suspended).toBe(want.queue === -1);
       expect(card!.interval).toBe(want.ivl);
       expect(card!.reps).toBe(want.reps);
@@ -104,7 +114,7 @@ describe("the same deck in new and old format", () => {
     expect(view(x)).toEqual(view(y));
     expect(x.reviews.map((r) => r.rating)).toEqual(y.reviews.map((r) => r.rating));
     const types = (col: ReadCollection) =>
-      col.noteTypes.map((t) => ({ ...t, id: 0 })).sort((p, q) => p.name.localeCompare(q.name));
+      col.noteTypes.map((t) => ({ ...t, id: 0, source: null })).sort((p, q) => p.name.localeCompare(q.name));
     expect(types(x)).toEqual(types(y));
   });
 });
@@ -189,6 +199,87 @@ describe("media", () => {
   });
 });
 
+describe("what a later import needs", () => {
+  it("keeps change times and the source data of cards", async () => {
+    const col = await read("basic-new.apkg");
+    const huske = findCard(col, "huske", 0)!;
+    expect(huske.modifiedAt).toBe(1795428000 * 1000);
+    expect(huske.lastReviewedAt).toBe(1795428000 * 1000);
+    expect(JSON.parse(huske.sourceData)).toMatchObject({ lrt: 1795428000 });
+    expect(findCard(col, "vanskelig", 0)!.lastReviewedAt).toBeNull();
+  });
+
+  it("keeps the source of a note type", async () => {
+    const [modern, old] = await Promise.all([read("basic-new.apkg"), read("basic-legacy.apkg")]);
+    for (const col of [modern, old]) {
+      expect(col.noteTypes[0].source.originalStockKind).toBe(1);
+      expect(col.noteTypes[0].source.config.length).toBeGreaterThan(0);
+    }
+    expect(JSON.parse(new TextDecoder().decode(old.noteTypes[0].source.config)).name).toBe("Basic");
+  });
+
+  it("marks the Default deck only when it is empty", async () => {
+    const empty = (col: ReadCollection) => Object.fromEntries(col.decks.map((d) => [d.name, d.isEmptyDefault]));
+    expect(empty(await read("basic-new.apkg"))).toEqual({ Default: true, "Norsk ord": false });
+    expect(empty(await read("image-occlusion.apkg"))).toMatchObject({ Default: false });
+  });
+});
+
+describe("hostile files", () => {
+  it("treats names like __proto__ and constructor as plain names", async () => {
+    const zip = repack("basic-legacy.apkg", {
+      media: text(JSON.stringify({ 0: "__proto__", 1: "constructor", __proto__: "x.png", constructor: "y.png" })),
+      0: text("a"),
+      1: text("b"),
+    });
+    const col = await readBytes(zip);
+    expect([...col.media.keys()].sort()).toEqual(["__proto__", "constructor"]);
+    expect(col.media.get("__proto__")).toEqual(text("a"));
+  });
+
+  it("skips map values that are not safe strings", async () => {
+    const zip = repack("basic-legacy.apkg", {
+      media: text(
+        JSON.stringify({ 0: "ok.png", 1: 5, 2: null, 3: ["a"], 4: "../x.png", 5: "a/b.png", 6: "a\\b.png", 7: "a\u0000b" }),
+      ),
+      ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [String(i), text("x")])),
+    });
+    expect([...(await readBytes(zip)).media.keys()]).toEqual(["ok.png"]);
+  });
+
+  it("counts a note that uses an unsafe name as missing", async () => {
+    const col = await read("media.apkg");
+    expect(col.missingMedia).toEqual(["mangler.png"]);
+  });
+
+  it("passes an error from onProgress through unchanged", async () => {
+    const boom = new Error("boom");
+    await expect(
+      read("basic-new.apkg", {
+        onProgress: () => {
+          throw boom;
+        },
+      }),
+    ).rejects.toBe(boom);
+  });
+
+  it("closes the database after a read and after a failure", async () => {
+    const closed: Store[] = [];
+    const tracked = async (file: Uint8Array) => {
+      const store = await openStore(file);
+      const close = store.close.bind(store);
+      store.close = async () => (closed.push(store), close());
+      return store;
+    };
+    await readApkg(bytesOf("basic-new.apkg"), { openStore: tracked });
+    await expect(readApkg(bytesOf("basic-new.apkg"), { openStore: tracked, signal: AbortSignal.abort() })).rejects.toThrow();
+    await expect(
+      readApkg(bytesOf("media.apkg"), { openStore: tracked, onProgress: () => { throw new Error("stop"); } }),
+    ).rejects.toThrow("stop");
+    expect(closed).toHaveLength(2);
+  });
+});
+
 describe("progress and cancel", () => {
   it("counts cards and media files up to the total", async () => {
     const seen: Progress[] = [];
@@ -217,7 +308,7 @@ describe("bad files", () => {
 
   it("says a zip without a collection is not an Anki deck", async () => {
     const zip = zipSync({ "hello.txt": new TextEncoder().encode("hi") });
-    await expect(readApkg(zip, { wasm })).rejects.toBeInstanceOf(NotAnAnkiDeck);
+    await expect(readBytes(zip)).rejects.toBeInstanceOf(NotAnAnkiDeck);
   });
 
   it("says a cut-off file is broken", async () => {
@@ -226,6 +317,6 @@ describe("bad files", () => {
 
   it("says a collection that is not a database is broken", async () => {
     const zip = zipSync({ "collection.anki2": new Uint8Array(4096).fill(7) });
-    await expect(readApkg(zip, { wasm })).rejects.toBeInstanceOf(BrokenFile);
+    await expect(readBytes(zip)).rejects.toBeInstanceOf(BrokenFile);
   });
 });

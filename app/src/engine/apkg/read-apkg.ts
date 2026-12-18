@@ -1,106 +1,161 @@
-import { unzipSync, type Unzipped } from "fflate";
-import { decompress } from "fzstd";
-import { openMemoryStore } from "../../store/sqlite";
-import { readLegacyCatalog, readModernCatalog } from "./catalog";
-import { buildDeckTree, readCards, readNotes, readReviews, usedMediaNames } from "./collection";
-import { BrokenFile, NotAnAnkiDeck } from "./errors";
-import { readLegacyMediaMap, readModernMediaMap } from "./media";
-import { decodeMessage, varintField } from "./protobuf";
-import type { Progress, ReadCollection } from "./types";
+import { unzipSync } from "fflate";
+import type { Store } from "../store";
+import { buildDeckTree, cardFromRow, readCardRows, readNotes, readReviews, usedMediaNames } from "./collection";
+import { BrokenFile, NotAnAnkiDeck, TooLarge, TooOld } from "./errors";
+import { FORMATS, type Format, type Version } from "./formats";
+import { Budget } from "./limits";
+import { decodeMessage, META_VERSION, varintField } from "./protobuf";
+import type { Progress, ReadCard, ReadCollection } from "./types";
 
 export interface ReadOptions {
-  /** The SQLite wasm file. The caller loads it: Node and the browser do that differently. */
-  wasm: BufferSource;
+  /** Opens a SQLite file from its bytes. The caller picks the SQLite (the wasm loads differently in Node and the browser). */
+  openStore: (file: Uint8Array) => Promise<Store>;
   onProgress?: (progress: Progress) => void;
   signal?: AbortSignal;
 }
 
-/** The `meta` file says which of the three layouts the package uses. */
-const COLLECTION_FILES = { 1: "collection.anki2", 2: "collection.anki21", 3: "collection.anki21b" } as const;
-type Version = keyof typeof COLLECTION_FILES;
-const LATEST: Version = 3;
-
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04];
+const CARD_BATCH = 1000;
 
-function unzip(bytes: Uint8Array): Unzipped {
-  // A text file and a cut-off zip both fail to unzip. The first bytes tell them apart.
-  if (!ZIP_MAGIC.every((b, i) => bytes[i] === b)) throw new NotAnAnkiDeck("The file is not a zip.");
+type Entries = Map<string, Uint8Array>;
+
+/** Unzips the entries `wanted` accepts. Each one is counted against the budget before it is inflated. */
+function unzip(bytes: Uint8Array, wanted: (name: string) => boolean, budget: Budget): Entries {
   try {
-    return unzipSync(bytes);
+    const found = unzipSync(bytes, {
+      filter: (file) => {
+        if (!wanted(file.name)) return false;
+        // fflate stops an entry at its declared size, so the declared size is the cap.
+        budget.spend(file.originalSize);
+        return true;
+      },
+    });
+    return new Map(Object.entries(found));
   } catch (cause) {
+    if (cause instanceof TooLarge) throw cause;
     throw new BrokenFile("The file is cut off or damaged.", { cause });
   }
 }
 
-/** With no `meta`, Anki checks for the `anki21` file. */
-function versionOf(files: Unzipped): Version {
-  if (files.meta) {
-    const version = varintField(decodeMessage(files.meta), 1);
-    if (version in COLLECTION_FILES) return version as Version;
-    throw new NotAnAnkiDeck(`Unknown package version ${version}.`);
+function listEntries(bytes: Uint8Array): Set<string> {
+  // A text file and a cut-off zip both fail to unzip. The first bytes tell them apart.
+  if (!ZIP_MAGIC.every((b, i) => bytes[i] === b)) throw new NotAnAnkiDeck("The file is not a zip.");
+  const names = new Set<string>();
+  unzip(bytes, (name) => (names.add(name), false), new Budget());
+  return names;
+}
+
+/** `meta` names the version. Without it, Anki checks for the `anki21` file. */
+function versionOf(names: Set<string>, bytes: Uint8Array, budget: Budget): Version {
+  if (!names.has("meta")) return names.has("collection.anki21") ? 2 : 1;
+  const meta = unzip(bytes, (name) => name === "meta", budget).get("meta")!;
+  const version = varintField(decodeMessage(meta), META_VERSION);
+  if (version in FORMATS) return version as Version;
+  throw new NotAnAnkiDeck(`Unknown package version ${version}.`);
+}
+
+const READ_ERRORS = [NotAnAnkiDeck, BrokenFile, TooLarge, TooOld];
+
+/** Runs reading code. A failure that is not already one of our errors means the file is damaged. */
+async function parsing<T>(work: () => T | Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (cause) {
+    if (READ_ERRORS.some((E) => cause instanceof E)) throw cause;
+    throw new BrokenFile("The file cannot be read.", { cause });
   }
-  return files["collection.anki21"] ? 2 : 1;
+}
+
+/**
+ * Opens the collection. The compressed copy and the unpacked copy are dropped as soon
+ * as the store holds the file, so a big deck is not in memory three times.
+ */
+async function openCollection(
+  bytes: Uint8Array,
+  format: Format,
+  openStore: ReadOptions["openStore"],
+  budget: Budget,
+): Promise<Store> {
+  const entries = unzip(bytes, (name) => name === format.collectionFile, budget);
+  const packed = entries.get(format.collectionFile);
+  if (!packed) throw new NotAnAnkiDeck("The package has no collection.");
+  entries.clear();
+  return parsing(() => openStore(format.unpack(packed, budget)));
+}
+
+function readMedia(
+  bytes: Uint8Array,
+  format: Format,
+  budget: Budget,
+  signal: AbortSignal | undefined,
+  onProgress: ReadOptions["onProgress"],
+): Map<string, Uint8Array> {
+  const mapEntry = unzip(bytes, (name) => name === "media", budget).get("media");
+  const list = mapEntry ? format.readMediaMap(mapEntry, budget) : [];
+  const wanted = new Set(list.map((m) => m.zipName));
+  const files = unzip(bytes, (name) => wanted.has(name), budget);
+
+  const media = new Map<string, Uint8Array>();
+  let done = 0;
+  for (const { zipName, name } of list) {
+    signal?.throwIfAborted();
+    const file = files.get(zipName);
+    // A listed file the zip does not hold stays out. A note that uses it counts as missing.
+    if (file) media.set(name, format.unpack(file, budget));
+    files.delete(zipName);
+    onProgress?.({ step: "media", done: ++done, total: list.length });
+  }
+  return media;
 }
 
 /**
  * Reads an Anki package (.apkg or .colpkg) into plain data. It writes nothing and
  * runs no scheduler. Works in Node and in a Worker.
  *
- * Throws `NotAnAnkiDeck`, `BrokenFile`, or the signal's abort error.
+ * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, or the signal's abort error.
+ * Errors from `onProgress` pass through.
  */
 export async function readApkg(bytes: Uint8Array, options: ReadOptions): Promise<ReadCollection> {
-  const { wasm, onProgress, signal } = options;
+  const { openStore, onProgress, signal } = options;
+  signal?.throwIfAborted();
+  const budget = new Budget();
+  const names = listEntries(bytes);
+  const format = FORMATS[versionOf(names, bytes, budget)];
+
+  const store = await openCollection(bytes, format, openStore, budget);
   try {
+    // Anki leaves new files in WAL mode, which needs shared memory. Ask SQLite to keep it in the process.
+    await parsing(() => store.run("PRAGMA locking_mode = EXCLUSIVE"));
     signal?.throwIfAborted();
-    const files = unzip(bytes);
-    const version = versionOf(files);
-    const collectionFile = files[COLLECTION_FILES[version]];
-    if (!collectionFile) throw new NotAnAnkiDeck("The package has no collection.");
-    const latest = version === LATEST;
+    const catalog = await parsing(() => format.readCatalog(store));
+    const notes = await parsing(() => readNotes(store));
+    const rows = await parsing(() => readCardRows(store));
+    const reviews = await parsing(() => readReviews(store));
 
-    const store = await openMemoryStore({
-      wasm,
-      file: latest ? decompress(collectionFile) : collectionFile,
-    });
-    // Anki leaves new files in WAL mode. The memory file system cannot share WAL
-    // memory, so ask SQLite to keep it in the process.
-    await store.run("PRAGMA locking_mode = EXCLUSIVE");
-    signal?.throwIfAborted();
-
-    const catalog = await (latest ? readModernCatalog(store) : readLegacyCatalog(store));
-    const notes = await readNotes(store);
-    const { cards, hasScheduling } = await readCards(store, catalog, (done, total) => {
-      onProgress?.({ step: "cards", done, total });
+    const cards: ReadCard[] = [];
+    for (let at = 0; at < rows.length; at += CARD_BATCH) {
       signal?.throwIfAborted();
-    });
-    const reviews = await readReviews(store);
-
-    const mediaMap = files.media
-      ? latest
-        ? readModernMediaMap(files.media)
-        : readLegacyMediaMap(files.media)
-      : [];
-    const media = new Map<string, Uint8Array>();
-    for (const { zipName, name } of mediaMap) {
-      signal?.throwIfAborted();
-      const file = files[zipName];
-      // A listed file the zip does not hold counts as missing, if a note uses it.
-      if (file) media.set(name, latest ? decompress(file) : file);
-      onProgress?.({ step: "media", done: media.size, total: mediaMap.length });
+      const batch = rows.slice(at, at + CARD_BATCH);
+      cards.push(...(await parsing(() => batch.map((row) => cardFromRow(row, catalog.counter)))));
+      onProgress?.({ step: "cards", done: cards.length, total: rows.length });
     }
 
+    const media = readMedia(bytes, format, budget, signal, onProgress);
     return {
-      decks: buildDeckTree(catalog.decks.filter((d) => !d.filtered)),
+      decks: buildDeckTree(
+        catalog.decks.filter((d) => !d.filtered),
+        new Set(cards.map((c) => c.deckId)),
+      ),
       noteTypes: catalog.noteTypes,
       notes,
       cards,
       reviews,
       media,
       missingMedia: usedMediaNames(notes).filter((name) => !media.has(name)),
-      hasScheduling,
+      hasScheduling: rows.some((r) => r.queue !== 0),
     };
-  } catch (e) {
-    if (signal?.aborted || e instanceof NotAnAnkiDeck || e instanceof BrokenFile) throw e;
-    throw new BrokenFile("The file cannot be read.", { cause: e });
+  } finally {
+    // The data is already read, so a failed close is not worth reporting.
+    await store.close().catch(() => undefined);
   }
 }

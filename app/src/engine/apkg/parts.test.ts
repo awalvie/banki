@@ -1,0 +1,174 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
+import { openMemoryStore } from "../../store/sqlite";
+import { readLegacyCatalog, readModernCatalog } from "./catalog";
+import { readReviews } from "./collection";
+import { BrokenFile, TooLarge, TooOld } from "./errors";
+import { Budget, inflateZstd } from "./limits";
+import { mediaNamesIn, readLegacyMediaMap, safeMediaName } from "./media";
+import { decodeMessage, repeatedBytes, varintField } from "./protobuf";
+
+const wasm = readFileSync(createRequire(import.meta.url).resolve("wa-sqlite/dist/wa-sqlite.wasm"));
+const emptyStore = () => openMemoryStore({ wasm });
+const bytes = (...b: number[]) => new Uint8Array(b);
+const text = (s: string) => new TextEncoder().encode(s);
+
+describe("protobuf", () => {
+  it("lets the last value of a repeated field win", () => {
+    expect(varintField(decodeMessage(bytes(0x08, 1, 0x08, 7)), 1)).toBe(7);
+  });
+
+  it("keeps every value when asked for a repeated field", () => {
+    const message = bytes(0x0a, 1, 65, 0x0a, 1, 66);
+    expect(repeatedBytes(decodeMessage(message), 1).map((b) => b[0])).toEqual([65, 66]);
+  });
+
+  it("throws BrokenFile when a number past 2^53 is read, and only then", () => {
+    const message = decodeMessage(bytes(0x08, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0x10, 3));
+    expect(varintField(message, 2)).toBe(3);
+    expect(() => varintField(message, 1)).toThrow(BrokenFile);
+  });
+
+  it("skips fixed-size fields", () => {
+    expect(varintField(decodeMessage(bytes(0x0d, 1, 2, 3, 4, 0x11, 1, 2, 3, 4, 5, 6, 7, 8, 0x08, 9)), 1)).toBe(9);
+  });
+
+  it.each([
+    ["a cut-off 32-bit field", bytes(0x0d, 1, 2)],
+    ["a cut-off 64-bit field", bytes(0x11, 1, 2, 3)],
+    ["a cut-off varint", bytes(0x08, 0x80)],
+    ["a cut-off length-delimited field", bytes(0x0a, 5, 1)],
+    ["a varint that never ends", bytes(0x08, ...Array(11).fill(0x80))],
+    ["an unknown wire type", bytes(0x0b)],
+  ])("throws BrokenFile for %s", (_name, message) => {
+    expect(() => decodeMessage(message)).toThrow(BrokenFile);
+  });
+});
+
+describe("media names", () => {
+  it.each([
+    ["cat.png", "cat.png"],
+    ["../x.png", null],
+    ["a/b.png", null],
+    ["a\\b.png", null],
+    ["a\0b.png", null],
+    ["..", null],
+    ["", null],
+  ])("safeMediaName(%j)", (name, expected) => {
+    expect(safeMediaName(name)).toBe(expected);
+  });
+
+  it("normalises a name to NFC", () => {
+    expect(safeMediaName("e\u0301.png")).toBe("\u00e9.png");
+  });
+
+  it("finds images and sounds, decoding entities, URL escapes and NFC", () => {
+    const field = `<img class="a" src="x&amp;y.png"> <IMG src='e\u0301.png'><img src=plain.png> [sound:s%20t.mp3]`;
+    expect(mediaNamesIn(field)).toEqual(["x&y.png", "\u00e9.png", "plain.png", "s t.mp3"]);
+  });
+
+  it("skips remote and inline sources", () => {
+    expect(mediaNamesIn(`<img src="https://a.example/x.png"><img src="data:image/png;base64,AA"><img src="//a/x.png">`)).toEqual([]);
+  });
+
+  it("stays fast on a field built to make a scan slow", () => {
+    const start = Date.now();
+    mediaNamesIn("<img ".repeat(200_000));
+    mediaNamesIn("[sound:".repeat(200_000));
+    mediaNamesIn('<img src="'.repeat(200_000));
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+
+  it("rejects a legacy map that is not an object", () => {
+    expect(() => readLegacyMediaMap(text("[1]"))).toThrow(BrokenFile);
+    expect(() => readLegacyMediaMap(text("nope"))).toThrow(BrokenFile);
+  });
+});
+
+describe("limits", () => {
+  const zstdFile = async () => {
+    const { unzipSync } = await import("fflate");
+    const zip = unzipSync(new Uint8Array(readFileSync(new URL("../../../tests/fixtures/apkg/basic-new.apkg", import.meta.url))));
+    return zip["collection.anki21b"];
+  };
+
+  it("unpacks zstd inside the budget", async () => {
+    expect(inflateZstd(await zstdFile(), new Budget(10 ** 7)).length).toBeGreaterThan(100_000);
+  });
+
+  it("stops zstd output over the budget with TooLarge", async () => {
+    const file = await zstdFile();
+    expect(() => inflateZstd(file, new Budget(1000))).toThrow(TooLarge);
+  });
+
+  it("throws BrokenFile for zstd data that is damaged", () => {
+    expect(() => inflateZstd(bytes(1, 2, 3, 4, 5), new Budget())).toThrow(BrokenFile);
+  });
+
+  it("stops when spending goes over", () => {
+    const budget = new Budget(10);
+    budget.spend(10);
+    expect(() => budget.spend(1)).toThrow(TooLarge);
+  });
+});
+
+describe("settings", () => {
+  const legacyStore = async (conf: string, crt = 1788228000) => {
+    const store = await emptyStore();
+    await store.run("CREATE TABLE col (crt, conf, models, decks)");
+    await store.run("INSERT INTO col VALUES (?, ?, '{}', '{}')", [crt, conf]);
+    return store;
+  };
+
+  const modernStore = async (config: Record<string, string>) => {
+    const store = await emptyStore();
+    await store.run("CREATE TABLE col (crt)");
+    await store.run("INSERT INTO col VALUES (1788228000)");
+    await store.run("CREATE TABLE config (KEY, val)");
+    for (const [key, val] of Object.entries(config)) await store.run("INSERT INTO config VALUES (?, ?)", [key, text(val)]);
+    for (const table of ["decks", "notetypes", "fields", "templates"]) {
+      await store.run(`CREATE TABLE ${table} (id, name, kind, config, ntid, ord)`);
+    }
+    return store;
+  };
+
+  it("reads the three settings from old files", async () => {
+    const { counter } = await readLegacyCatalog(await legacyStore('{"rollover":6,"creationOffset":-60,"schedVer":2,"other":{}}'));
+    expect(counter).toEqual({ crt: 1788228000, rollover: 6, creationOffset: -60 });
+  });
+
+  it("uses the default rollover and the offset at the creation time when the file has none", async () => {
+    const { counter } = await readLegacyCatalog(await legacyStore('{"schedVer":2}'));
+    expect(counter.rollover).toBe(4);
+    expect(counter.creationOffset).toBe(new Date(1788228000 * 1000).getTimezoneOffset());
+  });
+
+  it("ignores settings of the wrong type", async () => {
+    const { counter } = await readLegacyCatalog(await legacyStore('{"rollover":"x","creationOffset":null}'));
+    expect(counter.rollover).toBe(4);
+  });
+
+  it("refuses the old scheduler", async () => {
+    await expect(readLegacyCatalog(await legacyStore('{"schedVer":1}'))).rejects.toBeInstanceOf(TooOld);
+    await expect(readModernCatalog(await modernStore({ schedVer: "1" }))).rejects.toBeInstanceOf(TooOld);
+  });
+
+  it("does not parse settings it does not use", async () => {
+    const store = await modernStore({ rollover: "5", creationOffset: "-120", junk: "{not json" });
+    expect((await readModernCatalog(store)).counter).toMatchObject({ rollover: 5, creationOffset: -120 });
+  });
+
+  it("says BrokenFile when a setting it uses is not JSON", async () => {
+    await expect(readModernCatalog(await modernStore({ rollover: "{not json" }))).rejects.toBeInstanceOf(BrokenFile);
+  });
+});
+
+describe("review log", () => {
+  it("maps a type it does not know to unknown", async () => {
+    const store = await emptyStore();
+    await store.run("CREATE TABLE revlog (id, cid, ease, ivl, lastIvl, time, type)");
+    await store.run("INSERT INTO revlog VALUES (1, 2, 3, 4, 5, 6, 9), (2, 2, 0, 0, 0, 0, 4)");
+    expect((await readReviews(store)).map((r) => r.kind)).toEqual(["unknown", "manual"]);
+  });
+});
