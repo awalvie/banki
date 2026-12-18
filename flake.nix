@@ -49,8 +49,15 @@
           };
           banki = pkgs.writeShellApplication {
             name = "banki";
+            # Store files all date from 1970, so a browser would keep an old
+            # index.html after a deploy. Serve a fresh copy, dated now.
             text = ''
-              exec ${pkgs.busybox}/bin/httpd -f -p "''${PORT:-8080}" -h ${web}
+              bb=${pkgs.busybox}/bin
+              root=$("$bb/mktemp" -d)
+              "$bb/cp" -r ${web}/. "$root"
+              "$bb/chmod" -R u+w "$root"
+              "$bb/find" "$root" -exec "$bb/touch" {} +
+              exec "$bb/httpd" -f -p "''${PORT:-8080}" -h "$root"
             '';
           };
         in
