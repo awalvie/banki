@@ -1,7 +1,7 @@
 import type { Store } from "./store";
 
 /** Each item moves the database one version up. Never edit an old item: add a new one. */
-const MIGRATIONS: string[] = [
+const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
   // Ids are banki's own integers. Anki's int64 ids (deck, note, card, review) are kept out for now.
   // The import ticket adds them as extra columns (for example `anki_id`), so a second import can match rows.
   `CREATE TABLE deck (
@@ -102,14 +102,55 @@ const MIGRATIONS: string[] = [
    INSERT INTO pending_cleanup (id) VALUES (1);
    CREATE TRIGGER note_gone AFTER DELETE ON note BEGIN INSERT OR IGNORE INTO pending_cleanup (id) VALUES (1); END;
    CREATE TRIGGER note_changed AFTER UPDATE OF fields ON note BEGIN INSERT OR IGNORE INTO pending_cleanup (id) VALUES (1); END`,
+  // A sub-deck points at its parent, and `name` is its own part only ("Verb", not "Norsk::Verb"). The cascade drops sub-decks with the parent.
+  // `import_key` is set by an import on the decks it makes, so the import finds its own rows again whatever ids SQLite gave.
+  // The view is made again, because it copied the old column list.
+  `DROP VIEW live_deck;
+   ALTER TABLE deck ADD COLUMN parent_id INTEGER REFERENCES deck (id) ON DELETE CASCADE;
+   ALTER TABLE deck ADD COLUMN import_key TEXT;
+   CREATE INDEX deck_parent ON deck (parent_id);
+   CREATE UNIQUE INDEX deck_import_key ON deck (import_key);
+   CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
+  // Decks imported before sub-decks have the whole name, "Norsk::Verb". Make them a tree.
+  splitFlatDecks,
 ];
+
+/**
+ * A deck named "Norsk::Verb" becomes "Verb" under a deck "Norsk". A parent that is not there is made, new and empty
+ * (the standard cover and limit, the time of its first sub-deck). A deck whose name has an empty part ("A::", "::B") stays as it is.
+ * Deleted decks stay as they are. A database with no such deck does not change.
+ */
+async function splitFlatDecks(store: Store): Promise<void> {
+  const decks = await store.all<{ id: number; name: string; created_at: number }>("SELECT id, name, created_at FROM live_deck ORDER BY id");
+  const byPath = new Map(decks.map((d) => [d.name, d.id]));
+  for (const deck of decks) {
+    const parts = deck.name.split("::");
+    if (parts.length < 2 || parts.some((p) => p === "")) continue;
+    let parent: number | null = null;
+    for (let i = 1; i < parts.length; i++) {
+      const path = parts.slice(0, i).join("::");
+      let id = byPath.get(path);
+      if (id === undefined) {
+        [{ id }] = await store.all<{ id: number }>(
+          "INSERT INTO deck (name, parent_id, emoji, cover, new_per_day, created_at) VALUES (?, ?, '📚', 'sun', 10, ?) RETURNING id",
+          [parts[i - 1], parent, deck.created_at],
+        );
+        byPath.set(path, id);
+      }
+      parent = id;
+    }
+    await store.run("UPDATE deck SET name = ?, parent_id = ? WHERE id = ?", [parts.at(-1)!, parent, deck.id]);
+  }
+}
 
 export async function migrate(store: Store): Promise<void> {
   const [row] = await store.all<{ user_version: number }>("PRAGMA user_version");
   for (let v = row.user_version; v < MIGRATIONS.length; v++) {
     await store.run("BEGIN");
     try {
-      await store.run(MIGRATIONS[v]);
+      const step = MIGRATIONS[v];
+      if (typeof step === "string") await store.run(step);
+      else await step(store);
       await store.run(`PRAGMA user_version = ${v + 1}`);
       await store.run("COMMIT");
     } catch (e) {

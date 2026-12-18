@@ -441,3 +441,76 @@ describe("new cards a day", () => {
     expect((await engine.studyMore(deck.id, 10)).cardsLeft()).toBe(3);
   });
 });
+
+describe("a run on a parent deck", () => {
+  /** "Norsk" with the sub-decks "Verb" and "Ord". */
+  const parent = async () => {
+    const ctx = await setup();
+    const { engine, store, add } = ctx;
+    const norsk = await engine.createDeck("Norsk");
+    const verb = await engine.createDeck("Verb");
+    const ord = await engine.createDeck("Ord");
+    await store.run("UPDATE deck SET parent_id = ? WHERE id IN (?, ?)", [norsk.id, verb.id, ord.id]);
+    return { ...ctx, norsk, verb, ord, add };
+  };
+
+  it("takes cards from every sub-deck, each deck's own cards", async () => {
+    const { engine, norsk, verb, ord, add } = await parent();
+    await engine.addCard(norsk.id, { front: "own", back: "b" });
+    await add(2, verb.id);
+    await add(1, ord.id);
+    const run = await engine.startRun(norsk.id);
+    expect(run.deckId).toBe(norsk.id);
+    expect(run.cardsLeft()).toBe(4);
+  });
+
+  it("lets each sub-deck bring in as many new cards as its own limit", async () => {
+    const { engine, norsk, verb, ord, add } = await parent();
+    await add(5, verb.id);
+    await add(5, ord.id);
+    await engine.setNewPerDay(verb.id, 2);
+    await engine.setNewPerDay(ord.id, 3);
+    const run = await engine.startRun(norsk.id);
+    expect(run.cardsLeft()).toBe(5);
+    expect((await engine.listDecks()).find((d) => d.id === norsk.id)!.new).toBe(5);
+  });
+
+  it("counts a new card rated today against its own deck's limit", async () => {
+    const { engine, norsk, verb, ord, add } = await parent();
+    await add(3, verb.id);
+    await add(3, ord.id);
+    await engine.setNewPerDay(verb.id, 1);
+    await engine.setNewPerDay(ord.id, 1);
+    await rateAll(await engine.startRun(norsk.id), "easy");
+    expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(0);
+    expect((await engine.listDecks()).find((d) => d.id === norsk.id)!.new).toBe(0);
+  });
+
+  it("shows the cards that are due before the new ones, from all sub-decks", async () => {
+    const { engine, clock, norsk, verb, ord, add } = await parent();
+    await add(1, verb.id);
+    await rateAll(await engine.startRun(verb.id), "easy");
+    await add(1, ord.id);
+    clock.set(clock.now() + 30 * DAY);
+    const run = await engine.startRun(norsk.id);
+    expect(await rateAll(run, "easy")).toEqual(["f0", "f0"]);
+  });
+
+  it("studies more of the new cards of every sub-deck, past the limit", async () => {
+    const { engine, norsk, verb, ord, add } = await parent();
+    await add(3, verb.id);
+    await add(3, ord.id);
+    await engine.setNewPerDay(verb.id, 0);
+    await engine.setNewPerDay(ord.id, 0);
+    expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(0);
+    expect((await engine.studyMore(norsk.id, 4)).cardsLeft()).toBe(4);
+  });
+
+  it("leaves out a deleted sub-deck", async () => {
+    const { engine, norsk, verb, ord, add } = await parent();
+    await add(2, verb.id);
+    await add(2, ord.id);
+    await engine.deleteDeck(verb.id);
+    expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(2);
+  });
+});

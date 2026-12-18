@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input, Label, NumberField, Radio, RadioGroup, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Cover } from "../components/Cover";
-import { COVERS, EMOJI, type CoverId, type Deck, type EmojiId } from "../engine";
+import { COVERS, EMOJI, type CoverId, type DeckNode, type EmojiId } from "../engine";
 import { Sheet } from "./Sheet";
 
 /** Names of the built-in pictures. A screen reader says them. */
@@ -22,7 +22,7 @@ function Actions({ onClose, cta, isDisabled, danger }: { onClose: () => void; ct
   );
 }
 
-export function RenameDialog({ deck, onSave, onClose }: DialogProps & { deck: Deck; onSave: (name: string) => void }) {
+export function RenameDialog({ deck, onSave, onClose }: DialogProps & { deck: DeckNode; onSave: (name: string) => void }) {
   const [name, setName] = useState(deck.name);
   const ok = name.trim().length > 0;
   return (
@@ -38,7 +38,7 @@ export function RenameDialog({ deck, onSave, onClose }: DialogProps & { deck: De
   );
 }
 
-export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Deck; onSave: (c: { cover: CoverId; emoji: EmojiId }) => void }) {
+export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: DeckNode; onSave: (c: { cover: CoverId; emoji: EmojiId }) => void }) {
   const [cover, setCover] = useState<CoverId>(deck.cover);
   const [emoji, setEmoji] = useState<EmojiId>(deck.emoji);
   return (
@@ -66,7 +66,7 @@ export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Dec
   );
 }
 
-export function PerDayDialog({ deck, onSave, onClose }: DialogProps & { deck: Deck; onSave: (count: number) => void }) {
+export function PerDayDialog({ deck, onSave, onClose }: DialogProps & { deck: DeckNode; onSave: (count: number) => void }) {
   const [count, setCount] = useState(deck.newPerDay);
   const ok = !Number.isNaN(count);
   return (
@@ -82,11 +82,13 @@ export function PerDayDialog({ deck, onSave, onClose }: DialogProps & { deck: De
   );
 }
 
-export function DeleteDialog({ deck, onConfirm, onClose }: DialogProps & { deck: Deck; onConfirm: () => void }) {
+export function DeleteDialog({ deck, onConfirm, onClose }: DialogProps & { deck: DeckNode; onConfirm: () => void }) {
   return (
     <Sheet isOpen title={`Delete ${deck.name}?`} onClose={onClose} alert>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); onConfirm(); }}>
-        <p className="bk-dialog-body">Its {deck.cards.toLocaleString("en")} {deck.cards === 1 ? "card goes" : "cards go"} too.</p>
+        <p className="bk-dialog-body">
+          Its {deck.cards.toLocaleString("en")} {deck.cards === 1 ? "card goes" : "cards go"} too{deck.children.length > 0 && ", and its sub-decks"}.
+        </p>
         <Actions onClose={onClose} cta="Delete" danger />
       </form>
     </Sheet>

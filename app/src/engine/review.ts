@@ -2,6 +2,7 @@ import { canShow } from "./card-kind";
 import type { Card, Clock } from "./engine";
 import { dayStart, nextDayStart } from "./day";
 import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
+import { subtree } from "./tree-sql";
 import type { SqlValue, Statement, Store } from "./store";
 
 /** Cards in (re)learning that fall due this soon show now, when no other card is waiting. */
@@ -185,10 +186,15 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     };
   }
 
-  const live = async (deckId: number) => {
-    const [deck] = await store.all<{ new_per_day: number }>("SELECT new_per_day FROM live_deck WHERE id = ?", [deckId]);
-    if (!deck) throw new Error(NO_DECK);
-    return deck;
+  /** The deck and its sub-decks, all the way down, parents first. Throws when the deck is not there. */
+  const tree = async (deckId: number) => {
+    const decks = await store.all<{ id: number; new_per_day: number }>(
+      `WITH RECURSIVE ${subtree()}
+       SELECT deck.id, deck.new_per_day FROM live_deck deck JOIN tree ON tree.id = deck.id ORDER BY deck.id`,
+      [deckId],
+    );
+    if (decks.length === 0) throw new Error(NO_DECK);
+    return decks;
   };
 
   /** New cards of a deck that are not paused, in the order they were made (imports: Anki's order). */
@@ -196,22 +202,28 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     ids("SELECT id FROM card WHERE deck_id = ? AND suspended = 0 AND state = 'new' ORDER BY position IS NULL, position, id LIMIT ?", [deckId, limit]);
 
   return {
+    /** Studying a deck studies its sub-decks too. Each deck lets in its own number of new cards. */
     async startRun(deckId: number) {
-      const deck = await live(deckId);
+      const decks = await tree(deckId);
       const now = clock.now();
       const due = dueCondition(now);
-      const [{ n }] = await store.all<{ n: number }>(`SELECT ${introducedToday("?")} AS n`, [deckId, dayStart(now)]);
-      const where = `card.deck_id = ? AND ${due.sql}`;
-      const learning = await ids(`SELECT id FROM card WHERE ${where} AND card.state IN ('learning', 'relearning') ORDER BY due, id`, [deckId, ...due.params]);
-      const reviews = await ids(`SELECT id FROM card WHERE ${where} AND card.state = 'review' ORDER BY due, id`, [deckId, ...due.params]);
-      const fresh = await newCards(deckId, Math.max(0, deck.new_per_day - n));
+      const where = `card.deck_id IN (${decks.map(() => "?").join(", ")}) AND ${due.sql}`;
+      const params = [...decks.map((d) => d.id), ...due.params];
+      const learning = await ids(`SELECT id FROM card WHERE ${where} AND card.state IN ('learning', 'relearning') ORDER BY due, id`, params);
+      const reviews = await ids(`SELECT id FROM card WHERE ${where} AND card.state = 'review' ORDER BY due, id`, params);
+      const fresh: number[] = [];
+      for (const deck of decks) {
+        const [{ n }] = await store.all<{ n: number }>(`SELECT ${introducedToday("?")} AS n`, [deck.id, dayStart(now)]);
+        fresh.push(...(await newCards(deck.id, Math.max(0, deck.new_per_day - n))));
+      }
       return makeRun(deckId, [...learning, ...reviews, ...fresh]);
     },
 
-    /** A run of the next `count` new cards, past today's limit. */
+    /** A run of the next `count` new cards of the deck and its sub-decks, past today's limit. */
     async studyMore(deckId: number, count: number) {
-      await live(deckId);
-      return makeRun(deckId, await newCards(deckId, Math.max(0, count)));
+      const queue: number[] = [];
+      for (const deck of await tree(deckId)) queue.push(...(await newCards(deck.id, Math.max(0, count) - queue.length)));
+      return makeRun(deckId, queue);
     },
   };
 }

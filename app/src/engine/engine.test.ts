@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryStore, testImporter } from "../test/memory-store";
-import { createEngine } from "./engine";
+import { createEngine, flatDecks, relatives } from "./engine";
+import { migrate } from "./schema";
 import type { Clock } from "./engine";
 
 const fixedClock = (start = Date.UTC(2026, 11, 18, 9, 0, 0)): Clock & { set(ms: number): void } => {
@@ -32,6 +33,7 @@ describe("decks", () => {
     const deck = await engine.createDeck("Norsk ord");
     const list = await engine.listDecks();
     expect(list).toEqual([deck]);
+    expect(deck.children).toEqual([]);
     expect(deck).toMatchObject({ name: "Norsk ord", due: 0, new: 0, newPerDay: 10 });
     expect(deck.emoji).not.toBe("");
   });
@@ -98,6 +100,130 @@ describe("decks", () => {
   });
 });
 
+/** A parent "Norsk" with sub-decks "Verb" and "Ord", and "Ord" has its own sub-deck "Dyr". Sub-decks come from an import; here the link is set by hand. */
+const tree = async () => {
+  const ctx = await setup();
+  const make = async (name: string, parent?: { id: number }) => {
+    const deck = await ctx.engine.createDeck(name);
+    if (parent) await ctx.store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [parent.id, deck.id]);
+    return deck;
+  };
+  const norsk = await make("Norsk");
+  const verb = await make("Verb", norsk);
+  const ord = await make("Ord", norsk);
+  const dyr = await make("Dyr", ord);
+  const other = await make("Other");
+  return { ...ctx, norsk, verb, ord, dyr, other };
+};
+
+describe("sub-decks", () => {
+  it("lists the top decks, each with its sub-decks below it", async () => {
+    const { engine, norsk, verb, ord, dyr, other } = await tree();
+    const list = await engine.listDecks();
+    expect(list.map((d) => d.id)).toEqual([norsk.id, other.id]);
+    expect(list[0].children.map((d) => [d.name, d.parentId])).toEqual([["Verb", norsk.id], ["Ord", norsk.id]]);
+    expect(list[0].children[1].children.map((d) => [d.id, d.parentId])).toEqual([[dyr.id, ord.id]]);
+    expect(list[0].children[0].id).toBe(verb.id);
+  });
+
+  it("adds the cards, due and new counts of the sub-decks to the parent", async () => {
+    const { engine, clock, norsk, verb, ord, dyr } = await tree();
+    for (const [deck, n] of [[norsk, 1], [verb, 2], [ord, 3], [dyr, 4]] as const) {
+      for (let i = 0; i < n; i++) await engine.addCard(deck.id, { front: `${deck.name}${i}`, back: "b" });
+    }
+    await engine.setNewPerDay(dyr.id, 2);
+    const [top] = await engine.listDecks();
+    const [v, o] = top.children;
+    expect([v.cards, v.new]).toEqual([2, 2]);
+    expect([o.children[0].cards, o.children[0].new]).toEqual([4, 2]);
+    expect([o.cards, o.new, o.newAvailable]).toEqual([7, 5, 7]);
+    expect([top.cards, top.new, top.newAvailable]).toEqual([10, 8, 10]);
+    // A card that was rated Easy in a sub-deck is due a few days on: it adds to no due count today.
+    await rateFirst(engine, verb.id);
+    clock.set(clock.now() + 30 * 86_400_000);
+    const [later] = await engine.listDecks();
+    expect([later.due, later.children[0].due]).toEqual([1, 1]);
+  });
+
+  it("deletes the sub-decks with the parent and Undo brings them all back", async () => {
+    const { engine, norsk, other } = await tree();
+    const before = await engine.listDecks();
+    expect((await engine.deleteDeck(norsk.id)).id).toBe(norsk.id);
+    expect((await engine.listDecks()).map((d) => d.id)).toEqual([other.id]);
+    expect((await engine.undeleteDeck(norsk.id)).id).toBe(norsk.id);
+    expect(await engine.listDecks()).toEqual(before);
+  });
+
+  it("keeps a sub-deck deleted on its own deleted when the parent comes back", async () => {
+    const { engine, clock, norsk, verb } = await tree();
+    await engine.deleteDeck(verb.id);
+    clock.set(clock.now() + 1000);
+    await engine.deleteDeck(norsk.id);
+    await engine.undeleteDeck(norsk.id);
+    const [top] = await engine.listDecks();
+    expect(top.children.map((d) => d.name)).toEqual(["Ord"]);
+  });
+
+  it("deletes the cards of the sub-decks for good with the parent", async () => {
+    const { store, engine, clock, norsk, dyr } = await tree();
+    await engine.addCard(dyr.id, { front: "hund", back: "dog" });
+    await engine.deleteDeck(norsk.id);
+    clock.set(clock.now() + 61 * 60 * 1000);
+    await createEngine({ store, clock, importer: testImporter(store, clock) });
+    expect(await store.all("SELECT id FROM deck WHERE id <> (SELECT MAX(id) FROM deck)")).toEqual([]);
+    expect(await store.all("SELECT id FROM card")).toEqual([]);
+    expect(await store.all("SELECT id FROM note")).toEqual([]);
+  });
+
+  it("lists and counts the cards of the sub-decks with the parent's own", async () => {
+    const { engine, norsk, verb, ord, dyr } = await tree();
+    await engine.addCard(norsk.id, { front: "a", back: "x" });
+    await engine.addCard(verb.id, { front: "b", back: "x" });
+    await engine.addCard(dyr.id, { front: "c", back: "x" });
+    expect((await engine.listCards(norsk.id)).map((c) => c.front)).toEqual(["a", "b", "c"]);
+    expect(await engine.countCards(norsk.id, "x")).toBe(3);
+    expect((await engine.listCards(ord.id)).map((c) => c.front)).toEqual(["c"]);
+    expect((await engine.listCards(norsk.id, "B")).map((c) => c.front)).toEqual(["b"]);
+  });
+
+  it("brings the parents back with a sub-deck that is undone while they are deleted", async () => {
+    const { engine, clock, norsk, ord, dyr } = await tree();
+    await engine.deleteDeck(dyr.id);
+    clock.set(clock.now() + 1000);
+    await engine.deleteDeck(norsk.id);
+    await engine.undeleteDeck(dyr.id);
+    const [top] = await engine.listDecks();
+    expect(top.id).toBe(norsk.id);
+    expect(top.children.map((d) => d.id)).toEqual([ord.id]);
+    expect(top.children[0].children.map((d) => d.id)).toEqual([dyr.id]);
+  });
+
+  it("does not hang on a loop of parents made by hand", async () => {
+    const { store, engine, norsk, verb } = await tree();
+    await store.run("UPDATE deck SET parent_id = ? WHERE id = ?", [verb.id, norsk.id]);
+    await engine.addCard(verb.id, { front: "a", back: "b" });
+    expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(1);
+    expect(await engine.countCards(verb.id)).toBe(1);
+    await engine.deleteDeck(norsk.id);
+    await engine.undeleteDeck(norsk.id);
+    expect((await engine.listDecks()).map((d) => d.name)).toEqual(["Other"]);
+  });
+
+  it("gives the ancestors and the descendants of a deck", async () => {
+    const { engine, norsk, verb, ord, dyr, other } = await tree();
+    const flat = flatDecks(await engine.listDecks());
+    expect([...relatives(flat, ord.id)].sort()).toEqual([norsk.id, dyr.id].sort());
+    expect([...relatives(flat, verb.id)]).toEqual([norsk.id]);
+    expect([...relatives(flat, other.id)]).toEqual([]);
+    expect([...relatives(flat, dyr.id)].sort()).toEqual([norsk.id, ord.id].sort());
+  });
+
+  it("lists every deck in one line, a parent first, with its full name", async () => {
+    const { engine } = await tree();
+    expect(flatDecks(await engine.listDecks()).map((d) => d.path)).toEqual(["Norsk", "Norsk::Verb", "Norsk::Ord", "Norsk::Ord::Dyr", "Other"]);
+  });
+});
+
 describe("deck cards", () => {
   it("counts the cards in the deck", async () => {
     const { engine } = await setup();
@@ -110,8 +236,8 @@ describe("rename", () => {
     const { engine } = await setup();
     const deck = await engine.createDeck("Old");
     const renamed = await engine.renameDeck(deck.id, "  New name ");
-    expect(renamed).toEqual({ ...deck, name: "New name" });
-    expect(await engine.listDecks()).toEqual([renamed]);
+    expect(await engine.listDecks()).toEqual([{ ...deck, name: "New name" }]);
+    expect(renamed).toMatchObject({ id: deck.id, name: "New name" });
   });
 
   it("refuses an empty name and keeps the old one", async () => {
@@ -143,7 +269,7 @@ describe("cover", () => {
     const deck = await engine.createDeck("Pics");
     const changed = await engine.setCover(deck.id, { cover: "mist", emoji: "🔭" });
     expect(changed).toMatchObject({ id: deck.id, name: "Pics", cover: "mist", emoji: "🔭" });
-    expect(await engine.listDecks()).toEqual([changed]);
+    expect(await engine.listDecks()).toEqual([{ ...changed, children: [] }]);
   });
 
   it("refuses a drawing or emoji that is not built in", async () => {
@@ -204,7 +330,7 @@ describe("delete and undo", () => {
     expect(before).toMatchObject({ id: a.id, newPerDay: 3, cover: "peach" });
     await engine.deleteDeck(a.id);
     const back = await engine.undeleteDeck(a.id);
-    expect(back).toEqual(before);
+    expect({ ...back, children: [] }).toEqual(before);
     expect(await engine.listDecks()).toEqual([before, b]);
   });
 
@@ -232,7 +358,7 @@ describe("delete and undo", () => {
   it("returns the deck it deleted", async () => {
     const { engine } = await setup();
     const a = await engine.createDeck("A");
-    expect(await engine.deleteDeck(a.id)).toEqual(a);
+    expect(await engine.deleteDeck(a.id)).toEqual({ ...a, children: undefined });
   });
 
   it("keeps a deleted deck for an hour when the engine starts again", async () => {
@@ -614,5 +740,36 @@ describe("paging and counting", () => {
     expect(await engine.countCards(deck.id)).toBe(5);
     expect(await engine.countCards(deck.id, "ODD")).toBe(3);
     expect((await engine.listCards(deck.id, "odd", { limit: 2 })).map((c) => c.front)).toEqual(["f1", "f3"]);
+  });
+});
+
+describe("flat deck names from before sub-decks", () => {
+  /** Put a database back one step, so the next start splits the flat names. */
+  const flatDatabase = async (names: string[]) => {
+    const { store, clock } = await setup();
+    const [{ user_version }] = await store.all<{ user_version: number }>("PRAGMA user_version");
+    for (const [i, name] of names.entries()) {
+      await store.run("INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, '📚', 'sun', 10, ?)", [name, clock.now() + i]);
+    }
+    await store.run(`PRAGMA user_version = ${user_version - 1}`);
+    await migrate(store);
+    return createEngine({ store, clock, importer: testImporter(store, clock) });
+  };
+
+  it("makes a tree of them, and makes the parents that are missing", async () => {
+    const engine = await flatDatabase(["Norsk::Verb", "Norsk::Ord::Dyr", "Alone", "Norsk ord"]);
+    expect(flatDecks(await engine.listDecks()).map((d) => d.path)).toEqual(["Norsk", "Norsk::Verb", "Norsk::Ord", "Norsk::Ord::Dyr", "Alone", "Norsk ord"]);
+  });
+
+  it("uses a parent that is already a deck, and leaves names with an empty part alone", async () => {
+    const engine = await flatDatabase(["Norsk", "Norsk::Verb", "A::", "::B"]);
+    const tops = await engine.listDecks();
+    expect(tops.map((d) => d.name)).toEqual(["Norsk", "A::", "::B"]);
+    expect(tops[0].children.map((d) => d.name)).toEqual(["Verb"]);
+  });
+
+  it("changes nothing in a database that has none", async () => {
+    const engine = await flatDatabase(["Norsk", "Verb"]);
+    expect((await engine.listDecks()).map((d) => [d.name, d.children.length])).toEqual([["Norsk", 0], ["Verb", 0]]);
   });
 });

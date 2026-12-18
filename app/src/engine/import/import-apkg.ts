@@ -32,12 +32,14 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     signal?.throwIfAborted();
 
     const [{ decks: existingDecks }] = await store.all<{ decks: number }>("SELECT COUNT(*) AS decks FROM live_deck");
-    // One time for the whole import: the new decks are found again by it.
     const now = clock.now();
+    // The new decks carry this key, so they are found again by it, whatever ids they got and whoever else writes.
+    const importKey = crypto.randomUUID();
     const plan = await planImport(collection, {
       now,
+      importKey,
       existingDecks,
-      keepBoth: ifHere === "keepBoth" ? { deckNames: (await store.all<{ name: string }>("SELECT name FROM live_deck")).map((d) => d.name) } : undefined,
+      keepBoth: ifHere === "keepBoth" ? { deckNames: (await store.all<{ name: string }>("SELECT name FROM live_deck WHERE parent_id IS NULL")).map((d) => d.name) } : undefined,
       mediaHere: await readMedia(store, [...collection.media.keys()]),
       existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
       replay: await replayMemory(),
@@ -56,7 +58,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
 
     return {
       hasScheduling: collection.hasScheduling,
-      decks: await decksWritten(store, plan.decks, now),
+      decks: await decksWritten(store, plan.decks),
       update: plan.update,
     };
   };
@@ -72,12 +74,13 @@ async function refuseDecksThatAreHere(store: Store, noteDecks: [string, string][
   }
 }
 
-/** The ids SQLite gave the new decks. They were made by this write, with this name and time. */
-async function decksWritten(store: Store, decks: Plan["decks"], createdAt: number): Promise<ImportedDeck[]> {
+/** The new decks with the ids SQLite gave them, found by the import's own keys. A deck that was already here has its id. */
+async function decksWritten(store: Store, decks: Plan["decks"]): Promise<ImportedDeck[]> {
   const fresh = decks.filter((d) => d.id === undefined);
-  const ids = fresh.length === 0 ? [] : await store.all<{ id: number; name: string }>(
-    `SELECT id, name FROM deck WHERE created_at = ? AND name IN (${fresh.map(() => "?").join(", ")}) ORDER BY id DESC`,
-    [createdAt, ...fresh.map((d) => d.name)],
+  const rows = fresh.length === 0 ? [] : await store.all<{ id: number; import_key: string }>(
+    `SELECT id, import_key FROM deck WHERE import_key IN (${fresh.map(() => "?").join(", ")})`,
+    fresh.map((d) => d.key),
   );
-  return decks.map((d) => ({ ...d, id: d.id ?? ids.find((row) => row.name === d.name)!.id }));
+  const ids = new Map(rows.map((r) => [r.import_key, r.id]));
+  return decks.map(({ key, ...d }) => ({ ...d, id: d.id ?? ids.get(key)! }));
 }

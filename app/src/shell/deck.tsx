@@ -70,10 +70,10 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
 type Shown = { cards: Card[]; total: number };
 
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
-  const { decks, status, engine, changes } = useEngine();
+  const { flat, status, engine, changes } = useEngine();
   const study = useStudy();
   const narrow = useNarrow();
-  const deck = decks.find((d) => d.id === id);
+  const deck = flat.find((d) => d.id === id);
   const [query, setQuery] = useState("");
   const needle = useDebounced(query, SEARCH_DELAY_MS);
   const [shown, setShown] = useState<Shown | null>(null);

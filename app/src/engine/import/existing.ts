@@ -4,8 +4,8 @@ import type { Store } from "../store";
 
 /** What banki already holds of a file: the rows an update compares with. */
 export interface Existing {
-  /** The live decks, oldest first. */
-  decks: { id: number; name: string; emoji: EmojiId; cover: CoverId }[];
+  /** The live decks, oldest first. `name` is the deck's own part, `path` the full name ("Norsk::Verb"). */
+  decks: { id: number; name: string; path: string; emoji: EmojiId; cover: CoverId }[];
   notes: Map<string, { kind: string; fields: string; mod: number }>;
   cards: Map<string, ExistingCard>;
 }
@@ -23,7 +23,13 @@ export const cardKey = (guid: string, ord: number) => `${guid}#${ord}`;
 const PER_QUERY = 500;
 
 export async function loadExisting(store: Store, col: ReadCollection): Promise<Existing> {
-  const decks = await store.all<Existing["decks"][number]>("SELECT id, name, emoji, cover FROM live_deck ORDER BY id");
+  const rows = await store.all<Omit<Existing["decks"][number], "path"> & { parent_id: number | null }>("SELECT id, name, parent_id, emoji, cover FROM live_deck ORDER BY id");
+  const byId = new Map(rows.map((d) => [d.id, d]));
+  const pathOf = (d: (typeof rows)[number], seen = new Set<number>()): string => {
+    const parent = d.parent_id === null || seen.has(d.id) ? undefined : byId.get(d.parent_id);
+    return parent ? `${pathOf(parent, seen.add(d.id))}::${d.name}` : d.name;
+  };
+  const decks = rows.map((d) => ({ id: d.id, name: d.name, path: pathOf(d), emoji: d.emoji, cover: d.cover }));
   const existing: Existing = { decks, notes: new Map(), cards: new Map() };
   const guids = col.notes.map((n) => n.guid);
   for (let at = 0; at < guids.length; at += PER_QUERY) {

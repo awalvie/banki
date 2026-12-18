@@ -25,6 +25,7 @@ Sample cards (Norsk ord):
 - Line: **49 cards due today**
 - Each row: deck name · "37 due · 10 new" · button **Study**
 - A deck with nothing due: "Nothing due · 5 new"
+- Sub-decks (new): rows below their parent, indented, with their own part of the name ("Verb", not "Norsk::Verb"). A parent row has a chevron that opens and closes its sub-decks, and its counts include them. The chevron label comes from the browser library: "Expand" · "Collapse".
 - Actions: **Import deck** · **New deck**
 - Empty state (first run): **No decks yet.** "Bring your Anki decks over, progress and all." Buttons: **Import from Anki** · **Start a new deck**
 
@@ -93,7 +94,7 @@ All strings below are new. They were not in the design flow.
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
 - Backup dialog (until backup is built): "Backup is not ready yet." Button **Close**. Link: **About banki**
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
-- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck · I Import
+- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or the sub-decks of a parent _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
 ## 7. Deck options (new)
 
@@ -103,7 +104,7 @@ All strings below are new.
 - Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
 - Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
 - New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
-- Delete dialog: title **Delete Norsk ord?**, body "Its 1,240 cards go too." ("Its 1 card goes too."), buttons **Cancel** · **Delete**
+- Delete dialog: title **Delete Norsk ord?**, body "Its 1,240 cards go too." ("Its 1 card goes too."). A deck with sub-decks: "Its 6 cards go too, and its sub-decks." _(new)_, buttons **Cancel** · **Delete**
 - Toast after delete: "Deleted Norsk ord." Button **Undo**
 - Save error toast: "banki couldn't save that." Undo error toast: "banki couldn't bring it back."
 - Deck route placeholder, deck missing: **That deck isn't here.** Link **Back to decks**

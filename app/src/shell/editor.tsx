@@ -7,7 +7,7 @@ import { Button } from "../components/Button";
 import { canEdit, type Card } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { nextReview } from "./format";
+import { nextReview, pathLabel } from "./format";
 import { useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { Sheet } from "./Sheet";
@@ -47,7 +47,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
 }
 
 function CardForm({ deckId, card, onClose }: EditorProps) {
-  const { decks, engine, change } = useEngine();
+  const { flat, engine, change } = useEngine();
   const [front, setFront] = useState(card?.front ?? "");
   const [back, setBack] = useState(card?.back ?? "");
   const [target, setTarget] = useState(deckId);
@@ -141,8 +141,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             </RACButton>
             <Popover className="bk-pop is-select">
               <ListBox className="bk-menu">
-                {decks.map((d) => (
-                  <ListBoxItem key={d.id} id={d.id} textValue={d.name} className="bk-item">{d.emoji} {d.name}</ListBoxItem>
+                {flat.map((d) => (
+                  <ListBoxItem key={d.id} id={d.id} textValue={pathLabel(d.path)} className="bk-item">{d.emoji} {pathLabel(d.path)}</ListBoxItem>
                 ))}
               </ListBox>
             </Popover>

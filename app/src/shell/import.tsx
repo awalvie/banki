@@ -4,7 +4,7 @@ import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import type { ImportedDeck } from "../engine";
 import { Band } from "./Band";
-import { formatCount } from "./format";
+import { formatCount, pathLabel } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
 import { useKeys } from "./keys";
 import { go, replace } from "./route";
@@ -82,7 +82,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
 function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }) {
   const { start, reset } = useImport();
   return (
-    <Sheet isOpen alert title={`${phase.deck} is already here.`} onClose={reset}>
+    <Sheet isOpen alert title={`${pathLabel(phase.deck)} is already here.`} onClose={reset}>
       <div className="bk-dialog-actions is-stack">
         <Button autoFocus onPress={() => start(phase.file, "update")}>Update it</Button>
         <Button variant="secondary" onPress={() => start(phase.file, "keepBoth")}>Keep both</Button>
@@ -160,11 +160,11 @@ export function ImportedScreen() {
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         {only && <span className="bk-arrive-emoji" aria-hidden="true">{only.emoji}</span>}
-        {update ? "Updated" : "Imported"} {only ? `${only.name}.` : `${decks.length} decks.`}
+        {update ? "Updated" : "Imported"} {only ? `${pathLabel(only.name)}.` : `${decks.length} decks.`}
       </h1>
       {!only && (
         <ul className="bk-arrive-decks">
-          {decks.map((d) => <li key={d.id}>{d.name} · {formatCount(d.cards)} cards</li>)}
+          {decks.map((d) => <li key={d.id}>{pathLabel(d.name)} · {formatCount(d.cards)} cards</li>)}
         </ul>
       )}
       {update ? (

@@ -1,12 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { createEngine, type Deck, type Engine, type Run } from "../engine";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createEngine, flatDecks, type DeckNode, type Engine, type FlatDeck, type Run } from "../engine";
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
 
 type EngineState = {
   status: "loading" | "error" | "ready";
-  decks: Deck[];
+  /** The top decks, each with its sub-decks in `children`. */
+  decks: DeckNode[];
+  /** Every deck in one list, a parent before its sub-decks, with the full name in `path`. */
+  flat: FlatDeck[];
   /** Where the data lives. null until the store is open. */
   mode: StoreMode | null;
   /** The engine, for reads. null until the store is open. */
@@ -37,7 +40,7 @@ type Open = { status: "loading" } | { status: "error" } | { status: "ready"; eng
 /** Opens the store and the engine, then hands the deck list to the screens. */
 export function EngineProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<Open>({ status: "loading" });
-  const [decks, setDecks] = useState<Deck[]>([]);
+  const [decks, setDecks] = useState<DeckNode[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -81,6 +84,7 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     }
   }, [engine]);
 
-  const value: EngineState = { status: open.status, decks, mode: open.status === "ready" ? open.mode : null, engine, change, changes, run, startRun };
+  const flat = useMemo(() => flatDecks(decks), [decks]);
+  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

@@ -6,6 +6,7 @@ import { purgeStatements, readMedia, type MediaFile } from "./media";
 import { canEdit, type CardKind } from "./card-kind";
 import { insertRows } from "./rows";
 import { migrate } from "./schema";
+import { ancestors, subtree } from "./tree-sql";
 import type { SqlValue, Store } from "./store";
 
 export type Clock = { now(): number };
@@ -20,19 +21,41 @@ export type EmojiId = "🇳🇴" | "🌍" | "🐹" | "📚" | "🧠" | "🎸" | 
 
 export type Deck = {
   id: number;
+  /** The deck's own name. A sub-deck "Norsk::Verb" is named "Verb", and its parent is "Norsk". */
   name: string;
+  /** The deck this one sits in. null for a top deck. */
+  parentId: number | null;
   emoji: EmojiId;
   cover: CoverId;
   newPerDay: number;
   createdAt: number;
-  /** All cards in the deck. */
+  /** All cards in the deck. A parent counts its sub-decks too, in this and the three counts below. */
   cards: number;
   /** Cards due today: reviews due before the day ends (4 am), learning cards due soon. Paused cards are left out. */
   due: number;
-  /** New cards to study today: up to `newPerDay`, less the ones already introduced today. */
+  /** New cards to study today: up to `newPerDay`, less the ones already introduced today. Each sub-deck keeps its own limit. */
   new: number;
   /** New cards in the deck that are not paused, whatever today's limit is. "Study more" draws from these. */
   newAvailable: number;
+};
+
+/** A deck with its sub-decks, in the order they were made. Their counts are in the parent's counts. */
+export type DeckNode = Deck & { children: DeckNode[] };
+
+/** A deck of `flatDecks`, with its full name. */
+export type FlatDeck = DeckNode & { path: string };
+
+/** Every deck of the tree in one list, a parent before its sub-decks. `path` is the full name, "Norsk::Verb". */
+export const flatDecks = (decks: DeckNode[], prefix = ""): FlatDeck[] =>
+  decks.flatMap((d) => [{ ...d, path: prefix + d.name }, ...flatDecks(d.children, `${prefix}${d.name}::`)]);
+
+/** The ids of a deck's ancestors and descendants (not the deck). */
+export const relatives = (decks: FlatDeck[], id: number): Set<number> => {
+  const deck = decks.find((d) => d.id === id);
+  const below = (d: DeckNode): number[] => d.children.flatMap((c) => [c.id, ...below(c)]);
+  const ids = new Set(deck ? below(deck) : []);
+  for (let up = deck?.parentId; up != null; up = decks.find((d) => d.id === up)?.parentId) ids.add(up);
+  return ids;
 };
 
 export type CardState = "new" | "learning" | "review" | "relearning";
@@ -64,18 +87,19 @@ export type CardPage = { after?: number; limit?: number };
 export type DeletedCard = { undo(): Promise<Card> };
 
 export interface Engine {
-  createDeck(name: string): Promise<Deck>;
-  listDecks(): Promise<Deck[]>;
+  createDeck(name: string): Promise<DeckNode>;
+  /** The top decks, each with its `children`. A parent's counts include its sub-decks. */
+  listDecks(): Promise<DeckNode[]>;
   renameDeck(id: number, name: string): Promise<Deck>;
   setCover(id: number, cover: { cover: CoverId; emoji: EmojiId }): Promise<Deck>;
   /** A whole number, 0 or more. */
   setNewPerDay(id: number, count: number): Promise<Deck>;
-  /** Hides the deck. `undeleteDeck` brings it back as it was. A deleted deck goes for good when the engine starts an hour or more after the delete. */
+  /** Hides the deck and its sub-decks. `undeleteDeck` brings them back as they were. A deleted deck goes for good when the engine starts an hour or more after the delete. */
   deleteDeck(id: number): Promise<Deck>;
   undeleteDeck(id: number): Promise<Deck>;
   addCard(deckId: number, text: CardText): Promise<Card>;
   getCard(id: number): Promise<Card | null>;
-  /** The cards of one deck, oldest first. `query` keeps cards whose front or back holds that text. */
+  /** The cards of one deck and its sub-decks, oldest first. `query` keeps cards whose front or back holds that text. */
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
   /** How many cards `listCards` would find with no page. */
   countCards(deckId: number, query?: string): Promise<number>;
@@ -103,7 +127,7 @@ export const DEFAULT_EMOJI: EmojiId = "📚";
 const MAX_NAME = 100;
 export const DEFAULT_NEW_PER_DAY = 10;
 
-type DeckRow = { id: number; name: string; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
+type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
 type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
 type CardRow = {
   id: number;
@@ -125,6 +149,7 @@ type CardRow = {
 const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   id: r.id,
   name: r.name,
+  parentId: r.parent_id,
   emoji: r.emoji,
   cover: r.cover,
   newPerDay: r.new_per_day,
@@ -150,6 +175,24 @@ const plainText = (fields: string[]): CardText => ({
   front: fields.map((f) => unwrapClozes(f).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).find((f) => f !== "") ?? "",
   back: "",
 });
+
+/** The decks of one list as a tree. A parent adds its sub-decks to its counts. A deck whose parent is not in the list is a top deck. */
+const toTree = (rows: DeckCountRow[]): DeckNode[] => {
+  const byId = new Map(rows.map((r) => [r.id, { ...toDeck(r), children: [] as DeckNode[] }]));
+  const top: DeckNode[] = [];
+  for (const deck of byId.values()) (byId.get(deck.parentId ?? -1)?.children ?? top).push(deck);
+  const add = (deck: DeckNode) => {
+    for (const child of deck.children) {
+      add(child);
+      deck.cards += child.cards;
+      deck.due += child.due;
+      deck.new += child.new;
+      deck.newAvailable += child.newAvailable;
+    }
+  };
+  top.forEach(add);
+  return top;
+};
 
 /** Front and back come from the note's fields. Card 1 of a two-way note shows them the other way round. */
 const toCard = (r: CardRow): Card => {
@@ -180,12 +223,15 @@ const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, 
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
 
-/** The WHERE for the cards of a deck that hold `query` in the front or the back. Case does not matter. */
+/** The decks that are `deckId` and the live decks below it, as a subquery. */
+const IN_TREE = `card.deck_id IN (WITH RECURSIVE ${subtree()} SELECT id FROM tree)`;
+
+/** The WHERE for the cards of a deck and its sub-decks that hold `query` in the front or the back. Case does not matter. */
 const cardFilter = (deckId: number, query: string): { where: string; params: SqlValue[] } => {
   const needle = query.trim().toLowerCase();
-  if (!needle) return { where: "card.deck_id = ?", params: [deckId] };
+  if (!needle) return { where: IN_TREE, params: [deckId] };
   return {
-    where: `card.deck_id = ? AND (instr(fold(json_extract(note.fields, '$[0]')), ?) > 0 OR instr(fold(json_extract(note.fields, '$[1]')), ?) > 0)`,
+    where: `${IN_TREE} AND (instr(fold(json_extract(note.fields, '$[0]')), ?) > 0 OR instr(fold(json_extract(note.fields, '$[1]')), ?) > 0)`,
     params: [deckId, needle, needle],
   };
 };
@@ -251,7 +297,7 @@ export async function createEngine({ store, clock, importer }: { store: Store; c
         [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now()],
       );
       if (!row) throw new Error("The deck was not saved.");
-      return toDeck(row);
+      return { ...toDeck(row), children: [] };
     },
 
     renameDeck: async (id, name) => updateDeck(id, "name = ?", [cleanName(name)]),
@@ -267,23 +313,36 @@ export async function createEngine({ store, clock, importer }: { store: Store; c
       return updateDeck(id, "new_per_day = ?", [count]);
     },
 
-    deleteDeck: async (id) =>
-      one(await store.all<DeckRow>("UPDATE deck SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL RETURNING *", [clock.now(), id])),
+    // The sub-decks go with the deck, with the same time. Undo brings back the ones that carry that time (a sub-deck that was deleted on its own stays deleted), and the parents above, so the deck is not lost.
+    async deleteDeck(id) {
+      const rows = await store.all<DeckRow>(
+        `WITH RECURSIVE ${subtree()}
+         UPDATE deck SET deleted_at = ? WHERE id IN (SELECT id FROM tree) RETURNING *`,
+        [id, clock.now()],
+      );
+      return one(rows.filter((r) => r.id === id));
+    },
 
     async undeleteDeck(id) {
-      const rows = await store.all<DeckRow>("UPDATE deck SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL RETURNING *", [id]);
-      if (!rows[0]) throw new Error("That deck was not deleted.");
-      return toDeck(rows[0]);
+      const rows = await store.all<DeckRow>(
+        `WITH RECURSIVE same(id, parent_id) AS (SELECT id, parent_id FROM deck WHERE deleted_at = (SELECT deleted_at FROM deck WHERE id = ?)),
+           ${subtree("tree", "same")}, ${ancestors()}
+         UPDATE deck SET deleted_at = NULL
+         WHERE id IN (SELECT id FROM tree) OR (EXISTS (SELECT 1 FROM tree) AND id IN (SELECT id FROM above)) RETURNING *`,
+        [id, id, id],
+      );
+      const row = rows.find((r) => r.id === id);
+      if (!row) throw new Error("That deck was not deleted.");
+      return toDeck(row);
     },
 
     async listDecks() {
       const counts = deckCounts(clock.now());
-      const rows = await store.all<DeckCountRow>(
+      return toTree(await store.all<DeckCountRow>(
         `SELECT deck.*, (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id) AS card_count, ${counts.sql}
          FROM live_deck AS deck ORDER BY created_at, id`,
         counts.params,
-      );
-      return rows.map(toDeck);
+      ));
     },
 
     async addCard(deckId, rawText) {

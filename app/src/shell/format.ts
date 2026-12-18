@@ -17,6 +17,14 @@ export function nextReviewText(next: NextReview): string {
   return next.days === 1 ? "in 1 day" : `in ${next.days} days`;
 }
 
+/** A full deck name for the screen: "Norsk::Verb" is shown as "Norsk › Verb". */
+export const pathLabel = (path: string) => path.replaceAll("::", " › ");
+
+/** A deck's name for a line of text: its own part ("Verb"), or "Norsk › Verb" when another deck has the same name. */
+export function deckLabel(decks: { name: string; path: string }[], deck: { name: string; path: string }): string {
+  return decks.filter((d) => d.name === deck.name).length > 1 ? pathLabel(deck.path) : deck.name;
+}
+
 export const formatCount = (n: number) => n.toLocaleString("en-US");
 
 const MINUTE = 60_000;

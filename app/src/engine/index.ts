@@ -1,9 +1,9 @@
-export { COVERS, EMOJI, createEngine } from "./engine";
+export { COVERS, EMOJI, createEngine, flatDecks, relatives } from "./engine";
 export { canEdit, canShow } from "./card-kind";
 export type { CardKind } from "./card-kind";
 export { daysAhead } from "./day";
 export { RATINGS } from "./schedule";
-export type { Card, CardPage, CardState, CardText, Clock, CoverId, Deck, DeletedCard, EmojiId, Engine, MediaFile, Rating, Run } from "./engine";
+export type { Card, CardPage, CardState, CardText, Clock, CoverId, Deck, DeckNode, DeletedCard, EmojiId, Engine, FlatDeck, MediaFile, Rating, Run } from "./engine";
 export { AlreadyHere } from "./import/errors";
 export { OutOfRoom, StorageBlocked } from "./store";
 export { makeImporter } from "./import/import-apkg";

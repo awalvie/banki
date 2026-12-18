@@ -68,13 +68,25 @@
 
 :root[data-theme="dark"] .bk-row { --control: transparent; --control-hover: var(--bg); }
 
-.bk-row[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-node { outline: none; margin-left: calc((var(--tree-item-level) - 1) * var(--space-6)); }
+
+.bk-node[data-focus-visible] .bk-row { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.bk-chevron { display: grid; place-items: center; flex: none; width: var(--space-6); height: var(--space-6); margin-left: calc(-1 * var(--space-2)); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted-strong); cursor: pointer; outline: none; }
+
+.bk-chevron svg { width: 18px; height: 18px; transition: transform 120ms; }
+
+.bk-node[data-expanded] .bk-chevron svg { transform: rotate(90deg); }
+
+.bk-chevron[data-hovered] { background: var(--control-hover); }
+
+.bk-chevron[data-focus-visible] { outline: 2px solid var(--focus); }
 
 .bk-row-body { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 
-.bk-row-text { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.bk-row-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); justify-items: start; min-width: 0; max-width: 100%; }
 
-.bk-row-name { font: 700 var(--text-lg) / 1.1 var(--font-display); color: var(--text); text-decoration: none; outline: none; }
+.bk-row-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / 1.1 var(--font-display); color: var(--text); text-decoration: none; outline: none; }
 
 .bk-row-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -180,7 +192,14 @@
 
 .bk-h1 { font-size: 30px; }
 
-.bk-row { gap: var(--space-3); min-height: 68px; }
+.bk-row { gap: var(--space-3); min-height: 68px; padding: var(--space-3); }
+
+.bk-row-body { gap: var(--space-2); }
+
+.bk-node { margin-left: calc((var(--tree-item-level) - 1) * var(--space-4)); }
+
+/* A sub-deck with no sub-decks of its own needs no room for a chevron here. */
+.bk-node:not([data-level="1"]):not([data-has-child-items]) .bk-chevron { display: none; }
 
 .bk-keys { grid-template-columns: 1fr; }
 
@@ -257,11 +276,13 @@
 
 .bk-band-in .bk-icon { background: var(--surface); }
 
-.bk-row-counts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: var(--pill-h); }
+.bk-row-counts { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3); min-width: 0; max-width: 100%; min-height: var(--pill-h); }
 
-.bk-due { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 800 var(--text-sm) / 1.3 var(--font-display); }
+.bk-due { flex: none; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 800 var(--text-sm) / 1.3 var(--font-display); }
 
-.bk-nodue, .bk-new { display: inline-flex; align-items: center; min-height: var(--pill-h); color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; }
+.bk-nodue { flex: none; }
+
+.bk-nodue, .bk-new { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--pill-h); color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; }
 
 .bk-row .bk-icon { background: var(--control); }
 

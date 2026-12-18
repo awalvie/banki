@@ -3,7 +3,7 @@ import { DefaultScheduler, Rating, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import { memoryStore, openFile } from "../test/memory-store";
 import { canEdit, canShow } from "./card-kind";
-import { createEngine } from "./engine";
+import { createEngine, flatDecks } from "./engine";
 import type { Card, Clock, Engine } from "./engine";
 import { makeImporter } from "./import/import-apkg";
 import { planImport } from "./import/plan";
@@ -28,7 +28,7 @@ const setup = async (wrap: (store: Store) => Store = (s) => s, at: Clock = clock
 
 /** Every card of every deck, with its front, as the app lists them. */
 const allCards = async (engine: Awaited<ReturnType<typeof setup>>["engine"]) =>
-  (await Promise.all((await engine.listDecks()).map((d) => engine.listCards(d.id)))).flat();
+  (await Promise.all(flatDecks(await engine.listDecks()).map((d) => engine.listCards(d.id)))).flat();
 const byFront = (cards: Card[]) => new Map(cards.map((c) => [c.front, c]));
 /** What the schedule holds for each card, by front and card number. The engine's cards do not show it yet. */
 const schedule = async (store: Store) =>
@@ -168,14 +168,62 @@ describe("import: old-format and new-format .apkg", () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("subdecks.apkg"));
     expect(result.decks.map((d) => [d.name, d.cards]).sort()).toEqual([["Norsk", 0], ["Norsk::Substantiv", 3], ["Norsk::Verb", 3]]);
-    expect((await engine.listDecks()).map((d) => d.name).sort()).toEqual(["Norsk", "Norsk::Substantiv", "Norsk::Verb"]);
+    expect(flatDecks(await engine.listDecks()).map((d) => d.path).sort()).toEqual(["Norsk", "Norsk::Substantiv", "Norsk::Verb"]);
+  });
+
+  it("makes a tree of the decks of a file: one parent, two sub-decks with their own part of the name, counts that add up", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("subdecks.apkg"));
+    const [norsk, ...others] = await engine.listDecks();
+    expect(others).toEqual([]);
+    expect(norsk).toMatchObject({ name: "Norsk", parentId: null, cards: 6, new: 6, newAvailable: 6 });
+    expect(norsk.children.map((d) => [d.parentId, d.cards, d.children.length])).toEqual([[norsk.id, 3, 0], [norsk.id, 3, 0]]);
+    expect(norsk.children.map((d) => d.name).sort()).toEqual(["Substantiv", "Verb"]);
+  });
+
+  it("reads a run on the parent as all six cards, and a run on one sub-deck as its three", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("subdecks.apkg"));
+    const [norsk] = await engine.listDecks();
+    expect((await engine.startRun(norsk.id)).cardsLeft()).toBe(6);
+    expect((await engine.startRun(norsk.children[0].id)).cardsLeft()).toBe(3);
+  });
+
+  it("deletes the whole tree with the parent, and Undo brings it back", async () => {
+    const { engine } = await setup();
+    await engine.importApkg(bytesOf("subdecks.apkg"));
+    const [norsk] = await engine.listDecks();
+    await engine.deleteDeck(norsk.id);
+    expect(await engine.listDecks()).toEqual([]);
+    await engine.undeleteDeck(norsk.id);
+    expect((await engine.listDecks())[0]).toMatchObject({ cards: 6, children: [{ cards: 3 }, { cards: 3 }] });
+  });
+
+  it("finds the decks it wrote by its own keys when other decks are written before and after its write", async () => {
+    let other: Engine | null = null;
+    const { engine } = await setup((s) => ({
+      ...s,
+      async batch(statements) {
+        await other!.createDeck("Before");
+        await s.batch(statements);
+        await other!.createDeck("After");
+      },
+    }));
+    other = engine;
+    const result = await engine.importApkg(bytesOf("subdecks.apkg"));
+    const tree = await engine.listDecks();
+    const norsk = tree.find((d) => d.name === "Norsk")!;
+    expect(result.decks.map((d) => d.id).sort()).toEqual([norsk.id, ...norsk.children.map((c) => c.id)].sort());
+    expect(result.decks.map((d) => d.name).sort()).toEqual(["Norsk", "Norsk::Substantiv", "Norsk::Verb"]);
+    expect(norsk.children.map((c) => c.cards)).toEqual([3, 3]);
+    expect(tree.map((d) => d.name).sort()).toEqual(["After", "Before", "Norsk"]);
   });
 
   it("gives each new deck a cover from the built-in set", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("subdecks.apkg"));
     expect(new Set(result.decks.map((d) => d.cover)).size).toBe(3);
-    expect((await engine.listDecks()).map((d) => d.cover).sort()).toEqual(result.decks.map((d) => d.cover).sort());
+    expect(flatDecks(await engine.listDecks()).map((d) => d.cover).sort()).toEqual(result.decks.map((d) => d.cover).sort());
   });
 
   it("keeps the real due date of a card that was in a filtered deck", async () => {
@@ -240,7 +288,7 @@ describe("import: old-format and new-format .apkg", () => {
     const moving: Clock = { now: () => (t += 7) };
     const engine = await createEngine({ store, clock: moving, importer: makeImporter({ store, clock: moving, openFile }) });
     const result = await engine.importApkg(bytesOf("subdecks.apkg"));
-    expect(result.decks.map((d) => d.id).sort()).toEqual((await engine.listDecks()).map((d) => d.id).sort());
+    expect(result.decks.map((d) => d.id).sort()).toEqual(flatDecks(await engine.listDecks()).map((d) => d.id).sort());
   });
 
   it("reports progress", async () => {
@@ -548,14 +596,34 @@ describe("import: the same deck again", () => {
   it("updates the decks of a file with sub-decks, and makes only the ones that are missing", async () => {
     const { engine } = await setup();
     const first = await engine.importApkg(bytesOf("subdecks.apkg"));
-    const names = (await engine.listDecks()).map((d) => d.name);
+    const paths = async () => flatDecks(await engine.listDecks()).map((d) => d.path);
+    const names = await paths();
     expect(names.length).toBeGreaterThan(1);
     const second = await engine.importApkg(bytesOf("subdecks.apkg"), { ifHere: "update" });
-    expect((await engine.listDecks()).map((d) => d.name)).toEqual(names);
+    expect(await paths()).toEqual(names);
     expect(second.update).toMatchObject({ added: 0, skipped: 0 });
     expect(second.decks.map((d) => d.id)).toEqual(first.decks.map((d) => d.id));
     const copy = await engine.importApkg(bytesOf("subdecks.apkg"), { ifHere: "keepBoth" });
     expect(copy.decks.every((d) => d.name.split("::")[0].endsWith(" (2)"))).toBe(true);
+    // Only the top deck is renamed: the whole tree goes under "Norsk (2)".
+    const tops = await engine.listDecks();
+    expect(tops.map((d) => d.name)).toEqual(["Norsk", "Norsk (2)"]);
+    expect(tops[1].children.map((d) => d.name).sort()).toEqual(["Substantiv", "Verb"]);
+  });
+
+  it("updates the user's sub-deck, even renamed, and puts a missing one under the deck that is here", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("subdecks.apkg"));
+    const [norsk] = await engine.listDecks();
+    const verb = norsk.children.find((d) => d.name === "Verb")!;
+    await engine.renameDeck(verb.id, "Verbs");
+    await store.run("DELETE FROM deck WHERE id = (SELECT id FROM deck WHERE name = 'Substantiv')");
+    const again = await engine.importApkg(bytesOf("subdecks.apkg"), { ifHere: "update" });
+    const [top] = await engine.listDecks();
+    expect(top.children.map((d) => d.name).sort()).toEqual(["Substantiv", "Verbs"]);
+    expect(top.children.find((d) => d.name === "Verbs")!.id).toBe(verb.id);
+    expect(again.decks.map((d) => d.name).sort()).toEqual(["Norsk", "Norsk::Substantiv", "Norsk::Verbs"]);
+    expect(top.cards).toBe(6);
   });
 
   it("a write that fails leaves the first import whole", async () => {
@@ -602,7 +670,7 @@ describe("import: planning", () => {
     hasScheduling: false,
     ...over,
   });
-  const plan = (c: ReadCollection) => planImport(c, { now: 0, existingDecks: 0, replay: () => null, tick: async () => {} });
+  const plan = (c: ReadCollection) => planImport(c, { now: 0, importKey: "k", existingDecks: 0, replay: () => null, tick: async () => {} });
 
   it("finds a media file whose name is written in another Unicode form in the card text", async () => {
     const { decks } = await plan(col({ media: new Map([["\u00e9.png", new Uint8Array([1])]]) }));
@@ -623,6 +691,12 @@ describe("import: planning", () => {
     const { decks } = await plan(col({ decks: [{ id: null, name: "Norsk", isEmptyDefault: false, children: [{ id: 1, name: "Verb", children: [], isEmptyDefault: false }] }] }));
     expect(decks.map((d) => [d.name, d.cards])).toEqual([["Norsk", 0], ["Norsk::Verb", 1]]);
   });
+
+  it("links a sub-deck to its parent by place in the list, and a deck with no parent to none", async () => {
+    const { statements } = await plan(col({ decks: [{ id: null, name: "Norsk", isEmptyDefault: false, children: [{ id: 1, name: "Verb", children: [], isEmptyDefault: false }] }] }));
+    const links = statements.filter((s) => s.sql.startsWith("UPDATE deck SET parent_id"));
+    expect(links.map((s) => s.params)).toEqual([["k:0", "k:1"]]);
+  });
 });
 
 describe("import: planning an update", () => {
@@ -635,12 +709,12 @@ describe("import: planning an update", () => {
     reviews: [], media: new Map(), missingMedia: [], hasScheduling: false, ...over,
   });
   const here = (kind = "basic", fields = '["old","back"]') => ({
-    decks: [{ id: 1, name: "A", emoji: "📚" as const, cover: "sun" as const }],
+    decks: [{ id: 1, name: "A", path: "A", emoji: "📚" as const, cover: "sun" as const }],
     notes: new Map([["g", { kind, fields, mod: 1000 }]]),
     cards: new Map([["g#0", { deckId: 1, progressAt: 5000, latestReview: 0 }]]),
   });
   const plan = (c: ReadCollection, more: Partial<Parameters<typeof planImport>[1]> = {}) =>
-    planImport(c, { now: 0, existingDecks: 1, replay: () => null, tick: async () => {}, ...more });
+    planImport(c, { now: 0, importKey: "k", existingDecks: 1, replay: () => null, tick: async () => {}, ...more });
 
   it("counts a card whose text alone changed as updated", async () => {
     const { update } = await plan(col(), { existing: here() });
@@ -676,7 +750,7 @@ describe("import: a renamed media file nobody uses", () => {
       cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
       reviews: [], media: new Map([["a.png", new Uint8Array([1])]]), missingMedia: [], hasScheduling: false,
     };
-    const { statements } = await planImport(col, { now: 0, existingDecks: 0, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });
+    const { statements } = await planImport(col, { now: 0, importKey: "k", existingDecks: 0, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });
     expect(statements.some((s) => s.sql.includes("INTO media"))).toBe(false);
   });
 });

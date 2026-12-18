@@ -1,28 +1,34 @@
 import { useRef, useState } from "react";
-import { Button as RACButton, GridList, GridListItem } from "react-aria-components";
+import { Button as RACButton, Tree, TreeItem, TreeItemContent, type TreeState } from "react-aria-components";
 import { Button } from "../components/Button";
-import type { Deck } from "../engine";
+import type { DeckNode } from "../engine";
 import { Band } from "./Band";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
-import { IconPencil } from "./icons";
+import { IconChevron, IconPencil } from "./icons";
 import { useKeys } from "./keys";
+import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
 import { useStudy } from "./study";
 
 export function Decks() {
-  const { decks, status, mode, change } = useEngine();
+  const { decks, flat, status, mode, change } = useEngine();
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
 
-  // The deck whose row has focus. Right arrow opens it.
-  const focusedDeck = useRef<number | null>(null);
+  // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
+  // Right arrow opens it, unless it has sub-decks: there it opens the row.
+  const tree = useRef<TreeState<unknown> | null>(null);
+  const focused = () => {
+    const { isFocused, focusedKey } = tree.current?.selectionManager ?? {};
+    return isFocused ? flat.find((d) => d.id === focusedKey) : undefined;
+  };
   useKeys({
     i: () => go({ name: "import" }),
-    ArrowRight: () => focusedDeck.current !== null && go({ name: "deck", id: focusedDeck.current }),
-    n: () => focusedDeck.current !== null && go({ name: "deck", id: focusedDeck.current, card: "new" }),
+    ArrowRight: () => { const d = focused(); if (d && d.children.length === 0) go({ name: "deck", id: d.id }); },
+    n: () => { const d = focused(); if (d) go({ name: "deck", id: d.id, card: "new" }); },
   });
 
   return (
@@ -50,9 +56,9 @@ export function Decks() {
           </section>
         ) : ready ? (
           <>
-            <GridList aria-label="Decks" className="bk-rows" keyboardNavigationBehavior="tab">
-              {decks.map((d) => <DeckRow key={d.id} deck={d} onStudy={() => void study(d.id)} onFocusChange={(on) => { focusedDeck.current = on ? d.id : null; }} />)}
-            </GridList>
+            <Tree aria-label="Decks" className="bk-rows" {...TAB_NAVIGATION} defaultExpandedKeys={flat.filter((d) => d.children.length > 0).map((d) => d.id)}>
+              {decks.map((d) => <DeckRow key={d.id} deck={d} tree={tree} onStudy={(id) => void study(id)} />)}
+            </Tree>
             <RACButton className="bk-new-row" onPress={() => setNaming(true)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></svg>
               New deck
@@ -72,31 +78,47 @@ export function Decks() {
   );
 }
 
-/** Up and Down move between rows. Enter or a click studies. Right arrow opens the deck. N adds a card to it. */
-function DeckRow({ deck, onStudy, onFocusChange }: { deck: Deck; onStudy: () => void; onFocusChange: (on: boolean) => void }) {
+/**
+ * Up and Down move between rows. Enter or a click studies. Right arrow opens a row that has sub-decks (Left closes it),
+ * or opens the deck when it has none. N adds a card to it. Sub-decks are rows below, in the same tree.
+ */
+function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: TreeState<unknown> | null }; onStudy: (id: number) => void }) {
   return (
-    <GridListItem
+    <TreeItem
       id={deck.id}
       textValue={deck.name}
-      className="bk-row"
-      onAction={onStudy}
-      onFocus={() => onFocusChange(true)}
-      onBlur={() => onFocusChange(false)}
+      className="bk-node"
+      onAction={() => onStudy(deck.id)}
     >
-      <div className="bk-row-body">
-        <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
-        <div className="bk-row-text">
-          <a className="bk-row-name" href={href({ name: "deck", id: deck.id })}>{deck.name}</a>
-          <span className="bk-row-counts">
-            {deck.due > 0 ? <b className="bk-due">{deck.due} due</b> : <span className="bk-nodue">Nothing due</span>}
-            {deck.new > 0 && <span className="bk-new">{deck.new} new</span>}
-          </span>
+      <TreeItemContent>
+        {({ state }) => {
+          tree.current = state;
+          return (
+        <div className="bk-row">
+          <div className="bk-row-body">
+            {deck.children.length > 0 ? (
+              <RACButton slot="chevron" className="bk-chevron"><IconChevron /></RACButton>
+            ) : (
+              <span className="bk-chevron" aria-hidden="true" />
+            )}
+            <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
+            <div className="bk-row-text">
+              <a className="bk-row-name" href={href({ name: "deck", id: deck.id })}>{deck.name}</a>
+              <span className="bk-row-counts">
+                {deck.due > 0 ? <b className="bk-due">{deck.due} due</b> : <span className="bk-nodue">Nothing due</span>}
+                {deck.new > 0 && <span className="bk-new">{deck.new} new</span>}
+              </span>
+            </div>
+          </div>
+          <div className="bk-row-actions">
+            <Button size="sm" onPress={() => onStudy(deck.id)}>Study</Button>
+            <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
+          </div>
         </div>
-      </div>
-      <div className="bk-row-actions">
-        <Button size="sm" onPress={onStudy}>Study</Button>
-        <RACButton className="bk-icon" aria-label={`Edit ${deck.name}`} onPress={() => go({ name: "deck", id: deck.id })}><IconPencil /></RACButton>
-      </div>
-    </GridListItem>
+          );
+        }}
+      </TreeItemContent>
+      {deck.children.map((child) => <DeckRow key={child.id} deck={child} tree={tree} onStudy={onStudy} />)}
+    </TreeItem>
   );
 }

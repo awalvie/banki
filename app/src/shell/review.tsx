@@ -28,11 +28,11 @@ function Rule() {
 }
 
 export function Review({ id }: { id: number }) {
-  const { run, decks, status } = useEngine();
+  const { run, flat, status } = useEngine();
   const study = useStudy();
   const write = useWrite();
   const play = useSound();
-  const deck = decks.find((d) => d.id === id);
+  const deck = flat.find((d) => d.id === id);
   const runIsHere = run !== null && run.deckId === id;
   const card = runIsHere ? run.current() : null;
   const [answerShown, setAnswerShown] = useState(false);

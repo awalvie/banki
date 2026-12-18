@@ -1,7 +1,7 @@
 import { useState, type Key } from "react";
 import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { toast } from "sonner";
-import type { Deck } from "../engine";
+import type { DeckNode } from "../engine";
 import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-dialogs";
 import { failedLine } from "./failed";
 import { useEngine } from "./engine-context";
@@ -33,7 +33,7 @@ const items = () =>
   ));
 
 /** The ⋯ button of a deck. A popover on wide windows, a sheet from the bottom on phones. */
-export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
+export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () => void }) {
   const { change } = useEngine();
   const narrow = useNarrow();
   const [sheetOpen, setSheetOpen] = useState(false);

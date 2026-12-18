@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
+import { deckLabel, pathLabel, doneLine, formatCount, formatInterval, nextReview, nextReviewText, undoneText } from "./format";
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
@@ -56,6 +56,21 @@ describe("nextReviewText", () => {
     expect(nextReviewText({ kind: "days", days: 1 })).toBe("in 1 day");
     expect(nextReviewText({ kind: "days", days: 3 })).toBe("in 3 days");
   });
+});
+
+describe("pathLabel", () => {
+  it("shows the way down with arrows", () => expect(pathLabel("Norsk::Verb")).toBe("Norsk › Verb"));
+  it("leaves a plain name alone", () => expect(pathLabel("Norsk")).toBe("Norsk"));
+});
+
+describe("deckLabel", () => {
+  const decks = [
+    { name: "Norsk", path: "Norsk" },
+    { name: "Verb", path: "Norsk::Verb" },
+    { name: "Verb", path: "Svensk::Verb" },
+  ];
+  it("is the own name when it is the only one", () => expect(deckLabel(decks, decks[0])).toBe("Norsk"));
+  it("shows the way down when two decks share a name", () => expect(deckLabel(decks, decks[1])).toBe("Norsk › Verb"));
 });
 
 describe("formatCount", () => {

@@ -17,8 +17,8 @@ const CARD_BATCH = 1000;
 export interface Plan {
   /** The whole write, in order. Run it as one transaction. */
   statements: Statement[];
-  /** The decks of the file, in order. A deck that was already here has its `id`; SQLite gives the others theirs. */
-  decks: (Omit<ImportedDeck, "id"> & { id?: number })[];
+  /** The decks of the file, in order. A deck that was already here has its `id`; the others have a `key` and SQLite gives them an id. */
+  decks: (Omit<ImportedDeck, "id"> & { id?: number; key: string })[];
   /** Each note's guid with the name of the deck of its first card, to tell the user what is already here. */
   noteDecks: [guid: string, deck: string][];
   /** Set for an update. */
@@ -27,6 +27,8 @@ export interface Plan {
 
 export interface PlanContext {
   now: number;
+  /** A key that no other import has. The decks of this import carry it, so the write finds them again by it, not by their ids. */
+  importKey: string;
   /** How many decks banki has, so the new decks carry on the cover order. */
   existingDecks: number;
   replay: (log: ReadReview[]) => Memory | null;
@@ -80,10 +82,10 @@ async function resolveMedia(media: Map<string, Uint8Array>, here: Map<string, Me
   return { write, renames };
 }
 
-/** "Norsk" becomes "Norsk (2)", or the next number that no deck uses. Only the top-level name changes, so a sub-deck stays in its parent. */
+/** "Norsk" becomes "Norsk (2)", or the next number that no deck uses. Only the top-level name changes, so a sub-deck stays in its parent. `taken` are the names of the top decks here. */
 function keepBothNames(names: string[], taken: string[]) {
   const top = (name: string) => name.split("::")[0];
-  const used = new Set(taken.map(top));
+  const used = new Set(taken);
   const renamed = new Map<string, string>();
   for (const t of new Set(names.map(top))) {
     if (!used.has(t)) continue;
@@ -97,13 +99,29 @@ function keepBothNames(names: string[], taken: string[]) {
   };
 }
 
-/** Every deck of the tree, parents first, with the full name. A parent that only shows in a sub-deck's name is a deck too. */
-function flattenDecks(decks: ReadDeck[], parent = ""): { ankiId: number | null; name: string }[] {
-  return decks.flatMap((deck) => {
-    const name = parent ? `${parent}::${deck.name}` : deck.name;
-    return [...(deck.isEmptyDefault ? [] : [{ ankiId: deck.id, name }]), ...flattenDecks(deck.children, name)];
-  });
+type PlannedDeck = {
+  ankiId: number | null;
+  /** The deck's own part, "Verb". */
+  name: string;
+  /** The full name, "Norsk::Verb". */
+  path: string;
+  /** Where the parent is in the list. null for a top deck. */
+  parent: number | null;
+};
+
+/** Every deck of the tree, parents first. A parent that only shows in a sub-deck's name is a deck too. */
+function flattenDecks(decks: ReadDeck[], parent: PlannedDeck | null = null, out: PlannedDeck[] = []): PlannedDeck[] {
+  for (const deck of decks) {
+    const path = parent ? `${parent.path}::${deck.name}` : deck.name;
+    const planned = { ankiId: deck.id, name: deck.name, path, parent: parent ? out.indexOf(parent) : null };
+    if (!deck.isEmptyDefault) out.push(planned);
+    flattenDecks(deck.children, deck.isEmptyDefault ? parent : planned, out);
+  }
+  return out;
 }
+
+/** The key of deck number `i` of this import. */
+const deckKey = (importKey: string, i: number) => `${importKey}:${i}`;
 
 const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 
@@ -139,7 +157,7 @@ const REVIEW_KIND: Record<ReadReview["kind"], string> = {
 export async function planImport(col: ReadCollection, ctx: PlanContext): Promise<Plan> {
   const { existing } = ctx;
   const flat = flattenDecks(col.decks);
-  const nameOf = ctx.keepBoth ? keepBothNames(flat.map((d) => d.name), ctx.keepBoth.deckNames) : (name: string) => name;
+  const pathOf = ctx.keepBoth ? keepBothNames(flat.map((d) => d.path), ctx.keepBoth.deckNames) : (path: string) => path;
   const deckIndex = new Map(flat.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
 
   const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
@@ -155,13 +173,15 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
       const here = at !== undefined && guid !== undefined ? existing.cards.get(cardKey(guid, card.template)) : undefined;
       if (at !== undefined && !known[at]) known[at] = existing.decks.find((d) => d.id === here?.deckId);
     }
-    flat.forEach((d, i) => (known[i] ??= existing.decks.find((x) => x.name === d.name)));
+    flat.forEach((d, i) => (known[i] ??= existing.decks.find((x) => x.path === d.path)));
   }
   // Only the decks that are not here yet are made. They take the covers in order.
   const made = flat.filter((_, i) => !known[i]);
   const decks = flat.map((d, i) => {
     const deck = known[i];
-    return { ...d, name: deck?.name ?? nameOf(d.name), known: deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
+    // Keep both renames the top deck only, so its sub-decks go under "Norsk (2)".
+    const path = deck?.path ?? pathOf(d.path);
+    return { ...d, path, name: deck?.name ?? (d.parent === null ? path : d.name), known: deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
   });
   const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missingImages: new Set<string>(), missingSounds: new Set<string>() }));
 
@@ -208,7 +228,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     if (!seenNotes.has(note.id)) {
       seenNotes.add(note.id);
       guids.set(note.id, ctx.keepBoth ? crypto.randomUUID() : note.guid);
-      noteDecks.push([note.guid, flat[at].name]);
+      noteDecks.push([note.guid, flat[at].path]);
       const fields = renames.size > 0 ? note.fields.map((f) => renameMediaIn(f, renames)) : note.fields;
       const row = {
         kind, fields: JSON.stringify(fields), field_names: JSON.stringify(type.fields),
@@ -235,7 +255,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
 
     const log = reviews.get(card.id) ?? [];
     const memory = card.state === "new" ? null : (card.memory ?? ctx.replay(log));
-    const deckId = decks[at].known?.id ?? sql("(SELECT MAX(id) FROM deck) - ?", made.length - 1 - made.indexOf(flat[at]));
+    const deckId = decks[at].known?.id ?? sql("(SELECT id FROM deck WHERE import_key = ?)", deckKey(ctx.importKey, at));
     const row = cardRow(card, guid, deckId, memory, log);
     const banki = existing?.cards.get(cardKey(note.guid, card.template));
     // Reviews the card does not have yet: all of them for a new card, the newer ones when the file's progress is taken.
@@ -272,7 +292,16 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const statements = [
-    ...insertRows("deck", decks.filter((d) => !d.known).map((d) => ({ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now }))),
+    ...insertRows("deck", decks.flatMap((d, i) => (d.known ? [] : [{ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now, import_key: deckKey(ctx.importKey, i) }]))),
+    // A new deck goes under its parent: a deck that was here, or one made just above, found by its key.
+    ...decks.flatMap((d, i) => {
+      if (d.known || d.parent === null) return [];
+      const above = decks[d.parent].known;
+      return [{
+        sql: `UPDATE deck SET parent_id = ${above ? "?" : "(SELECT id FROM deck WHERE import_key = ?)"} WHERE import_key = ?`,
+        params: [above ? above.id : deckKey(ctx.importKey, d.parent), deckKey(ctx.importKey, i)],
+      }];
+    }),
     ...insertRows("note", noteRows),
     ...updateRows("note", noteUpdates),
     ...insertRows("card", cardRows),
@@ -286,7 +315,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     noteDecks,
     update: existing && counts,
     decks: decks.map((d, i) => ({
-      id: d.known?.id, name: d.name, emoji: d.known?.emoji ?? DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
+      id: d.known?.id, key: deckKey(ctx.importKey, i), name: d.path, emoji: d.known?.emoji ?? DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
       media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
     })),
   };

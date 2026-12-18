@@ -3,9 +3,10 @@ import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
+import { relatives } from "../engine";
 import { previewText } from "./card-html";
 import { useEngine } from "./engine-context";
-import { doneLine, undoneText } from "./format";
+import { deckLabel, doneLine, undoneText } from "./format";
 import { useKeys } from "./keys";
 import { replace } from "./route";
 import { useStudy } from "./study";
@@ -16,10 +17,10 @@ import "./review.css";
 const MORE = 10;
 
 export function Done() {
-  const { run, decks, status } = useEngine();
+  const { run, flat, status } = useEngine();
   const study = useStudy();
   const write = useWrite();
-  const deck = run ? decks.find((d) => d.id === run.deckId) : undefined;
+  const deck = run ? flat.find((d) => d.id === run.deckId) : undefined;
   const [sunDown, setSunDown] = useState(false);
 
   // The sun sets a moment after the screen shows.
@@ -54,7 +55,9 @@ export function Done() {
 
   if (!run || !deck) return null;
   const { cards, ms } = run.summary();
-  const other = decks.find((d) => d.id !== deck.id && d.due > 0);
+  // Not the deck, its parents or its sub-decks: their due counts hold the deck's own.
+  const related = relatives(flat, deck.id);
+  const other = flat.find((d) => d.id !== deck.id && !related.has(d.id) && d.due > 0);
 
   return (
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
@@ -63,7 +66,7 @@ export function Done() {
         {cards > 0 && <p className="bk-sub">{doneLine(cards, ms)}</p>}
         {other && (
           <RACButton className="bk-nudge" onPress={() => void study(other.id, { swap: true })}>
-            {other.name} has {other.due} due →
+            {deckLabel(flat, other)} has {other.due} due →
           </RACButton>
         )}
       </div>
