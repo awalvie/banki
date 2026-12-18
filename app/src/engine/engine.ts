@@ -40,26 +40,25 @@ const toDeck = (r: DeckRow): Deck => ({
   new: 0,
 });
 
-/** Start the engine on a store. Pure TypeScript: the store and the clock come from outside. */
+/** SQL that picks the next cover from the number of decks, so one INSERT does the whole job. */
+const NEXT_COVER = `CASE (SELECT COUNT(*) FROM deck) % ${COVERS.length} ${COVERS.map((c, i) => `WHEN ${i} THEN '${c}'`).join(" ")} END`;
+
+/** Start the engine. Pure TypeScript: the store and the clock come from outside. */
 export async function createEngine({ store, clock }: { store: Store; clock: Clock }): Promise<Engine> {
   await migrate(store);
-
-  const get = async (id: number) => {
-    const [row] = await store.all<DeckRow>("SELECT * FROM deck WHERE id = ?", [id]);
-    return toDeck(row);
-  };
 
   return {
     async createDeck(rawName) {
       const name = rawName.trim();
       if (!name) throw new Error("A deck needs a name.");
-      const [{ n }] = await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM deck");
-      await store.run(
-        "INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, ?, ?, ?, ?)",
-        [name, DEFAULT_EMOJI, COVERS[n % COVERS.length], DEFAULT_NEW_PER_DAY, clock.now()],
+      // One statement: two decks made at the same time cannot mix up their rows.
+      const [row] = await store.all<DeckRow>(
+        `INSERT INTO deck (name, emoji, cover, new_per_day, created_at)
+         VALUES (?, ?, ${NEXT_COVER}, ?, ?) RETURNING *`,
+        [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now()],
       );
-      const [{ id }] = await store.all<{ id: number }>("SELECT last_insert_rowid() AS id");
-      return get(id);
+      if (!row) throw new Error("The deck was not saved.");
+      return toDeck(row);
     },
 
     async listDecks() {

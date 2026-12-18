@@ -26,7 +26,7 @@ async function open({
   sqlite3.vfs_register(vfs, true);
   const db = await sqlite3.open_v2(name);
 
-  async function all<T>(sql: string, params: SqlValue[] = []) {
+  async function unqueuedAll<T>(sql: string, params: SqlValue[] = []) {
     const rows: T[] = [];
     for await (const stmt of sqlite3.statements(db, sql)) {
       if (params.length) sqlite3.bind_collection(stmt, params);
@@ -42,6 +42,16 @@ async function open({
     }
     return rows;
   }
+
+  // One connection runs one statement at a time. Calls wait in line, so they never mix.
+  let line: Promise<unknown> = Promise.resolve();
+  const all = <T>(sql: string, params?: SqlValue[]): Promise<T[]> => {
+    const result = line.then(() => unqueuedAll<T>(sql, params));
+    line = result.catch(() => undefined);
+    return result;
+  };
+
+  await all("PRAGMA foreign_keys = ON");
 
   return { run: async (sql, params) => void (await all(sql, params)), all };
 }

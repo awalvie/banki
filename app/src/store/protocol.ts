@@ -10,4 +10,4 @@ export type Request =
 
 export type Reply =
   | { id: number; ok: true; mode?: StoreMode; rows?: unknown[] }
-  | { id: number; ok: false; error: string };
+  | { id: number; ok: false; error: { name: string; message: string } };

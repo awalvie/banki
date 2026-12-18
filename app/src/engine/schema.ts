@@ -2,11 +2,13 @@ import type { Store } from "./store";
 
 /** Each item moves the database one version up. Never edit an old item: add a new one. */
 const MIGRATIONS: string[] = [
+  // Ids are banki's own integers. Anki's int64 ids (deck, note, card, review) are kept out for now.
+  // The import ticket adds them as extra columns (for example `anki_id`), so a second import can match rows.
   `CREATE TABLE deck (
      id INTEGER PRIMARY KEY,
      name TEXT NOT NULL,
      emoji TEXT NOT NULL,
-     cover TEXT NOT NULL,
+     cover TEXT NOT NULL CHECK (cover IN ('sun', 'mist', 'peach')),
      new_per_day INTEGER NOT NULL,
      created_at INTEGER NOT NULL
    )`,

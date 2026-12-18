@@ -68,4 +68,26 @@ describe("decks", () => {
     const again = await createEngine({ store, clock });
     expect((await again.listDecks()).map((d) => d.name)).toEqual(["Kept"]);
   });
+
+  it("makes two decks at once and returns each one correctly", async () => {
+    const { engine } = await setup();
+    const [a, b] = await Promise.all([engine.createDeck("A"), engine.createDeck("B")]);
+    expect([a.name, b.name]).toEqual(["A", "B"]);
+    expect(a.id).not.toBe(b.id);
+    expect((await engine.listDecks()).map((d) => d.id).sort()).toEqual([a.id, b.id].sort());
+  });
+
+  it("rotates the cover drawing", async () => {
+    const { engine } = await setup();
+    const covers = [];
+    for (const n of ["1", "2", "3", "4"]) covers.push((await engine.createDeck(n)).cover);
+    expect(covers).toEqual(["sun", "mist", "peach", "sun"]);
+  });
+
+  it("refuses a cover the app does not know", async () => {
+    const { store } = await setup();
+    await expect(
+      store.run("INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES ('x', 'x', 'nope', 1, 0)"),
+    ).rejects.toThrow();
+  });
 });

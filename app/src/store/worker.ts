@@ -20,21 +20,20 @@ async function start(): Promise<{ store: Store; mode: StoreMode }> {
 
 const ready = start();
 
-// One message at a time, in order.
-let queue: Promise<unknown> = Promise.resolve();
-
-self.onmessage = (e: MessageEvent<Request>) => {
+// The store keeps its own line, so messages run in the order they arrive.
+self.onmessage = async (e: MessageEvent<Request>) => {
   const msg = e.data;
-  queue = queue.then(async () => {
-    let reply: Reply;
-    try {
-      const { store, mode } = await ready;
-      if (msg.op === "open") reply = { id: msg.id, ok: true, mode };
-      else if (msg.op === "run") (await store.run(msg.sql, msg.params), (reply = { id: msg.id, ok: true }));
-      else reply = { id: msg.id, ok: true, rows: await store.all(msg.sql, msg.params) };
-    } catch (err) {
-      reply = { id: msg.id, ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-    self.postMessage(reply);
-  });
+  let reply: Reply;
+  try {
+    const { store, mode } = await ready;
+    if (msg.op === "open") reply = { id: msg.id, ok: true, mode };
+    else if (msg.op === "run") {
+      await store.run(msg.sql, msg.params);
+      reply = { id: msg.id, ok: true };
+    } else reply = { id: msg.id, ok: true, rows: await store.all(msg.sql, msg.params) };
+  } catch (err) {
+    const e = err instanceof Error ? err : new Error(String(err));
+    reply = { id: msg.id, ok: false, error: { name: e.name, message: e.message } };
+  }
+  self.postMessage(reply);
 };
