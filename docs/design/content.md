@@ -24,7 +24,7 @@ Sample cards (Norsk ord):
 - Title: **Decks**
 - Line: **49 cards due today**
 - Each row: deck name · "37 due · 10 new" · button **Study**
-- A deck with nothing due: "Nothing due · 5 new"
+- A deck with nothing due but new cards: "5 new". With no new cards either: "Nothing due"
 - Sub-decks (new): rows below their parent, indented, with their own part of the name ("Verb", not "Norsk::Verb"). A parent row has a chevron that opens and closes its sub-decks, and its counts include them. The chevron label comes from the browser library: "Expand" · "Collapse".
 - Actions: **Import deck** · **New deck**
 - Empty state (first run): **No decks yet.** "Bring your Anki decks over, progress and all." Buttons: **Import from Anki** · **Start a new deck**

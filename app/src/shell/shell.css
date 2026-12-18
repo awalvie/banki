@@ -113,6 +113,8 @@
 .bk-row-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 .bk-row-counts { color: var(--text-muted); font-size: var(--text-sm); }
+/* "Nothing due · 6 new": a dot between counts, so they never read as one phrase. */
+.bk-row-counts > * + *::before { content: "·"; margin-right: var(--space-3); color: var(--text-muted); font-weight: 400; }
 
 .bk-study-icon { display: none; }
 
@@ -450,5 +452,6 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
   .bk-row-actions { gap: 0; }
 
-  .bk-row-counts { column-gap: var(--space-1); font-size: var(--text-xs); }
+  .bk-row-counts { column-gap: var(--space-2); font-size: var(--text-xs); }
+  .bk-row-counts > * + *::before { margin-right: var(--space-2); }
 }
