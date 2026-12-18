@@ -27,6 +27,9 @@ export function keyRows({ docs, native }: KeyGroup): [label: string, does: strin
   return [...native, ...docs.map(([, doc]) => doc).filter((d): d is [string, string] => d !== null)];
 }
 
+/** A plain character key (`e`, `?`, `3`). Its handler may move focus into a field, so the key must not also type itself there. */
+export const typesText = (e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey">) => e.key.length === 1 && !e.ctrlKey && !e.metaKey;
+
 type Situation = { key: string; ctrl: boolean; typing: boolean; dialogOpen: boolean; inDialog: boolean };
 
 /**
@@ -46,18 +49,29 @@ export function useKeys<K extends string>(_keys: KeyGroup<K>, map: Record<K, (e:
   const latest = useRef<Record<string, (e: KeyboardEvent) => void>>(map);
   latest.current = map;
   useEffect(() => {
+    const dialogIsOpen = () => document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null;
+    // A dialog closes itself on Esc before this listener sees the key. So ask first, on the way in.
+    const dialogWasOpen = new WeakMap<Event, boolean>();
+    const onCapture = (e: KeyboardEvent) => dialogWasOpen.set(e, dialogIsOpen());
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey) return;
       const allowed = mayRun({
         key: e.key,
         ctrl: e.ctrlKey || e.metaKey,
         typing: (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]") !== null,
-        dialogOpen: document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null,
+        dialogOpen: dialogWasOpen.get(e) ?? dialogIsOpen(),
         inDialog,
       });
-      if (allowed) latest.current[keyName(e)]?.(e);
+      const handler = allowed ? latest.current[keyName(e)] : undefined;
+      if (!handler) return;
+      if (typesText(e)) e.preventDefault();
+      handler(e);
     };
+    window.addEventListener("keydown", onCapture, true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onCapture, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [inDialog]);
 }

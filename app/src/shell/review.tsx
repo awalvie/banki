@@ -117,7 +117,7 @@ export function Review({ id }: { id: number }) {
   };
 
   useKeys(REVIEW_KEYS, {
-    " ": (e) => { e.preventDefault(); show(); },
+    " ": show,
     "1": () => void rate("again"),
     "2": () => void rate("hard"),
     "3": () => void rate("good"),

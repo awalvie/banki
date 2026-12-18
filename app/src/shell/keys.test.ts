@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defineKeys, keyName, keyRows, mayRun } from "./keys";
+import { defineKeys, keyName, keyRows, mayRun, typesText } from "./keys";
 
 const press = (key: string, mods: { ctrl?: boolean; shift?: boolean; meta?: boolean } = {}) =>
   keyName({ key, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, metaKey: !!mods.meta });
@@ -72,5 +72,22 @@ describe("keyRows order", () => {
   it("keeps the order written, even for number keys", () => {
     const keys = defineKeys("Review", [[" ", ["Space", "Show answer"]], ["1", ["1–4", "Rate"]], ["2", null]]);
     expect(keyRows(keys).map(([label]) => label)).toEqual(["Space", "1–4"]);
+  });
+});
+
+describe("typesText", () => {
+  const key = (k: string, mods: { ctrl?: boolean; meta?: boolean } = {}) => typesText({ key: k, ctrlKey: !!mods.ctrl, metaKey: !!mods.meta });
+
+  it("is true for a plain character, so a handler that opens a field does not type it there", () => {
+    expect(key("e")).toBe(true);
+    expect(key(" ")).toBe(true);
+    expect(key("?")).toBe(true);
+  });
+
+  it("is false for named keys and Ctrl combos", () => {
+    expect(key("Enter")).toBe(false);
+    expect(key("Escape")).toBe(false);
+    expect(key("k", { ctrl: true })).toBe(false);
+    expect(key("k", { meta: true })).toBe(false);
   });
 });

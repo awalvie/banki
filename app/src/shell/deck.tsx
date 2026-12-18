@@ -118,7 +118,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   const endRef = useNearEnd(loadMore, more && !loadingMore);
 
   useKeys(DECK_KEYS, {
-    "/": (e) => { e.preventDefault(); search.current?.focus(); },
+    "/": () => search.current?.focus(),
     s: () => void study(id),
     n: () => go({ name: "deck", id, card: "new" }),
     Escape: () => (query ? setQuery("") : go({ name: "decks" })),
