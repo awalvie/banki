@@ -3,6 +3,7 @@ import wasmUrl from "wa-sqlite/dist/wa-sqlite.wasm?inline";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { Store } from "../engine/store";
 import { createHandler, type Backend } from "./handler";
+import { checkRoom } from "./storage-errors";
 import { openMemoryStore, openOpfsStore } from "./sqlite";
 import type { StoreMode } from "./protocol";
 
@@ -12,10 +13,16 @@ const loadWasm = async () => (await fetch(wasmUrl)).arrayBuffer();
 async function start(): Promise<Backend> {
   const wasm = await loadWasm();
   // An import reads the package in its own SQLite, in this worker, and writes through the store below.
+  // Only a disk store can run out of room. A memory store has its own limit.
   const backend = (store: Store, mode: StoreMode): Backend => ({
     store,
     mode,
-    importer: makeImporter({ store, clock: { now: () => Date.now() }, openFile: (file) => openMemoryStore({ wasm, file }) }),
+    importer: makeImporter({
+      store,
+      clock: { now: () => Date.now() },
+      openFile: (file) => openMemoryStore({ wasm, file }),
+      checkRoom: mode === "opfs" ? checkRoom : undefined,
+    }),
   });
   try {
     return backend(await openOpfsStore({ wasm }), "opfs");

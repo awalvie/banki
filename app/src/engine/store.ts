@@ -16,3 +16,19 @@ export interface Store {
   /** Close the connection. The store cannot be used after this. */
   close(): Promise<void>;
 }
+
+/** The device has no room for a write. The write was rolled back, so nothing is half-saved. The message is the line the screen shows. */
+export class OutOfRoom extends Error {
+  override name = "OutOfRoom";
+  constructor() {
+    super("banki ran out of room.");
+  }
+}
+
+/** The browser refuses banki its storage (site data blocked, or no access to the file system). The message is the line the screen shows. */
+export class StorageBlocked extends Error {
+  override name = "StorageBlocked";
+  constructor() {
+    super("banki can't use storage here.");
+  }
+}

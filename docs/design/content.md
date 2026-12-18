@@ -64,6 +64,7 @@ Sample cards (Norsk ord):
   - Too big: **This deck is too big for banki.** "Split it into smaller decks in Anki and export them one by one." _(new)_
   - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
   - Out of room: **banki ran out of room.** "Free some space on this device and try again. Nothing was saved." _(new)_
+  - Storage blocked: **banki can't use storage here.** "Allow this site to store data in your browser settings, then try again." _(new)_ A failed save or rating shows the same two storage lines (out of room, blocked) as its toast, in place of the usual one.
   - Already here: **Norsk ord is already here.** "banki cannot update a deck yet." _(new; the Update it · Keep both · Cancel dialog comes with re-import)_
 
 ## 5. Deck

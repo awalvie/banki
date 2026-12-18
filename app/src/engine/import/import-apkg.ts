@@ -1,12 +1,18 @@
 import { readApkg, type ReadOptions } from "../apkg/read-apkg";
 import type { Clock } from "../engine";
 import type { Store } from "../store";
-import { AlreadyHere, isOutOfRoom, OutOfRoom } from "./errors";
+import { AlreadyHere } from "./errors";
 import { replayMemory } from "./memory";
 import { planImport } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
 
-type Context = { store: Store; clock: Clock; openFile: ReadOptions["openStore"] };
+type Context = {
+  store: Store;
+  clock: Clock;
+  openFile: ReadOptions["openStore"];
+  /** Throws `OutOfRoom` before any work when a package of this many bytes cannot fit. */
+  checkRoom?: (size: number) => Promise<void>;
+};
 
 const GUIDS_PER_QUERY = 500;
 
@@ -17,8 +23,9 @@ const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
  * Makes the importer: reads a package, then writes decks, notes, cards, reviews and media in one transaction.
  * It runs where the store lives, so in the browser it runs inside the store's Web Worker, off the main thread.
  */
-export function makeImporter({ store, clock, openFile }: Context): Importer {
+export function makeImporter({ store, clock, openFile, checkRoom }: Context): Importer {
   return async (bytes, { onProgress, signal }) => {
+    await checkRoom?.(bytes.byteLength);
     const collection = await readApkg(bytes, { openStore: openFile, onProgress, signal });
     signal?.throwIfAborted();
 
@@ -40,11 +47,7 @@ export function makeImporter({ store, clock, openFile }: Context): Importer {
     // The point of no return. The caller hears of it first and can still say no; after this the write is one transaction.
     signal?.throwIfAborted();
     await onProgress?.({ step: "writing", done: 0, total: plan.statements.length });
-    try {
-      await store.batch(plan.statements);
-    } catch (e) {
-      throw isOutOfRoom(e) ? new OutOfRoom() : e;
-    }
+    await store.batch(plan.statements);
 
     return {
       hasScheduling: collection.hasScheduling,

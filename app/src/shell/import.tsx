@@ -43,6 +43,7 @@ const FAILED: Record<string, (message: string) => { title: string; line: string 
   TooLarge: () => ({ title: "This deck is too big for banki.", line: "Split it into smaller decks in Anki and export them one by one." }),
   TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
   OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
+  StorageBlocked: (message) => ({ title: message, line: "Allow this site to store data in your browser settings, then try again." }),
   AlreadyHere: (message) => ({ title: message, line: "banki cannot update a deck yet." }),
 };
 const BROKEN = { title: "banki couldn't read this file.", line: "Export it from Anki again and try once more." };

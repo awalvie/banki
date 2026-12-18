@@ -122,14 +122,15 @@ Each screen has its own address, so the browser Back button and a page reload wo
 | Case | What the user sees |
 |---|---|
 | Not an `.apkg` (a `.csv`, a `.txt`, a photo) | **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." **Try another file** |
-| A whole-collection file (`.colpkg`) | Same screen, with one more line that tells how to export a deck package _(new; to check, see section 5)_ |
+| A whole-collection file (`.colpkg`) | Imports like a deck package: every deck, with its progress. A card from a filtered deck comes in its home deck, with its real due date. _(new)_ |
 | Broken or cut-off file | **Banki couldn't read this file.** "Export it from Anki again and try once more." _(new)_ Nothing is saved. |
 | No scheduling in the file | The import succeeds. Result says "1,240 cards · no review history. All cards start as new." _(new)_ plus the Anki export help line. |
 | Huge deck | Same progress line with a live count and **Cancel**. The app stays usable. The Deck table loads rows as the user scrolls. |
 | Card types banki cannot show | The import succeeds. Result adds "23 cards banki can't show yet. They are kept and will come back in an export." _(new)_ See question 1. |
 | Media missing from the file | Result adds "3 images were missing from the file." _(new)_ The cards still import. "Missing images when importing deck" is a known Anki pain. |
 | Deck already imported | Dialog: "Norsk ord is already here." **Update it** · **Keep both** · **Cancel** _(new)_ |
-| Storage full or blocked | **Banki ran out of room.** One line on what to free up. Nothing half-saved. _(new)_ |
+| Storage full | **banki ran out of room.** One line on what to free up. Nothing half-saved. A failed save or rating shows the same line as a toast. _(new)_ |
+| Storage blocked | **banki can't use storage here.** One line on allowing site data. _(new)_ |
 | Failure during save of a rating or card | A toast with **Try again**. The card stays on screen. |
 
 ## 3. Screen inventory
@@ -281,7 +282,6 @@ Rule: banki never drops data without a message. What it cannot show, it keeps an
 - Fields in one note are joined by the `0x1f` character; audio shows up as `[sound:file.mp3]` in a field.
 - How `cards.due` is counted for each card state (days from the collection's creation day, or a timestamp for cards in learning).
 - Recent Anki versions store FSRS stability and difficulty per card (in `cards.data`). If true, use them; if not there, replay the review log through FSRS. This is the open item in `PRODUCT.md` ("whether review history maps cleanly to FSRS").
-- What a `.colpkg` contains and if banki can read it the same way.
 - How an Anki re-import matches notes (by note GUID?), so "Update it" can do the same.
 - Where the "Include scheduling information" tick shows in the file (cards reset to new, empty review log?).
 

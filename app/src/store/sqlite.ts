@@ -2,6 +2,7 @@ import * as SQLite from "wa-sqlite/src/sqlite-api.js";
 import SQLiteESMFactory from "wa-sqlite/dist/wa-sqlite.mjs";
 import { MemoryVFS } from "wa-sqlite/src/examples/MemoryVFS.js";
 import { AccessHandlePoolVFS } from "wa-sqlite/src/examples/AccessHandlePoolVFS.js";
+import { storageError } from "./storage-errors";
 import type { SqlValue, Store, Statement } from "../engine/store";
 
 /**
@@ -65,7 +66,8 @@ async function open({
         for (const s of statements) await unqueuedAll(s.sql, s.params);
         await unqueuedAll("COMMIT");
       } catch (e) {
-        await unqueuedAll("ROLLBACK");
+        // SQLite may have rolled back already (a full disk does), so a failed ROLLBACK must not hide the first error.
+        await unqueuedAll("ROLLBACK").catch(() => undefined);
         throw e;
       }
     });
@@ -75,10 +77,12 @@ async function open({
 
   await all("PRAGMA foreign_keys = ON");
 
+  // The caller hears of a full or blocked disk by name, whatever the write was.
+  const named = async <T>(work: Promise<T>): Promise<T> => work.catch(async (e) => { throw await storageError(e); });
   return {
-    run: async (sql, params) => void (await all(sql, params)),
-    all,
-    batch,
+    run: (sql, params) => named(all(sql, params).then(() => undefined)),
+    all: (sql, params) => named(all(sql, params)),
+    batch: (statements) => named(batch(statements)),
     close: async () => {
       await line;
       await sqlite3.close(db);

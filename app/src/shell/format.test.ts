@@ -3,6 +3,8 @@ import { doneLine, formatCount, formatInterval, nextReview, nextReviewText, undo
 
 const now = new Date(2026, 11, 18, 9).getTime();
 const DAY = 86_400_000;
+/** A card as the table shows it, not paused. */
+const card = (state: "new" | "review", due: number | null) => ({ state, due, paused: false });
 
 describe("nextReview", () => {
   it("says paused for a paused card, whatever its date", () => {
@@ -10,26 +12,26 @@ describe("nextReview", () => {
   });
 
   it("says new for a new card", () => {
-    expect(nextReview({ state: "new", due: null, paused: false }, now)).toEqual({ kind: "new" });
+    expect(nextReview(card("new", null), now)).toEqual({ kind: "new" });
   });
 
   it("says today for a card due now or late", () => {
-    expect(nextReview({ state: "review", due: now - DAY, paused: false }, now)).toEqual({ kind: "today" });
-    expect(nextReview({ state: "review", due: now, paused: false }, now)).toEqual({ kind: "today" });
+    expect(nextReview(card("review", now - DAY), now)).toEqual({ kind: "today" });
+    expect(nextReview(card("review", now), now)).toEqual({ kind: "today" });
   });
 
   it("counts days ahead", () => {
-    expect(nextReview({ state: "review", due: now + DAY, paused: false }, now)).toEqual({ kind: "days", days: 1 });
-    expect(nextReview({ state: "review", due: now + 3 * DAY, paused: false }, now)).toEqual({ kind: "days", days: 3 });
+    expect(nextReview(card("review", now + DAY), now)).toEqual({ kind: "days", days: 1 });
+    expect(nextReview(card("review", now + 3 * DAY), now)).toEqual({ kind: "days", days: 3 });
   });
 });
 
 describe("nextReview at the day edge", () => {
   it("keeps the night before 4 am in the same day", () => {
     const late = new Date(2026, 11, 19, 1).getTime();
-    expect(nextReview({ state: "review", due: new Date(2026, 11, 19, 3).getTime(), paused: false }, late)).toEqual({ kind: "today" });
-    expect(nextReview({ state: "review", due: new Date(2026, 11, 19, 5).getTime(), paused: false }, late)).toEqual({ kind: "days", days: 1 });
-    expect(nextReview({ state: "review", due: new Date(2026, 11, 20, 5).getTime(), paused: false }, late)).toEqual({ kind: "days", days: 2 });
+    expect(nextReview(card("review", new Date(2026, 11, 19, 3).getTime()), late)).toEqual({ kind: "today" });
+    expect(nextReview(card("review", new Date(2026, 11, 19, 5).getTime()), late)).toEqual({ kind: "days", days: 1 });
+    expect(nextReview(card("review", new Date(2026, 11, 20, 5).getTime()), late)).toEqual({ kind: "days", days: 2 });
   });
 });
 

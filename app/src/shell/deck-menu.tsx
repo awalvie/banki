@@ -3,6 +3,7 @@ import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover,
 import { toast } from "sonner";
 import type { Deck } from "../engine";
 import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-dialogs";
+import { failedLine } from "./failed";
 import { useEngine } from "./engine-context";
 import { IconDots } from "./icons";
 import { useNarrow } from "./media";
@@ -51,7 +52,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => voi
       close();
     } catch (e) {
       console.error(e);
-      toast.error("banki couldn't save that.");
+      toast.error(failedLine(e, "banki couldn't save that."));
     }
   }
 
@@ -64,7 +65,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => voi
           onClick: () =>
             change((e) => e.undeleteDeck(deck.id)).catch((e) => {
               console.error(e);
-              toast.error("banki couldn't bring it back.");
+              toast.error(failedLine(e, "banki couldn't bring it back."));
             }),
         },
       });

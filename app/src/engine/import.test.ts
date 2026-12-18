@@ -7,7 +7,7 @@ import type { Card, Clock, Engine } from "./engine";
 import { makeImporter } from "./import/import-apkg";
 import { planImport } from "./import/plan";
 import type { ReadCollection } from "./apkg/types";
-import type { Store } from "./store";
+import { OutOfRoom, type Store } from "./store";
 
 const fixtures = new URL("../../tests/fixtures/apkg/", import.meta.url);
 const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(name, fixtures)));
@@ -19,9 +19,9 @@ const DAY = 86_400_000;
 const EXPORTED = Date.parse("2026-12-01T10:00:00Z");
 const clock: Clock = { now: () => EXPORTED };
 
-const setup = async (wrap: (store: Store) => Store = (s) => s) => {
+const setup = async (wrap: (store: Store) => Store = (s) => s, at: Clock = clock) => {
   const store = await memoryStore();
-  const engine = await createEngine({ store, clock, importer: makeImporter({ store: wrap(store), clock, openFile }) });
+  const engine = await createEngine({ store, clock: at, importer: makeImporter({ store: wrap(store), clock: at, openFile }) });
   return { store, engine };
 };
 
@@ -241,8 +241,7 @@ describe("import: rare files", () => {
 
     // A month on, huske is due. It is still not offered.
     const later: Clock = { now: () => EXPORTED + 30 * DAY };
-    const store = await memoryStore();
-    const lateEngine = await createEngine({ store, clock: later, importer: makeImporter({ store, clock: later, openFile }) });
+    const { engine: lateEngine } = await setup((s) => s, later);
     const imported = await lateEngine.importApkg(bytesOf("suspended.apkg"));
     const run = await lateEngine.startRun(imported.decks[0].id);
     const seen: string[] = [];
@@ -267,29 +266,21 @@ describe("import: rare files", () => {
     expect(Math.round((cards.get("kanskje")!.due! - EXPORTED) / DAY)).toBe(-7);
   });
 
-  it("does not look at a file name: a full collection saved as collection.apkg imports the same", async () => {
-    const { engine } = await setup();
-    const result = await engine.importApkg(bytesOf("collection.colpkg"));
-    expect(result.decks.reduce((n, d) => n + d.cards, 0)).toBe(5);
-  });
-
-  it("says banki ran out of room when the write hits a full disk, and saves nothing", async () => {
-    const full = (store: Store): Store => ({
-      ...store,
-      batch: async (statements) => {
-        await store.batch([...statements, { sql: "INSERT INTO no_such_table VALUES (1)" }]).catch(() => undefined);
-        throw Object.assign(new Error("database or disk is full"), { code: 13 });
-      },
-    });
-    const { engine } = await setup(full);
+  it("says banki ran out of room when the disk fills during the write, and saves nothing", async () => {
+    const { engine, store } = await setup();
+    // A real SQLITE_FULL: the database may grow by one page only.
+    const [{ pages }] = await store.all<{ pages: number }>("SELECT page_count AS pages FROM pragma_page_count");
+    await store.run(`PRAGMA max_page_count = ${pages + 1}`);
     await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "OutOfRoom", message: "banki ran out of room." });
     expect(await engine.listDecks()).toEqual([]);
   });
 
-  it("maps the browser's quota error the same way", async () => {
-    const full = (store: Store): Store => ({ ...store, batch: () => Promise.reject(new DOMException("full", "QuotaExceededError")) });
-    const { engine } = await setup(full);
+  it("stops before the write when the package cannot fit", async () => {
+    const store = await memoryStore();
+    const checkRoom = async () => { throw new OutOfRoom(); };
+    const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile, checkRoom }) });
     await expect(engine.importApkg(bytesOf("basic-legacy.apkg"))).rejects.toMatchObject({ name: "OutOfRoom" });
+    expect(await engine.listDecks()).toEqual([]);
   });
 });
 

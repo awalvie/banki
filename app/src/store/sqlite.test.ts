@@ -24,6 +24,18 @@ describe("batch", () => {
     expect(await store.all("SELECT x FROM t")).toEqual([]);
   });
 
+  it("says OutOfRoom when the database is full, keeps nothing, and the store still works", async () => {
+    const store = await memoryStore();
+    await store.run("CREATE TABLE t (x TEXT)");
+    const [{ pages }] = await store.all<{ pages: number }>("SELECT page_count AS pages FROM pragma_page_count");
+    await store.run(`PRAGMA max_page_count = ${pages + 2}`);
+    const big = "x".repeat(100_000);
+    await expect(store.batch([{ sql: "INSERT INTO t VALUES (?)", params: [big] }])).rejects.toMatchObject({ name: "OutOfRoom" });
+    expect(await store.all("SELECT x FROM t")).toEqual([]);
+    await store.run("INSERT INTO t VALUES ('small')");
+    expect(await store.all("SELECT x FROM t")).toEqual([{ x: "small" }]);
+  });
+
   it("lets no other call run inside the transaction", async () => {
     const store = await memoryStore();
     await store.run("CREATE TABLE t (x INTEGER NOT NULL)");

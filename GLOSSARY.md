@@ -8,6 +8,10 @@ An offline flashcard app that takes in Anki decks with their progress and schedu
 One thing to remember, with a front and a back. Two **Cards** made from the same Anki note are edited together.
 _Avoid_: Note, fact
 
+**Paused**:
+A **Card** kept in banki but out of **Review**. The Deck table shows "paused" in Next review. Anki calls it suspended.
+_Avoid_: Suspended
+
 **Deck**:
 A named group of **Cards**. A **Deck** can hold **Sub-decks**; studying a **Deck** studies its **Sub-decks** too.
 _Avoid_: Collection, set

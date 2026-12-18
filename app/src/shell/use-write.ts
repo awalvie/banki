@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { useEngine } from "./engine-context";
+import { failedLine } from "./failed";
 
 /**
  * Run one engine write, then read the decks again. A failure shows `failed` as a toast and gives back undefined.
@@ -13,7 +14,7 @@ export function useWrite() {
       return await change(work);
     } catch (e) {
       console.error(e);
-      toast.error(failed);
+      toast.error(failedLine(e, failed));
       return undefined;
     }
   }, [change]);

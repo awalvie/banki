@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "../components/Button";
 import type { Card } from "../engine";
 import { useEngine } from "./engine-context";
+import { failedLine } from "./failed";
 import { nextReview } from "./format";
 import { useKeys } from "./keys";
 import { Sheet } from "./Sheet";
@@ -51,7 +52,7 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
       await change((e) => (card ? e.editCard(card.id, { front, back }) : e.addCard(target, { front, back })));
     } catch (e) {
       console.error(e);
-      toast.error("banki couldn't save the card.");
+      toast.error(failedLine(e, "banki couldn't save the card."));
       setBusy(false);
       return;
     }
@@ -75,13 +76,13 @@ export function CardEditor({ deckId, card, onClose }: { deckId: number; card?: C
           label: "Undo",
           onClick: () => change(() => deleted.undo()).catch((e) => {
             console.error(e);
-            toast.error("banki couldn't bring the card back.");
+            toast.error(failedLine(e, "banki couldn't bring the card back."));
           }),
         },
       });
     } catch (e) {
       console.error(e);
-      toast.error("banki couldn't delete the card.");
+      toast.error(failedLine(e, "banki couldn't delete the card."));
       setBusy(false);
     }
   };
