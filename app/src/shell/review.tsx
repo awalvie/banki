@@ -11,12 +11,24 @@ import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { undoneText } from "./format";
 import { IconClose, IconPencil, IconUndo } from "./icons";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { leave, replace } from "./route";
 import { stopSound, useSound } from "./sound";
 import { useStudy } from "./study";
 import { useWrite } from "./use-write";
 import "./review.css";
+
+export const REVIEW_KEYS = defineKeys("Review", [
+  [" ", ["Space", "Show answer"]],
+  ["1", ["1–4", "Rate"]],
+  ["2", null],
+  ["3", null],
+  ["4", null],
+  ["z", ["Z", "Undo"]],
+  ["e", ["E", "Edit card"]],
+  ["r", ["R", "Replay sound"]],
+  ["Escape", ["Esc", "Leave"]],
+]);
 
 /** A wavy rule that draws itself between the question and the answer. */
 function Rule() {
@@ -104,7 +116,7 @@ export function Review({ id }: { id: number }) {
     if (name) void play(name);
   };
 
-  useKeys({
+  useKeys(REVIEW_KEYS, {
     " ": (e) => { e.preventDefault(); show(); },
     "1": () => void rate("again"),
     "2": () => void rate("hard"),

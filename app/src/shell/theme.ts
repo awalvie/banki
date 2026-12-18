@@ -22,8 +22,10 @@ export function applyTheme(pref: ThemePref) {
   else delete document.documentElement.dataset.theme;
 }
 
-/** The theme choice, and a way to step to the next one: system, light, dark. */
-export function useTheme() {
+export type Theme = { pref: ThemePref; step: () => void };
+
+/** The theme choice, and a way to step to the next one: system, light, dark. Call it once, in the Shell. */
+export function useTheme(): Theme {
   const [pref, setPref] = useState(readThemePref);
 
   useEffect(() => {

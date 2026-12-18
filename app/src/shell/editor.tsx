@@ -8,9 +8,15 @@ import { canEdit, type Card } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { nextReview, pathLabel } from "./format";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { Sheet } from "./Sheet";
+
+export const EDITOR_KEYS = defineKeys(
+  "Card editor",
+  [["Ctrl+Enter", ["Ctrl+Enter", "Save"]], ["Ctrl+Shift+Enter", ["Ctrl+Shift+Enter", "Save and add another"]]],
+  [["Tab", "Next field"], ["Esc", "Close"]],
+);
 
 /** One sentence from the same data the table shows. */
 const nextNote = (card: Card, now: number) => {
@@ -111,6 +117,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   };
 
   useKeys(
+    EDITOR_KEYS,
     {
       "Ctrl+Enter": (e) => { e.preventDefault(); void save(false); },
       "Ctrl+Shift+Enter": (e) => { e.preventDefault(); void save(true); },

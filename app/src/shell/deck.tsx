@@ -10,7 +10,7 @@ import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { formatCount, nextReview, nextReviewText } from "./format";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
 import { useStudy } from "./study";
@@ -66,6 +66,12 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
   return card ? <CardEditor deckId={deckId} card={card} onClose={close} /> : null;
 }
 
+export const DECK_KEYS = defineKeys(
+  "Deck",
+  [["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["Escape", ["Esc", "Clear search, then back"]]],
+  [["Up / Down", "Move"], ["Enter", "Edit card"]],
+);
+
 /** What the table shows: the cards read so far, and how many match in all. */
 type Shown = { cards: Card[]; total: number };
 
@@ -111,7 +117,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   const more = shown !== null && shown.cards.length < shown.total;
   const endRef = useNearEnd(loadMore, more && !loadingMore);
 
-  useKeys({
+  useKeys(DECK_KEYS, {
     "/": (e) => { e.preventDefault(); search.current?.focus(); },
     s: () => void study(id),
     n: () => go({ name: "deck", id, card: "new" }),

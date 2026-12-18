@@ -7,11 +7,17 @@ import { relatives } from "../engine";
 import { previewText } from "./card-html";
 import { useEngine } from "./engine-context";
 import { deckLabel, doneLine, undoneText } from "./format";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { replace } from "./route";
 import { useStudy } from "./study";
 import { useWrite } from "./use-write";
 import "./review.css";
+
+export const DONE_KEYS = defineKeys("Done for today", [
+  ["Enter", ["Enter", "Back to decks"]],
+  ["z", ["Z", "Undo"]],
+  ["Escape", ["Esc", "Back to decks"]],
+]);
 
 /** How many new cards Study more adds. */
 const MORE = 10;
@@ -46,7 +52,7 @@ export function Done() {
     replace({ name: "review", id: run.deckId });
   };
 
-  useKeys({
+  useKeys(DONE_KEYS, {
     Escape: toDecks,
     // A focused button handles its own Enter.
     Enter: (e) => { if (!(e.target instanceof HTMLButtonElement)) toDecks(); },

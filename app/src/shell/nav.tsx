@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
-import { AboutDialog, ShortcutsDialog } from "./dialogs";
+import { AboutDialog } from "./dialogs";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconMoon, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
 import { Sheet } from "./Sheet";
-import { useTheme, type ThemePref } from "./theme";
+import type { Theme, ThemePref } from "./theme";
 
 export type NavDialog = "backup" | "shortcuts" | "about" | null;
 
@@ -28,8 +28,7 @@ function Mark() {
 }
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
-export function Nav({ route, dialog, onDialog }: { route: Route; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
-  const theme = useTheme();
+export function Nav({ route, theme, dialog, onDialog }: { route: Route; theme: Theme; dialog: NavDialog; onDialog: (d: NavDialog) => void }) {
   const here = route.name === "import" ? "import" : "decks";
   const close = () => onDialog(null);
 
@@ -68,7 +67,6 @@ export function Nav({ route, dialog, onDialog }: { route: Route; dialog: NavDial
           </p>
         </div>
       </Sheet>
-      {dialog === "shortcuts" && <ShortcutsDialog onClose={close} />}
       {dialog === "about" && <AboutDialog onClose={close} />}
     </>
   );

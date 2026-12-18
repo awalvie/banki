@@ -94,7 +94,7 @@ All strings below are new. They were not in the design flow.
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
 - Backup dialog (until backup is built): "Backup is not ready yet." Button **Close**. Link: **About banki**
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
-- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or the sub-decks of a parent _(new)_ · ← Close the sub-decks _(new)_ · I Import
+- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Study · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
 ## 7. Deck options (new)
 
@@ -150,3 +150,14 @@ All strings below are new. They were not in the design flow.
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
 - Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
 - Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
+
+## 10. Command menu and keys (new)
+
+All strings below are new.
+
+- Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Go to a deck or do something". Empty result: "Nothing found."
+- Groups: **Go to a deck** (one row per deck, emoji and name) · **Do**
+- Do rows: **Import from Anki** · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
+- Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Esc Stop the import, or back to decks.
+- Each screen names its keys next to its handlers, and the list is built from them. The Back up row comes with backup (#13).
+- `?` and Ctrl+K work on every screen, Review and Done too. Ctrl+K also works while you type in a field. No other key does.

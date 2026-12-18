@@ -24,20 +24,11 @@ export function NameDialog({
   );
 }
 
-const KEYS: [string, [string, string][]][] = [
-  ["Everywhere", [["?", "This list"]]],
-  ["Decks", [["Up / Down", "Move"], ["Enter", "Study"], ["→", "Open deck, or the sub-decks of a parent"], ["←", "Close the sub-decks"], ["N", "Add card"], ["I", "Import"]]],
-  ["Deck", [["/", "Search cards"], ["N", "Add card"], ["S", "Study"], ["Esc", "Clear search, then back"]]],
-  ["Review", [["Space", "Show answer"], ["1–4", "Rate"], ["Z", "Undo"], ["E", "Edit card"], ["R", "Replay sound"], ["Esc", "Leave"]]],
-  ["Done for today", [["Enter", "Back to decks"], ["Z", "Undo"]]],
-  ["Card editor", [["Ctrl+Enter", "Save"], ["Ctrl+Shift+Enter", "Save and add another"], ["Esc", "Close"]]],
-];
-
-export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+export function ShortcutsDialog({ groups, isOpen, onClose }: { groups: [group: string, rows: [key: string, does: string][]][]; isOpen: boolean; onClose: () => void }) {
   return (
-    <Sheet isOpen title="Keyboard shortcuts" onClose={onClose}>
+    <Sheet isOpen={isOpen} title="Keyboard shortcuts" onClose={onClose}>
       <div className="bk-keys">
-        {KEYS.map(([group, rows]) => (
+        {groups.map(([group, rows]) => (
           <section key={group}>
             <h3>{group}</h3>
             <dl>

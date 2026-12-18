@@ -1,15 +1,22 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button as RACButton, Tree, TreeItem, TreeItemContent, type TreeState } from "react-aria-components";
 import { Button } from "../components/Button";
 import type { DeckNode } from "../engine";
 import { Band } from "./Band";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
+import { useFocusedDeck } from "./focused-deck";
 import { IconChevron, IconPencil } from "./icons";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
 import { useStudy } from "./study";
+
+export const DECKS_KEYS = defineKeys(
+  "Decks",
+  [["ArrowRight", ["→", "Open deck, or its sub-decks"]], ["n", ["N", "Add card"]], ["i", ["I", "Import"]]],
+  [["Up / Down", "Move"], ["Enter", "Study"], ["←", "Close the sub-decks"]],
+);
 
 export function Decks() {
   const { decks, flat, status, mode, change } = useEngine();
@@ -25,7 +32,13 @@ export function Decks() {
     const { isFocused, focusedKey } = tree.current?.selectionManager ?? {};
     return isFocused ? flat.find((d) => d.id === focusedKey) : undefined;
   };
-  useKeys({
+  // The command menu asks for the focused deck when it opens. It reads it from here, so it is never stale: this is gone when Decks is.
+  const focusedDeck = useFocusedDeck();
+  useEffect(() => {
+    focusedDeck.current = () => focused()?.id ?? null;
+    return () => { focusedDeck.current = null; };
+  });
+  useKeys(DECKS_KEYS, {
     i: () => go({ name: "import" }),
     ArrowRight: () => { const d = focused(); if (d && d.children.length === 0) go({ name: "deck", id: d.id }); },
     n: () => { const d = focused(); if (d) go({ name: "deck", id: d.id, card: "new" }); },

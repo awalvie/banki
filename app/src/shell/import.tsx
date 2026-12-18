@@ -6,11 +6,13 @@ import type { ImportedDeck } from "../engine";
 import { Band } from "./Band";
 import { formatCount, pathLabel } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
-import { useKeys } from "./keys";
+import { defineKeys, useKeys } from "./keys";
 import { go, replace } from "./route";
 import { Sheet } from "./Sheet";
 
 import "./import.css";
+
+export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the import, or back to decks"]]]);
 
 const FILE_TYPES = [".apkg", ".colpkg"];
 const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
@@ -117,7 +119,7 @@ export function ImportScreen() {
   const { phase, cancel, reset } = useImport();
   // An error belongs to one visit: coming back to the screen shows a fresh drop zone.
   useEffect(() => reset, [reset]);
-  useKeys({ Escape: () => (phase.name === "working" ? cancel() : go({ name: "decks" })) });
+  useKeys(IMPORT_KEYS, { Escape: () => (phase.name === "working" ? cancel() : go({ name: "decks" })) });
   return (
     <>
       <Band cover="mist"><h1 className="bk-h1">Import from Anki</h1></Band>
@@ -132,7 +134,7 @@ export function ImportScreen() {
 /** What the import brought in: a calm arrival on the deck's scene. */
 export function ImportedScreen() {
   const { result } = useImport();
-  useKeys({ Escape: () => go({ name: "decks" }) });
+  useKeys(IMPORT_KEYS, { Escape: () => go({ name: "decks" }) });
   // After a reload there is no result to show.
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
   if (!result) return null;

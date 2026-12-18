@@ -1,17 +1,23 @@
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { DrawingDefs } from "../components/Drawings";
+import { CommandMenu } from "./command-menu";
+import { buildCommands, currentDeckId, type MenuCommand } from "./commands";
 import { DeckScreen } from "./deck";
 import { Done } from "./done";
 import { Decks } from "./decks";
-import { EngineProvider } from "./engine-context";
+import { ShortcutsDialog } from "./dialogs";
+import { EngineProvider, useEngine } from "./engine-context";
+import { FocusedDeckProvider, focusedDeckId, useFocusedDeck } from "./focused-deck";
 import { ImportedScreen, ImportScreen } from "./import";
 import { ImportProvider } from "./import-context";
 import { useKeys } from "./keys";
+import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
 import { useNarrow } from "./media";
 import { Nav, type NavDialog } from "./nav";
 import { Review } from "./review";
-import { hidesNav, useRoute, type Route } from "./route";
+import { go, hidesNav, useRoute, type Route } from "./route";
+import { useTheme } from "./theme";
 import "./shell.css";
 
 function Screen({ route }: { route: Route }) {
@@ -25,26 +31,56 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
-export function Shell() {
+function Frame() {
   const route = useRoute();
+  const { flat } = useEngine();
+  const focused = useFocusedDeck();
+  const theme = useTheme();
   const [navDialog, setNavDialog] = useState<NavDialog>(null);
-  useKeys({ "?": () => setNavDialog("shortcuts") });
+  // Built when the menu opens, because focus leaves the deck row then. Kept while the menu closes, so the sheet can slide away.
+  const [commands, setCommands] = useState<MenuCommand[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useKeys(EVERYWHERE_KEYS, {
+    "?": () => setNavDialog("shortcuts"),
+    "Ctrl+k": (e) => {
+      e.preventDefault();
+      setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref }));
+      setMenuOpen(true);
+    },
+  });
   // On a phone Review keeps its rate buttons at the bottom, so its toasts go to the top.
   const toastsOnTop = useNarrow() && route.name === "review";
 
+  const run = ({ action }: MenuCommand) => {
+    setMenuOpen(false);
+    if (action?.kind === "go") go(action.route);
+    else if (action?.kind === "theme") theme.step();
+    else if (action?.kind === "shortcuts") setNavDialog("shortcuts");
+  };
+
+  return (
+    <div className="bk-root">
+      <DrawingDefs />
+      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: "var(--space-4)" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+      {hidesNav(route) ? <Screen route={route} /> : (
+        <div className="bk-app">
+          <Nav route={route} theme={theme} dialog={navDialog} onDialog={setNavDialog} />
+          <div className="bk-content"><Screen route={route} /></div>
+        </div>
+      )}
+      <ShortcutsDialog groups={SHORTCUTS} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
+      <CommandMenu isOpen={menuOpen} commands={commands} onRun={run} onClose={() => setMenuOpen(false)} />
+    </div>
+  );
+}
+
+export function Shell() {
   return (
     <EngineProvider>
       <ImportProvider>
-        <div className="bk-root">
-          <DrawingDefs />
-          <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: "var(--space-4)" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
-          {hidesNav(route) ? <Screen route={route} /> : (
-            <div className="bk-app">
-              <Nav route={route} dialog={navDialog} onDialog={setNavDialog} />
-              <div className="bk-content"><Screen route={route} /></div>
-            </div>
-          )}
-        </div>
+        <FocusedDeckProvider>
+          <Frame />
+        </FocusedDeckProvider>
       </ImportProvider>
     </EngineProvider>
   );

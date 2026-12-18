@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { FlatDeck } from "../engine";
+import { buildCommands, currentDeckId } from "./commands";
+
+const deck = (id: number, name: string, path = name) => ({ id, name, path, emoji: "📚" }) as FlatDeck;
+const decks = [deck(1, "Norsk ord"), deck(2, "World capitals"), deck(3, "Verb", "Norsk ord::Verb")];
+const build = (over: Partial<Parameters<typeof buildCommands>[0]> = {}) =>
+  buildCommands({ decks, targetId: null, theme: "system", ...over });
+const find = (id: string, list = build()) => list.find((c) => c.id === id);
+
+describe("buildCommands", () => {
+  it("lists a go-to command for every deck", () => {
+    const goTo = build().filter((c) => c.group === "decks");
+    expect(goTo.map((c) => c.label)).toEqual(["📚 Norsk ord", "📚 World capitals", "📚 Norsk ord › Verb"]);
+    expect(goTo[1].action).toEqual({ kind: "go", route: { name: "deck", id: 2 } });
+  });
+
+  it("imports", () => {
+    expect(find("import")?.action).toEqual({ kind: "go", route: { name: "import" } });
+  });
+
+  it("adds a card to the current deck", () => {
+    const add = find("add-card", build({ targetId: 2 }));
+    expect(add?.label).toBe("Add card to World capitals");
+    expect(add?.action).toEqual({ kind: "go", route: { name: "deck", id: 2, card: "new" } });
+  });
+
+  it("adds a card to the first deck when none is current, and not at all with no decks", () => {
+    expect(find("add-card")?.label).toBe("Add card to Norsk ord");
+    expect(find("add-card", build({ targetId: 99 }))?.label).toBe("Add card to Norsk ord");
+    expect(find("add-card", build({ decks: [] }))).toBeUndefined();
+  });
+
+  it("changes the theme and shows the current one", () => {
+    expect(find("theme")?.action).toEqual({ kind: "theme" });
+    expect(find("theme", build({ theme: "dark" }))?.note).toBe("Dark");
+  });
+
+  it("opens the keys list", () => {
+    expect(find("shortcuts")?.action).toEqual({ kind: "shortcuts" });
+  });
+});
+
+describe("currentDeckId", () => {
+  it("is the deck on screen in Deck and Review", () => {
+    expect(currentDeckId({ name: "deck", id: 4 }, 9)).toBe(4);
+    expect(currentDeckId({ name: "review", id: 5 }, 9)).toBe(5);
+  });
+
+  it("is the deck with focus on Decks, and nothing on other screens, so an old focus cannot leak", () => {
+    expect(currentDeckId({ name: "decks" }, 9)).toBe(9);
+    expect(currentDeckId({ name: "decks" }, null)).toBeNull();
+    expect(currentDeckId({ name: "import" }, 9)).toBeNull();
+    expect(currentDeckId({ name: "done" }, 9)).toBeNull();
+  });
+});

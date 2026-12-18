@@ -1,0 +1,55 @@
+import type { FlatDeck } from "../engine";
+import { pathLabel } from "./format";
+import type { Route } from "./route";
+import type { ThemePref } from "./theme";
+
+/** What a command does. */
+export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" };
+
+export type CommandGroup = "decks" | "do";
+
+/** The heading of each group in the command menu, in order. */
+export const GROUP_HEADINGS: Record<CommandGroup, string> = { decks: "Go to a deck", do: "Do" };
+
+export type MenuCommand = {
+  id: string;
+  label: string;
+  group: CommandGroup;
+  /** A command with no action is shown off. */
+  action?: Action;
+  /** Small text at the end of the row. */
+  note?: string;
+  /** Extra words that find the command. */
+  keywords?: string[];
+};
+
+const THEME_NAME: Record<ThemePref, string> = { system: "System", light: "Light", dark: "Dark" };
+
+/** The deck the command menu works on: the one on screen, or on Decks the one with focus. Nowhere else has one. */
+export function currentDeckId(route: Route, focused: number | null): number | null {
+  if (route.name === "deck" || route.name === "review") return route.id;
+  return route.name === "decks" ? focused : null;
+}
+
+/**
+ * The commands in the command menu.
+ * "Add card" goes to the deck in `targetId`, else to the first deck.
+ */
+export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref }): MenuCommand[] {
+  const goTo: MenuCommand[] = decks.map((d) => ({
+    id: `deck-${d.id}`,
+    label: `${d.emoji} ${pathLabel(d.path)}`,
+    group: "decks",
+    action: { kind: "go", route: { name: "deck", id: d.id } },
+  }));
+  const addTo = decks.find((d) => d.id === targetId) ?? decks[0];
+  const todo: MenuCommand[] = [
+    { id: "import", label: "Import from Anki", group: "do", action: { kind: "go", route: { name: "import" } } },
+    ...(addTo
+      ? [{ id: "add-card", label: `Add card to ${pathLabel(addTo.path)}`, group: "do", keywords: ["new", "card"], action: { kind: "go", route: { name: "deck", id: addTo.id, card: "new" } } } satisfies MenuCommand]
+      : []),
+    { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },
+    { id: "shortcuts", label: "Keyboard shortcuts", group: "do", keywords: ["keys"], action: { kind: "shortcuts" } },
+  ];
+  return [...goTo, ...todo];
+}
