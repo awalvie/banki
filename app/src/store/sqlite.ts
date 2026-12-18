@@ -1,25 +1,31 @@
 import * as SQLite from "wa-sqlite/src/sqlite-api.js";
 import SQLiteESMFactory from "wa-sqlite/dist/wa-sqlite.mjs";
+import SQLiteAsyncESMFactory from "wa-sqlite/dist/wa-sqlite-async.mjs";
 import { MemoryVFS } from "wa-sqlite/src/examples/MemoryVFS.js";
 import { AccessHandlePoolVFS } from "wa-sqlite/src/examples/AccessHandlePoolVFS.js";
+import { IDBBatchAtomicVFS } from "wa-sqlite/src/examples/IDBBatchAtomicVFS.js";
+import { installLocks } from "./locks";
 import { storageError } from "./storage-errors";
 import type { FileStore, SqlValue, Store, Statement } from "../engine/store";
 
 /**
  * wa-sqlite (SQLite compiled to WebAssembly). It runs in Node and in the browser,
- * so the tests and the app use the same SQLite. Sync build: the OPFS file pool needs it.
+ * so the tests and the app use the same SQLite. The memory and OPFS stores use the sync build (the OPFS file pool
+ * needs it). The IndexedDB store uses the async build, because IndexedDB is async.
  */
 type Open = { vfs: unknown; name: string };
 
 // With the bytes given, wa-sqlite never builds a URL from import.meta.url (that fails inside the inlined worker).
 async function open({
   wasm,
+  async: isAsync,
   vfs: pick,
 }: {
   wasm?: BufferSource;
+  async?: boolean;
   vfs: (module: unknown) => Promise<Open>;
 }): Promise<Store> {
-  const module = await SQLiteESMFactory(
+  const module = await (isAsync ? SQLiteAsyncESMFactory : SQLiteESMFactory)(
     wasm ? { wasmBinary: wasm, locateFile: () => "" } : undefined,
   );
   const sqlite3 = SQLite.Factory(module);
@@ -154,3 +160,39 @@ export async function openOpfsStore(
     },
   };
 }
+
+/**
+ * A database in IndexedDB. It works on plain `http` too, where OPFS does not. Works in a worker or a page.
+ * `wipe` closes it and deletes it, for a file that cannot be read. Open a new store after it.
+ * `wasm` is the async build.
+ */
+export async function openIdbStore(
+  opts: { wasm?: BufferSource } = {},
+): Promise<Store & { wipe(): Promise<void> }> {
+  if (typeof indexedDB === "undefined") throw new Error("IndexedDB is not available.");
+  installLocks();
+  let idb: IDBBatchAtomicVFS | undefined;
+  const store = await open({
+    ...opts,
+    async: true,
+    vfs: async () => {
+      idb = new IDBBatchAtomicVFS(IDB_NAME);
+      return { vfs: idb, name: "banki.db" };
+    },
+  });
+  return {
+    ...store,
+    wipe: async () => {
+      await store.close().catch(() => undefined);
+      await idb?.close().catch(() => undefined);
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.deleteDatabase(IDB_NAME);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error("The database is in use."));
+      });
+    },
+  };
+}
+
+const IDB_NAME = "banki";

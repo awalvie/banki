@@ -29,8 +29,9 @@ const noWasmUrl = (): Plugin => ({
   name: "no-wasm-url",
   enforce: "pre",
   transform(code, id) {
-    if (!id.endsWith("wa-sqlite/dist/wa-sqlite.mjs")) return;
-    const url = 'new URL("wa-sqlite.wasm",import.meta.url)';
+    const m = /wa-sqlite\/dist\/(wa-sqlite(?:-async)?)\.mjs$/.exec(id);
+    if (!m) return;
+    const url = `new URL("${m[1]}.wasm",import.meta.url)`;
     if (!code.includes(url)) throw new Error("no-wasm-url: wa-sqlite changed, update vite.config.ts");
     return code.replace(url, '({href:""})');
   },

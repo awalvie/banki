@@ -1,8 +1,11 @@
 import type { ImportOptions, ImportProgress, ImportResult } from "../engine";
 import type { SqlValue, Statement } from "../engine/store";
 
-/** `opfs`: data stays after a reload. `memory`: fallback, data goes when the tab closes. */
-export type StoreMode = "opfs" | "memory";
+/**
+ * `opfs`: data stays after a reload (secure context). `idb`: the same, in IndexedDB, for plain `http`.
+ * `memory`: last fallback, data goes when the tab closes.
+ */
+export type StoreMode = "opfs" | "idb" | "memory";
 
 export type Request =
   | { id: number; op: "open" }

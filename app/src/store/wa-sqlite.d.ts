@@ -10,6 +10,16 @@ declare module "wa-sqlite/dist/wa-sqlite.mjs" {
   const factory: (config?: { wasmBinary?: BufferSource; locateFile?: (name: string) => string }) => Promise<unknown>;
   export default factory;
 }
+declare module "wa-sqlite/dist/wa-sqlite-async.mjs" {
+  const factory: (config?: { wasmBinary?: BufferSource; locateFile?: (name: string) => string }) => Promise<unknown>;
+  export default factory;
+}
+declare module "wa-sqlite/src/examples/IDBBatchAtomicVFS.js" {
+  export class IDBBatchAtomicVFS {
+    constructor(name: string);
+    close(): Promise<void>;
+  }
+}
 declare module "wa-sqlite/src/examples/MemoryVFS.js" {
   export class MemoryVFS {
     mapNameToFile: Map<string, { name: string; flags: number; size: number; data: ArrayBuffer }>;

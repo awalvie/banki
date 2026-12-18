@@ -28,7 +28,7 @@ export function useBackupHint() {
   const { decks, mode } = useEngine();
   const state = useBackupState();
   const unsaved = decks.length > 0 && state !== "saved";
-  return { dot: unsaved, line: unsaved && state === null && mode === "opfs" };
+  return { dot: unsaved, line: unsaved && state === null && mode !== null && mode !== "memory" };
 }
 
 /**

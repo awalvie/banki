@@ -52,7 +52,7 @@ banki keeps what is good in Anki, the scheduler, and drops the old shell. Bring 
 
 ## Your data
 
-Decks stay in your browser. banki has no server and sends nothing. The data lives in the browser's private file store (OPFS). To save data, the page must run on `https` or `localhost`. Opened from a file, banki works but forgets everything on reload, and says so.
+Decks stay in your browser. banki has no server and sends nothing. The data lives in the browser's private file store (OPFS), or in IndexedDB on plain `http` pages. Opened from a file, banki may forget everything on reload, and says so.
 
 Back up often. Clearing site data in your browser deletes your decks.
 
