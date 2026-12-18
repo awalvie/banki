@@ -1,3 +1,4 @@
+import { uuid } from "../crypto";
 import { readApkg, type ReadOptions } from "../apkg/read-apkg";
 import type { Clock } from "../engine";
 import type { Store } from "../store";
@@ -34,7 +35,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     const [{ decks: existingDecks }] = await store.all<{ decks: number }>("SELECT COUNT(*) AS decks FROM live_deck");
     const now = clock.now();
     // The new decks carry this key, so they are found again by it, whatever ids they got and whoever else writes.
-    const importKey = crypto.randomUUID();
+    const importKey = uuid();
     const plan = await planImport(collection, {
       now,
       importKey,

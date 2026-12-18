@@ -784,3 +784,22 @@ describe("import with review", () => {
     expect(after.due).toBeGreaterThan(EXPORTED);
   });
 });
+
+describe("plain http: no randomUUID, no subtle", () => {
+  it("imports a deck and adds a card without them", async () => {
+    const { randomUUID } = crypto;
+    const subtle = Object.getOwnPropertyDescriptor(crypto, "subtle");
+    Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true });
+    Object.defineProperty(crypto, "subtle", { value: undefined, configurable: true });
+    try {
+      const { engine } = await setup();
+      const res = await engine.importApkg(bytesOf("basic-new.apkg"));
+      expect(res.decks.length).toBeGreaterThan(0);
+      const deck = (await engine.listDecks())[0]!;
+      await engine.addCard(deck.id, { front: "hei", back: "hello" });
+    } finally {
+      Object.defineProperty(crypto, "randomUUID", { value: randomUUID, configurable: true });
+      if (subtle) Object.defineProperty(crypto, "subtle", subtle);
+    }
+  });
+});

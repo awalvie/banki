@@ -50,7 +50,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
       <div className="bk-form">
         <p className="bk-dialog-body">Your Anki decks and progress, without Anki's UI. Free, open source, no account. Your data stays on your device.</p>
         <dl className="bk-about">
-          <div><dt>Version</dt><dd>0.0.0</dd></div>
+          <div><dt>Version</dt><dd>{__VERSION__}</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/awalvie/banki">github.com/awalvie/banki</a></dd></div>
         </dl>
         <div className="bk-dialog-actions"><Button variant="secondary" onPress={onClose}>Close</Button></div>

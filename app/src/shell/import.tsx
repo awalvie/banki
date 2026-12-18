@@ -40,15 +40,16 @@ function BoxArt() {
   );
 }
 
-/** What the zone says for each error from the import. Any other error means the file could not be read. */
+/** What the zone says for each error from the import. Any other error is a fault in banki, not in the file. */
 const FAILED: Record<string, (message: string) => { title: string; line: string }> = {
+  BrokenFile: () => ({ title: "banki couldn't read this file.", line: "It looks cut off or damaged. Export it from Anki again and try once more." }),
   NotAnAnkiDeck: () => ({ title: "This file isn't an Anki deck.", line: "banki reads .apkg files exported from Anki." }),
   TooLarge: () => ({ title: "This deck is too big for banki.", line: "Split it into smaller decks in Anki and export them one by one." }),
   TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
   OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
   StorageBlocked: (message) => ({ title: message, line: "Allow this site to store data in your browser settings, then try again." }),
 };
-const BROKEN = { title: "banki couldn't read this file.", line: "Export it from Anki again and try once more." };
+const BROKEN = { title: "Something went wrong in banki.", line: "Your file is fine. Reload the page and try again." };
 
 function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | null }) {
   const { start } = useImport();

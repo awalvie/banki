@@ -1,3 +1,4 @@
+import { uuid } from "./crypto";
 import { clozeLayout, revealCloze, unwrapClozes } from "./cloze";
 import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
@@ -364,7 +365,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     async addCard(deckId, rawText) {
       const { front, back } = cleanText(rawText);
-      const guid = crypto.randomUUID();
+      const guid = uuid();
       const now = clock.now();
       await insertCard({
         guid, kind: "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: "[]",

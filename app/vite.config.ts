@@ -38,6 +38,7 @@ const noWasmUrl = (): Plugin => ({
 
 export default defineConfig({
   base: "./",
+  define: { __VERSION__: JSON.stringify((JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version) },
   plugins: [react(), fileFriendly(), inlineWasm(), noWasmUrl()],
   worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl()] },
   build: {

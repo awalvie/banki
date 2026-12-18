@@ -1,3 +1,4 @@
+import { sha1 } from "../crypto";
 import { zipSync } from "fflate";
 import { mediaNamesIn } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
@@ -80,7 +81,6 @@ function uniqueNames(types: KeptNoteType[]): KeptNoteType[] {
   });
 }
 
-const sha1 = async (bytes: Uint8Array) => new Uint8Array(await crypto.subtle.digest("SHA-1", bytes as Uint8Array<ArrayBuffer>));
 
 /** An id that is not used yet: the wanted one, or the next free number. Anki's ids are time in ms, so a clash moves by 1 ms. */
 const freeId = (used: Set<number>, wanted: number) => {

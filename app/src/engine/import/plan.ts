@@ -1,3 +1,4 @@
+import { sha1, uuid } from "../crypto";
 import { BrokenFile } from "../apkg/errors";
 import { mediaNamesIn, mediaRefs, renameMediaIn, safeMediaName } from "../apkg/media";
 import type { ReadCard, ReadCollection, ReadDeck, ReadNoteType, ReadReview } from "../apkg/types";
@@ -47,7 +48,7 @@ export interface PlanContext {
 }
 
 const hex = async (bytes: Uint8Array) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", bytes as Uint8Array<ArrayBuffer>)), (b) => b.toString(16).padStart(2, "0")).join("");
+  Array.from(await sha1(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const MAX_MEDIA_NAME = 120;
 
@@ -221,7 +222,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
 
     if (!seenNotes.has(note.id)) {
       seenNotes.add(note.id);
-      guids.set(note.id, ctx.keepBoth ? crypto.randomUUID() : note.guid);
+      guids.set(note.id, ctx.keepBoth ? uuid() : note.guid);
       noteDecks.push([note.guid, flat[at].path]);
       const fields = renames.size > 0 ? note.fields.map((f) => renameMediaIn(f, renames)) : note.fields;
       const row = {
