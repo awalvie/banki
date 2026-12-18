@@ -2,6 +2,8 @@
 
 Date: 2026-12-18. Scope: Expo variants only (owner: "probably wanna use expo?", and ADR 0001 already says "Phones (later): Expo with SQLite, like Boardsesh").
 
+> **Update (2026-12-18, see #17):** the owner chose native screens (A), phone v1 = import, review and backup/restore, and **iPhone first** through TestFlight, built on GitHub Actions macOS runners (no Expo account). Android stays the local test loop.
+
 ## Recommendation
 
 **Expo, with a native React Native shell, the engine on expo-sqlite, and card faces in one Expo DOM component.**
@@ -57,7 +59,7 @@ Date: 2026-12-18. Scope: Expo variants only (owner: "probably wanna use expo?", 
 | Build on Linux | Flake devShell: JDK 17, `androidenv.composeAndroidPackages` (platform, build-tools, NDK, cmake), `ANDROID_HOME`, `GRADLE_OPTS` aapt2 override, `accept_license`. `just android` = `npx expo run:android` on a USB device (simplest) or an emulator from the same flake. No EAS account needed. |
 | Publish | Signed APK on GitHub Releases first (like hivelog). Play later (US$25 once, 12 testers × 14 days). F-Droid later, after a source-only build test. |
 | Size | Not measured. Expect a few tens of MB (RN + Hermes + SQLite). Measure in slice 1, don't guess in docs. |
-| Effort (estimate, owner review time; agents build) | Slice 1: 4–6 h (flake + Android SDK is the risky part). Phone v1 (slices 1–6): about 4–6 weeks at 4–6 h/week. |
+| Effort (estimate, owner review time; agents build) | Slice 1: 4–6 h (flake + Android SDK is the risky part). Phone v1 (slices 1–6): several weeks of part-time work. |
 
 ## Risks to check in slice 1
 
