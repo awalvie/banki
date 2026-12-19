@@ -134,7 +134,8 @@ export function ImportScreen() {
     <>
       <Band cover="mist"><h1 className="bk-h1">Import from Anki</h1></Band>
       <main className="bk-page bk-import">
-        {phase.name === "working" ? <Working phase={phase} /> : <Ready failed={phase.name === "failed" ? phase : null} />}
+        {/* While the question is open, nothing else shows behind it. */}
+        {phase.name === "working" ? <Working phase={phase} /> : phase.name === "here" ? null : <Ready failed={phase.name === "failed" ? phase : null} />}
         {phase.name === "here" && <HereDialog phase={phase} />}
       </main>
     </>
