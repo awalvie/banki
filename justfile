@@ -57,3 +57,29 @@ audit:
 # Shoot every screen into shots/: one PNG per state and a contact sheet per viewport
 shots:
     nix run {{uicheck}}#shots -- uicheck.json
+
+# Land a branch on master: rebase, every check, ff-merge, then clean up and close the issue
+land branch issue="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    test "$(git branch --show-current)" = master || { echo "run from master"; exit 1; }
+    test -z "$(git status --porcelain)" || { echo "master has changes"; exit 1; }
+    wt=$(git worktree list --porcelain | awk -v b="branch refs/heads/{{branch}}" '/^worktree /{w=substr($0,10)} $0==b{print w}')
+    if [ -n "$wt" ]; then git -C "$wt" rebase master; dir=$wt; else git checkout -q {{branch}}; git rebase master; dir=.; fi
+    (cd "$dir" && nix fmt && git diff --exit-code && nix flake check && nix develop -c just check && just audit)
+    git checkout -q master
+    git merge --ff-only {{branch}}
+    if [ -n "$wt" ]; then
+        test -z "$(git -C "$wt" status --porcelain)" || { echo "merged; $wt has changes, left in place"; exit 1; }
+        git worktree remove "$wt"
+    fi
+    git branch -d {{branch}}
+    if [ -n "{{issue}}" ]; then gh issue close {{issue}}; fi
+
+# Build and restart the banki container from the owner's dotfiles (master only)
+deploy:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    test "$(git branch --show-current)" = master || { echo "deploy from master"; exit 1; }
+    cd "${APPS_DIR:-$HOME/dotfiles/config/apps}"
+    APPS_DIR=$PWD COMPOSE_FILE=$PWD/compose.yaml docker compose up -d --build --wait banki
