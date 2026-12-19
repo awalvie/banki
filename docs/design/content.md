@@ -193,4 +193,4 @@ All strings below are new.
 - A deck with sub-decks, closed: "2 sub-decks" in its counts line. The chevron button is on the right, before Study.
 - Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, one line, the buttons. With no history, the one link **Keep your progress next time**.
 - A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
-- About: the version is the one in `package.json`.
+- About: the version is the one in `package.json`. Text: "Anki decks and progress, free and open source. No account: your data stays on your device."

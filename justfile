@@ -43,8 +43,19 @@ verify-export:
 # uicheck: shared UI checks. Change this one line to switch to `github:awalvie/uicheck`.
 uicheck := env("UICHECK", "path:/home/awalvie/code/lamp/uicheck")
 
+# Stop if the audit port is taken: the audit would test whatever runs there, not this app
+[private]
+port-free:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    port=$(grep -o '"baseUrl": *"[^"]*"' uicheck.json | grep -o ':[0-9]*"$' | tr -dc 0-9)
+    if ss -ltn "sport = :$port" | grep -q LISTEN; then
+        echo "port $port is in use. Stop what runs there first."
+        exit 1
+    fi
+
 # Check the UI: static checks, then browser checks if uicheck.json has a server and urls
-audit:
+audit: port-free
     #!/usr/bin/env bash
     set -euo pipefail
     rc=0
@@ -55,7 +66,7 @@ audit:
     exit $rc
 
 # Shoot every screen into shots/: one PNG per state and a contact sheet per viewport
-shots:
+shots: port-free
     nix run {{uicheck}}#shots -- uicheck.json
 
 # Land a branch on master: rebase, every check, ff-merge, then clean up and close the issue
@@ -65,8 +76,26 @@ land branch issue="":
     test "$(git branch --show-current)" = master || { echo "run from master"; exit 1; }
     test -z "$(git status --porcelain)" || { echo "master has changes"; exit 1; }
     wt=$(git worktree list --porcelain | awk -v b="branch refs/heads/{{branch}}" '/^worktree /{w=substr($0,10)} $0==b{print w}')
-    if [ -n "$wt" ]; then git -C "$wt" rebase master; dir=$wt; else git checkout -q {{branch}}; git rebase master; dir=.; fi
-    (cd "$dir" && nix fmt && git diff --exit-code && nix flake check && nix develop -c just check && just audit)
+    if [ -n "$wt" ]; then
+        git -C "$wt" rebase master || { git -C "$wt" rebase --abort; echo "rebase failed; aborted"; exit 1; }
+        dir=$wt
+    else
+        # Whatever fails from here on, leave no half-done rebase and end on master.
+        trap 'git rebase --abort 2>/dev/null || true; git checkout -q master' ERR
+        git checkout -q {{branch}}
+        git rebase master
+        dir=.
+    fi
+    (
+        cd "$dir"
+        nix fmt
+        git diff --exit-code
+        test -z "$(git ls-files --others --exclude-standard)" || { echo "nix fmt left untracked files"; exit 1; }
+        nix flake check
+        nix develop -c just check
+        just audit
+    )
+    trap - ERR
     git checkout -q master
     git merge --ff-only {{branch}}
     if [ -n "$wt" ]; then
@@ -81,5 +110,6 @@ deploy:
     #!/usr/bin/env bash
     set -euo pipefail
     test "$(git branch --show-current)" = master || { echo "deploy from master"; exit 1; }
+    test -z "$(git status --porcelain)" || { echo "master has changes"; exit 1; }
     cd "${APPS_DIR:-$HOME/dotfiles/config/apps}"
     APPS_DIR=$PWD COMPOSE_FILE=$PWD/compose.yaml docker compose up -d --build --wait banki

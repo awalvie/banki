@@ -134,7 +134,7 @@ export function Review({ id }: { id: number }) {
   const intervals = run.intervals();
 
   return (
-    <Stage cover={deck.cover} progress={answers + left === 0 ? 0 : answers / (answers + left)} className="bk-review">
+    <Stage cover={deck.cover} progress={answers + left === 0 ? 0 : answers / (answers + left)} scene="free" className="bk-review">
       <header className="bk-top">
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-top-text">

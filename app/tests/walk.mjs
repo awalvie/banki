@@ -105,26 +105,36 @@ export default async function walk({ page, base, mode, state }) {
   await click(page, 'Back to decks');
   await state('decks with sub-decks');
 
-  await page.evaluate(() => document.querySelector('.bk-row-name')?.click());
+  // The parent deck "Norsk" (it has sub-decks), by name.
+  const opened = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === 'Norsk');
+    link?.click();
+    return !!link;
+  });
+  if (!opened) throw new Error('no deck row named "Norsk" on the deck list');
   await sleep(800);
   await state('deck');
 
-  // The card editor and the deck menu.
-  // A card row must open the editor. If it does not, finish the walk first, then fail.
+  // The card editor and the deck menu. A card row must open the editor. If it does not,
+  // finish the walk first, then fail.
   let editorFailed = false;
   const row = await page.$('.bk-tr, .bk-cardrow');
-  if (row) {
-    await row.click();
-    try {
-      await page.waitForSelector('[role=dialog]', { timeout: 5000 });
-      await sleep(800);
-      await state('card editor');
-      await page.keyboard.press('Escape');
-    } catch { editorFailed = true; }
-    await sleep(500);
-  }
+  if (!row) throw new Error('the deck page has no card row to open');
+  await row.click();
+  try {
+    await page.waitForSelector('[role=dialog]', { timeout: 5000 });
+    await sleep(800);
+    await state('card editor');
+    await page.keyboard.press('Escape');
+  } catch { editorFailed = true; }
+  await sleep(500);
   const menu = await page.$('[aria-label="Deck menu"]');
-  if (menu) { await menu.click(); await sleep(700); await state('deck menu'); await page.keyboard.press('Escape'); await sleep(500); }
+  if (!menu) throw new Error('the deck page has no deck menu button');
+  await menu.click();
+  await sleep(700);
+  await state('deck menu');
+  await page.keyboard.press('Escape');
+  await sleep(500);
 
   await click(page, 'Study');
   await sleep(600);

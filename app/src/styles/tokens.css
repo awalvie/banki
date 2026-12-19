@@ -35,6 +35,9 @@
   --control: var(--sand);      /* quiet buttons */
   --control-hover: #e9d9bb;
   --focus: var(--fjord);
+  --scrim-ink: var(--ink);     /* the dim behind a dialog or sheet: heavy, so nothing behind it reads */
+  --scrim-pct: 80%;
+  --scrim: color-mix(in srgb, var(--scrim-ink) var(--scrim-pct), transparent);
 
   /* drawing scene: the horizon strip reads these (night values in the dark block) */
   --n-sky: var(--sun);
@@ -106,6 +109,8 @@
 /* dark: one deep blue-grey, softer yellow takes the accent, the sun becomes a moon */
 :root[data-theme="dark"] {
   --danger-text: #f08a6b;
+  --scrim-ink: #04090c;
+  --scrim-pct: 85%;
   --bg: #15242e;
   --bg-sunk: #0f1a22;
   --surface: #1d303c;

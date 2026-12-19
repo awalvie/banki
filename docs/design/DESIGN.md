@@ -65,6 +65,9 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows. On phone a full-screen panel (review, done) uses the gutter, and a sheet uses the gutter at the sides.
 - Mixed text sizes in one row share a baseline. Drawings never clip their own shapes and keep 24 clear of text.
 - Hit areas at least 44px.
+- **Scrim:** the dim behind a dialog or sheet is `--scrim`, 80% ink (85% in dark). Nothing behind it reads. When a question needs the whole page, the page behind it shows nothing else (the import "already here" question hides the drop zone).
+- **Deck rows:** the name link covers the whole row (a stretched `::after`), so the row is one hit area; the buttons sit above it.
+- **Shortcuts dialog:** groups flow in two columns (CSS columns, a group never splits), one column on phones. It fits a 1280x800 window; if the window is shorter, the list scrolls and fades at the bottom edge.
 
 ## Motion
 

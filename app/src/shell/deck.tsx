@@ -3,7 +3,7 @@ import {
   Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader,
 } from "react-aria-components";
 import { Button } from "../components/Button";
-import { relatives, type Card } from "../engine";
+import type { Card, DeckNode } from "../engine";
 import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
@@ -47,6 +47,9 @@ function useNearEnd(onNear: () => void, active: boolean) {
   return setNode;
 }
 
+/** Is `id` the deck or one of the decks below it? */
+const within = (deck: DeckNode | undefined, id: number): boolean => !!deck && (deck.id === id || deck.children.some((c) => within(c, id)));
+
 /** The editor for a card that is already there. It waits for the card, and leaves if the card is gone. */
 function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
   const { engine, flat } = useEngine();
@@ -57,12 +60,12 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
     let live = true;
     engine?.getCard(cardId).then((found) => {
       if (!live) return;
-      // A deck lists the cards of its sub-decks too, so a card may belong to one of them.
-      if (found && (found.deckId === deckId || relatives(flat, deckId).has(found.deckId))) setCard(found);
+      // A deck lists the cards of its sub-decks too, so a card may belong to one of them. Never to a parent.
+      if (found && within(flat.find((d) => d.id === deckId), found.deckId)) setCard(found);
       else leave({ name: "deck", id: deckId });
     }, (e) => console.error(e));
     return () => { live = false; };
-  }, [engine, cardId, deckId]);
+  }, [engine, flat, cardId, deckId]);
 
   return card ? <CardEditor deckId={deckId} card={card} onClose={close} /> : null;
 }

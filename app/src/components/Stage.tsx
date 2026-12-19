@@ -110,12 +110,13 @@ function SunStrip({ progress, sunDown }: { progress: number; sunDown: boolean })
 /**
  * One sand panel on the deck's scene. `progress` (0 to 1) is how far the sun has walked; `sunDown` sets it.
  * This is the one landscape for screens that sit on a deck's scene (Review, Done, the import result).
+ * `scene` tells the audit: "centred" panels must sit in the middle of the scene; Review is "free" (the card moves).
  */
-export function Stage({ cover, progress, sunDown = false, className = "", children }: { cover: CoverId; progress: number; sunDown?: boolean; className?: string; children: ReactNode }) {
+export function Stage({ cover, progress, sunDown = false, scene = "centred", className = "", children }: { cover: CoverId; progress: number; sunDown?: boolean; scene?: "centred" | "free"; className?: string; children: ReactNode }) {
   return (
-    <main className={`bk-stage cover-${cover}`} data-uicheck-scene>
+    <main className={`bk-stage cover-${cover}`} data-uicheck-scene={scene}>
       <Scene progress={progress} sunDown={sunDown} />
-      <section className={`bk-panel ${className}`}>
+      <section className={`bk-panel ${className}`} data-uicheck-panel>
         <SunStrip progress={sunDown ? 1 : progress} sunDown={sunDown} />
         {children}
       </section>
