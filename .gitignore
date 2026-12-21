@@ -22,3 +22,8 @@ dist/
 .impeccable/
 shots/
 .uicheck-*
+
+# Android app
+mobile/android/
+mobile/.expo/
+mobile/.cache/

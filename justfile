@@ -15,17 +15,31 @@ dev: deps
 build: deps
     cd app && npm run build
 
-# Type-check, test and build
-check: deps
+# Like `deps`, for the Android app
+[private]
+mobile-deps:
+    cd mobile && if [ ! node_modules/.package-lock.json -nt package-lock.json ]; then npm ci; fi
+
+# Type-check, test and build the web app, and type-check and test the Android app, side by side
+check: deps mobile-deps
     #!/usr/bin/env bash
     set -uo pipefail
-    cd app
-    npx tsc --noEmit & types=$!
-    npm test & tests=$!
-    npm run build & build=$!
+    (cd app && npx tsc --noEmit) & types=$!
+    (cd app && npm test) & tests=$!
+    (cd app && npm run build) & build=$!
+    (cd mobile && npm run typecheck) & mobile_types=$!
+    (cd mobile && npm test) & mobile_tests=$!
     rc=0
-    for p in $types $tests $build; do wait $p || rc=1; done
+    for p in $types $tests $build $mobile_types $mobile_tests; do wait $p || rc=1; done
     exit $rc
+
+# Type-check and test the Android app only
+check-mobile: mobile-deps
+    cd mobile && npm run typecheck && npm test
+
+# Build a debug APK into mobile/android/app/build/outputs/apk/debug. No Expo account, no cloud.
+android:
+    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug'
 
 # Rebuild the .apkg test fixtures with real Anki (needs nix)
 fixtures:

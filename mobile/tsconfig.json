@@ -1,0 +1,29 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": [
+      "jest",
+      "node"
+    ]
+  },
+  "include": [
+    "app",
+    "src",
+    "__tests__","test",
+    "*.ts",
+    "*.tsx",
+    "../app/src/engine/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "../app/src/engine/**/*.test.ts"
+  ]
+}

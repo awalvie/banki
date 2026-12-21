@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "banki",
+    "slug": "banki",
+    "version": "0.1.0",
+    "scheme": "banki",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ]
+    ],
+    "android": {
+      "package": "org.workshop.banki"
+    },
+    "ios": {
+      "bundleIdentifier": "org.workshop.banki",
+      "supportsTablet": false
+    }
+  }
+}
