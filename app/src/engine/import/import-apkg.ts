@@ -5,9 +5,10 @@ import type { Store } from "../store";
 import { AlreadyHere } from "./errors";
 import { replayMemory } from "./memory";
 import { readMedia } from "../media";
-import { loadExisting } from "./existing";
+import { loadExisting, renameDeleted, setAside } from "./existing";
 import { planImport, type Plan } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
+import type { ReadNote } from "../apkg/types";
 
 type Context = {
   store: Store;
@@ -31,6 +32,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     await checkRoom?.(bytes.byteLength);
     const collection = await readApkg(bytes, { openStore: openFile, onProgress, signal });
     signal?.throwIfAborted();
+    collection.notes = uniqueGuids(collection.notes);
 
     const [{ decks: existingDecks }] = await store.all<{ decks: number }>("SELECT COUNT(*) AS decks FROM live_deck");
     const now = clock.now();
@@ -54,10 +56,15 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     });
     if (!ifHere) await refuseDecksThatAreHere(store, plan.noteDecks);
 
+    // "Keep both" gives new guids, so it cannot meet a note in a deleted deck.
+    const aside = ifHere === "keepBoth" ? [] : await setAside(store, collection.notes.map((n) => n.guid));
+    const made = plan.decks.filter((d) => d.id === undefined).map((d) => d.name);
+    const statements = [...aside, ...(await renameDeleted(store, made)), ...plan.statements];
+
     // The point of no return. The caller hears of it first and can still say no; after this the write is one transaction.
     signal?.throwIfAborted();
-    await onProgress?.({ step: "writing", done: 0, total: plan.statements.length });
-    await store.batch(plan.statements);
+    await onProgress?.({ step: "writing", done: 0, total: statements.length });
+    await store.batch(statements);
 
     return {
       hasScheduling: collection.hasScheduling,
@@ -67,12 +74,25 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
   };
 }
 
-/** A note that is already in banki means the file (or a deck of it) was imported before. */
+/**
+ * banki tells notes apart by guid. Anki does too, but a file can hold one guid twice. The later note gets
+ * the guid with its own id added, the same at every import, so "Update it" finds it again.
+ */
+function uniqueGuids(notes: ReadNote[]): ReadNote[] {
+  const seen = new Set<string>();
+  return [...notes].sort((a, b) => a.id - b.id).map((n) => {
+    const guid = seen.has(n.guid) ? `${n.guid}~${n.id}` : n.guid;
+    seen.add(guid);
+    return guid === n.guid ? n : { ...n, guid };
+  });
+}
+
+/** A note in a live deck means the file (or a deck of it) was imported before. A deleted deck does not count. */
 async function refuseDecksThatAreHere(store: Store, noteDecks: [string, string][]) {
   const deckOf = new Map(noteDecks);
   for (let at = 0; at < noteDecks.length; at += GUIDS_PER_QUERY) {
     const guids = noteDecks.slice(at, at + GUIDS_PER_QUERY).map(([guid]) => guid);
-    const [found] = await store.all<{ guid: string }>(`SELECT guid FROM note WHERE guid IN (${guids.map(() => "?").join(", ")}) LIMIT 1`, guids);
+    const [found] = await store.all<{ guid: string }>(`SELECT note.guid FROM note JOIN card ON card.note_id = note.id JOIN live_deck ON live_deck.id = card.deck_id WHERE note.guid IN (${guids.map(() => "?").join(", ")}) LIMIT 1`, guids);
     if (found) throw new AlreadyHere(deckOf.get(found.guid)!);
   }
 }

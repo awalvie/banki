@@ -976,5 +976,265 @@
  },
  "cut-off.apkg": {
   "note": "first half of basic-new.apkg"
+ },
+ "resched-v1.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -7
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": -7
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "å glede seg til",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -5
+   }
+  ]
+ },
+ "resched-v2.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "å glede seg til",
+    "deck": "Flyttet",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 1,
+    "lapses": 0,
+    "dueInDays": -5
+   },
+   {
+    "front": "huske",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 23,
+    "reps": 3,
+    "lapses": 0,
+    "dueInDays": 15
+   },
+   {
+    "front": "kanskje",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 1,
+    "lapses": 0,
+    "newPosition": 6
+   },
+   {
+    "front": "selvfølgelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 2,
+    "queue": 2,
+    "ivl": 1,
+    "reps": 2,
+    "lapses": 1,
+    "dueInDays": 30
+   },
+   {
+    "front": "vanskelig",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   }
+  ]
+ },
+ "moved-v1.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "å bo",
+    "deck": "Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "å lese",
+    "deck": "Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "å spise",
+    "deck": "Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   }
+  ]
+ },
+ "moved-v2.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "liten",
+    "deck": "Adjektiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "stor",
+    "deck": "Adjektiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "å spise",
+    "deck": "Adjektiv",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "å bo",
+    "deck": "Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "å lese",
+    "deck": "Verb",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   }
+  ]
+ },
+ "same-guid.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "å lese",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "å spise",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   }
+  ]
  }
 }

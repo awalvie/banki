@@ -26,6 +26,9 @@ Words are from `docs/design/content.md`. "Basic" set: huske, kanskje, selvfølge
 | `suspended.apkg` | Basic set, huske suspended, kanskje in a filtered deck "Øving", whole collection exported | 5 cards. huske queue -1, due +15. Anki puts the filtered card back in its home deck on export, so it comes in as a normal card (-7) |
 | `collection.colpkg`, `collection-legacy.colpkg` | Same collection as `suspended.apkg`, full collection export (new and legacy) | 5 cards. kanskje is still in deck "Øving" (`odid` set, real due in `odue`, due -7). Two decks plus Default. This is the only file with a filtered-deck card |
 | `reimport-v1.apkg`, `reimport-v2.apkg` | One saved deck, two histories. Same GUIDs and note type ids | v1: huske +19 (ivl 28), kanskje -8, 3 new. v2: huske -24 (older progress), kanskje text "perhaps" (newer), selvfølgelig -1 reviewed. Anki "update if newer" after v1 then v2: kanskje text is "perhaps", huske stays +19, selvfølgelig stays new (Anki never updates existing cards) |
+| `resched-v1.apkg`, `resched-v2.apkg` | Basic set, exported two times. No review between them. "å glede seg til" is reviewed 6 days before export. In v2 it is moved to deck "Flyttet" and flagged, kanskje is reset (Forget), selvfølgelig gets "Set due date" 30 | v2: å glede seg til same schedule, newer `mod`. kanskje new, manual log row with factor 0. selvfølgelig due +30, manual log row |
+| `moved-v1.apkg`, `moved-v2.apkg` | Deck "Verb" (3). In v2, "å spise" is moved to a new deck "Adjektiv", which also has 2 new cards | v1: 3 new cards. v2: 5 new cards in 2 decks |
+| `same-guid.apkg` | Two notes, the second one given the GUID of the first (Anki itself does not do this) | 2 new cards |
 | `not-a-deck.txt` | Plain text | Error: not an Anki file |
 | `cut-off.apkg` | First half of `basic-new.apkg` | Error: broken zip |
 

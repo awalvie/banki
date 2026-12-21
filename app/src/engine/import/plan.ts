@@ -1,15 +1,15 @@
 import { sha1, uuid } from "../crypto";
 import { BrokenFile } from "../apkg/errors";
 import { mediaNamesIn, mediaRefs, renameMediaIn, safeMediaName } from "../apkg/media";
-import type { ReadCard, ReadCollection, ReadDeck, ReadNoteType, ReadReview } from "../apkg/types";
+import type { ReadCard, ReadCollection, ReadDeck, ReadNote, ReadNoteType, ReadReview } from "../apkg/types";
 import { COVERS, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY } from "../engine";
 import { SCHEDULE_COLUMNS } from "../review";
 import { insertRows, sql, updateRows, type Row, type RowUpdate } from "../rows";
 import type { MediaFile } from "../media";
 import type { Statement } from "../store";
 import { encodeKeptNoteType } from "../kept-note-type";
-import { answersOf } from "./answers";
-import { cardKey, type Existing } from "./existing";
+import { answersOf, changesSchedule } from "./answers";
+import { cardKey, type Existing, type ExistingCard } from "./existing";
 import type { Memory } from "./memory";
 import { noteKindOf, type NoteKind } from "./note-kind";
 import type { ImportedDeck, UpdateCounts } from "./types";
@@ -124,6 +124,60 @@ function flattenDecks(decks: ReadDeck[], parent: PlannedDeck | null = null, out:
   return out;
 }
 
+/**
+ * For each deck of the file, the deck here that it updates, or none when it is new.
+ * First the deck with the same full name. Then, for a deck with no such match (renamed here or in Anki),
+ * the deck that holds most of its cards. A deck here matches one deck of the file, so the new cards of a
+ * new Anki deck do not go into the deck its moved cards came from. But a deck of the file that brings no
+ * new card (in it or below it) is not made just to stay empty.
+ */
+function placeDecks(flat: PlannedDeck[], cards: ReadCard[], notes: Map<number, ReadNote>, deckIndex: Map<number, number>, existing: Existing) {
+  // Per deck of the file: how many of its cards each deck here holds, and whether it brings a new card.
+  const hits = flat.map(() => new Map<number, number>());
+  const brings = flat.map(() => false);
+  for (const card of cards) {
+    const at = deckIndex.get(card.deckId);
+    const guid = notes.get(card.noteId)?.guid;
+    if (at === undefined || guid === undefined) continue;
+    const here = existing.cards.get(cardKey(guid, card.template));
+    if (here) hits[at].set(here.deckId, (hits[at].get(here.deckId) ?? 0) + 1);
+    else brings[at] = true;
+  }
+  // Parents come first in the list, so from the end a child is done before its parent.
+  for (let i = flat.length - 1; i >= 0; i--) {
+    const parent = flat[i].parent;
+    if (parent !== null && brings[i]) brings[parent] = true;
+  }
+
+  const known = flat.map(() => undefined as Existing["decks"][number] | undefined);
+  const claimed = new Set<number>();
+  const claim = (i: number, deck: Existing["decks"][number]) => {
+    known[i] = deck;
+    claimed.add(deck.id);
+  };
+  const byId = new Map(existing.decks.map((d) => [d.id, d]));
+  const byPath = new Map<string, Existing["decks"]>();
+  for (const d of existing.decks) {
+    const same = byPath.get(d.path);
+    if (same) same.push(d);
+    else byPath.set(d.path, [d]);
+  }
+  flat.forEach((d, i) => {
+    const count = (x: Existing["decks"][number]) => hits[i].get(x.id) ?? 0;
+    // The sort is stable, so of two with the same count the oldest wins.
+    const [best] = (byPath.get(d.path) ?? []).filter((x) => !claimed.has(x.id)).sort((a, b) => count(b) - count(a));
+    if (best) claim(i, best);
+  });
+  const most = flat.map((_, i) => [...hits[i]].sort((a, b) => b[1] - a[1])[0]);
+  const rest = flat.map((_, i) => i).filter((i) => !known[i] && most[i]).sort((a, b) => most[b][1] - most[a][1]);
+  for (const i of rest) {
+    const deck = byId.get(most[i][0])!;
+    if (!claimed.has(deck.id)) claim(i, deck);
+    else if (!brings[i]) known[i] = deck;
+  }
+  return known;
+}
+
 /** The key of deck number `i` of this import. */
 const deckKey = (importKey: string, i: number) => `${importKey}:${i}`;
 
@@ -161,18 +215,8 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
   const notes = new Map(col.notes.map((n) => [n.id, n]));
 
-  // An update puts a deck of the file where its notes are already: the deck the user has now, even a renamed one.
-  // A deck with no note here is the deck with the same name, if there is one.
-  const known = flat.map(() => undefined as Existing["decks"][number] | undefined);
-  if (existing) {
-    for (const card of col.cards) {
-      const at = deckIndex.get(card.deckId);
-      const guid = notes.get(card.noteId)?.guid;
-      const here = at !== undefined && guid !== undefined ? existing.cards.get(cardKey(guid, card.template)) : undefined;
-      if (at !== undefined && !known[at]) known[at] = existing.decks.find((d) => d.id === here?.deckId);
-    }
-    flat.forEach((d, i) => (known[i] ??= existing.decks.find((x) => x.path === d.path)));
-  }
+  // An update puts a deck of the file in the deck that is here for it, if there is one.
+  const known = existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : flat.map(() => undefined);
   // Only the decks that are not here yet are made. They take the covers in order.
   const made = flat.filter((_, i) => !known[i]);
   const decks = flat.map((d, i) => {
@@ -214,8 +258,12 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   const seenNotes = new Set<number>();
   const cardRows: Row[] = [];
   const reviewRows: Row[] = [];
+  let seen = 0;
 
   for (const card of col.cards) {
+    // Every card counts here, the ones an update only changes too.
+    if (seen > 0 && seen % CARD_BATCH === 0) await ctx.tick(seen, col.cards.length);
+    seen++;
     const note = notes.get(card.noteId);
     const type = note && noteTypes.get(note.noteTypeId);
     const at = deckIndex.get(card.deckId);
@@ -262,8 +310,8 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
       cardRows.push(row);
       counts.added++;
     } else {
-      // Anki never updates a card; banki takes the file's progress when it is newer than its own.
-      const newer = Math.max(card.modifiedAt, Number(row.last_review ?? 0)) > banki.progressAt;
+      // Anki never updates a card; banki takes the file's progress when it is newer than its own (see `isNewer`).
+      const newer = isNewer(card, row, log, banki);
       if (newer) cardUpdates.push({ set: Object.fromEntries(PROGRESS.map((c) => [c, row[c]])), where: { note_id: row.note_id, ord: card.template } });
       if (newer || textChanged.has(note.guid)) counts.updated++;
       else counts.kept++;
@@ -286,7 +334,6 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
       for (const name of images) if (!media.has(name)) s.missingImages.add(name);
       for (const name of sounds) if (!media.has(name)) s.missingSounds.add(name);
     }
-    if (cardRows.length % CARD_BATCH === 0) await ctx.tick(cardRows.length, col.cards.length);
   }
 
   const statements = [
@@ -317,6 +364,18 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
       media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
     })),
   };
+}
+
+/**
+ * Is the file's schedule newer than banki's? The time of the last review, or of the last change by hand,
+ * says so: see `changesSchedule` for why the card's `mod` does not. Only when neither side has such a time
+ * and banki's card is still new does the file's card come in: a schedule with no log, or a new place in line.
+ */
+function isNewer(card: ReadCard, row: Row, log: ReadReview[], banki: ExistingCard) {
+  let scheduledAt = Number(row.last_review ?? 0);
+  for (const r of log) if (changesSchedule(r) && r.id > scheduledAt) scheduledAt = r.id;
+  if (scheduledAt !== banki.scheduledAt) return scheduledAt > banki.scheduledAt;
+  return scheduledAt === 0 && banki.state === "new" && (card.state !== "new" || card.modifiedAt > banki.modifiedAt);
 }
 
 /** What an update copies from the file's card: its schedule. `position` goes too, for a card that is still new. */

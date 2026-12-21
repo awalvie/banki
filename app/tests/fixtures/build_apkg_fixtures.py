@@ -429,6 +429,52 @@ def build_reimport():
     shutil.rmtree(base.dir, ignore_errors=True)
 
 
+def build_resched():
+    """One deck exported twice, to test "Update it". Same notes, same review log.
+
+    v2 is v1 after a day in Anki with no review: `å glede seg til` is moved to another
+    deck and gets a flag (the move changes its `mod`, and no schedule), `kanskje`
+    is reset (Forget) and `selvfølgelig` gets a new due date (Set due date).
+    Anki logs a manual row for the last two.
+    """
+    w = Work("resched")
+    notes = w.basic(WORDS)
+    history_basic(w, notes)
+    kanskje, selv, glede = (first_card(w, n) for n in notes[1:4])
+    w.review(glede, [(6, GOOD)])
+    w.export("resched-v1.apkg")
+    set_clock(days_before_export(1))
+    w.col.set_deck([glede], w.deck("Flyttet"))
+    w.col.set_user_flag_for_cards(1, [glede])
+    w.col.sched.schedule_cards_as_new([kanskje])
+    w.col.sched.set_due_date([selv], "30")
+    w.export("resched-v2.apkg")
+    w.close()
+
+
+def build_moved():
+    """One deck, then the same notes after a tidy-up in Anki: one card of "Verb"
+    moved to a new deck "Adjektiv", and two new cards added to "Adjektiv".
+    """
+    w = Work("moved")
+    verbs = w.basic(VERBS, "Verb")
+    w.export("moved-v1.apkg")
+    w.col.set_deck([first_card(w, verbs[0])], w.deck("Adjektiv"))
+    w.basic([("stor", "big"), ("liten", "small")], "Adjektiv")
+    w.export("moved-v2.apkg")
+    w.close()
+
+
+def build_same_guid():
+    """Two notes with one guid, which Anki itself never makes."""
+    w = Work("same-guid")
+    first, second = w.basic(VERBS[:2])
+    second.guid = first.guid
+    w.col.update_note(second)
+    w.export("same-guid.apkg")
+    w.close()
+
+
 def build_bad_files():
     (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
     data = (OUT / "basic-new.apkg").read_bytes()
@@ -452,6 +498,9 @@ def main():
         build_subdecks,
         build_states,
         build_reimport,
+        build_resched,
+        build_moved,
+        build_same_guid,
         build_bad_files,
     ):
         build()

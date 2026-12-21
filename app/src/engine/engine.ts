@@ -7,7 +7,7 @@ import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import { purgeStatements, readMedia, type MediaFile } from "./media";
 import { canEdit, type CardKind } from "./card-kind";
-import { insertRows } from "./rows";
+import { putCardBack } from "./put-card-back";
 import { migrate } from "./schema";
 import { ancestors, subtree } from "./tree-sql";
 import type { SqlValue, Store } from "./store";
@@ -435,9 +435,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       return {
         async undo() {
           if (!(await store.all("SELECT 1 FROM live_deck WHERE id = ?", [card.deck_id])).length) throw new Error(NO_DECK);
-          const noteStays = (await store.all("SELECT 1 FROM note WHERE id = ?", [card.note_id])).length > 0;
-          await store.batch([...(noteStays ? [] : insertRows("note", [note])), ...insertRows("card", [card]), ...insertRows("review", reviews)]);
-          const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+          const back = await putCardBack(store, card, note, reviews);
+          const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [back]);
           if (!row) throw new Error("The card was not put back.");
           contentChanged();
           return toCard(row);

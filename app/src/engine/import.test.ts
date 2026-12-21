@@ -719,7 +719,7 @@ describe("import: planning an update", () => {
   const here = (kind = "basic", fields = '["old","back"]') => ({
     decks: [{ id: 1, name: "A", path: "A", emoji: "📚" as const, cover: "sun" as const }],
     notes: new Map([["g", { kind, fields, mod: 1000 }]]),
-    cards: new Map([["g#0", { deckId: 1, progressAt: 5000, latestReview: 0 }]]),
+    cards: new Map([["g#0", { deckId: 1, state: "new", scheduledAt: 5000, modifiedAt: 5000, latestReview: 0 }]]),
   });
   const plan = (c: ReadCollection, more: Partial<Parameters<typeof planImport>[1]> = {}) =>
     planImport(c, { now: 0, importKey: "k", existingDecks: 1, replay: () => null, tick: async () => {}, ...more });

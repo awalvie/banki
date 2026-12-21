@@ -10,6 +10,8 @@ The user sees **Cards**: a front and a back. Anki keeps the text in a **note**, 
 - **A card made in banki** is a `basic` note with one card and a new random `guid`.
 - **Edit** changes the note's fields. So both cards of a two-way note change together. A card reports `linked: true` when its note has more than one card.
 - **Delete** removes the card, and its note when no card is left. Undo puts both back.
+- **A deleted deck is not "here" for an import.** The file's cards come in as if the deck was gone. The deleted cards keep their progress under a new `guid`, so Undo gives both. A deleted deck with the same name as a new one gets "(2)".
+- **Undo of a deleted card after an import of the same file** gives both cards. The card that comes back gets its own note when its place on the note is filled.
 - **The public engine talks in cards only.** The word "note" never shows in the app.
 - **Imported text is kept as it is.** The import stores note fields as Anki wrote them, HTML and all, because a later export needs them. Cleaning (no scripts, no remote content) happens at render time, in the review ticket. The import never runs a script.
 
