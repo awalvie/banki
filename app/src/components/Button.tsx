@@ -2,7 +2,7 @@ import { Button as RACButton, type ButtonProps as RACProps } from "react-aria-co
 import "./Button.css";
 
 type Props = Omit<RACProps, "className"> & {
-  variant?: "primary" | "secondary" | "quiet";
+  variant?: "primary" | "secondary" | "quiet" | "danger";
   size?: "md" | "sm";
 };
 

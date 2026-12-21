@@ -49,6 +49,48 @@ describe("the card editor", () => {
     expect(document.body.textContent).not.toContain("Both cards change");
   });
 
+  const type = (el: HTMLTextAreaElement, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const areas = () => [...document.querySelectorAll("textarea")];
+  const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === label)!;
+
+  it("opens a plain field as text, and writes back only the field you changed", async () => {
+    const editCard = vi.fn();
+    change.mockImplementation(async (run) => run({ editCard }));
+    await show(card({ front: "a<div>&lt;b&gt;</div>", back: "x&nbsp;y" }));
+    expect(areas().map((a) => a.value)).toEqual(["a\n<b>", "x\u00a0y"]);
+    await type(areas()[1], "one & <two>\nthree");
+    await press({ key: "Enter", ctrlKey: true });
+    expect(editCard).toHaveBeenCalledWith(1, { back: "one &amp; &lt;two&gt;<br>three" });
+  });
+
+  it("keeps the source of a field with formatting, and says so once", async () => {
+    await show(card({ front: "<b>a</b>", back: '<i>b</i><img src="hus.png" alt="hus">' }));
+    expect(areas().map((a) => a.value)).toEqual(["<b>a</b>", '<i>b</i><img src="hus.png" alt="hus">']);
+    expect(document.body.textContent!.split("This card has formatting. Keep the tags to keep it.")).toHaveLength(2);
+    expect(document.querySelector(".bk-field-images")).not.toBeNull();
+  });
+
+  it("names an empty field only after you leave it or try to save", async () => {
+    await show(card({ front: "a", back: "b" }));
+    await type(areas()[1], "");
+    expect(document.body.textContent).not.toContain("Write something on the back.");
+    await press({ key: "Enter", ctrlKey: true });
+    expect(document.body.textContent).toContain("Write something on the back.");
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("asks before it drops a change, with the focus on Keep editing", async () => {
+    await show(card({}));
+    await type(areas()[0], "new");
+    await act(async () => button("Cancel").click());
+    expect(document.activeElement).toBe(button("Keep editing"));
+    expect(button("Discard").className).toContain("btn-danger");
+  });
+
   it("saves a basic card with Ctrl+Enter", async () => {
     change.mockResolvedValue(undefined);
     await show(card({ kind: "basic" }));

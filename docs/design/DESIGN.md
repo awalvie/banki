@@ -80,7 +80,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 - **Review screen ("Horizon").** One sand panel holds everything. On wide windows the deck's drawing fills the whole window behind the panel; on narrow ones it is a strip on top. The sun walks a dotted path (dots evenly spaced, filling as cards are done) and sets when you're done. Panel header: deck emoji, deck name, "35 left" in muted text, an Edit pencil (E) and a round × to exit (Esc). Then the card face. Below it, one wide teal "Show answer" button (Space); once shown, it becomes four rate buttons (1–4): Again · Hard · Good · Easy, each with the next interval. Good is the accent. After a rating a small Undo button shows (Z); its toast names what it undid.
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
-- **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
+- **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Danger: `--danger-fill`, pill, only for a button that throws work away. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
 
 ## Screens (v1)
 
@@ -91,6 +91,11 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Decks.** Title and "18 due today" on the band. A plain list: emoji tile · name and counts · **Study**. Tapping a row opens the deck. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. Empty state: "No decks yet." with **Import from Anki**.
 - **Deck.** Back link, emoji and name, "1,240 cards · 37 due". Toolbar row: search, **Add card**, **Study**, ⋯ (rename, cover, new cards a day, delete). Table: Front · Back · Next review (right-aligned), rows open the card editor.
 - **Card editor.** An overlay (bottom sheet on phones): Front, Back, last seen and next review, **Save** and **Cancel**, and **Delete card** set apart, with an Undo toast.
+  - What you type is what the card shows. A field with only text and line breaks opens as plain text. Save escapes it and writes `<br>`.
+  - A field with other markup opens as its source, with one line about the tags and its images under it. That line takes the place of the next review line, to keep the words few.
+  - Save writes only the fields you changed. A field with no tags keeps its line breaks, also when it was typed before this rule.
+  - Both fields grow with their text. An empty field is named only after you leave it or try to save, so the sheet does not jump while you type. So **Save** is never greyed out.
+  - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
 - **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
 - **Done for today.** On the scene: "<Deck> is done for today.", the run's count and time, when the next card is due, **Study <other deck> next**, **Back to decks** and **Study 10 more**.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.

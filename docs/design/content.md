@@ -120,9 +120,10 @@ All strings below are new. They were not in the design flow.
 - Count under the table, only while a search filters it: "5 of 1,240 cards" (cards found, then all cards in the deck)
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
-- Empty field: "Write something on the front." · "Write something on the back."
+- Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
+- A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Its images show under the field. _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
-- Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** · **Discard**
+- Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** (main) · **Discard** (danger)
 - Card editor, a card with a partner (two-way note): "Both cards change when you save." _(new)_
 - Card editor, read-only (opens from the pencil on a cloze card, or from a card row of a type banki cannot show): sheet title "Card", the text, no fields, one line why and **Close**. _(new)_
   - Cloze: "banki can't edit cloze cards yet."

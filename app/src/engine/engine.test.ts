@@ -571,6 +571,36 @@ describe("cards", () => {
   });
 });
 
+describe("editing one field", () => {
+  it("writes only the field it is given, and leaves the other as stored", async () => {
+    const { store, engine } = await setup();
+    const deck = await engine.createDeck("Norsk");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    // As an import may store it: space around the text.
+    await store.run("UPDATE note SET fields = json_set(fields, '$[1]', ?)", ["  <div>b</div>\n"]);
+    const edited = await engine.editCard(card.id, { front: "c" });
+    expect(edited).toMatchObject({ front: "c", back: "  <div>b</div>\n" });
+  });
+
+  it("writes nothing when no field is given", async () => {
+    const { store, engine } = await setup();
+    const deck = await engine.createDeck("Norsk");
+    const card = await engine.addCard(deck.id, { front: "a", back: "b" });
+    const before = await store.all("SELECT fields, mod FROM note");
+    expect(await engine.editCard(card.id, {})).toMatchObject({ front: "a", back: "b" });
+    expect(await store.all("SELECT fields, mod FROM note")).toEqual(before);
+  });
+
+  it("finds escaped text by what was typed", async () => {
+    const { engine } = await setup();
+    const deck = await engine.createDeck("Go");
+    await engine.addCard(deck.id, { front: "List&lt;String&gt; &amp; more", back: "b" });
+    expect(await engine.countCards(deck.id, "List<String>")).toBe(1);
+    expect(await engine.countCards(deck.id, "> & more")).toBe(1);
+    expect(await engine.countCards(deck.id, "List<Int>")).toBe(0);
+  });
+});
+
 describe("notes behind cards", () => {
   /** A note with one card per `ords`. TODO(import ticket): use the real import when it exists. */
   const addNote = async (

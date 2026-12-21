@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent, type RefObject } from "react";
 import {
-  Button as RACButton, Input, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextArea, TextField,
+  Button as RACButton, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextArea, TextField,
 } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
@@ -10,6 +10,7 @@ import { failedLine } from "./failed";
 import { nextReview, pathLabel } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
+import { openField, saveField } from "./field-text";
 import { Sheet } from "./Sheet";
 
 export const EDITOR_KEYS = defineKeys(
@@ -41,7 +42,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
   return (
     <Sheet isOpen title="Card" onClose={onClose}>
       <div className="bk-form">
-        <div className="bk-readonly">
+        <div className="bk-readonly" data-uicheck-user>
           <CardContent className="bk-ro-front" html={card.front} />
           {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
         </div>
@@ -52,21 +53,71 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
   );
 }
 
+/** A text area as tall as its text, so every line you type is in view. */
+function GrowingArea({ inputRef, ...props }: ComponentProps<typeof TextArea> & { inputRef?: RefObject<HTMLTextAreaElement | null> }) {
+  const own = useRef<HTMLTextAreaElement>(null);
+  const ref = inputRef ?? own;
+  useLayoutEffect(() => {
+    const area = ref.current;
+    if (!area) return;
+    const fit = () => {
+      area.style.height = "auto";
+      area.style.height = `${area.scrollHeight}px`;
+    };
+    fit();
+    // The field gets its value after this runs, and each keystroke changes it.
+    const frame = requestAnimationFrame(fit);
+    area.addEventListener("input", fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      area.removeEventListener("input", fit);
+    };
+  });
+  return <TextArea ref={ref} {...props} />;
+}
+
+const FORMATTED_LINE = "This card has formatting. Keep the tags to keep it.";
+
+/** The images in the source of a field, drawn under it: a tag alone does not say which picture it is. */
+function FieldImages({ source }: { source: string }) {
+  const images = source.match(/<img\b[^>]*>/gi);
+  if (!images) return null;
+  // Parsed only to give each image a name, its file's, when it has none. CardContent cleans the result as it does all card text.
+  const body = new DOMParser().parseFromString(images.join(""), "text/html").body;
+  for (const img of body.querySelectorAll("img:not([alt])")) img.setAttribute("alt", img.getAttribute("src") ?? "");
+  return <CardContent className="bk-field-images" html={body.innerHTML} />;
+}
+
 function CardForm({ deckId, card, onClose }: EditorProps) {
   const { flat, engine, change } = useEngine();
-  const [front, setFront] = useState(card?.front ?? "");
-  const [back, setBack] = useState(card?.back ?? "");
+  // What the card holds when it opens. Only a field you changed is written back.
+  const [opened] = useState(() => ({ front: openField(card?.front ?? ""), back: openField(card?.back ?? "") }));
+  const [front, setFront] = useState(opened.front.text);
+  const [back, setBack] = useState(opened.back.text);
+  // An empty field is named only after you leave it, or try to save.
+  const [passed, setPassed] = useState({ front: false, back: false });
+  const [tried, setTried] = useState(false);
   const [target, setTarget] = useState(deckId);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const frontField = useRef<HTMLInputElement>(null);
+  const frontField = useRef<HTMLTextAreaElement>(null);
 
-  const filled = front.trim() !== "" && back.trim() !== "";
-  const canSave = filled && !busy && !asking && engine !== null;
-  const showFront = front.trim() === "" && (card !== undefined || back.trim() !== "");
-  const showBack = back.trim() === "" && (card !== undefined || front.trim() !== "");
+  const frontChanged = front !== opened.front.text;
+  const backChanged = back !== opened.back.text;
+  // A field of an old card that you did not touch is not checked: it is not written.
+  const frontEmpty = front.trim() === "" && (!card || frontChanged);
+  const backEmpty = back.trim() === "" && (!card || backChanged);
+  const canSave = !busy && !asking && engine !== null;
+  const showFront = frontEmpty && (passed.front || tried);
+  const showBack = backEmpty && (passed.back || tried);
   // Any unsaved change asks before it is thrown away.
-  const dirty = front !== (card?.front ?? "") || back !== (card?.back ?? "");
+  const dirty = frontChanged || backChanged;
+  // The line goes under the last field that needs it, once.
+  const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
+  // A press on a button is not leaving the field: a line that appears then would move the button away.
+  const leftField = (side: "front" | "back") => (e: FocusEvent) => {
+    if (!(e.relatedTarget instanceof HTMLButtonElement)) setPassed((p) => ({ ...p, [side]: true }));
+  };
 
   const close = () => {
     if (asking) setAsking(false);
@@ -76,9 +127,17 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
 
   const save = async (another: boolean) => {
     if (!canSave) return;
+    if (frontEmpty || backEmpty) return setTried(true);
     setBusy(true);
     try {
-      await change((e) => (card ? e.editCard(card.id, { front, back }) : e.addCard(target, { front, back })));
+      await change((e) =>
+        card
+          ? e.editCard(card.id, {
+              ...(frontChanged && { front: saveField(front, opened.front.formatted) }),
+              ...(backChanged && { back: saveField(back, opened.back.formatted) }),
+            })
+          : e.addCard(target, { front: saveField(front, false), back: saveField(back, false) }),
+      );
     } catch (e) {
       console.error(e);
       toast.error(failedLine(e, "banki couldn't save the card."));
@@ -90,6 +149,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     if (another && !card) {
       setFront("");
       setBack("");
+      setPassed({ front: false, back: false });
+      setTried(false);
       frontField.current?.focus();
     } else onClose();
   };
@@ -128,9 +189,10 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   if (asking) {
     return (
       <Sheet isOpen title="Discard this card?" onClose={close}>
-        <div className="bk-dialog-actions">
-          <Button variant="secondary" onPress={() => setAsking(false)}>Keep editing</Button>
-          <Button onPress={onClose}>Discard</Button>
+        {/* The key makes these new elements, not the form's reused, so the focus lands. */}
+        <div key="ask" className="bk-dialog-actions">
+          <Button autoFocus onPress={() => setAsking(false)}>Keep editing</Button>
+          <Button variant="danger" onPress={onClose}>Discard</Button>
         </div>
       </Sheet>
     );
@@ -155,18 +217,22 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             </Popover>
           </Select>
         )}
-        <TextField className="bk-field" value={front} onChange={setFront} autoFocus isInvalid={showFront}>
+        <TextField className="bk-field" value={front} onChange={setFront} onBlur={leftField("front")} autoFocus isInvalid={showFront}>
           <Label>Front</Label>
-          <Input ref={frontField} />
+          <GrowingArea inputRef={frontField} rows={1} />
           {showFront && <span className="bk-err">Write something on the front.</span>}
+          {opened.front.formatted && <FieldImages source={front} />}
+          {formattedUnder === "front" && <p className="bk-note">{FORMATTED_LINE}</p>}
         </TextField>
-        <TextField className="bk-field" value={back} onChange={setBack} isInvalid={showBack}>
+        <TextField className="bk-field" value={back} onChange={setBack} onBlur={leftField("back")} isInvalid={showBack}>
           <Label>Back</Label>
-          <TextArea rows={3} />
+          <GrowingArea rows={3} />
           {showBack && <span className="bk-err">Write something on the back.</span>}
+          {opened.back.formatted && <FieldImages source={back} />}
+          {formattedUnder === "back" && <p className="bk-note">{FORMATTED_LINE}</p>}
         </TextField>
         {card?.linked && <p className="bk-note">Both cards change when you save.</p>}
-        {card && <p className="bk-note">{nextNote(card, Date.now())}</p>}
+        {card && formattedUnder === null && <p className="bk-note">{nextNote(card, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>
           {!card && <Button variant="secondary" isDisabled={!canSave} onPress={() => void save(true)}>Save and add another</Button>}

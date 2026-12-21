@@ -108,6 +108,62 @@ async function installStates(page, base, state) {
   await page.setUserAgent(userAgent);
 }
 
+// Opens the card row whose front starts with `front`, and waits for the editor.
+async function openRow(page, front) {
+  for (const row of await page.$$('.bk-tr, .bk-cardrow')) {
+    if (!(await row.evaluate((e, t) => e.textContent.trim().startsWith(t), front))) continue;
+    await row.click();
+    await page.waitForSelector('[role=dialog]', { timeout: 5000 });
+    await sleep(800);
+    return;
+  }
+  throw new Error(`no card row "${front}" to open`);
+}
+
+// Types in the nth text area of the editor, in place of what it holds.
+async function retype(page, n, text) {
+  const area = (await page.$$('[role=dialog] textarea'))[n];
+  await area.click();
+  await page.keyboard.down('Control');
+  await page.keyboard.press('a');
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  for (const [i, line] of text.split('\n').entries()) {
+    if (i) await page.keyboard.press('Enter');
+    await page.keyboard.type(line);
+  }
+  await sleep(300);
+}
+
+// The editor on a card with images, and on long text of your own.
+async function walkEditor({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await importFile(page, fx('media.apkg'));
+  await click(page, 'Back to decks');
+  // The newest "Norsk ord" holds the file's cards.
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].filter((a) => a.textContent.trim().startsWith('Norsk ord')).at(-1).click());
+  await sleep(800);
+  await openRow(page, 'hus');
+  await state('card editor formatted');
+  await pressDown(page, 'Escape');
+  await openRow(page, 'huske');
+  await retype(page, 1, '');
+  await page.keyboard.down('Control');
+  await pressDown(page, 'Enter');
+  await page.keyboard.up('Control');
+  await state('card editor empty back');
+  await click(page, 'Cancel');
+  await state('card editor discard');
+  await click(page, 'Discard');
+  await click(page, 'Add card');
+  await retype(page, 0, 'What do you call the long, light evenings in the north of Norway, when the sun stays up past midnight and nobody in the town wants to go to bed yet?');
+  await retype(page, 1, 'midnattssol\nthe midnight sun\nList<String> & "quotes"');
+  await state('card editor long');
+  await click(page, 'Save');
+  await state('deck with a long card');
+}
+
 export default async function walk({ page, base, mode, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(800);
@@ -206,6 +262,7 @@ export default async function walk({ page, base, mode, state }) {
 
   const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
   if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }
+  await walkEditor({ page, base, state });
 
   await installStates(page, base, state);
   if (editorFailed) throw new Error('A card row did not open the card editor.');

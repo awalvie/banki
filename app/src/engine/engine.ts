@@ -108,8 +108,8 @@ export interface Engine {
   countCards(deckId: number, query?: string): Promise<number>;
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
   nextDue(deckId: number): Promise<number | null>;
-  /** Change the text only. The schedule stays. A linked card (two-way) changes all the cards of its note. */
-  editCard(id: number, text: CardText): Promise<Card>;
+  /** Change the text only. A field that is left out stays as stored. The schedule stays. A linked card (two-way) changes all the cards of its note. */
+  editCard(id: number, text: Partial<CardText>): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
   /** The stored files with these names, as card text names them. A name that is not stored is left out. */
   media(names: string[]): Promise<Map<string, MediaFile>>;
@@ -247,18 +247,19 @@ const IN_TREE = `card.deck_id IN (WITH RECURSIVE ${subtree()} SELECT id FROM tre
 const cardFilter = (deckId: number, query: string): { where: string; params: SqlValue[] } => {
   const needle = query.trim().toLowerCase();
   if (!needle) return { where: IN_TREE, params: [deckId] };
-  return {
-    where: `${IN_TREE} AND (instr(fold(json_extract(note.fields, '$[0]')), ?) > 0 OR instr(fold(json_extract(note.fields, '$[1]')), ?) > 0)`,
-    params: [deckId, needle, needle],
-  };
+  // A field is HTML: "<" may be stored as "&lt;". Look for the text as typed and as escaped.
+  const needles = [...new Set([needle, needle.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")])];
+  const holds = needles.flatMap(() => [0, 1].map((i) => `instr(fold(json_extract(note.fields, '$[${i}]')), ?) > 0`));
+  return { where: `${IN_TREE} AND (${holds.join(" OR ")})`, params: [deckId, ...needles.flatMap((n) => [n, n])] };
 };
 
-const cleanText = ({ front, back }: CardText): CardText => {
-  const text = { front: front.trim(), back: back.trim() };
-  if (!text.front) throw new Error("A card needs a front.");
-  if (!text.back) throw new Error("A card needs a back.");
+const cleanSide = (side: "front" | "back", raw: string): string => {
+  const text = raw.trim();
+  if (!text) throw new Error(`A card needs a ${side}.`);
   return text;
 };
+
+const cleanText = ({ front, back }: CardText): CardText => ({ front: cleanSide("front", front), back: cleanSide("back", back) });
 
 /** SQL that picks the next cover from the number of decks, so one INSERT does the whole job. */
 const NEXT_COVER = `CASE (SELECT COUNT(*) FROM live_deck) % ${COVERS.length} ${COVERS.map((c, i) => `WHEN ${i} THEN '${c}'`).join(" ")} END`;
@@ -401,15 +402,20 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async editCard(id, rawText) {
-      const { front, back } = cleanText(rawText);
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!row) throw new Error(NO_CARD);
       if (!canEdit(row)) throw new Error("banki cannot edit this kind of card yet.");
       // The note is written, so every card made from it shows the new text.
       const swapped = row.kind === "reversed" && row.ord === 1;
-      const changed = await store.all<{ id: number }>("UPDATE note SET fields = json_set(fields, ?, ?, ?, ?), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?) RETURNING id", [
-        swapped ? "$[1]" : "$[0]", front, swapped ? "$[0]" : "$[1]", back, clock.now(), id,
-      ]);
+      const writes = (["front", "back"] as const).flatMap((side) => {
+        const text = rawText[side];
+        return text === undefined ? [] : [{ path: (side === "front") !== swapped ? "$[0]" : "$[1]", text: cleanSide(side, text) }];
+      });
+      if (writes.length === 0) return toCard(row);
+      const changed = await store.all<{ id: number }>(
+        `UPDATE note SET fields = json_set(fields, ${writes.map(() => "?, ?").join(", ")}), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?) RETURNING id`,
+        [...writes.flatMap((w) => [w.path, w.text]), clock.now(), id],
+      );
       if (!changed[0]) throw new Error(NO_CARD);
       const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       return toCard(fresh);

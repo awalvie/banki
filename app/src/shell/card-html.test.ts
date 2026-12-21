@@ -54,6 +54,10 @@ describe("previewText", () => {
     expect(previewText("<b>huske</b> <img src=x.png onerror=alert(1)> det")).toBe("huske det");
   });
 
+  it("keeps words on two lines apart", () => {
+    expect(previewText("one<br>two<div>three</div>")).toBe("one two three");
+  });
+
   it("cuts to about 40 characters", () => {
     const out = previewText("<div>" + "ord ".repeat(30) + "</div>");
     expect(out.length).toBeLessThanOrEqual(40);

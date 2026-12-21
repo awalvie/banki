@@ -31,6 +31,7 @@
   --progress: var(--sun);      /* bars, the sun, the wavy rule */
   --danger: var(--cabin);
   --danger-text: #b23d1c;       /* small danger text on light grounds: 6:1 */
+  --danger-fill: #b23d1c;       /* behind a danger button: cream on it is 5.9:1, in both themes */
   --on-danger: var(--cream);
   --control: var(--sand);      /* quiet buttons */
   --control-hover: #e9d9bb;

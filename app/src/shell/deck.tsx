@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader,
 } from "react-aria-components";
@@ -51,10 +51,16 @@ function useNearEnd(onNear: () => void, active: boolean) {
 const within = (deck: DeckNode | undefined, id: number): boolean => !!deck && (deck.id === id || deck.children.some((c) => within(c, id)));
 
 /** The editor for a card that is already there. It waits for the card, and leaves if the card is gone. */
-function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
+export function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
   const { engine, flat } = useEngine();
   const [card, setCard] = useState<Card | null>(null);
-  const close = () => leave({ name: "deck", id: deckId });
+  // Once only. A delete closes the editor, and also makes the card gone: two steps back would leave the deck.
+  const gone = useRef(false);
+  const close = useCallback(() => {
+    if (gone.current) return;
+    gone.current = true;
+    leave({ name: "deck", id: deckId });
+  }, [deckId]);
 
   useEffect(() => {
     let live = true;
@@ -62,10 +68,10 @@ function EditCard({ deckId, cardId }: { deckId: number; cardId: number }) {
       if (!live) return;
       // A deck lists the cards of its sub-decks too, so a card may belong to one of them. Never to a parent.
       if (found && within(flat.find((d) => d.id === deckId), found.deckId)) setCard(found);
-      else leave({ name: "deck", id: deckId });
+      else close();
     }, (e) => console.error(e));
     return () => { live = false; };
-  }, [engine, flat, cardId, deckId]);
+  }, [engine, flat, cardId, deckId, close]);
 
   return card ? <CardEditor deckId={deckId} card={card} onClose={close} /> : null;
 }
@@ -222,7 +228,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         )}
 
         {editing === "new" && <CardEditor deckId={id} onClose={closeEditor} />}
-        {typeof editing === "number" && <EditCard deckId={id} cardId={editing} />}
+        {typeof editing === "number" && <EditCard key={editing} deckId={id} cardId={editing} />}
       </main>
     </>
   );

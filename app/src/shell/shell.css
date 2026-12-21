@@ -185,7 +185,7 @@
 
 :root[data-theme="dark"] .bk-field input, :root[data-theme="dark"] .bk-field textarea { background: var(--bg-sunk); }
 
-.bk-field textarea { padding: var(--space-3) var(--space-4); resize: none; display: block; }
+.bk-field textarea { padding: var(--space-3) var(--space-4); resize: none; display: block; max-height: 30vh; overflow-y: auto; }
 
 .bk-field input:focus, .bk-field textarea:focus { box-shadow: inset 0 0 0 2px var(--focus); }
 
@@ -443,7 +443,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-modal.is-small { width: min(420px, 100%); }
 .bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
 
-.bk-dialog-actions.is-danger .btn-primary { background: var(--danger); color: var(--on-danger); }
+.bk-dialog-actions.is-danger .btn-primary { background: var(--danger-fill); color: var(--on-danger); }
 .bk-field.is-narrow input { width: 120px; }
 .bk-field-label { font: 700 var(--text-sm) / 1 var(--font-display); }
 .bk-pick-covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); align-items: start; }

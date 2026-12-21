@@ -75,7 +75,9 @@ export function withMedia(clean: string, urls: Map<string, string>, loaded = tru
 
 /** The plain text of card text, on one line, cut to `max` characters with an ellipsis. For toasts and labels. */
 export function previewText(html: string, max = 40): string {
-  const root = purify.sanitize(stripSounds(html), { ALLOWED_TAGS: [], RETURN_DOM: true });
+  // A line break or a new block is a space between words.
+  const spaced = stripSounds(html).replace(/<\/?(br|div|p|li|tr|hr|ul|ol)\b[^>]*>/gi, " $&");
+  const root = purify.sanitize(spaced, { ALLOWED_TAGS: [], RETURN_DOM: true });
   const text = (root?.textContent ?? "").replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
