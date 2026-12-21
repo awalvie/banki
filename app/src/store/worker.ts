@@ -5,12 +5,13 @@ import { makeBackup } from "../engine/backup";
 import { makeExporter } from "../engine/export/export-apkg";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { SqlValue, Store } from "../engine/store";
-import { hasOpfs, openDisk } from "./disk";
+import { hasOpfs, openDisk, StoreLocked } from "./disk";
 import { createHandler, type Backend } from "./handler";
+import { workerTab } from "./tab-lock";
 import { adoptStray, type Stray } from "./stray";
 import { checkRoom } from "./storage-errors";
 import { IDB_NAME, openIdbStore, openMemoryStore, openOpfsStore } from "./sqlite";
-import type { StoreMode } from "./protocol";
+import type { Reply, StoreMode } from "./protocol";
 
 // The wasm is inlined, so this also works when the page opens from file://.
 const loadWasm = async (url: string) => (await fetch(url)).arrayBuffer();
@@ -44,6 +45,10 @@ async function findStray(main: Store, wasm: ArrayBuffer): Promise<Stray | null> 
   }
 }
 
+const post = (reply: Reply, transfer?: Transferable[]) => self.postMessage(reply, { transfer });
+// Plain http has no web locks. Read before the IndexedDB store opens, which adds a stand-in.
+const tab = workerTab(self.name, () => post({ lost: true }));
+
 async function start(): Promise<Backend> {
   const wasm = await loadWasm(wasmUrl);
   // An import and a backup read their file in their own SQLite, in this worker, and write through the store below.
@@ -68,12 +73,16 @@ async function start(): Promise<Backend> {
     const first = await openDisk({ lock: takeLock, open, sleep: (ms) => new Promise((done) => setTimeout(done, ms)) });
     return { ...wrap(open, "opfs", first), stray: await findStray(first, wasm) };
   }
-  // No OPFS (a page that is not a secure context, such as plain http): use IndexedDB.
+  // No OPFS (a page that is not a secure context, such as plain http): use IndexedDB, in one tab at a time.
   try {
     const asyncWasm = await loadWasm(asyncWasmUrl);
-    const open = () => openIdbStore({ wasm: asyncWasm });
+    const open = async () => {
+      await tab?.claim();
+      return openIdbStore({ wasm: asyncWasm });
+    };
     return wrap(open, "idb", await open());
   } catch (e) {
+    if (e instanceof StoreLocked || tab?.lost) throw new StoreLocked();
     // No IndexedDB either (for example some file:// pages): keep working, but data goes when the tab closes.
     console.warn("banki: IndexedDB is not available, data stays in memory.", e);
     return backend(await openMemoryStore({ wasm }), "memory");
@@ -81,5 +90,9 @@ async function start(): Promise<Backend> {
 }
 
 // The store keeps its own line, so messages run in the order they arrive.
-const handle = createHandler(start(), (reply, transfer) => self.postMessage(reply, { transfer }));
+const handle = createHandler(start(), post, tab);
+// wa-sqlite does not wait for some of its writes. When the tab has lost the decks they are refused, as they should be.
+self.onunhandledrejection = (e) => {
+  if (tab?.lost) e.preventDefault();
+};
 self.onmessage = (e: MessageEvent) => void handle(e.data);

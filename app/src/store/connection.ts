@@ -1,5 +1,6 @@
 import { AlreadyHere, type Backup, type Exporter, type Importer, type ImportProgress } from "../engine";
 import type { Store } from "../engine/store";
+import { StoreLocked } from "./disk";
 import type { Stray } from "./stray";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
@@ -24,12 +25,22 @@ interface CallOptions {
 }
 
 /** The store and the importer, talking to a worker. SQLite runs there, so the page stays free. */
-export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup; exporter: Exporter; stray: Stray | null }> {
+export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup; exporter: Exporter; stray: Stray | null; onLost: (run: () => void) => void; check: () => void }> {
   let next = 0;
   const waiting = new Map<number, { ok: (value: Answers[keyof Answers]) => void; fail: (e: Error) => void; progress?: CallOptions["progress"] }>();
 
+  let lost = false;
+  const watchers: (() => void)[] = [];
+
   worker.onmessage = (e) => {
     const reply = e.data;
+    if ("lost" in reply) {
+      // Another tab has the decks: every call, now and later, says so.
+      lost = true;
+      worker.terminate();
+      failAll(new StoreLocked());
+      return watchers.splice(0).forEach((run) => run());
+    }
     const w = waiting.get(reply.id);
     if (!w) return;
     if ("progress" in reply) return void w.progress?.(reply.progress);
@@ -57,7 +68,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
       onSent?.(id);
     });
   /** A message that gets no reply. */
-  const tell = (req: Ask<"cancel" | "go">) => worker.postMessage({ ...req, id: ++next } as Request);
+  const tell = (req: Ask<"cancel" | "go" | "check">) => worker.postMessage({ ...req, id: ++next } as Request);
 
   const mode = await call<"open">({ op: "open" });
   const store: Store = {
@@ -101,5 +112,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
   const stray: Stray | null = (await call<"stray">({ op: "stray" }))
     ? { file: () => call<"strayFile">({ op: "strayFile" }), saved: () => call<"straySaved">({ op: "straySaved" }) }
     : null;
-  return { store, mode, importer, backup, exporter, stray };
+  /** `run` once this tab loses the decks to another one, at once if it has. */
+  const onLost = (run: () => void) => (lost ? run() : void watchers.push(run));
+  return { store, mode, importer, backup, exporter, stray, onLost, check: () => tell({ op: "check" }) };
 }

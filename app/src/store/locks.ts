@@ -1,7 +1,7 @@
 /**
  * wa-sqlite's IndexedDB file system takes `navigator.locks`, which only exists in a secure context. On plain
- * `http` it is missing, so this adds a small stand-in. It locks inside one worker only. Two tabs on the same
- * plain-http origin do not lock each other out, so keep to one tab there.
+ * `http` it is missing, so this adds a small stand-in. It locks inside one worker only. What keeps a second tab
+ * out there is `tab-lock.ts`.
  */
 type Held = { mode: string };
 type Waiter = { mode: string; grant: () => void };

@@ -37,6 +37,28 @@ async function setup() {
 }
 
 describe("store connection", () => {
+  it("fails every call, and says so, once another tab has the decks", async () => {
+    const worker: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      // Answers the start, then nothing: the calls after it are still waiting when the tab loses the decks.
+      postMessage: (m) => {
+        if (m.op === "open" || m.op === "stray") later(() => worker.onmessage?.({ data: { id: m.id, ok: true, value: m.op === "open" ? "idb" : false } } as MessageEvent<Reply>));
+      },
+      terminate() {},
+    };
+    const { store, onLost } = await connect(worker);
+    let told = 0;
+    onLost(() => told++);
+    const pending = store.run("UPDATE deck SET name = 'x'");
+    worker.onmessage?.({ data: { lost: true } } as MessageEvent<Reply>);
+    await expect(pending).rejects.toMatchObject({ name: "StoreLocked" });
+    await expect(store.all("SELECT 1")).rejects.toMatchObject({ name: "StoreLocked" });
+    onLost(() => told++);
+    expect(told).toBe(2);
+  });
+
   it("reads and writes through the worker", async () => {
     const { engine } = await setup();
     const deck = await engine.createDeck("Norsk ord");

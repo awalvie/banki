@@ -1,8 +1,8 @@
 /** Errors whose own message is the line the screen shows: a full or blocked disk, a backup that cannot be restored, and a deck that is gone. */
 const OWN_LINE = ["OutOfRoom", "StorageBlocked", "NotABackup", "BackupTooNew", "BrokenBackup", "DeckNotFound"];
 
-/** Errors the user causes: a wrong file, a repeat, a cancel. The screen explains them, so they are not logged. */
-const EXPECTED = ["AbortError", "AlreadyHere", "NotAnAnkiDeck", "BrokenFile", "NotABackup"];
+/** Errors the user causes: a wrong file, a repeat, a cancel, a second tab. The screen explains them, so they are not logged. */
+const EXPECTED = ["AbortError", "AlreadyHere", "NotAnAnkiDeck", "BrokenFile", "NotABackup", "StoreLocked"];
 export const logUnexpected = (e: unknown) => {
   if (!(e instanceof Error && EXPECTED.includes(e.name))) console.error(e);
 };

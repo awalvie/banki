@@ -25,12 +25,14 @@ const server = await listen((req, res) => {
 const hits = [];
 const spy = await listen((req, res) => { hits.push(req.url); res.writeHead(404).end(); });
 const base = `http://localhost:${server.address().port}/`;
+// A host name on plain http is not a secure context: no navigator.locks and no OPFS, as on the owner's own host.
+const plain = `http://banki.test:${server.address().port}/`;
 const elsewhere = `http://127.0.0.1:${spy.address().port}`;
 
 const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-tabs-'));
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROMIUM || execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim(),
-  args: ['--no-sandbox'],
+  args: ['--no-sandbox', '--host-resolver-rules=MAP banki.test 127.0.0.1'],
 });
 const stop = async () => {
   await browser.close();
@@ -40,24 +42,42 @@ const stop = async () => {
 };
 const watchdog = setTimeout(() => { console.error('tabs: took too long'); void stop().then(() => process.exit(1)); }, 90_000);
 
-// A browser with no OPFS, but in a secure context: the worker removes `getDirectory` before it runs. This is how an older
-// banki's second tab, and a browser before it had OPFS, come to keep decks in IndexedDB.
-const NO_OPFS = `(() => {
+// Runs a line in the store worker before banki does.
+const inWorker = (line) => `(() => {
   const Real = window.Worker;
   window.Worker = class extends Real {
     constructor(url, opts) {
       const script = new XMLHttpRequest();
       script.open('GET', url, false);
       script.send();
-      super(URL.createObjectURL(new Blob(['Object.defineProperty(navigator.storage, "getDirectory", { value: undefined });\\n', script.responseText], { type: 'text/javascript' })), opts);
+      super(URL.createObjectURL(new Blob([${JSON.stringify(line)} + '\\n', script.responseText], { type: 'text/javascript' })), opts);
     }
   };
+})();`;
+// A browser with no OPFS, but in a secure context. This is how an older banki's second tab, and a browser before it had
+// OPFS, come to keep decks in IndexedDB.
+const NO_OPFS = inWorker('Object.defineProperty(navigator.storage, "getDirectory", { value: undefined });');
+const NO_IDB = inWorker('Object.defineProperty(self, "indexedDB", { value: undefined });');
+
+// Keeps the store worker, so a test can talk to it as the page does. `__ask` answers 'no answer' after 3 seconds.
+const HOOK = `(() => {
+  const Real = window.Worker;
+  window.Worker = class extends Real { constructor(url, opts) { super(url, opts); window.__store = this; } };
+  let id = 1e9;
+  window.__ask = (message) => new Promise((done) => {
+    const mine = ++id;
+    const hear = (e) => e.data.id === mine && done(e.data.ok ? 'saved' : e.data.error.name);
+    window.__store.addEventListener('message', hear);
+    window.__store.postMessage({ ...message, id: mine });
+    setTimeout(() => done('no answer'), 3000);
+  });
 })();`;
 
 const LOCKED = 'banki is open in another tab.';
 const APART = 'Some of your decks are not in this list.';
 const text = (page) => page.evaluate(() => document.body.innerText);
-const waitText = (page, re) => page.waitForFunction((source) => new RegExp(source).test(document.body.innerText), { timeout: 15_000 }, re.source)
+// Poll on a timer: a tab in the background draws no frames.
+const waitText = (page, re) => page.waitForFunction((source) => new RegExp(source).test(document.body.innerText), { timeout: 15_000, polling: 100 }, re.source)
   .catch(async () => { throw new Error(`no ${re} on the page, which shows: ${(await text(page)).replace(/\s+/g, ' ').slice(0, 200)}`); });
 const expect = (ok, what) => { if (!ok) throw new Error(what); };
 
@@ -66,13 +86,13 @@ async function open(context, { url = base, script } = {}) {
   const page = await context.newPage();
   page.problems = [];
   page.on('console', (m) => m.type() === 'error' && page.problems.push(m.text()));
-  page.on('pageerror', (e) => page.problems.push(e.message));
+  page.on('pageerror', (e) => page.problems.push(e?.message ?? String(e)));
   if (script) await page.evaluateOnNewDocument(script);
   await page.goto(url);
   await settled(page);
   return page;
 }
-const settled = (page) => page.waitForFunction((locked) => document.querySelector('.bk-row, .bk-empty h2') || document.body.innerText.includes(locked), { timeout: 15_000 }, LOCKED);
+const settled = (page) => page.waitForFunction((locked) => document.querySelector('.bk-row, .bk-empty h2') || document.body.innerText.includes(locked), { timeout: 15_000, polling: 100 }, LOCKED);
 const toDecks = async (page) => {
   await page.evaluate(() => { location.hash = '#/decks'; });
   await settled(page);
@@ -84,13 +104,121 @@ async function importDeck(page, name) {
   await toDecks(page);
 }
 const press = async (page, label) => {
-  for (const button of await page.$$('button')) {
-    if ((await button.evaluate((b) => b.textContent.trim())) === label) return button.click();
-  }
-  throw new Error(`no button "${label}"`);
+  const pressed = await page.evaluate((label) => {
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
+    button?.click();
+    return !!button;
+  }, label);
+  expect(pressed, `no button "${label}"`);
 };
 
+/** A tab on plain http that is open within about 3 seconds and has the decks of `basic-new`. */
+async function opensSoon(context, after) {
+  const start = Date.now();
+  const page = await open(context, { url: plain, script: HOOK });
+  const took = Date.now() - start;
+  expect(took < 3500, `after ${after} it took ${took} ms to open`);
+  await waitText(page, /Norsk/);
+  return page;
+}
+const rows = (page) => page.evaluate(() => document.querySelectorAll('.bk-row').length);
+/** Writes a deck through the store, as the engine would. */
+const write = (name) => ({ op: 'run', sql: "INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, '', 'sun', 20, 0)", params: [name] });
+
 const tests = {
+  async 'plain http: of two tabs that start at once, one has the decks'(context) {
+    const pages = await Promise.all([open(context, { url: plain }), open(context, { url: plain })]);
+    const seen = await Promise.all(pages.map(text));
+    const locked = seen.filter((t) => t.includes(LOCKED)).length;
+    expect(locked === 1, `${locked} of 2 tabs are locked`);
+  },
+
+  async 'plain http: a second tab says so, and a reload or a closed tab gives the decks on'(context) {
+    let first = await open(context, { url: plain });
+    expect(!(await first.evaluate(() => isSecureContext || !!navigator.locks)), 'banki.test is not plain http here');
+    await importDeck(first, 'basic-new.apkg');
+    const second = await open(context, { url: plain, script: HOOK });
+    expect((await text(second)).includes(LOCKED), 'the second tab is not locked');
+    expect((await second.evaluate((m) => window.__ask(m), write('second'))) !== 'saved', 'the locked tab can write');
+    await press(second, 'Try again');
+    await sleep(2500);
+    await settled(second);
+    expect((await text(second)).includes(LOCKED), 'Try again opened a second copy');
+    const start = Date.now();
+    await first.reload();
+    await settled(first);
+    expect(Date.now() - start < 3500 && (await rows(first)) > 0, `the reload shows: ${await text(first)}`);
+    await first.close();
+    first = await opensSoon(context, 'a close');
+  },
+
+  async 'plain http: a killed tab does not lock the next one out'(context) {
+    const first = await open(context, { url: plain });
+    await importDeck(first, 'basic-new.apkg');
+    // The renderer dies: no pagehide, no goodbye.
+    const session = await first.createCDPSession();
+    void session.send('Page.crash').catch(() => undefined);
+    await sleep(300);
+    await opensSoon(context, 'a crash');
+  },
+
+  async 'plain http: a tab that sleeps loses the decks, and writes nothing when it wakes'(context) {
+    const first = await open(context, { url: plain, script: HOOK });
+    await importDeck(first, 'basic-new.apkg');
+    // A write that waits for the tab to wake.
+    await first.evaluate((m) => { window.__late = new Promise((done) => setTimeout(() => done(window.__ask(m)), 500)); }, write('asleep'));
+    const session = await first.createCDPSession();
+    await session.send('Page.setWebLifecycleState', { state: 'frozen' });
+    const second = await opensSoon(context, 'a freeze');
+    expect((await second.evaluate((m) => window.__ask(m), write('awake'))) === 'saved', 'the new tab cannot write');
+    await session.send('Page.setWebLifecycleState', { state: 'active' });
+    await waitText(first, new RegExp(LOCKED));
+    const late = await first.evaluate(() => window.__late);
+    expect(late !== 'saved', 'the tab that woke up reports its write as saved');
+    await second.reload();
+    await settled(second);
+    await waitText(second, /awake/);
+    expect(!/asleep/.test(await text(second)), 'the tab that woke up wrote a deck');
+  },
+
+  // The check in the write transaction alone: the owner changes and no message says so.
+  async 'plain http: a rating after another tab took over is not saved, and the tab says so'(context) {
+    const page = await open(context, { url: plain, script: HOOK });
+    await importDeck(page, 'basic-new.apkg');
+    const reviews = () => page.evaluate(() => new Promise((done) => {
+      const id = ++window.__count;
+      window.__store.addEventListener('message', (e) => e.data.id === id && done(e.data.value?.[0].n));
+      window.__store.postMessage({ id, op: 'all', sql: 'SELECT COUNT(*) AS n FROM review' });
+    }));
+    await page.evaluate(() => { window.__count = 2e9; });
+    const before = await reviews();
+    await page.evaluate(() => document.querySelector('.bk-row-actions button[aria-label^="Study"]').click());
+    await waitText(page, /Show answer/);
+    await page.keyboard.press(' ');
+    await waitText(page, /Again/);
+    await page.evaluate(() => new Promise((done, fail) => {
+      const req = indexedDB.open('banki');
+      req.onsuccess = () => {
+        const tx = req.result.transaction('blocks', 'readwrite');
+        tx.objectStore('blocks').put({ path: ' banki-tab', offset: 0, version: 0, owner: 'another tab' });
+        tx.oncomplete = () => done(req.result.close());
+        tx.onabort = () => fail(tx.error);
+      };
+    }));
+    await page.keyboard.press('3');
+    await waitText(page, new RegExp(LOCKED));
+    await page.reload();
+    await toDecks(page);
+    await page.evaluate(() => { window.__count = 2e9; });
+    const after = await reviews();
+    expect(after === before, `${after - before} ratings were saved`);
+  },
+
+  async 'plain http with no IndexedDB keeps decks in memory and says so'(context) {
+    const page = await open(context, { url: plain, script: NO_IDB });
+    await waitText(page, /Decks aren't saved in this window/);
+  },
+
   async 'a second tab says so, and Try again opens the decks once the first tab is closed'(context) {
     const first = await open(context);
     await importDeck(first, 'basic-new.apkg');
@@ -198,7 +326,8 @@ const tests = {
 };
 
 let failed = 0;
-for (const [name, test] of Object.entries(tests)) {
+// Each test has its own browser context, so they run side by side.
+await Promise.all(Object.entries(tests).map(async ([name, test]) => {
   const context = await browser.createBrowserContext();
   try {
     await test(context);
@@ -208,7 +337,7 @@ for (const [name, test] of Object.entries(tests)) {
     console.log(`FAIL ${name}\n     ${e.message}`);
   }
   await context.close().catch(() => undefined);
-}
+}));
 clearTimeout(watchdog);
 await stop();
 process.exit(failed ? 1 : 0);

@@ -170,7 +170,7 @@ export async function openOpfsStore(
 
 /**
  * A database in IndexedDB. It works on plain `http` too, where OPFS does not. Works in a worker or a page.
- * `wipe` closes it and deletes it, for a file that cannot be read. Open a new store after it.
+ * `wipe` closes it and deletes its files, for a file that cannot be read. Open a new store after it.
  * `wasm` is the async build.
  */
 export async function openIdbStore(
@@ -192,14 +192,25 @@ export async function openIdbStore(
     wipe: async () => {
       await store.close().catch(() => undefined);
       await idb?.close().catch(() => undefined);
-      await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.deleteDatabase(IDB_NAME);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-        req.onblocked = () => reject(new Error("The database is in use."));
-      });
+      // One transaction that removes the files and no more: the tab that owns the decks stays on record (`tab-lock.ts`),
+      // and a tab that lost them cannot run it. File paths start with "/".
+      await deleteFiles();
     },
   };
+}
+
+/** Deletes every block of every file. */
+function deleteFiles(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(IDB_NAME);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("blocks", "readwrite");
+      tx.objectStore("blocks").delete(IDBKeyRange.lowerBound(["/"]));
+      tx.oncomplete = () => (open.result.close(), resolve());
+      tx.onabort = () => (open.result.close(), reject(tx.error ?? new Error("The database was not cleared.")));
+    };
+  });
 }
 
 export const IDB_NAME = "banki";

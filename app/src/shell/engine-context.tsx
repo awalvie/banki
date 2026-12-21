@@ -8,7 +8,7 @@ import { download } from "./download";
 import { backupFileName } from "./format";
 
 type EngineState = {
-  /** `locked`: another tab has the decks. */
+  /** `locked`: another tab has the decks, from the start or since it took them over. */
   status: "loading" | "locked" | "error" | "ready";
   /** The top decks, each with its sub-decks in `children`. */
   decks: DeckNode[];
@@ -80,6 +80,11 @@ export function EngineProvider({ children }: { children: ReactNode }) {
         setDecks(list);
         setStray(opened.stray);
         setOpen({ status: "ready", engine, mode: opened.mode });
+        opened.onLost(() => {
+          setDecks([]);
+          setStray(null);
+          setOpen({ status: "locked" });
+        });
       } catch (e) {
         // A second tab is not a fault.
         const locked = e instanceof Error && e.name === "StoreLocked";

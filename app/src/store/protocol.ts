@@ -23,7 +23,9 @@ export type Request =
   /** Stops the import that was asked for with id `target`. It gets no reply. */
   | { id: number; op: "cancel"; target: number }
   /** Lets the import `target` write, after it said `writing`. From then on it cannot be stopped. It gets no reply. */
-  | { id: number; op: "go"; target: number };
+  | { id: number; op: "go"; target: number }
+  /** The page woke up: does this tab still have the decks? It gets no reply. */
+  | { id: number; op: "check" };
 
 /** What each request answers with. */
 export interface Answers {
@@ -44,4 +46,6 @@ export type Reply =
   | { id: number; ok: true; value: Answers[keyof Answers] }
   | { id: number; ok: false; error: { name: string; message: string; /** The deck of an `AlreadyHere`. */ deck?: string } }
   /** Sent while an import runs, before its reply. */
-  | { id: number; progress: ImportProgress };
+  | { id: number; progress: ImportProgress }
+  /** Another tab took the decks over. Nothing this worker does is saved from now on. */
+  | { lost: true };
