@@ -38,7 +38,7 @@ export interface Run {
   undo(): Promise<{ rating: Rating; card: Card | null } | null>;
   /** Leave the current card for later: no rating, no change. It is not shown again in this run. */
   skip(): Promise<void>;
-  /** Read the current card again, after an edit. A card that is gone is dropped. */
+  /** Read the current card again, after an edit. A card that is gone or paused is dropped. */
   refresh(): Promise<void>;
 }
 
@@ -102,13 +102,14 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       }
     };
 
-    /** Show the first card in the queue. A card that is gone from the store is dropped. */
+    /** Show the first card in the queue. A card that is gone from the store, or paused, is dropped. */
     const load = async () => {
       while (queue.length > 0) {
         const id = queue[0];
         const card = await getCard(id);
         const [row] = card ? await store.all<Schedule>(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE id = ?`, [id]) : [];
-        if (!card || !row) {
+        // A card paused since the run began leaves it.
+        if (!card || !row || card.paused) {
           queue.shift();
           continue;
         }

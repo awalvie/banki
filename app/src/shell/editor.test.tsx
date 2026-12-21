@@ -13,10 +13,10 @@ const card = (over: Partial<Card>): Card => ({
 });
 
 let root: Root | null = null;
-const show = async (c: Card) => {
+const show = async (c: Card, onClose: () => void = () => {}) => {
   root = createRoot(document.body.appendChild(document.createElement("div")));
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  await act(async () => root!.render(<CardEditor deckId={1} card={c} onClose={() => {}} />));
+  await act(async () => root!.render(<CardEditor deckId={1} card={c} onClose={onClose} />));
 };
 const press = (init: KeyboardEventInit) => act(async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init })));
 
@@ -87,8 +87,32 @@ describe("the card editor", () => {
     await show(card({}));
     await type(areas()[0], "new");
     await act(async () => button("Cancel").click());
+    // React Aria moves the focus a frame later after a click like this one.
+    await act(async () => void (await new Promise((done) => setTimeout(done, 50))));
     expect(document.activeElement).toBe(button("Keep editing"));
     expect(button("Discard").className).toContain("btn-danger");
+  });
+
+  it("pauses a card and closes, and offers Unpause card on a paused one", async () => {
+    const setPaused = vi.fn();
+    change.mockImplementation(async (run) => run({ setPaused }));
+    const onClose = vi.fn();
+    await show(card({ kind: "cloze" }), onClose);
+    await act(async () => button("Pause card").click());
+    expect(setPaused).toHaveBeenCalledWith([1], true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(button("Unpause card")).toBeDefined();
+  });
+
+  it("stays open on Pause card when you have typed something", async () => {
+    change.mockImplementation(async (run) => run({ setPaused: vi.fn() }));
+    const onClose = vi.fn();
+    await show(card({}), onClose);
+    await type(areas()[0], "new");
+    await act(async () => button("Pause card").click());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(areas()[0].value).toBe("new");
+    expect(document.body.textContent).toContain("Paused. It stays out of review.");
   });
 
   it("saves a basic card with Ctrl+Enter", async () => {

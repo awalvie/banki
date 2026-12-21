@@ -37,8 +37,45 @@ export function CardEditor(props: EditorProps) {
   return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} />;
 }
 
+/**
+ * Pause card / Unpause card, with a toast that can take it back. `after` runs once the card is changed.
+ * It keeps its own `paused`, because the card it was given may be an older copy (a review run's).
+ */
+function usePause(card: Card | undefined, after: () => void) {
+  const { change } = useEngine();
+  const [paused, setPaused] = useState(card?.paused ?? false);
+  const [busy, setBusy] = useState(false);
+  const set = async (to: boolean) => {
+    await change((e) => e.setPaused([card!.id], to));
+    setPaused(to);
+  };
+  const failed = (to: boolean) => (e: unknown) => {
+    console.error(e);
+    toast.error(failedLine(e, `banki couldn't ${to ? "pause" : "unpause"} the card.`));
+  };
+  const toggle = async () => {
+    if (!card || busy) return;
+    const to = !paused;
+    setBusy(true);
+    try {
+      await set(to);
+      toast(to ? "Card paused" : "Card unpaused", { action: { label: "Undo", onClick: () => void set(!to).catch(failed(!to)) } });
+      after();
+    } catch (e) {
+      failed(to)(e);
+    }
+    setBusy(false);
+  };
+  return { paused, busy, toggle };
+}
+
+function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
+  return <RACButton className="bk-textaction" isDisabled={busy} onPress={() => void toggle()}>{paused ? "Unpause card" : "Pause card"}</RACButton>;
+}
+
 /** A card banki cannot edit: its text, no fields, no keys, one line why. */
 function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
+  const pause = usePause(card, onClose);
   return (
     <Sheet isOpen title="Card" onClose={onClose}>
       <div className="bk-form">
@@ -48,6 +85,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
         </div>
         <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
         <div className="bk-dialog-actions"><Button onPress={onClose}>Close</Button></div>
+        <div className="bk-editor-more"><PauseButton {...pause} /></div>
       </div>
     </Sheet>
   );
@@ -118,6 +156,11 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const leftField = (side: "front" | "back") => (e: FocusEvent) => {
     if (!(e.relatedTarget instanceof HTMLButtonElement)) setPassed((p) => ({ ...p, [side]: true }));
   };
+
+  // With nothing typed, Pause closes the editor, like Delete card. With typed text it stays, so nothing is lost.
+  const pause = usePause(card, () => {
+    if (!dirty) onClose();
+  });
 
   const close = () => {
     if (asking) setAsking(false);
@@ -232,15 +275,16 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
           {formattedUnder === "back" && <p className="bk-note">{FORMATTED_LINE}</p>}
         </TextField>
         {card?.linked && <p className="bk-note">Both cards change when you save.</p>}
-        {card && formattedUnder === null && <p className="bk-note">{nextNote(card, Date.now())}</p>}
+        {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>
           {!card && <Button variant="secondary" isDisabled={!canSave} onPress={() => void save(true)}>Save and add another</Button>}
           <Button isDisabled={!canSave} onPress={() => void save(false)}>Save</Button>
         </div>
         {card && (
-          <div className="bk-editor-danger">
-            <RACButton className="bk-delete" isDisabled={busy} onPress={() => void remove()}>Delete card</RACButton>
+          <div className="bk-editor-more">
+            <PauseButton {...pause} />
+            <RACButton className="bk-textaction is-danger" isDisabled={busy} onPress={() => void remove()}>Delete card</RACButton>
           </div>
         )}
       </div>

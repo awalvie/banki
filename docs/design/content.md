@@ -122,6 +122,8 @@ All strings below are new. They were not in the design flow.
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
 - A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Its images show under the field. _(new)_
+- Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused" / "Card unpaused" with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
+- Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused" ("1 card unpaused") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
 - Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** (main) · **Discard** (danger)
 - Card editor, a card with a partner (two-way note): "Both cards change when you save." _(new)_

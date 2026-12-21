@@ -83,8 +83,11 @@ export type Card = {
 
 export type CardText = { front: string; back: string };
 
+/** Which cards to keep. `paused`: only the paused ones. */
+export type CardFilter = { paused?: boolean };
+
 /** A page of cards: the ones after card `after`, at most `limit`. */
-export type CardPage = { after?: number; limit?: number };
+export type CardPage = CardFilter & { after?: number; limit?: number };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
 export type DeletedCard = { undo(): Promise<Card> };
@@ -105,7 +108,11 @@ export interface Engine {
   /** The cards of one deck and its sub-decks, oldest first. `query` keeps cards whose front or back holds that text. */
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
   /** How many cards `listCards` would find with no page. */
-  countCards(deckId: number, query?: string): Promise<number>;
+  countCards(deckId: number, query?: string, filter?: CardFilter): Promise<number>;
+  /** Pause or unpause these cards. A paused card stays out of review. Its schedule does not change, and its partner from the same note does not either. */
+  setPaused(cardIds: number[], paused: boolean): Promise<void>;
+  /** Unpause every paused card of a deck and its sub-decks. Gives their ids, so it can be taken back. */
+  unpauseAll(deckId: number): Promise<number[]>;
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
   nextDue(deckId: number): Promise<number | null>;
   /** Change the text only. A field that is left out stays as stored. The schedule stays. A linked card (two-way) changes all the cards of its note. */
@@ -133,7 +140,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "deleteCard", "importApkg", "restore"] as const;
+const CONTENT_WRITES = ["createDeck", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "deleteCard", "importApkg", "restore"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -244,13 +251,14 @@ const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, 
 const IN_TREE = `card.deck_id IN (WITH RECURSIVE ${subtree()} SELECT id FROM tree)`;
 
 /** The WHERE for the cards of a deck and its sub-decks that hold `query` in the front or the back. Case does not matter. */
-const cardFilter = (deckId: number, query: string): { where: string; params: SqlValue[] } => {
+const cardFilter = (deckId: number, query: string, { paused }: CardFilter = {}): { where: string; params: SqlValue[] } => {
+  const scope = paused ? `${IN_TREE} AND card.suspended = 1` : IN_TREE;
   const needle = query.trim().toLowerCase();
-  if (!needle) return { where: IN_TREE, params: [deckId] };
+  if (!needle) return { where: scope, params: [deckId] };
   // A field is HTML: "<" may be stored as "&lt;". Look for the text as typed and as escaped.
   const needles = [...new Set([needle, needle.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")])];
   const holds = needles.flatMap(() => [0, 1].map((i) => `instr(fold(json_extract(note.fields, '$[${i}]')), ?) > 0`));
-  return { where: `${IN_TREE} AND (${holds.join(" OR ")})`, params: [deckId, ...needles.flatMap((n) => [n, n])] };
+  return { where: `${scope} AND (${holds.join(" OR ")})`, params: [deckId, ...needles.flatMap((n) => [n, n])] };
 };
 
 const cleanSide = (side: "front" | "back", raw: string): string => {
@@ -381,14 +389,14 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     getCard,
 
-    async listCards(deckId, query = "", { after = 0, limit = -1 } = {}) {
-      const { where, params } = cardFilter(deckId, query);
+    async listCards(deckId, query = "", { after = 0, limit = -1, ...filter } = {}) {
+      const { where, params } = cardFilter(deckId, query, filter);
       const rows = await store.all<CardRow>(`${CARD_SQL} WHERE ${where} AND card.id > ? ORDER BY card.id LIMIT ?`, [...params, after, limit]);
       return rows.map(toCard);
     },
 
-    async countCards(deckId, query = "") {
-      const { where, params } = cardFilter(deckId, query);
+    async countCards(deckId, query = "", filter) {
+      const { where, params } = cardFilter(deckId, query, filter);
       const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
       return row.n;
     },
@@ -419,6 +427,16 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       if (!changed[0]) throw new Error(NO_CARD);
       const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       return toCard(fresh);
+    },
+
+    // `modified_at` stays: it dates the progress, and pausing is not progress (see "Update it").
+    async setPaused(cardIds, paused) {
+      await store.run("UPDATE card SET suspended = ? WHERE id IN (SELECT value FROM json_each(?))", [paused ? 1 : 0, JSON.stringify(cardIds)]);
+    },
+
+    async unpauseAll(deckId) {
+      const rows = await store.all<{ id: number }>(`WITH RECURSIVE ${subtree()} UPDATE card SET suspended = 0 WHERE suspended = 1 AND deck_id IN (SELECT id FROM tree) RETURNING id`, [deckId]);
+      return rows.map((r) => r.id);
     },
 
     importApkg: (bytes, options = {}) => importer(bytes, options),

@@ -92,7 +92,8 @@ export function Review({ id }: { id: number }) {
     const undone = await write(() => run.undo(), "banki couldn't take that back.");
     if (!undone) return;
     if (!undone.card) return toast("That card is gone, so nothing was brought back.");
-    setAnswerShown(true);
+    // A card paused since its rating does not come back: the card on screen keeps its question side.
+    setAnswerShown(run.current()?.id === undone.card.id);
     toast(undoneText(undone.rating, previewText(undone.card.front)));
   };
 

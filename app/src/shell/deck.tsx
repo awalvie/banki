@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
-  Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader,
+  Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader, ToggleButton,
 } from "react-aria-components";
 import { Button } from "../components/Button";
 import type { Card, DeckNode } from "../engine";
@@ -9,6 +10,7 @@ import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
+import { failedLine } from "./failed";
 import { backPreview, cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
@@ -82,17 +84,20 @@ export const DECK_KEYS = defineKeys(
   [["Up / Down", "Move"], ["Enter", "Edit card"]],
 );
 
-/** What the table shows: the cards read so far, and how many match in all. */
-type Shown = { cards: Card[]; total: number };
+/** What the table shows: the cards read so far, how many match in all, and how many of the deck are paused. */
+type Shown = { cards: Card[]; total: number; paused: number };
 
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
-  const { flat, status, engine, changes } = useEngine();
+  const { flat, status, engine, changes, change } = useEngine();
   const study = useStudy();
   const narrow = useNarrow();
   const deck = flat.find((d) => d.id === id);
   const [query, setQuery] = useState("");
   const needle = useDebounced(query, SEARCH_DELAY_MS);
   const [shown, setShown] = useState<Shown | null>(null);
+  // The id of the deck the Paused filter is on for, so it does not carry over to another deck.
+  const [filtered, setFiltered] = useState<number | null>(null);
+  const paused = filtered === id;
   const [loadingMore, setLoadingMore] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   // How many cards a reload reads again, so a change does not throw away the pages you scrolled to.
@@ -101,21 +106,23 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   useEffect(() => {
     if (!engine) return;
     let live = true;
-    const key = `${id}|${needle}`;
+    const key = `${id}|${needle}|${paused}`;
     const limit = read.current.key === key ? Math.max(PAGE, read.current.count) : PAGE;
-    Promise.all([engine.listCards(id, needle, { limit }), engine.countCards(id, needle)]).then(([cards, total]) => {
+    Promise.all([engine.listCards(id, needle, { limit, paused }), engine.countCards(id, needle, { paused }), engine.countCards(id, "", { paused: true })]).then(([cards, total, inPause]) => {
       if (!live) return;
+      // The last paused card is gone: the chip goes too, so the filter must not stay on.
+      if (paused && inPause === 0) return setFiltered(null);
       read.current = { key, count: cards.length };
-      setShown({ cards, total });
+      setShown({ cards, total, paused: inPause });
     }, (e) => console.error(e));
     return () => { live = false; };
-  }, [engine, id, needle, changes]);
+  }, [engine, id, needle, paused, changes]);
 
   async function loadMore() {
     if (!engine || !shown || loadingMore || shown.cards.length >= shown.total) return;
     setLoadingMore(true);
     try {
-      const next = await engine.listCards(id, needle, { after: shown.cards.at(-1)?.id, limit: PAGE });
+      const next = await engine.listCards(id, needle, { after: shown.cards.at(-1)?.id, limit: PAGE, paused });
       read.current.count += next.length;
       setShown({ ...shown, cards: [...shown.cards, ...next] });
     } catch (e) {
@@ -123,6 +130,24 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     }
     setLoadingMore(false);
   }
+
+  const unpauseAll = async () => {
+    try {
+      const ids = await change((e) => e.unpauseAll(id));
+      toast(`${cardCount(ids.length)} unpaused`, {
+        action: {
+          label: "Undo",
+          onClick: () => void change((e) => e.setPaused(ids, true)).catch((e) => {
+            console.error(e);
+            toast.error(failedLine(e, "banki couldn't pause the cards."));
+          }),
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error(failedLine(e, "banki couldn't unpause the cards."));
+    }
+  };
 
   const more = shown !== null && shown.cards.length < shown.total;
   const endRef = useNearEnd(loadMore, more && !loadingMore);
@@ -184,6 +209,12 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
               </SearchField>
               <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
               <Button size="sm" onPress={() => void study(id)}>Study</Button>
+              {shown !== null && shown.paused > 0 && (
+                <div className="bk-filters">
+                  <ToggleButton className="bk-chip" isSelected={paused} onChange={(on) => setFiltered(on ? id : null)}>Paused · {formatCount(shown.paused)}</ToggleButton>
+                  {paused && <Button size="sm" variant="secondary" onPress={() => void unpauseAll()}>{shown.paused === 1 ? "Unpause 1 card" : `Unpause all ${formatCount(shown.paused)}`}</Button>}
+                </div>
+              )}
             </div>
 
             {shown === null ? null : shown.cards.length === 0 ? (

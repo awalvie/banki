@@ -160,8 +160,39 @@ async function walkEditor({ page, base, state }) {
   await retype(page, 0, 'What do you call the long, light evenings in the north of Norway, when the sun stays up past midnight and nobody in the town wants to go to bed yet?');
   await retype(page, 1, 'midnattssol\nthe midnight sun\nList<String> & "quotes"');
   await state('card editor long');
-  await click(page, 'Save');
-  await state('deck with a long card');
+  await click(page, 'Cancel');
+  await click(page, 'Discard');
+}
+
+// A toast covers part of the page for a few seconds. Waits until it has gone.
+const toastsGone = (page) => page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), { timeout: 15000 });
+
+// Pause and unpause: from the editor, the deck filter, and the read-only sheet of a cloze card.
+async function walkPause({ page, base, state }) {
+  await openRow(page, 'huske');
+  await click(page, 'Pause card');
+  await toastsGone(page);
+  await state('deck with a paused card');
+  await click(page, 'Paused', '.bk-chip');
+  await state('deck paused filter');
+  await openRow(page, 'huske');
+  await state('card editor paused');
+  await pressDown(page, 'Escape');
+  await click(page, 'Unpause 1 card');
+  await toastsGone(page);
+  await state('deck unpaused');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await importFile(page, fx('cloze.apkg'));
+  await click(page, 'Back to decks');
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].filter((a) => a.textContent.trim().startsWith('Norsk ord')).at(-1).click());
+  await sleep(800);
+  await openRow(page, 'Jeg');
+  await state('card read only');
+  await click(page, 'Pause card');
+  await openRow(page, 'Jeg');
+  await state('card read only paused');
+  await pressDown(page, 'Escape');
 }
 
 export default async function walk({ page, base, mode, state }) {
@@ -263,6 +294,7 @@ export default async function walk({ page, base, mode, state }) {
   const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
   if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }
   await walkEditor({ page, base, state });
+  await walkPause({ page, base, state });
 
   await installStates(page, base, state);
   if (editorFailed) throw new Error('A card row did not open the card editor.');
