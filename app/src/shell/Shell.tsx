@@ -56,8 +56,10 @@ function Frame() {
       setMenuOpen(true);
     },
   });
-  // On a phone the bottom holds the tab bar, the rate buttons and sheet buttons, so toasts go to the top.
-  const toastsOnTop = useNarrow();
+  // On a phone the bottom holds the tab bar, the rate buttons and sheet buttons. Under Review and Done it is dark water,
+  // where a dark toast does not show. So toasts go to the top there.
+  const narrow = useNarrow();
+  const toastsOnTop = narrow || hidesNav(route);
 
   // A new screen when the decks are taken away, so no dialog of the old one stays open.
   const screen = <Screen key={status === "locked" ? "locked" : "open"} route={route} />;
@@ -75,7 +77,7 @@ function Frame() {
   return (
     <div className="bk-root">
       <DrawingDefs />
-      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ top: "var(--space-4)", bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? screen : (
         <div className="bk-app">
           <Nav route={route} theme={theme} onDialog={setNavDialog} />

@@ -97,6 +97,17 @@ async function installStates(page, base, state) {
   await sleep(400);
   await state('command menu install');
   await pressDown(page, 'Escape');
+  // Deck names with their parents: one line each. Wait for the menu to be gone: Ctrl+K does nothing over it.
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await sleep(500);
+  await page.waitForSelector('[cmdk-input]');
+  await page.keyboard.type('norsk');
+  await sleep(400);
+  await state('command menu decks');
+  await pressDown(page, 'Escape');
 
   const userAgent = await page.browser().userAgent();
   await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
@@ -282,6 +293,31 @@ async function walkHardCards({ page, base, vp, state }) {
   }
 }
 
+// A card banki cannot show has Skip in the place of Show answer.
+async function walkCannotShow({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await importFile(page, fx('image-occlusion.apkg'));
+  await click(page, 'Study now');
+  await state('card cannot show');
+}
+
+// The database worker dies as it starts: the decks do not open.
+async function walkStoreError({ page, base, state }) {
+  await page.evaluateOnNewDocument(() => {
+    // banki logs the fault, which is the point here, not a finding.
+    console.error = () => {};
+    window.Worker = class {
+      constructor() { setTimeout(() => this.onerror?.({ message: 'no database (walk)' }), 50); }
+      postMessage() {}
+      terminate() {}
+    };
+  });
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(800);
+  await state('decks did not open');
+}
+
 export default async function walk({ page, base, mode, vp, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(800);
@@ -354,6 +390,9 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('card front');
   await click(page, 'Show answer');
   await state('card back');
+  await click(page, 'Good');
+  await click(page, 'Undo');
+  await state('card undo toast');
   for (let i = 0; i < 30; i++) {
     const good = await byText(page, 'Good');
     if (!good) break;
@@ -389,6 +428,9 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkPause({ page, base, state });
   await walkTemplates({ page, base, state });
 
+  await walkCannotShow({ page, base, state });
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
   await installStates(page, base, state);
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
@@ -411,5 +453,6 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('open in another tab');
   await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
 
+  await walkStoreError({ page, base, state });
   if (editorFailed) throw new Error('A card row did not open the card editor.');
 }

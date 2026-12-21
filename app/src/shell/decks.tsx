@@ -4,12 +4,13 @@ import { Button } from "../components/Button";
 import type { DeckNode } from "../engine";
 import { Band } from "./Band";
 import { RestoreButton, RestoreConfirm, RestoreError, useBackupHint, useRestore } from "./backup";
+import { firstToStudy, takeStudied } from "./deck-focus";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
 import { IconChevron, IconInfo, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
-import { TAB_NAVIGATION } from "./tree-keys";
+import { NO_TYPE_AHEAD, TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
 import { todayLine } from "./format";
 import { useFreshCounts } from "./fresh";
@@ -17,7 +18,7 @@ import { useStudy } from "./study";
 
 export const DECKS_KEYS = defineKeys(
   "Decks",
-  [["ArrowRight", ["→", "Open deck, or its sub-decks"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["i", ["I", "Import"]]],
+  [["ArrowDown", null], ["ArrowRight", ["→", "Open deck, or its sub-decks"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["i", ["I", "Import"]]],
   [["Up / Down", "Move"], ["Enter", "Open deck"], ["←", "Close the sub-decks"]],
 );
 
@@ -34,6 +35,16 @@ export function Decks() {
   // Ratings and a new day change the counts. Read them again when the screen opens.
   useEffect(() => { void refreshDecks(); }, [refreshDecks]);
   useFreshCounts(refreshDecks);
+
+  // Back from a review: the row of that deck has focus again.
+  useEffect(() => {
+    if (!ready) return;
+    const frame = requestAnimationFrame(() => {
+      const id = takeStudied();
+      if (id !== null) document.querySelector<HTMLElement>(`.bk-rows [data-key="${id}"]`)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
 
   // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
   // Right arrow opens it, unless it has sub-decks: there it opens the row.
@@ -52,7 +63,15 @@ export function Decks() {
     i: () => go({ name: "import" }),
     ArrowRight: () => { const d = focused(); if (d && d.children.length === 0) go({ name: "deck", id: d.id }); },
     n: () => { const d = focused(); if (d) go({ name: "deck", id: d.id, card: "new" }); },
-    s: () => { const d = focused(); if (d) void study(d.id); },
+    s: () => { const d = focused() ?? firstToStudy(flat); if (d) void study(d.id); },
+    // With no focus, Down goes to the first row. In the list, the tree moves by itself.
+    ArrowDown: (e) => {
+      if (document.activeElement !== document.body) return;
+      const row = document.querySelector<HTMLElement>('.bk-rows [role="row"]');
+      if (!row) return;
+      e.preventDefault();
+      row.focus();
+    },
   });
 
   return (
@@ -73,7 +92,10 @@ export function Decks() {
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
             <RestoreError error={restore.error} />
-            {rescue && <div className="bk-actions"><RestoreButton restore={restore} variant="primary" /></div>}
+            <div className="bk-actions">
+              <Button onPress={() => location.reload()}>Try again</Button>
+              {rescue && <RestoreButton restore={restore} />}
+            </div>
             <RestoreConfirm restore={restore} />
           </section>
         ) : ready && decks.length === 0 ? (
@@ -87,7 +109,7 @@ export function Decks() {
           </section>
         ) : ready ? (
           <>
-            <Tree aria-label="Decks" className="bk-rows" {...TAB_NAVIGATION} defaultExpandedKeys={flat.filter((d) => d.children.length > 0).map((d) => d.id)}>
+            <Tree aria-label="Decks" className="bk-rows" {...TAB_NAVIGATION} {...NO_TYPE_AHEAD} defaultExpandedKeys={flat.filter((d) => d.children.length > 0).map((d) => d.id)}>
               {decks.map((d) => <DeckRow key={d.id} deck={d} tree={tree} onStudy={(id) => void study(id)} />)}
             </Tree>
             <RACButton className="bk-new-row" onPress={() => setNaming(true)}>

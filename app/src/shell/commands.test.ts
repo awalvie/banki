@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlatDeck } from "../engine";
-import { buildCommands, currentDeckId } from "./commands";
+import { buildCommands, currentDeckId, matchScore } from "./commands";
 
 const deck = (id: number, name: string, path = name) => ({ id, name, path, emoji: "📚" }) as FlatDeck;
 const decks = [deck(1, "Norsk ord"), deck(2, "World capitals"), deck(3, "Verb", "Norsk ord::Verb")];
@@ -65,5 +65,21 @@ describe("currentDeckId", () => {
     expect(currentDeckId({ name: "decks" }, null)).toBeNull();
     expect(currentDeckId({ name: "import" }, 9)).toBeNull();
     expect(currentDeckId({ name: "done" }, 9)).toBeNull();
+  });
+});
+
+describe("matchScore", () => {
+  const score = (search: string, label: string) => matchScore(search, [label]);
+  it("takes the start of a word and part of a word, not scattered letters", () => {
+    expect(score("norw", "📚 Birds of Norway")).toBe(1);
+    expect(score("orway", "📚 Birds of Norway")).toBe(0.5);
+    expect(score("norw", "📚 Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbau")).toBe(0);
+  });
+  it("needs every word you type", () => {
+    expect(score("add norsk", "Add card to Norsk ord")).toBe(1);
+    expect(score("add kaffe", "Add card to Norsk ord")).toBe(0);
+  });
+  it("reads signs as text", () => {
+    expect(score("(2)", "📚 Norsk (2)")).toBe(1);
   });
 });

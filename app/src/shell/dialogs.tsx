@@ -29,7 +29,8 @@ export function NameDialog({
 export function ShortcutsDialog({ groups, isOpen, onClose }: { groups: [group: string, rows: [key: string, does: string][]][]; isOpen: boolean; onClose: () => void }) {
   return (
     <Sheet isOpen={isOpen} title="Keyboard shortcuts" onClose={onClose}>
-      <div className="bk-keys" data-uicheck-prose>
+      {/* The list scrolls and holds no control, so it takes focus itself. */}
+      <div className="bk-keys" tabIndex={0} data-uicheck-prose>
         {groups.map(([group, rows]) => (
           <section key={group}>
             <h3>{group}</h3>
@@ -51,7 +52,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
     <Sheet isOpen title="About banki" onClose={onClose}>
       <div className="bk-form">
         {/* An iPhone gets how to install in place of the intro, to keep the sheet short. */}
-        <p className="bk-dialog-body">{iosHint ? "Share, then Add to Home Screen. Install first, then import." : "Anki decks and progress, free and open source. No account: your data stays on your device."}</p>
+        <p className="bk-dialog-body">{iosHint ? "To install: tap Share, then Add to Home Screen. Install first, then import." : "Anki decks and progress, free and open source. No account: your data stays on your device."}</p>
         <dl className="bk-about">
           <div><dt>Version</dt><dd>{__VERSION__}</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/awalvie/banki">github.com/awalvie/banki</a></dd></div>

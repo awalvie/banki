@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { noteStudied } from "./deck-focus";
 import { useEngine } from "./engine-context";
 import { go, replace } from "./route";
 
@@ -11,6 +12,7 @@ export function useStudy() {
   return useCallback(async (deckId: number, { more, swap = false }: { more?: number; swap?: boolean } = {}) => {
     const run = await startRun(deckId, more);
     if (!run) return;
+    noteStudied(deckId);
     (swap ? replace : go)(run.current() ? { name: "review", id: deckId } : { name: "done" });
   }, [startRun]);
 }

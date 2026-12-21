@@ -110,9 +110,10 @@ Each screen has its own address, so the browser Back button and a page reload wo
 | Where | Keys |
 |---|---|
 | Everywhere | Ctrl+K command menu (go to a deck, import, add card) · `?` shortcut list |
-| Decks | Up/Down move · Enter study · → open deck · N add card · I import |
-| Review | Space show answer · 1–4 rate · Z undo · E edit · Esc exit |
-| Deck | `/` search · Up/Down · Enter edit · S study · N add card |
+| Decks | Up/Down move (Down with no focus: first row) · Enter study · S study (no row in focus: first deck with cards due) · → open deck · N add card · I import |
+| Import result | Enter study now |
+| Review | Space show answer, or Skip · 1–4 rate · Z undo · E edit · Esc exit |
+| Deck | `/` search · Down from search to the first card · Up/Down · Enter edit · S study · N add card |
 | Editor | Tab between fields · Ctrl+Enter save · Esc cancel |
 
 `DESIGN.md` rule 5 says no key hints on the main screens. So the keys are listed in one place: ⋯ → **Keyboard shortcuts** (`?`).

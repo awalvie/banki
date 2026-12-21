@@ -88,13 +88,13 @@ Sample cards (Norsk ord):
 All strings below are new. They were not in the design flow.
 
 - Memory fallback notice on Decks (a full-width bar with an info icon): "Decks aren't saved in this window. They're gone when you close it."
-- Store error on Decks: **banki couldn't open your decks.**
+- Store error on Decks: **banki couldn't open your decks.** Button **Try again** (reloads), then **Restore from backup** when a backup can still be read in. _(new)_
 - Nothing due line (only after decks load): "Nothing due today."
 - New deck dialog: title **New deck**, field **Name**, buttons **Cancel** · **Create**
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
 - Backup dialog (as built): title **Backup**, a small drawing, then the state line (below). Buttons **Back up everything** · **Restore from backup**. File name: `banki-backup-2026-12-18.banki`
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
-- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Open deck · S Study _(new)_ · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
+- Shortcuts dialog: Everywhere: ? This list. Decks: Up / Down Move · Enter Open deck · S Study _(new)_ (with no row in focus: the first deck with cards due, else the first with new cards) · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
 ## 7. Deck options (new)
 
@@ -143,7 +143,7 @@ All strings below are new. They were not in the design flow.
 
 - Interval under a rate button: `1m` · `10m` · `3h` · `4d` · `2mo` · `1.5y`. Under a minute shows `1m`.
 - Muted count after the deck name: "35 left" (this run, the current card too)
-- Key hints on desktop only: **Space** on Show answer, **1** to **4** on the rate buttons
+- Key hints on desktop only: **Space** on Show answer and Skip, **1** to **4** on the rate buttons
 - Toast after Undo: "Undid Good on huske" (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
 - On a phone, Review shows toasts at the top, so they never cover the rate buttons
 - Done after only Skips (no card rated): title **Nothing to review here.** _(new)_, no line, no Study 10 more. **Back to decks** stays.
@@ -154,12 +154,12 @@ All strings below are new. They were not in the design flow.
 - Another deck has cards: a **Study World capitals next** button (primary; **Back to decks** moves to second place)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
-- Card type banki cannot show (image occlusion, scripts, maths, LaTeX, text to speech, a blank front, a template banki cannot read): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
+- Card type banki cannot show (image occlusion, scripts, maths, LaTeX, text to speech, a blank front, a template banki cannot read): the card's plain text, then "banki can't show this card type yet." and **Skip**, in the size and place of Show answer, in the secondary style. Space is Skip too. The pencil is off. _(new)_
 - A card picture with no text of its own is read out as "Picture" (screen readers only). _(new)_
 - Image the deck does not hold: a small muted box with an image-off icon and "Image missing: house.png" (the image's alt text, else its file name) _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
 - Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
-- Shortcuts dialog, Review: Space Show answer · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
+- Shortcuts dialog, Review: Space Show answer, or Skip · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
 
 ## 10. Command menu and keys (new)
 
@@ -168,7 +168,7 @@ All strings below are new.
 - Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Go to a deck or do something". Empty result: "Nothing found."
 - Groups: **Go to a deck** (one row per deck, emoji and name) · **Do**
 - Do rows: **Import from Anki** · **Back up** (opens the Backup sheet) _(new)_ · **Export Norsk ord to Anki** (the deck you are on, or the deck with focus on Decks; none otherwise) _(new)_ · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
-- Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Esc Stop the import, or back to decks.
+- Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Enter Study now, after an import · Esc Stop the import, or back to decks.
 - Each screen names its keys next to its handlers, and the list is built from them.
 - `?` and Ctrl+K work on every screen, Review and Done too. Ctrl+K also works while you type in a field. No other key does.
 
@@ -207,7 +207,7 @@ All strings below are new.
 All strings below are new.
 
 - About: button **Install banki**, next to **Close**, only when the browser offers it. The same row in Ctrl+K, under **Do**.
-- About on an iPhone or iPad in the browser: "Share, then Add to Home Screen. Install first, then import." in place of the intro text. The Home Screen app does not see the decks in Safari.
+- About on an iPhone or iPad in the browser: "To install: tap Share, then Add to Home Screen. Install first, then import." in place of the intro text. The Home Screen app does not see the decks in Safari.
 - A new version is on the device: toast "New version ready." with **Reload**. It stays until you use it, above the tab bar on a phone (beside the sidebar: the bottom right), and hides while a sheet or dialog is open. No toast during a review or in the card editor.
 
 ## 14. A second tab and other decks (new)

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
-import { Button } from "../components/Button";
 import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { canShow, type Rating } from "../engine";
@@ -21,7 +20,7 @@ import { useWrite } from "./use-write";
 import "./review.css";
 
 export const REVIEW_KEYS = defineKeys("Review", [
-  [" ", ["Space", "Show answer"]],
+  [" ", ["Space", "Show answer, or Skip"]],
   ["1", ["1–4", "Rate"]],
   ["2", null],
   ["3", null],
@@ -99,6 +98,12 @@ export function Review({ id }: { id: number }) {
     toast(undoneText(undone.rating, previewText(undone.card.front)));
   };
 
+  /** Space shows the answer. On a card banki cannot show, it is Skip. A focused button keeps its own Space. */
+  const space = (e: KeyboardEvent) => {
+    if (playable) return show();
+    if (!e.repeat && !(e.target as Element).closest("button, a")) void skip();
+  };
+
   const edit = () => {
     if (playable) setEditing(true);
   };
@@ -120,7 +125,7 @@ export function Review({ id }: { id: number }) {
   };
 
   useKeys(REVIEW_KEYS, {
-    " ": show,
+    " ": space,
     "1": () => void rate("again"),
     "2": () => void rate("hard"),
     "3": () => void rate("good"),
@@ -177,7 +182,7 @@ export function Review({ id }: { id: number }) {
       </div>
 
       {!playable ? (
-        <Button variant="secondary" onPress={() => void skip()}>Skip</Button>
+        <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
       ) : answerShown && intervals ? (
         <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
       ) : (

@@ -77,10 +77,10 @@ export function useRestore(onRestored: () => void) {
 }
 
 /** The picker button of a restore. */
-export function RestoreButton({ restore, variant = "secondary", isDisabled }: { restore: ReturnType<typeof useRestore>; variant?: "primary" | "secondary"; isDisabled?: boolean }) {
+export function RestoreButton({ restore, isDisabled }: { restore: ReturnType<typeof useRestore>; isDisabled?: boolean }) {
   return (
     <FileTrigger onSelect={(files) => files?.[0] && restore.pick(files[0])}>
-      <Button variant={variant} isDisabled={isDisabled || restore.busy}>Restore from backup</Button>
+      <Button variant="secondary" isDisabled={isDisabled || restore.busy}>Restore from backup</Button>
     </FileTrigger>
   );
 }

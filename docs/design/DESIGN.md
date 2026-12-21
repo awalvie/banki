@@ -13,7 +13,7 @@ Headspace's system, banki's own drawings. Drawn but calm. A tool, a bit serious,
 2. **Every drawing means something.** A deck's cover, the import box, the done-for-today window. No decoration for its own sake, and never the same drawing twice on one screen.
 3. **One warm colour owns a surface.** Flat colour, edge to edge, behind a drawing. No gradients.
 4. **Plain ground, lots of room.** One idea per surface. Colour goes in drawings and fields; the working parts stay quiet.
-5. **Little text.** Show, don't label. No help lines on the main screens. The keys live in the `?` list, not on the buttons.
+5. **Little text.** Show, don't label. No help lines on the main screens. The keys live in the `?` list, not on the buttons. One exception: on wide windows Review shows the key on Show answer, Skip and the rate buttons.
 6. **Every element has a job.** If you can't say why it's there, remove it.
 
 ## The owner's bar
@@ -87,6 +87,14 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
   - Under 500px of window height (a phone on its side) there is no strip, the card face takes what is left, and the buttons are lower.
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
 - **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Danger: `--danger-fill`, pill, only for a button that throws work away. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
+
+## Keys and focus
+
+- **Letters are screen keys.** The deck list and the card lists have no type-ahead, so S, N and I never jump to a name.
+- **A keyboard user never starts from nothing.** On Decks, Down goes to the first row and S studies the first deck with cards due (else new). After a review, that deck's row has focus. On the import result, **Study now** has focus.
+- **A dialog or sheet opens with focus on its first control.** The sheet itself never has a ring. Rings show for keyboard use only.
+- **Toasts** on Review and Done are at the top: the bottom of the scene is dark water, where a dark toast does not show.
+- **Command menu.** Each word you type must be a part of a row's words; scattered letters do not count. A row is one line. A sub-deck keeps its own name, and its parents' names are cut first.
 
 ## Screens (v1)
 

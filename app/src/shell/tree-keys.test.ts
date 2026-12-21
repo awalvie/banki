@@ -3,7 +3,7 @@ import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { Button, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { afterEach, describe, expect, it } from "vitest";
-import { TAB_NAVIGATION } from "./tree-keys";
+import { NO_TYPE_AHEAD, TAB_NAVIGATION } from "./tree-keys";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,5 +33,21 @@ describe("Right arrow in the deck tree", () => {
     const { row, reached } = await render({});
     expect(document.activeElement).not.toBe(row);
     expect(reached).toBe(0);
+  });
+});
+
+describe("letters in the deck tree", () => {
+  const press = async (props: object) => {
+    const { row } = await render(props);
+    await act(async () => void row.dispatchEvent(new KeyboardEvent("keydown", { key: "b", bubbles: true })));
+    return document.activeElement === row;
+  };
+
+  it("leave focus where it is, so they can be screen keys", async () => {
+    expect(await press({ ...TAB_NAVIGATION, ...NO_TYPE_AHEAD })).toBe(true);
+  });
+
+  it("would jump to another row without the prop", async () => {
+    expect(await press(TAB_NAVIGATION)).toBe(false);
   });
 });

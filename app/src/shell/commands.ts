@@ -25,6 +25,20 @@ export type MenuCommand = {
 
 const THEME_NAME: Record<ThemePref, string> = { system: "System", light: "Light", dark: "Dark" };
 
+/**
+ * How well a command matches what you typed. Each word you type must be in its words as it is, not as scattered letters.
+ * 1: each one starts a word. 0.5: one is inside a word. 0: no match.
+ */
+export function matchScore(search: string, words: string[]): number {
+  const text = words.join(" ").toLocaleLowerCase();
+  let score = 1;
+  for (const term of search.toLocaleLowerCase().split(/\s+/).filter(Boolean)) {
+    if (!text.includes(term)) return 0;
+    if (!new RegExp(`(^|[^\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u").test(text)) score = 0.5;
+  }
+  return score;
+}
+
 /** The deck the command menu works on: the one on screen, or on Decks the one with focus. Nowhere else has one. */
 export function currentDeckId(route: Route, focused: number | null): number | null {
   if (route.name === "deck" || route.name === "review") return route.id;

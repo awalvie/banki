@@ -13,7 +13,7 @@ import { Sheet } from "./Sheet";
 
 import "./import.css";
 
-export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the import, or back to decks"]]]);
+export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the import, or back to decks"]]], [["Enter", "Study now, after an import"]]);
 
 const FILE_TYPES = [".apkg", ".colpkg"];
 const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
@@ -206,7 +206,8 @@ export function ImportedScreen() {
         </p>
       )}
       <div className="bk-actions is-center">
-        <Button onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
+        {/* Has focus, so Enter studies. The ring shows for keyboard users only. */}
+        <Button autoFocus onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
         <Button variant="secondary" onPress={() => go({ name: "decks" })}>Back to decks</Button>
       </div>
     </Stage>
