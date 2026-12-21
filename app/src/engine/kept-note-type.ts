@@ -33,3 +33,6 @@ export function decodeKeptNoteType(source: string): KeptNoteType {
   kept.config = unbase64(kept.config);
   return kept;
 }
+
+/** The parts of a note type that can name media files: the CSS and every template. */
+export const noteTypeTexts = ({ css, templates }: Pick<KeptNoteType, "css" | "templates">): string[] => [css, ...templates.flatMap((t) => [t.front, t.back])];

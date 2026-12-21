@@ -137,10 +137,46 @@ describe("matching names", () => {
     expect((await store.all<{ name: string }>("SELECT name FROM media ORDER BY name")).map((r) => r.name)).toEqual(["a.png", "b.mp3"]);
   });
 
-  it("serves svg as a download, not as an image", async () => {
+  it("serves svg as an image", async () => {
     const { engine, store } = await setup();
     await put(store, "pic.svg");
-    expect((await engine.media(["pic.svg"])).get("pic.svg")?.type).toBe("application/octet-stream");
+    expect((await engine.media(["pic.svg"])).get("pic.svg")?.type).toBe("image/svg+xml");
+  });
+});
+
+describe("files that cards use in other ways", () => {
+  const TEMPLATES = [{ name: "Card 1", front: '<img src="logo.png">{{Front}}<script src=\'code.js\'></script>', back: "{{Back}} [sound:jingle.mp3]" }];
+  const CSS = '@import "extra.css"; .card { background: url(paper.jpg); } @font-face { src: url("my%20font.woff") format("woff"); } h1 { background-image: url( \'head (1).png\' ) }';
+  const BY_TEMPLATE = ["code.js", "extra.css", "head (1).png", "jingle.mp3", "logo.png", "my font.woff", "paper.jpg"];
+  const FIELD = '<audio src="a.mp3"></audio><video src=v.mp4 poster="still.png"><source src="s.webm"><track src="t.vtt"></video><img srcset="one.png 1x, two.png 2x"><object data="o.swf"></object><a href="doc.pdf">d</a><div style="background:url(&quot;bg.png&quot;)">x</div>';
+  const BY_FIELD = ["a.mp3", "bg.png", "doc.pdf", "o.swf", "one.png", "s.webm", "still.png", "t.vtt", "two.png", "v.mp4"];
+  const ALL = [...BY_TEMPLATE, ...BY_FIELD, "_alone.js"].sort();
+
+  /** A deck with one card whose field and note type name files, and one more file nobody names. */
+  const deckWithFiles = async () => {
+    const s = await setup();
+    const deck = await s.engine.createDeck("Test");
+    const card = await s.engine.addCard(deck.id, { front: "x", back: FIELD });
+    const source = JSON.stringify({ id: 1, name: "Custom", kind: "normal", fields: ["Front", "Back"], templates: TEMPLATES, css: CSS, originalStockKind: 0, config: "" });
+    await s.store.run("UPDATE note SET source = ? WHERE id = (SELECT note_id FROM card WHERE id = ?)", [source, card.id]);
+    for (const name of [...ALL, "unused.png"]) await s.store.run("INSERT INTO media (name, bytes) VALUES (?, ?)", [name, new Uint8Array([1])]);
+    return { ...s, deckId: deck.id };
+  };
+  const names = async (store: Store) => (await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name).sort();
+
+  it("keeps them at the next start: templates, CSS, audio, video and names that start with _", async () => {
+    const { engine, start, store, deckId } = await deckWithFiles();
+    await engine.deleteCard((await engine.addCard(deckId, { front: "tmp", back: "tmp" })).id);
+    await start();
+    expect(await names(store)).toEqual(ALL);
+  });
+
+  it("puts them in an export of the deck", async () => {
+    const { engine, deckId } = await deckWithFiles();
+    const file = await engine.exportApkg(deckId);
+    const other = await setup();
+    await other.engine.importApkg(file);
+    expect(await names(other.store)).toEqual(ALL);
   });
 });
 

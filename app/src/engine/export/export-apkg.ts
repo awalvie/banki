@@ -1,10 +1,10 @@
 import { sha1 } from "../crypto";
 import { zipSync } from "fflate";
-import { mediaNamesIn } from "../apkg/media";
+import { mediaKeptBy } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
 import type { FileStore, Store } from "../store";
 import { ANKI_SCHEMA, DEFAULT_DECK_CONFIG, NOT_SYNCED, SCHEMA_VERSION } from "./anki-schema";
-import { decodeKeptNoteType, type KeptNoteType } from "../kept-note-type";
+import { decodeKeptNoteType, noteTypeTexts, type KeptNoteType } from "../kept-note-type";
 import { DECK_COMMON, DECK_KIND, fieldConfig, noteTypeConfig, stockNoteType, templateConfig } from "./note-types";
 import { bytesField, message, textField, uintField } from "./protobuf-write";
 import { zstdStore } from "./zstd-store";
@@ -148,7 +148,7 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
     const media = new Set<string>();
     for (const n of notes) {
       const fields: string[] = JSON.parse(n.fields);
-      for (const f of fields) for (const name of mediaNamesIn(f)) media.add(name);
+      for (const f of fields) for (const name of mediaKeptBy(f)) media.add(name);
       const tags: string[] = JSON.parse(n.tags);
       noteRows.push({
         id: noteIds.get(n.id)!, guid: n.guid, mid: typeOfNote.get(n.id)!, mod: secs(n.mod), usn: NOT_SYNCED,
@@ -189,9 +189,12 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
       ivl: 0, lastIvl: 0, factor: FACTOR_KINDS.has(r.kind) ? START_EASE : 0, time: r.duration_ms, type: REVIEW_KIND[r.kind] ?? REVIEW_KIND.unknown,
     }));
 
-    const mediaFiles = media.size
-      ? await store.all<{ name: string; bytes: Uint8Array }>("SELECT name, bytes FROM media WHERE name IN (SELECT value FROM json_each(?)) ORDER BY name", [JSON.stringify([...media])])
-      : [];
+    // Also the files that templates and CSS name, and every `_` file (see `purgeStatements`).
+    for (const type of types.values()) for (const text of noteTypeTexts(type)) for (const name of mediaKeptBy(text)) media.add(name);
+    const mediaFiles = await store.all<{ name: string; bytes: Uint8Array }>(
+      "SELECT name, bytes FROM media WHERE name IN (SELECT value FROM json_each(?)) OR substr(name, 1, 1) = '_' ORDER BY name",
+      [JSON.stringify([...media])],
+    );
 
     const file = await openFile();
     try {

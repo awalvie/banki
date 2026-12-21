@@ -121,6 +121,35 @@ export function mediaNamesIn(field: string): string[] {
   return [...images, ...sounds];
 }
 
+const REFERENCES = [
+  /(?:src|srcset|data|poster|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi,
+  /url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s()"']+))\s*\)/gi,
+  /@import\s+(?:"([^"]*)"|'([^']*)')/gi,
+];
+
+/**
+ * Every name that a note field, a card template or CSS may use: what `mediaNamesIn` finds, and also `src`, `poster`,
+ * `data`, `href` and `srcset` of any tag, CSS `url()` and `@import`. Cleanup and export use it, so it keeps too much
+ * rather than too little. Import and review do not: they count only what banki shows.
+ */
+export function mediaKeptBy(text: string): string[] {
+  const names = new Set(mediaNamesIn(text));
+  const add = (raw: string) => names.add(mediaName(raw)).add(raw.trim().normalize("NFC"));
+  for (const read of new Set([text, decodeEntities(text)])) {
+    for (const pattern of REFERENCES) {
+      for (const match of read.matchAll(pattern)) {
+        const value = match[1] ?? match[2] ?? match[3];
+        // The whole value, and each entry of a list such as `srcset`. Also without `?v=2` or a leading `./`.
+        for (const part of [value, ...value.split(",").map((p) => p.trim().split(/\s+/)[0])]) {
+          add(part);
+          add(part.replace(/^\.\//, "").replace(/[?#].*$/, ""));
+        }
+      }
+    }
+  }
+  return [...names];
+}
+
 /**
  * The field with every media name in `renames` written as its new name, in `<img src>` and `[sound:]`.
  * Names are read as `mediaRefs` reads them. Anki does the same when it renames a clashing file

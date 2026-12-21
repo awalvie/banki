@@ -3,8 +3,14 @@ import { toast } from "sonner";
 import type { Engine, MediaFile } from "../engine";
 import { useEngine } from "./engine-context";
 
-/** An object URL for a stored file. The caller frees it with `URL.revokeObjectURL`. A row's bytes are a fresh copy (the store clones them), so the Blob can take them as they are. */
-export const objectUrl = (file: MediaFile) => URL.createObjectURL(new Blob([file.bytes as Uint8Array<ArrayBuffer>], { type: file.type }));
+/**
+ * An address for a stored file. The caller frees it with `URL.revokeObjectURL`. A row's bytes are a fresh copy (the store clones them), so the Blob can take them as they are.
+ * An SVG gets a data: address: a blob: address has banki's origin, so an SVG opened from it in a new tab could run its scripts there.
+ */
+export const objectUrl = (file: MediaFile) =>
+  file.type === "image/svg+xml"
+    ? `data:${file.type};base64,${btoa(Array.from(file.bytes, (b) => String.fromCharCode(b)).join(""))}`
+    : URL.createObjectURL(new Blob([file.bytes as Uint8Array<ArrayBuffer>], { type: file.type }));
 
 /** The deck holds no file with that name. */
 export class SoundNotFound extends Error {}

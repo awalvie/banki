@@ -1,7 +1,7 @@
 export { COVERS, EMOJI, MAX_NAME, createEngine, flatDecks, relatives } from "./engine";
 export { canEdit, canShow } from "./card-kind";
 export type { CardKind } from "./card-kind";
-export { daysAhead } from "./day";
+export { daysAhead, dayStart } from "./day";
 export { RATINGS } from "./schedule";
 export type { Card, CardPage, CardState, CardText, Clock, CoverId, Deck, DeckNode, DeletedCard, EmojiId, Engine, FlatDeck, MediaFile, Rating, Run } from "./engine";
 export { AlreadyHere } from "./import/errors";
@@ -13,7 +13,7 @@ export { BrokenFile, NotAnAnkiDeck, TooLarge, TooOld } from "./apkg/errors";
 export { readApkg } from "./apkg/read-apkg";
 export type { ReadOptions } from "./apkg/read-apkg";
 export type * from "./apkg/types";
-export { mediaName, mediaRefs, stripSounds } from "./apkg/media";
+export { mediaName, mediaRefs, safeMediaName, stripSounds } from "./apkg/media";
 export { BackupTooNew, BrokenBackup, NotABackup, makeBackup } from "./backup";
 export type { Backup } from "./backup";
 export { DeckNotFound } from "./export/export-apkg";

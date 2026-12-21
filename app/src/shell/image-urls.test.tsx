@@ -63,6 +63,21 @@ describe("useImageUrls", () => {
     expect(revoked).toEqual([]);
   });
 
+  it("shows an SVG from a data: address, never from a blob: address with banki's own origin", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert("\u00e9")</script></svg>';
+    const store = async () => new Map([["a.svg", { bytes: new TextEncoder().encode(svg), type: "image/svg+xml" }]]);
+    function Svg() {
+      ({ urls: shown } = useImageUrls(["a.svg"], store));
+      return null;
+    }
+    const root = createRoot(document.body.appendChild(document.createElement("div")));
+    await act(async () => root.render(<Svg />));
+    const url = shown.get("a.svg")!;
+    expect(url).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(new TextDecoder().decode(Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0)))).toBe(svg);
+    expect(made).toEqual([]);
+  });
+
   it("frees every URL when the screen goes", async () => {
     const { root } = await mount(["a.png"]);
     await act(async () => root.unmount());
