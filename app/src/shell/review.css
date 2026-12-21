@@ -37,6 +37,9 @@
 .bk-word.bk-size-text { font-size: var(--text-long); line-height: var(--leading-long); letter-spacing: 0; }
 .bk-face:has(.bk-nope) { gap: var(--space-4); cursor: default; }
 .bk-shown, .bk-reserve { display: contents; }
+/* A cloze sentence's other side. Only a wide window needs its room: see below. */
+.bk-stack { display: contents; }
+.bk-stack > .bk-reserve { display: none; }
 .bk-reserve { visibility: hidden; }
 .bk-reserve * { animation: none; }
 .bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; overflow-wrap: anywhere; animation: bk-rise var(--dur) var(--ease) both; }
@@ -83,6 +86,35 @@
 .bk-done-body .bk-h1 + .bk-sub { margin-top: var(--space-2); }
 .bk-nudge { margin-top: var(--space-4); border: 0; padding: 0; background: none; cursor: pointer; outline: none; color: var(--accent); font: 700 var(--text-md) / 1.3 var(--font-display); text-decoration: underline; text-underline-offset: 4px; text-align: center; }
 .bk-nudge[data-focus-visible] { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/*
+ * Wide windows: the card face grows with its content, up to the room the window has.
+ * The room above and below the panel is equal, but above it is never less than --sky: a tall panel stays under the sun's path.
+ * Two spacers do this. Grid rows of 1fr do not: in a stage with no set height they stay equal.
+ */
+@media (min-width: 760px) and (min-height: 500px) {
+  .bk-stage:has(> .bk-review) {
+    --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h)); /* the panel without the face: the header is as tall as the emoji */
+    --sky: clamp(var(--space-8), 100dvh - var(--chrome) - var(--face-h) - var(--space-8), 17dvh);
+    --face-max: max(var(--face-h), 100dvh - var(--sky) - var(--space-8) - var(--chrome));
+    --card-img-max: min(40vh, var(--face-max) - var(--space-16) - 2 * var(--space-8));
+    display: flex; flex-direction: column; align-items: center;
+    padding-block: 0;
+  }
+  .bk-stage:has(> .bk-review)::before, .bk-stage:has(> .bk-review)::after { content: ""; flex: 1 1 0; }
+  .bk-stage:has(> .bk-review)::before { min-height: var(--sky); }
+  .bk-stage:has(> .bk-review)::after { min-height: var(--space-8); }
+  /* --grow: what code or a table needs, set by use-card-fit.ts. */
+  .bk-panel.bk-review { flex: none; width: min(var(--panel-w-max), 100%, var(--panel-w) + var(--grow, 0px)); }
+  .bk-face { height: auto; min-height: var(--face-h); max-height: var(--face-max); }
+  /* Both sides do not fit: full height from the question on, so the buttons stay put. */
+  .bk-face.bk-tall { height: var(--face-max); }
+  /* A cloze sentence: its two sides share one place, so the flip does not change the card's height. */
+  .bk-stack { display: grid; justify-items: center; }
+  .bk-stack > * { grid-area: 1 / 1; min-width: 0; max-width: 100%; }
+  .bk-stack > .bk-reserve { display: block; }
+  .bk-tall > .bk-stack > .bk-reserve { display: none; }
+}
 
 /* key hints are for a keyboard */
 @media (max-width: 899px) { .bk-keyhint { display: none; } }

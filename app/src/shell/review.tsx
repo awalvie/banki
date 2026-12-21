@@ -165,7 +165,11 @@ export function Review({ id }: { id: number }) {
         {card.kind === "cloze" ? (
           // One sentence: the blank turns into the answer.
           <>
-            <CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.back : card.front} />
+            <div className="bk-stack">
+              <CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.back : card.front} />
+              {/* The other side, unseen: it holds its height. */}
+              <div className="bk-reserve" aria-hidden="true"><CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.front : card.back} /></div>
+            </div>
             {answerShown ? <Rule /> : <div className="bk-reserve" aria-hidden="true"><Rule /></div>}
           </>
         ) : (

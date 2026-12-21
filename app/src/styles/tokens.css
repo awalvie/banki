@@ -103,7 +103,9 @@
   --hit-min: 44px;
   --gutter: var(--space-4); /* the side margin of every page, band, panel and sheet; 24 on wide windows */
   --rate-h: calc(var(--space-12) + var(--space-6)); /* Show answer and the rate buttons */
-  --face-h: clamp(220px, 34vh, 340px); /* the card face on wide windows */
+  --face-h: clamp(220px, 34vh, 340px); /* the card face on wide windows; a long card grows past it */
+  --panel-w: 720px;      /* the panel on a scene */
+  --panel-w-max: 960px;  /* the review panel, when code or a table is wider than the panel */
   --card-img-max: 40vh; /* a picture on a card */
 
   /* motion */

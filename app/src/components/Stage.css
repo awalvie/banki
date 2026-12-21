@@ -7,7 +7,7 @@
 .bk-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bk-scene-sun { transition: cx var(--dur-slow) var(--ease), cy var(--dur-slow) var(--ease); }
 .bk-panel {
-  position: relative; width: min(720px, 100%); display: grid; gap: var(--space-6); padding: var(--space-8);
+  position: relative; width: min(var(--panel-w), 100%); display: grid; gap: var(--space-6); padding: var(--space-8);
   background: var(--bg-sunk); border-radius: var(--radius-xl); overflow: hidden;
   --control: var(--bg); --control-hover: var(--surface);
 }

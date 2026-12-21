@@ -82,8 +82,10 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **Cards always fit.** The start of a card can always be reached.
   - Front size follows the length of its plain text: up to 20 characters the card word (56–88), 21–60 at 34–48, over 60 at 24 with line height 1.3. A short question over a picture uses 34–48; one word stays big. A long cloze sentence also drops to 24. The rule is `app/src/shell/card-size.ts`, shared with the phone app.
   - Short content sits in the middle. The hidden answer holds its room only when question and answer both fit. If not, the card starts at the top, and the flip scrolls the wavy rule up (no smooth scroll under reduced motion).
+  - On a wide window (from 760px wide and 500px high) the card face grows with its content, up to the room the window has. The next short card is small again. If question and answer do not both fit, the face has its full height from the question on. Thus the buttons do not move on the flip. The scroll on the flip does not cut a line of the question at the top edge. The two sides of a cloze card also share one height.
+  - A tall panel does not stay in the middle. The space above it is at least 17% of the window height (less on a low window), so that the sun's path stays in view. The space below it can be 32px.
   - Pictures take at most 40% of the window height, less where the card face is small.
-  - Code (15px), lists and tables read from the left, as one block in the middle. Wide code and tables scroll on their own.
+  - Code (15px), lists and tables read from the left, as one block in the middle. On a wide window, the panel grows up to 960px for wide code or a wide table. Code and tables that are wider than that scroll on their own.
   - Under 500px of window height (a phone on its side) there is no strip, the card face takes what is left, and the buttons are lower.
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
 - **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Danger: `--danger-fill`, pill, only for a button that throws work away. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
