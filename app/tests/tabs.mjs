@@ -1,5 +1,6 @@
-// Two real tabs, and what banki keeps and loads in a real browser: `just tabs`. It serves dist on a free port, starts its
-// own browser and stops both at the end.
+// Two real tabs, and what banki keeps and loads in a real browser: `just tabs`. It builds into a temp folder, so it never
+// tests an old build or shares `dist` with another check. It serves that on a free port, starts its own browser and stops
+// both at the end.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -7,9 +8,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { build } from 'vite';
 
 const APP = path.resolve(import.meta.dirname, '..');
-const dist = path.join(APP, 'dist');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-tabs-'));
+const dist = path.join(temp, 'dist');
+await build({ root: APP, configFile: path.join(APP, 'vite.config.ts'), logLevel: 'silent', build: { outDir: dist } });
 const fx = (name) => path.join(APP, 'tests/fixtures/apkg', name);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -29,7 +33,8 @@ const base = `http://localhost:${server.address().port}/`;
 const plain = `http://banki.test:${server.address().port}/`;
 const elsewhere = `http://127.0.0.1:${spy.address().port}`;
 
-const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-tabs-'));
+const downloads = path.join(temp, 'downloads');
+fs.mkdirSync(downloads);
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROMIUM || execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim(),
   args: ['--no-sandbox', '--host-resolver-rules=MAP banki.test 127.0.0.1'],
@@ -38,7 +43,7 @@ const stop = async () => {
   await browser.close();
   server.close();
   spy.close();
-  fs.rmSync(downloads, { recursive: true, force: true });
+  fs.rmSync(temp, { recursive: true, force: true });
 };
 const watchdog = setTimeout(() => { console.error('tabs: took too long'); void stop().then(() => process.exit(1)); }, 90_000);
 

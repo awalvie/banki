@@ -49,8 +49,8 @@ android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
 offline: deps
     cd app && node tests/offline.mjs
 
-# Two real tabs, storage, the security policy and file://, in a real browser
-tabs: build
+# Two real tabs, storage, the security policy and file://, in a real browser. Builds into a temp folder.
+tabs: deps
     cd app && node tests/tabs.mjs
 
 # Make the PNG icons in app/public from the mark
@@ -126,13 +126,16 @@ land branch issue="":
         nix fmt
         git diff --exit-code
         test -z "$(git ls-files --others --exclude-standard)" || { echo "nix fmt left untracked files"; exit 1; }
-        # The three checks do not depend on each other: run them side by side.
+        # Install first: checks that start together must not each run `npm ci` in the same folder.
+        nix develop -c just deps mobile-deps
+        # The checks run side by side. Only `check` writes app/dist: `offline` and `tabs` build into temp folders.
         nix flake check & flake=$!
         nix develop -c just check & check=$!
         just audit & audit=$!
         nix develop -c just offline & offline=$!
+        nix develop -c just tabs & tabs=$!
         rc=0
-        for p in $flake $check $audit $offline; do wait $p || rc=1; done
+        for p in $flake $check $audit $offline $tabs; do wait $p || rc=1; done
         exit $rc
     )
     trap - ERR
