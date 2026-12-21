@@ -1,3 +1,4 @@
+import { addList, type AddedList, type ListInput } from "./add-list";
 import { uuid } from "./crypto";
 import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
@@ -111,6 +112,8 @@ export interface Engine {
   deleteDeck(id: number): Promise<Deck>;
   undeleteDeck(id: number): Promise<Deck>;
   addCard(deckId: number, text: CardText): Promise<Card>;
+  /** The cards of a list (see `parseList`), all or nothing, in one deck. A card the deck has already is not added. Throws like `addCard` and `createDeck`. */
+  addList(input: ListInput): Promise<AddedList>;
   getCard(id: number): Promise<Card | null>;
   /** The cards of one deck and its sub-decks, oldest first. `query` keeps cards whose front or back holds that text. */
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
@@ -389,6 +392,22 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       if (!row) throw new Error("The card was not saved.");
       return toCard(row);
     },
+
+    addList: (input) =>
+      addList(
+        {
+          store,
+          now: clock.now(),
+          cleanText,
+          cleanName,
+          newDeck: (name, key) => ({
+            sql: `INSERT INTO deck (name, emoji, cover, new_per_day, created_at, import_key) VALUES (?, ?, ${NEXT_COVER}, ?, ?, ?)`,
+            params: [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now(), key],
+          }),
+          changed: contentChanged,
+        },
+        input,
+      ),
 
     getCard,
 

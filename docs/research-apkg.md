@@ -245,3 +245,25 @@ Pinned commit `fd8bcb46cefe`, manual `src/templates/fields.md` and `generation.m
 **What shows:** the field values, and the template's visible words as text (entities stay, `<` and `>` are escaped). **Left out on purpose:** all template markup, attributes and comments, the text of `style`, `title` and `template` elements, static `[sound:]` marks, fields in other attributes (a link's `href`), and special fields. banki does not read CSS, so a field or a word that a template hides with CSS is shown.
 
 **Media.** Anki does not see a file that only a bare field names (`src="{{F}}"`), so its own export can leave it out. banki keeps such a file when it has it.
+||||||| parent of 4b4aa10 (feat(engine): make cards from a list or a text file, and take them back)
+
+
+## 14. Text files (`.txt`, `.csv`, `.tsv`)
+
+Date: 2026-12-22. Code: `app/src/engine/import/list.ts`. Sources: `rslib/src/import_export/text/csv/` at the pinned commit `fd8bcb46cefe`, and `anki-manual` `src/importing/text-files.md` ("File Headers").
+
+- **Header lines** are `#key:value` lines at the top (Anki 2.1.54 and later). Keys: `separator`, `html`, `tags`, `columns`, `notetype`, `deck`, `notetype column`, `deck column`, `tags column`, `guid column` (manual table), and `match scope`, `if matches` (`metadata.rs`, `parse_meta_value`). Keys ignore case.
+- **separator**: `Comma`, `Semicolon`, `Tab`, `Space`, `Pipe`, `Colon`, or the sign itself (`metadata.rs`, `delimiter_from_value`). Anki drops separators that a spreadsheet added after the value, so does banki.
+- **html**: `true` or `false`. With `false`, Anki escapes the field and writes a line break as `<br>` (`import.rs`, `stringify_fn`).
+- **Column numbers** start at 1. A guid, note type, deck or tags column is not a field (`metadata.rs`, `meta_columns`). Tags in one column are split at spaces (`import.rs`, `gather_tags`).
+- **Comments**: the CSV reader takes each line that starts with `#` as a comment (`import.rs`, `build_csv_reader`). The export writer quotes a field that starts with `#` (`export.rs`, the same `comment` setting).
+- **What Anki writes** (`export.rs`, `write_file_header`, `write_note_file_header`): `#separator:tab`, `#html:...`, then `#guid column`, `#notetype column`, `#deck column`, `#tags column` when the export has them. Quoting is standard CSV.
+
+**Where banki differs, by choice**
+
+- A `#` line is a header or a comment only when the file starts with a known header line. In a list without one, "#hashtag - a tag" is a card.
+- `#columns`, `#notetype`, `#notetype column`, `#match scope` and `#if matches` change nothing: banki has one card type and its own rule for a card that is there already.
+- `#deck` and the deck column only give the name of a new deck, when they name one deck.
+- Anki guesses `html` from the content when there is no line. banki takes it as text.
+- The old `tags:` first line is not read.
+

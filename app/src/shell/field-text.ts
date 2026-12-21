@@ -1,15 +1,13 @@
+import { SOUND, textToField } from "../engine/field-html";
+
 /** Card fields are HTML. These turn a plain field into what you type, and back. */
 
 const TAG = /<[a-z!/?][^>]*>?/gi;
 /** The only tags a plain field has: line breaks, with no attributes. */
 const BREAK_TAG = /^(<br\s*\/?>|<\/?(div|p)\s*>)$/i;
-const SOUND = /(\[sound:[^\]]*\])/;
 
 const decoder = () => new DOMParser();
 const decode = (text: string) => text.replace(/&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi, (entity) => decoder().parseFromString(entity, "text/html").body.textContent ?? entity);
-
-/** Sound marks are not text: they pass through both ways untouched. */
-const outsideSounds = (text: string, change: (part: string) => string) => text.split(SOUND).map((part, i) => (i % 2 ? part : change(part))).join("");
 
 /** The lines a plain field shows, the way a browser lays out `<br>`, `<div>` and `<p>`. */
 function plainLines(html: string): string[] {
@@ -46,11 +44,5 @@ export function openField(stored: string): { text: string; formatted: boolean } 
   return formatted ? { text: stored, formatted } : { text: plainLines(stored).join("\n"), formatted };
 }
 
-const escapeLine = (line: string) =>
-  outsideSounds(line, (part) =>
-    part.replace(/\t/g, " ").replace(/ {2}/g, " \u00a0").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\u00a0", "&nbsp;"),
-  ).replace(/^ /, "&nbsp;");
-
 /** The stored form of a field you typed. Source view text is stored as it is. */
-export const saveField = (text: string, formatted: boolean): string =>
-  formatted ? text : text.trim().split(/\r?\n/).map(escapeLine).join("<br>");
+export const saveField = (text: string, formatted: boolean): string => (formatted ? text : textToField(text));
