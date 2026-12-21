@@ -13,15 +13,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // by --host-resolver-rules in uicheck.json, which makes the page a non-secure context.
 // SQLite runs in a worker, and the worker picks the store. A page script cannot reach it, so wrap
 // `Worker`: each new worker first removes `indexedDB`, then runs the real script.
-const NO_IDB = `(() => {
+// The script is copied in, not imported: the page's security policy lets a worker load no other script.
+const workerWithout = (line) => `(() => {
   const Real = window.Worker;
   window.Worker = class extends Real {
     constructor(url, opts) {
-      const src = 'Object.defineProperty(self, "indexedDB", { value: undefined }); importScripts(' + JSON.stringify(String(url)) + ');';
-      super(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), opts);
+      const script = new XMLHttpRequest();
+      script.open('GET', url, false);
+      script.send();
+      super(URL.createObjectURL(new Blob([${JSON.stringify(line + '\n')}, script.responseText], { type: 'text/javascript' })), opts);
     }
   };
 })();`;
+const NO_IDB = workerWithout('Object.defineProperty(self, "indexedDB", { value: undefined });');
+// A secure page whose browser has no OPFS, so banki keeps its decks in IndexedDB.
+const NO_OPFS = workerWithout('Object.defineProperty(navigator.storage, "getDirectory", { value: undefined });');
 
 export const modes = [
   { name: 'default' },
@@ -297,5 +303,26 @@ export default async function walk({ page, base, mode, state }) {
   await walkPause({ page, base, state });
 
   await installStates(page, base, state);
+
+  // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
+  const load = async () => {
+    await page.goto('about:blank');
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await sleep(800);
+  };
+  const noOpfs = await page.evaluateOnNewDocument(NO_OPFS);
+  await load();
+  await importFile(page, fx('basic-new.apkg'));
+  await page.removeScriptToEvaluateOnNewDocument(noOpfs.identifier);
+  await load();
+  await state('decks with others apart');
+
+  // Another tab has the decks: this page takes the lock before banki's worker asks for it.
+  const hold = await page.evaluateOnNewDocument("navigator.locks?.request('banki-store', () => new Promise(() => {}));");
+  await load();
+  await page.waitForFunction(() => document.body.innerText.includes('open in another tab'), { timeout: 15000 });
+  await state('open in another tab');
+  await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
+
   if (editorFailed) throw new Error('A card row did not open the card editor.');
 }

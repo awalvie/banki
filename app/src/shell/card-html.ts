@@ -1,27 +1,42 @@
 import DOMPurify from "dompurify";
-import { mediaName, mediaRefs, stripSounds } from "../engine";
+import { mediaName, mediaRefs, safeMediaName, stripSounds } from "../engine";
 
-/** A src or href that points at a card's own media (a plain file name) or an inline image. Anything else is remote or active. */
-const isLocal = (value: string) => {
+/** An inline image. An `<img>` never runs the scripts of an SVG, and a data: address has no access to banki. */
+const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
+/** A host that does not exist. An address that leaves it, or has a scheme of its own, is not a file name. */
+const BASE = new URL("https://card.invalid/");
+
+/**
+ * The only address banki resolves: the `src` of an image that is inline, or a plain file name of the deck's media.
+ * The browser's own URL parser reads the address, so backslashes and line breaks cannot hide another host.
+ */
+const isOwnImage = (value: string) => {
   const v = value.trim();
-  if (/^data:image\/(png|jpe?g|gif|webp|avif);/i.test(v)) return true;
-  return v !== "" && !v.startsWith("//") && !v.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(v);
+  if (INLINE_IMAGE.test(v)) return true;
+  // As the URL parser does: no tabs and line breaks anywhere, no spaces and control characters in front.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, ""))) return false;
+  try {
+    if (new URL(v, BASE).origin !== BASE.origin) return false;
+  } catch {
+    return false;
+  }
+  return safeMediaName(mediaName(v)) !== null;
 };
 
-/** Every attribute that can hold a URL. Each one passes `isLocal`, or it goes. */
-const URL_ATTRS = ["src", "href", "xlink:href", "poster", "background", "data", "action", "formaction", "srcset", "cite", "ping"];
+/** Every attribute that can hold a URL. All go, but the `src` of an image of the card. */
+const URL_ATTRS = ["src", "href", "xlink:href", "poster", "background", "data", "action", "formaction", "srcset", "lowsrc", "cite", "ping"];
 
 const purify = DOMPurify();
 purify.addHook("afterSanitizeAttributes", (node) => {
   for (const attr of URL_ATTRS) {
     const value = node.getAttribute(attr);
-    if (value !== null && !isLocal(value)) node.removeAttribute(attr);
+    if (value !== null && !(attr === "src" && node.nodeName === "IMG" && isOwnImage(value))) node.removeAttribute(attr);
   }
 });
 
 /**
  * Card text is HTML from an Anki deck. This keeps the text and plain markup, and drops scripts, event handlers, frames, forms, styles,
- * SVG and MathML (they load other files by their own attributes) and any remote content.
+ * SVG and MathML (they load other files by their own attributes) and every address but the card's own images.
  */
 export const cleanCardHtml = (html: string): string =>
   purify.sanitize(html, {

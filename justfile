@@ -49,6 +49,10 @@ android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
 offline: deps
     cd app && node tests/offline.mjs
 
+# Two real tabs, storage, the security policy and file://, in a real browser
+tabs: build
+    cd app && node tests/tabs.mjs
+
 # Make the PNG icons in app/public from the mark
 icons:
     #!/usr/bin/env bash

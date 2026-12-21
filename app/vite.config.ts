@@ -14,6 +14,38 @@ const fileFriendly = (): Plugin => ({
       .replace(/ crossorigin/g, ""),
 });
 
+/**
+ * A second wall behind `cleanCardHtml`: the page may load only its own files, so nothing on a card can reach another
+ * host. Only in the build: the dev server needs inline scripts and a web socket.
+ * `file:` is for `dist/index.html` opened from disk, where not every browser matches `'self'`. The store worker is a
+ * blob: URL (worker-src) that reads its wasm from a data: URL (connect-src, `'wasm-unsafe-eval'`). Stored images and
+ * sounds are blob: and data: URLs. Libraries add their own `<style>` tags ('unsafe-inline' for styles only).
+ */
+const POLICY = [
+  "default-src 'self'",
+  "script-src 'self' file: 'wasm-unsafe-eval'",
+  "style-src 'self' file: 'unsafe-inline'",
+  "img-src 'self' file: data: blob:",
+  "font-src 'self' file: data:",
+  "media-src data: blob:",
+  "connect-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+const contentPolicy = (): Plugin => ({
+  name: "content-policy",
+  apply: "build",
+  transformIndexHtml: (html) => {
+    const charset = '<meta charset="utf-8" />';
+    if (!html.includes(charset)) throw new Error("content-policy: index.html changed, update vite.config.ts");
+    return html.replace(charset, `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${POLICY}" />`);
+  },
+});
+
 // `x.wasm?inline` becomes a data URL, so no extra file is needed (file:// cannot fetch one).
 const inlineWasm = (): Plugin => ({
   name: "inline-wasm",
@@ -71,7 +103,7 @@ const serviceWorker = (): Plugin => {
 export default defineConfig({
   base: "./",
   define: { __VERSION__: JSON.stringify((JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8")) as { version: string }).version) },
-  plugins: [react(), fileFriendly(), inlineWasm(), noWasmUrl(), serviceWorker()],
+  plugins: [react(), contentPolicy(), fileFriendly(), inlineWasm(), noWasmUrl(), serviceWorker()],
   worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl()] },
   build: {
     modulePreload: false,

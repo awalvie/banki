@@ -44,8 +44,45 @@ describe("cleanCardHtml", () => {
     expect(cleanCardHtml(html)).not.toMatch(/evil/);
   });
 
-  it("keeps a local video", () => {
-    expect(cleanCardHtml('<video src="clip.mp4"></video>')).toContain('src="clip.mp4"');
+  // Everything a browser would read as another host, however it is written.
+  it.each([
+    ["backslashes", "\\\\evil.test\\a"],
+    ["a slash and a backslash", "/\\evil.test/a"],
+    ["a backslash and a slash", "\\/evil.test/a"],
+    ["a line break after the slash", "/\n/evil.test/a"],
+    ["a tab between the slashes", "/\t/evil.test/a"],
+    ["a line break in the scheme", "ht\ntps://evil.test/a"],
+    ["a tab in the scheme", "ht&#9;tps://evil.test/a"],
+    ["a line break as an entity", "/&#10;/evil.test/a"],
+    ["backslashes as entities", "&#92;&#92;evil.test&#92;a"],
+    ["a control character first", "&#1;//evil.test/a"],
+    ["no slashes after the scheme", "https:evil.test/a"],
+    ["a protocol-relative address", "  //evil.test/a"],
+  ])("loads nothing from an address with %s", (_name, url) => {
+    const html = ["img", "audio", "video", "source", "track"].map((t) => `<${t} src="${url}" poster="${url}"></${t}>`).join("") + `<a href="${url}">l</a>`;
+    expect(cleanCardHtml(html)).not.toMatch(/evil/);
+  });
+
+  // banki resolves only an image name and an inline raster or SVG image. Anything else would be a request to its own server.
+  it.each([
+    ["audio", '<audio src="a.mp3"></audio>'],
+    ["video", '<video src="clip.mp4" poster="p.png"></video>'],
+    ["source", '<video><source src="clip.mp4" srcset="a.png 2x"></video>'],
+    ["track", '<video><track src="a.vtt"></video>'],
+    ["link", '<a href="page.html">l</a>'],
+    ["a blob address", '<img src="blob:http://localhost/1">'],
+    ["a data page", '<a href="data:text/html,<script>1</script>">l</a><img src="data:text/html,a.png">'],
+    ["a path", '<img src="/assets/a.png"><img src="a/../b.png">'],
+    ["css url()", '<div style="background:url(a.png)">x</div><style>p{background:url(a.png)}</style>'],
+    ["image-set in a picture", '<picture><source srcset="a.png"></picture>'],
+  ])("keeps no address in %s", (_name, html) => {
+    expect(cleanCardHtml(html)).not.toMatch(/(src|href|poster|srcset)=|url\(/);
+  });
+
+  it("keeps an image name with spaces, percent codes and marks", () => {
+    for (const src of ["my cat.png", "a%20b.png", "caf\u00e9 (1).png", "pic#1.png", "what?.png", " hus.png "]) {
+      expect(cleanCardHtml(`<img src="${src}">`), src).toContain("src=");
+    }
   });
 });
 
@@ -110,6 +147,10 @@ describe("images from stored media", () => {
   it("falls back to the file name, and does not take it as markup", () => {
     const out = withMedia(cleanCardHtml('<img src="a&lt;b.png">'), new Map());
     expect(out).toContain("Image missing: a&lt;b.png");
+  });
+
+  it("keeps an inline SVG image: an <img> never runs its scripts", () => {
+    expect(cleanCardHtml('<img src="data:image/svg+xml;base64,PHN2Zy8+">')).toContain("data:image/svg+xml;base64,PHN2Zy8+");
   });
 
   it("leaves an inline image alone", () => {

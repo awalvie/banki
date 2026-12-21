@@ -18,4 +18,5 @@ jobs:
       - run: nix develop -c just install
       - run: nix develop -c just check
       - run: nix develop -c just offline
+      - run: nix develop -c just tabs
       - run: nix develop -c just audit
