@@ -5,19 +5,12 @@ import { Button } from "../components/Button";
 import { noteBackup, noteRestored, useBackupAt, useBackupState } from "./backup-state";
 import { download } from "./download";
 import { useEngine } from "./engine-context";
+import { restoreError, type RestoreFailure } from "./backup-text";
 import { failedLine, logUnexpected } from "./failed";
 import { backupFileName, backupTimeText } from "./format";
-import { NotABackup } from "../engine";
+import { isSqlite, NotABackup } from "../engine";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
-
-/** What a failed restore shows: the line, and for a full disk what to do. */
-const restoreError = (e: unknown) => ({
-  title: failedLine(e, "banki couldn't restore that backup."),
-  line: e instanceof Error && e.name === "OutOfRoom" ? "Free some space on this device and try again. Nothing was changed." : null,
-});
-
-type RestoreError = ReturnType<typeof restoreError>;
 
 /**
  * The two quiet hints, from one rule. The nav dot shows while there are decks and no backup holds their latest
@@ -39,7 +32,7 @@ export function useRestore(onRestored: () => void) {
   const { restore } = useEngine();
   const [picked, setPicked] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<RestoreError | null>(null);
+  const [error, setError] = useState<RestoreFailure | null>(null);
 
   return {
     picked,
@@ -48,8 +41,7 @@ export function useRestore(onRestored: () => void) {
     // Look at the file first: a file that is no backup never gets the "replaces what is here" question.
     async pick(file: File) {
       setError(null);
-      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-      if (new TextDecoder("latin1").decode(head) !== "SQLite format 3\0") return setError(restoreError(new NotABackup()));
+      if (!isSqlite(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) return setError(restoreError(new NotABackup()));
       setPicked(file);
     },
     clearError: () => setError(null),
@@ -101,7 +93,7 @@ export function RestoreConfirm({ restore }: { restore: ReturnType<typeof useRest
 }
 
 /** The failed restore, as lines. */
-export function RestoreError({ error }: { error: RestoreError | null }) {
+export function RestoreError({ error }: { error: RestoreFailure | null }) {
   return error && (
     <div role="alert">
       <p className="bk-err">{error.title}</p>

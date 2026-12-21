@@ -10,7 +10,8 @@ import type { Progress, ReadCard, ReadCollection } from "./types";
 export interface ReadOptions {
   /** Opens a SQLite file from its bytes. The caller picks the SQLite (the wasm loads differently in Node and the browser). */
   openStore: (file: Uint8Array) => Promise<Store>;
-  onProgress?: (progress: Progress) => void;
+  /** The reader waits for what it returns, so a caller on the screen thread can draw and hear a cancel. */
+  onProgress?: (progress: Progress) => unknown;
   signal?: AbortSignal;
 }
 
@@ -83,13 +84,13 @@ async function openCollection(
   return parsing(() => openStore(format.unpack(packed, budget)));
 }
 
-function readMedia(
+async function readMedia(
   bytes: Uint8Array,
   format: Format,
   budget: Budget,
   signal: AbortSignal | undefined,
   onProgress: ReadOptions["onProgress"],
-): Map<string, Uint8Array> {
+): Promise<Map<string, Uint8Array>> {
   const mapEntry = unzip(bytes, (name) => name === "media", budget).get("media");
   const list = mapEntry ? format.readMediaMap(mapEntry, budget) : [];
   const wanted = new Set(list.map((m) => m.zipName));
@@ -103,7 +104,7 @@ function readMedia(
     // A listed file the zip does not hold stays out. A note that uses it counts as missing.
     if (file) media.set(name, format.unpack(file, budget));
     files.delete(zipName);
-    onProgress?.({ step: "media", done: ++done, total: list.length });
+    await onProgress?.({ step: "media", done: ++done, total: list.length });
   }
   return media;
 }
@@ -137,10 +138,10 @@ export async function readApkg(bytes: Uint8Array, options: ReadOptions): Promise
       signal?.throwIfAborted();
       const batch = rows.slice(at, at + CARD_BATCH);
       cards.push(...(await parsing(() => batch.map((row) => cardFromRow(row, catalog.counter)))));
-      onProgress?.({ step: "cards", done: cards.length, total: rows.length });
+      await onProgress?.({ step: "cards", done: cards.length, total: rows.length });
     }
 
-    const media = readMedia(bytes, format, budget, signal, onProgress);
+    const media = await readMedia(bytes, format, budget, signal, onProgress);
     return {
       decks: buildDeckTree(
         catalog.decks.filter((d) => !d.filtered),

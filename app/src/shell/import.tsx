@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { DropZone, FileTrigger, type DropZoneProps } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
-import type { ImportedDeck } from "../engine";
 import { Band } from "./Band";
 import { cardCount, formatCount, pathLabel } from "./format";
+import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, SHARED_DECKS_URL } from "./import-text";
 import { useImport, type ImportPhase } from "./import-context";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
@@ -16,9 +16,6 @@ import "./import.css";
 export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop, or back to decks"]]], [["Enter", "Study now, after an import"]]);
 
 const FILE_TYPES = [".apkg", ".colpkg", ".csv", ".tsv", ".txt"];
-const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
-const EXPORT_HELP = "https://docs.ankiweb.net/exporting.html";
-const NBSP = "\u00a0";
 
 /** The small drawn box and the card that drops into it. */
 function BoxArt() {
@@ -42,20 +39,9 @@ function BoxArt() {
   );
 }
 
-/** What the zone says for each error from the import. Any other error is a fault in banki, not in the file. */
-const FAILED: Record<string, (message: string) => { title: string; line: string }> = {
-  BrokenFile: () => ({ title: "banki couldn't read this file.", line: "It looks cut off or damaged. Export it from Anki again and try once more." }),
-  NotAnAnkiDeck: () => ({ title: "This file isn't an Anki deck.", line: "banki reads .apkg files exported from Anki." }),
-  TooLarge: () => ({ title: "This deck is too big for banki.", line: "Split it into smaller decks in Anki and export them one by one." }),
-  TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
-  OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
-  StorageBlocked: (message) => ({ title: message, line: "Allow this site to store data in your browser settings, then try again." }),
-};
-const BROKEN = { title: "Something went wrong in banki.", line: "Your file is fine. Reload the page and try again." };
-
 function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | null }) {
   const { start } = useImport();
-  const error = failed && (FAILED[failed.error]?.(failed.message) ?? BROKEN);
+  const error = failed && importFailure(failed.error, failed.message);
   const noDrop = useNoDrop();
 
   const onDrop = async ({ items }: Parameters<NonNullable<DropZoneProps["onDrop"]>>[0]) => {
@@ -77,9 +63,9 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
         <a className="bk-quietlink" href={href({ name: "list" })}>Paste a list or open a CSV</a>
         <details className="bk-how">
           <summary>How do I export from Anki?</summary>
-          <p>{HELP}</p>
+          <p>{EXPORT_HELP_TEXT}</p>
         </details>
-        <a className="bk-quietlink" href="https://ankiweb.net/shared/decks" target="_blank" rel="noopener">Find shared decks</a>
+        <a className="bk-quietlink" href={SHARED_DECKS_URL} target="_blank" rel="noopener">Find shared decks</a>
       </div>
     </>
   );
@@ -102,12 +88,9 @@ function HereDialog({ phase }: { phase: Extract<ImportPhase, { name: "here" }> }
 function Working({ phase }: { phase: Extract<ImportPhase, { name: "working" }> }) {
   const { cancel } = useImport();
   const { file, progress } = phase;
-  const name = file.replaceAll(" ", NBSP);
   const saving = progress?.step === "writing";
-  const verb = progress?.step === "planning" ? "Preparing" : "Reading";
-  const count = progress && !saving && `${formatCount(progress.done)}${NBSP}of${NBSP}${formatCount(progress.total)}${NBSP}${progress.step === "media" ? "files" : "cards"}`;
-  const line = saving ? `Saving ${name}…` : `${verb} ${name}…${count ? ` ${count}` : ""}`;
-  const fill = saving ? 1 : progress && progress.total > 0 ? progress.done / progress.total : 0;
+  const line = importingLine(file, progress);
+  const fill = importingFill(progress);
   return (
     <div className="bk-work">
       <p className="bk-work-line" role="status">{line}</p>
@@ -151,34 +134,19 @@ export function ImportedScreen() {
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
   if (!result) return null;
 
-  const { decks, hasScheduling, update } = result;
-  const total = (pick: (d: ImportedDeck) => number) => decks.reduce((n, d) => n + pick(d), 0);
-  const withHistory = total((d) => d.withHistory);
-  const missingImages = total((d) => d.missingImages);
-  const missingSounds = total((d) => d.missingSounds);
-  const hidden = total((d) => d.cannotShow);
-  const skipped = update?.skipped ?? 0;
-  // A parent deck with no cards of its own is not worth a line.
-  const listed = decks.some((d) => d.cards > 0) ? decks.filter((d) => d.cards > 0) : decks;
-  const first = listed[0];
-  const [only] = listed.length === 1 ? listed : [];
-  const notes = [
-    hidden > 0 && `${cardCount(hidden)} banki can't show yet (kept for export).`,
-    skipped > 0 && `${cardCount(skipped)} skipped: a different card type.`,
-    missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image" : "images"} missing.`,
-    missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound" : "sounds"} missing.`,
-  ].filter(Boolean);
+  const { update } = result;
+  const { first, only, title, deckLines, progressKept, notes } = importSummary(result);
   const stat = (n: number, label: string) => <div><dd>{formatCount(n)}</dd><dt>{label}</dt></div>;
 
   return (
     <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         {first && <span className="bk-arrive-emoji" aria-hidden="true">{first.emoji}</span>}
-        {only ? `${pathLabel(only.name)} ${update ? "updated" : "is in"}.` : `${listed.length} decks ${update ? "updated" : "are in"}.`}
+        {title}
       </h1>
       {!only && (
         <ul className="bk-arrive-decks">
-          {listed.map((d) => <li key={d.id}>{pathLabel(d.name)} · {cardCount(d.cards)}</li>)}
+          {deckLines.map((d) => <li key={d.id}>{d.text}</li>)}
         </ul>
       )}
       {update ? (
@@ -193,17 +161,17 @@ export function ImportedScreen() {
       ) : (
         <>
           {only ? (
-            <p className="bk-kept">{cardCount(only.cards)} · {hasScheduling && withHistory > 0 ? "progress kept" : "all new"}</p>
-          ) : hasScheduling && withHistory > 0 && <p className="bk-kept">Progress kept</p>}
-          {!(hasScheduling && withHistory > 0) && (
-            <a className="bk-quietlink bk-tip" href={EXPORT_HELP} target="_blank" rel="noopener">Keep your progress next time</a>
+            <p className="bk-kept">{cardCount(only.cards)} · {progressKept ? "progress kept" : "all new"}</p>
+          ) : progressKept && <p className="bk-kept">Progress kept</p>}
+          {!progressKept && (
+            <a className="bk-quietlink bk-tip" href={EXPORT_HELP_URL} target="_blank" rel="noopener">Keep your progress next time</a>
           )}
         </>
       )}
       {notes.length > 0 && (
         <p className="bk-arrive-note">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M10 9v5M10 6.2v.1" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-          <span>{notes.map((n) => <span key={String(n)} className="bk-arrive-line">{n}</span>)}</span>
+          <span>{notes.map((n) => <span key={n} className="bk-arrive-line">{n}</span>)}</span>
         </p>
       )}
       <div className="bk-actions is-center">

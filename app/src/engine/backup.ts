@@ -84,9 +84,12 @@ const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 const readRows = (store: Store, table: string, where: string, columns: string[] = ["*"]) =>
   store.all<Row>(`SELECT ${columns.join(", ")} FROM ${table} WHERE ${where}`);
 
+/** Whether these first bytes are a SQLite file. A screen asks before it asks to replace the data. */
+export const isSqlite = (bytes: Uint8Array) => MAGIC.every((b, i) => bytes[i] === b);
+
 /** What the first 100 bytes of a SQLite file say (https://www.sqlite.org/fileformat2.html#the_database_header). */
 function readHeader(bytes: Uint8Array) {
-  if (bytes.length < 100 || MAGIC.some((b, i) => bytes[i] !== b)) throw new NotABackup();
+  if (bytes.length < 100 || !isSqlite(bytes)) throw new NotABackup();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const pageSize = view.getUint16(16) === 1 ? 65536 : view.getUint16(16);
   return { pageSize, pages: view.getUint32(28), version: view.getUint32(60), applicationId: view.getUint32(68) };

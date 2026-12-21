@@ -103,3 +103,6 @@ export function backupFileName(now: number): string {
 /** The time of the last backup, local, short: `18 Dec, 14:02`. */
 export const backupTimeText = (ms: number) =>
   new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** A deck name as a file name: the characters a file system refuses become a dash. */
+export const apkgFileName = (name: string) => `${name.replace(/[\\/:*?"<>|]/g, "-")}.apkg`;

@@ -16,7 +16,7 @@ export { readApkg } from "./apkg/read-apkg";
 export type { ReadOptions } from "./apkg/read-apkg";
 export type * from "./apkg/types";
 export { mediaName, mediaRefs, safeMediaName, stripSounds } from "./apkg/media";
-export { BackupTooNew, BrokenBackup, NotABackup, makeBackup } from "./backup";
+export { BackupTooNew, BrokenBackup, NotABackup, isSqlite, makeBackup } from "./backup";
 export type { Backup } from "./backup";
 export { DeckNotFound } from "./export/export-apkg";
 export type { Exporter } from "./export/export-apkg";
