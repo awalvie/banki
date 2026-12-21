@@ -43,7 +43,12 @@ android:
 
 # Build a release APK with the JS inside (signed with the debug key, only for tests). `abis` is for example x86_64 for an emulator.
 android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
-    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures={{abis}}'
+    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process assembleRelease -PreactNativeArchitectures={{abis}}'
+
+# Drive the release APK on a headless emulator: files in and out, and every screen in light and dark into shots/android/.
+# Build the APK first: `just android-release x86_64`. The recipe stops its own emulator.
+android-test: deps
+    nix develop .#android -c node mobile/scripts/android-test.mjs
 
 # Install, offline use and updates, in a real browser. Builds into a temp folder.
 offline: deps
