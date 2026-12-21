@@ -70,7 +70,7 @@ export async function readReviews(store: Store): Promise<ReadReview[]> {
 
 export const readCardRows = (store: Store): Promise<Row[]> =>
   store.all<Row>(
-    "SELECT id, nid, did, ord, mod, type, queue, due, ivl, reps, lapses, odue, odid, flags, data FROM cards",
+    "SELECT id, nid, did, ord, mod, type, queue, due, ivl, factor, reps, lapses, odue, odid, flags, data FROM cards",
   );
 
 /** The card's `data` text is JSON. Anki writes `s` and `d` (FSRS) and `lrt` (last review, seconds). */
@@ -102,6 +102,7 @@ export function cardFromRow(r: Row, counter: DayCounter): ReadCard {
     deckId: (inFilteredDeck ? r.odid : r.did) as number,
     suspended: r.queue === SUSPENDED_QUEUE,
     interval: r.ivl as number,
+    ease: ((r.factor as number) ?? 0) / 1000,
     reps: r.reps as number,
     lapses: r.lapses as number,
     flag: (r.flags as number) & FLAG_BITS,

@@ -671,7 +671,7 @@ describe("import: planning", () => {
     decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }],
     noteTypes: [{ id: 7, name: "Basic", kind: "normal", fields: ["Front", "Back"], templates: [{ name: "Card 1", front: "{{Front}}", back: "{{Back}}" }], css: "", source: { config: new Uint8Array(), originalStockKind: 1 } }],
     notes: [{ id: 3, guid: "g", noteTypeId: 7, fields: ['<img src="e\u0301.png">', "back"], tags: [], modifiedAt: 0 }],
-    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, ease: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
     reviews: [],
     media: new Map(),
     missingMedia: [],
@@ -713,7 +713,7 @@ describe("import: planning an update", () => {
     decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }],
     noteTypes: [noteType],
     notes: [{ id: 3, guid: "g", noteTypeId: noteType.id, fields, tags: [], modifiedAt: 2000 }],
-    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 1000, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+    cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, ease: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 1000, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
     reviews: [], media: new Map(), missingMedia: [], hasScheduling: false, ...over,
   });
   const here = (kind = "basic", fields = '["old","back"]') => ({
@@ -755,7 +755,7 @@ describe("import: a renamed media file nobody uses", () => {
     const col: ReadCollection = {
       decks: [{ id: 1, name: "A", children: [], isEmptyDefault: false }], noteTypes: [type],
       notes: [{ id: 3, guid: "g", noteTypeId: 7, fields: ["front", "back"], tags: [], modifiedAt: 1 }],
-      cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
+      cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, ease: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
       reviews: [], media: new Map([["a.png", new Uint8Array([1])]]), missingMedia: [], hasScheduling: false,
     };
     const { statements } = await planImport(col, { now: 0, importKey: "k", existingDecks: 0, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });

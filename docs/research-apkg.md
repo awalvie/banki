@@ -76,7 +76,8 @@ From `rslib/src/card/mod.rs` L53-67 (`CardQueue`) and the field list L80-110:
   - Config `rollover` (hour, default 4 in code `unwrap_or(4)`, `scheduler/mod.rs` L120), `creationOffset` (minutes), `schedVer` (1 or 2): key names in `rslib/src/config/mod.rs` L48-73 (camelCase; `schedVer` L72). In schema 18 these are rows in the `config` table (`key`, `val` = JSON text); in schema 11 they are inside `col.conf` JSON.
   - Scheduler v1 (`schedVer` 1 or no `rollover`): plain `(now - crt) / 86400`, no rollover (`timing.rs` L160-163). Anki's own import refuses it and asks for an upgrade: `cards.rs` L92.
 - Cards in a filtered deck (`odid != 0`) keep their real due in `odue`. Anki's own export code puts these cards back to the home deck: `rslib/src/import_export/gather.rs` L184-191 (`restore_cards_from_filtered_decks`). banki should read `odue` when `odid != 0`. (This last step is my reading of those fields; it is not tested.)
-- **Plan for banki** (my inference from the rules above): turn each review `due` into an absolute date using the file's own `crt`, `rollover` and `creationOffset`. Then no "today" of the source collection is needed.
+- **What banki does:** day `N` is a calendar date: the date of `crt` in `creationOffset`, plus `N` days. The card is due at 04:00 local time on that date, in the zone of the computer that imports. The file's `rollover` does not move the date, and no "today" of the source collection is needed.
+- **Cards imported before this rule** keep their stored time: 04:00 (or the file's rollover) in the file's offset. Most are on the right day. One that is before 04:00 local can show one day early until its next rating.
 - Other columns: `ivl` interval (days; for learning cards `0`), `factor` ease in permille (2500 = 250%), `reps`, `lapses`, `left` remaining steps, `flags`. Source: `schema11.sql` and the `Card` struct.
 
 ## 5. FSRS memory state and review log
@@ -171,8 +172,20 @@ From `rslib/src/card/mod.rs` L53-67 (`CardQueue`) and the field list L80-110:
 - **Do intervals stay the same?**
   - The simplest way to keep them: keep Anki's `due` (turn it into a date as in section 4) and only use ts-fsrs for the **next** review. Then the first "Next review" is exactly what Anki showed.
   - After that, intervals follow banki's FSRS settings. They match Anki's only if the weights, `decay` and desired retention are the same. Defaults are used in banki v1 (PRD "FSRS runs with its default settings"). A user who ran Anki's optimiser has different weights, so later intervals will differ a bit. This is a design fact, not a bug. It is not verified with a numeric test.
-- Anki's FSRS maths is in Rust (`fsrs` crate 6.6.2 in `Cargo.lock`; I did not read it). I did not verify that ts-fsrs and Anki give identical numbers for the same inputs.
-- For cards with no memory state (SM-2): replay the revlog (above). Whether to fall back to `ivl` alone when the revlog is empty is a product call; I found no Anki rule for this in the files I read.
+- Anki's FSRS maths is in Rust (`fsrs` crate 6.6.2). I did not verify that ts-fsrs and Anki give identical numbers for the same inputs.
+- For cards with no memory state (SM-2): replay the revlog (above).
+- **No memory state and no usable review log.** Anki starts from the card's interval and ease (commit `fd8bcb46cefe`):
+  - `rslib/src/scheduler/fsrs/memory_state.rs` L409-432 (`Card::set_memory_state`): with no log item, a card that is not new and has `ivl` > 0 gets `memory_state_from_sm2(ease_factor, interval, historical_retention)`. A card with `ivl` 0 gets no state.
+  - `fsrs-rs` v6.6.2 `src/inference.rs` L291-312 (`memory_state_from_sm2`), with `r` = retention, `decay` = -w20 and `factor` = 0.9^(1/decay) - 1: `S = interval * factor / (r^(1/decay) - 1)` and `D = 11 - (ease - 1) / (e^w8 * S^-w9 * (e^((1-r) * w10) - 1))`, clamped to 1..10.
+  - `historical_retention` is 0.9 by default (`rslib/src/deckconfig/mod.rs` L82), so `S` = the interval. `ease` is `cards.factor` / 1000.
+  - banki does the same with the default weights. A `factor` of 0 counts as 2.5 (Anki does that for a cut-off log, `memory_state.rs` L540-544).
+  - With no `lrt` and no log, Anki counts 0 days since the last review (`scheduler/answering/mod.rs` L504-511). So does banki.
+  - A card that an older banki imported has no interval stored. banki takes the days from the last review (or the card's `mod`) to the due date, with ease 2.5. This is banki's own estimate, not Anki's rule.
+
+## 11a. Study days and review order
+
+- ts-fsrs counts UTC calendar days. banki gives it the local clock moved back 4 hours, so it counts study days (`engine/day.ts`, `toStudyTime`). Stored times stay real UTC ms.
+- Anki's order of a review run: learning cards due now, then the main queue, then learning cards due within the look-ahead (`rslib/src/scheduler/queue/mod.rs` L155-160). A card just rated waits behind the next learning card when the main queue is empty (`queue/learning.rs` L107-131). banki does the same.
 
 ## PRD changes needed
 

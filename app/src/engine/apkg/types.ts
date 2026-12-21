@@ -57,6 +57,8 @@ interface CardBase {
   suspended: boolean;
   /** Days. 0 for a card that was never reviewed. */
   interval: number;
+  /** SM-2 ease as a factor, 2.5 for 250%. 0 for a card that has none. */
+  ease: number;
   reps: number;
   lapses: number;
   /** Colour flag, 0 (none) to 7. */

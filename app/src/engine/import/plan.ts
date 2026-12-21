@@ -8,9 +8,9 @@ import { insertRows, sql, updateRows, type Row, type RowUpdate } from "../rows";
 import type { MediaFile } from "../media";
 import type { Statement } from "../store";
 import { encodeKeptNoteType } from "../kept-note-type";
+import { memoryFromInterval, START_EASE, type Memory } from "../schedule";
 import { answersOf, changesSchedule } from "./answers";
 import { cardKey, type Existing, type ExistingCard } from "./existing";
-import type { Memory } from "./memory";
 import { noteKindOf, type NoteKind } from "./note-kind";
 import type { ImportedDeck, UpdateCounts } from "./types";
 
@@ -300,7 +300,9 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const guid = guids.get(note.id)!;
 
     const log = reviews.get(card.id) ?? [];
-    const memory = card.state === "new" ? null : (card.memory ?? ctx.replay(log));
+    // Anki's order: its FSRS data, then the review log, then the interval (a learning card has none).
+    const memory = card.state === "new" ? null
+      : (card.memory ?? ctx.replay(log) ?? (card.interval > 0 ? memoryFromInterval(card.interval, card.ease || START_EASE) : null));
     const deckId = decks[at].known?.id ?? sql("(SELECT id FROM deck WHERE import_key = ?)", deckKey(ctx.importKey, at));
     const row = cardRow(card, guid, deckId, memory, log);
     const banki = existing?.cards.get(cardKey(note.guid, card.template));

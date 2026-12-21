@@ -1,4 +1,5 @@
 import { DefaultScheduler, Rating as Fsrs, State, type Grade } from "ts-fsrs";
+import { daysAhead, fromStudyTime, toStudyTime } from "./day";
 import type { CardState } from "./engine";
 
 export type Rating = "again" | "hard" | "good" | "easy";
@@ -21,27 +22,54 @@ const GRADE: Record<Rating, Grade> = { again: Fsrs.Again, hard: Fsrs.Hard, good:
 const STATE_OF: Record<CardState, State> = { new: State.New, learning: State.Learning, review: State.Review, relearning: State.Relearning };
 const NAME_OF: CardState[] = ["new", "learning", "review", "relearning"];
 const STATUS_OF: Record<CardState, "new" | "learning" | "review"> = { new: "new", learning: "learning", review: "review", relearning: "learning" };
-const DAY = 86_400_000;
+
+export type Memory = { stability: number; difficulty: number };
+
+/** FSRS-6 weights 8, 9 and 10 (fsrs-rs 6.6.2 `DEFAULT_PARAMETERS`), the ones the formula below needs. */
+const [W8, W9, W10] = [1.8722, 0.1666, 0.796];
+/** Anki's default `historical_retention`, and its default start ease. */
+const SM2_RETENTION = 0.9;
+export const START_EASE = 2.5;
+
+/**
+ * The memory of a card with no review log and no FSRS data, from its interval and SM-2 ease, as Anki does it
+ * (fsrs-rs 6.6.2 `memory_state_from_sm2`, see docs/research-apkg.md section 11). At retention 0.9 the stability is the interval.
+ */
+export function memoryFromInterval(days: number, ease: number): Memory {
+  const stability = days;
+  const difficulty = 11 - (ease - 1) / (Math.exp(W8) * stability ** -W9 * Math.expm1((1 - SM2_RETENTION) * W10));
+  return { stability, difficulty: Math.min(10, Math.max(1, difficulty)) };
+}
 
 /** The FSRS scheduler. Pinned to FSRS-6, which Anki uses, with the default weights and retention. */
 export async function createScheduler() {
   const fsrs = await DefaultScheduler({ version: "FSRS-6" });
 
+  /** A card that an older banki imported has no memory and no interval. The dates give the interval, or less. */
+  const memoryOf = (s: Schedule): Memory | null => {
+    if (s.stability !== null && s.difficulty !== null) return { stability: s.stability, difficulty: s.difficulty };
+    const since = s.last_review ?? s.modified_at;
+    if ((s.state !== "review" && s.state !== "relearning") || s.due === null || since === null) return null;
+    const days = daysAhead(s.due, since);
+    return days >= 1 ? memoryFromInterval(days, START_EASE) : null;
+  };
+
+  /** The card as ts-fsrs takes it, with every time on the study clock (see day.ts). */
   const toCard = (s: Schedule, now: number) => {
+    const memory = s.state === "new" ? null : memoryOf(s);
     // A card with a state but no memory yet (an import with no history) is scheduled like a new card.
-    const known = s.state !== "new" && s.stability !== null && s.difficulty !== null;
-    if (!known) return { ...fsrs.newCard({ now: new Date(now) }), reps: s.reps, lapses: s.lapses };
+    if (!memory) return { ...fsrs.newCard({ now: new Date(toStudyTime(now)) }), reps: s.reps, lapses: s.lapses };
     return {
       cardId: "card",
       state: STATE_OF[s.state],
       scheduleStatus: STATUS_OF[s.state],
-      stability: s.stability!,
-      difficulty: s.difficulty!,
-      dueAt: new Date(s.due ?? now),
-      lastReviewAt: s.last_review === null ? null : new Date(s.last_review),
+      ...memory,
+      dueAt: new Date(toStudyTime(s.due ?? now)),
+      // No known last review counts as no days passed, as in Anki. A clock that went back must not give less than that.
+      lastReviewAt: new Date(toStudyTime(Math.min(s.last_review ?? now, now))),
       reps: s.reps,
       lapses: s.lapses,
-      scheduledDays: s.last_review !== null && s.due !== null ? Math.max(0, Math.round((s.due - s.last_review) / DAY)) : 0,
+      scheduledDays: s.last_review !== null && s.due !== null ? Math.max(0, daysAhead(s.due, s.last_review)) : 0,
       learningStep: s.step,
     };
   };
@@ -50,17 +78,19 @@ export async function createScheduler() {
     /** The schedule each rating would give, if the card is rated at `now`. */
     outcomes(s: Schedule, now: number): Record<Rating, Schedule> {
       const out = {} as Record<Rating, Schedule>;
+      const study = toStudyTime(now);
       for (const rating of RATINGS) {
-        const { card } = fsrs.review({ card: toCard(s, now), grade: GRADE[rating], now: new Date(now) });
+        const { card } = fsrs.review({ card: toCard(s, now), grade: GRADE[rating], now: new Date(study) });
         out[rating] = {
           state: NAME_OF[card.state],
-          due: card.dueAt.getTime(),
+          // A review is some days ahead on the local clock. A learning step is that many real minutes.
+          due: card.state === State.Review ? fromStudyTime(card.dueAt.getTime()) : now + (card.dueAt.getTime() - study),
           stability: card.stability,
           difficulty: card.difficulty,
           reps: card.reps,
           lapses: card.lapses,
           step: card.learningStep,
-          last_review: card.lastReviewAt?.getTime() ?? now,
+          last_review: now,
           modified_at: now,
         };
       }

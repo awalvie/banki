@@ -1,6 +1,6 @@
 import { canShow } from "./card-kind";
 import type { Card, Clock } from "./engine";
-import { dayStart, nextDayStart } from "./day";
+import { daysAhead, dayStart, nextDayStart } from "./day";
 import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
 import { subtree } from "./tree-sql";
 import type { SqlValue, Statement, Store } from "./store";
@@ -9,6 +9,7 @@ import type { SqlValue, Statement, Store } from "./store";
 const LEARN_AHEAD_MS = 20 * 60_000;
 /** Time spent on one card counts for at most this long. A card left open is not a long review. */
 const MAX_ANSWER_MS = 60_000;
+const DAY = 86_400_000;
 
 /** A review run of one deck: the cards that are due, and the new cards that are left for today. */
 export interface Run {
@@ -17,7 +18,10 @@ export interface Run {
   current(): Card | null;
   /** Cards still to review, the current one too. */
   cardsLeft(): number;
-  /** Time from now to the next review, in ms, for each rating. null when the run is over. */
+  /**
+   * Time from now to the next review, in ms, for each rating: minutes for a learning step, else whole study days.
+   * null when the run is over.
+   */
   intervals(): Record<Rating, number> | null;
   /**
    * What the run did so far. `cards` counts each card once, `answers` every rating (a card that came back counts twice),
@@ -132,7 +136,8 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         // Worked out at the clock time of the call, the way `rate` does it, so a label is what gets saved.
         const now = clock.now();
         const out = scheduler.outcomes(shown.schedule, now);
-        const gap = (r: Rating) => out[r].due! - now;
+        // A review is due on a day, so its label counts days. A clock change makes a day 23 or 25 hours long.
+        const gap = (r: Rating) => (out[r].state === "review" ? daysAhead(out[r].due!, now) * DAY : out[r].due! - now);
         return { again: gap("again"), hard: gap("hard"), good: gap("good"), easy: gap("easy") };
       },
       summary: () => ({ cards: new Set(done.map((d) => d.cardId)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
