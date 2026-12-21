@@ -1,0 +1,233 @@
+// The keyboard paths in a real browser, with the keyboard only: `just keys`.
+// Builds into a temp folder, serves it on a free port, drives Chromium, and stops both at the end.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { build } from 'vite';
+
+const APP = path.resolve(import.meta.dirname, '..');
+const fx = (name) => path.join(APP, 'tests/fixtures/apkg', name);
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json' };
+const step = (text) => console.log(`ok  ${text}`);
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-keys-'));
+const dist = path.join(temp, 'dist');
+let server = null;
+let browser = null;
+
+try {
+  await build({ root: APP, configFile: path.join(APP, 'vite.config.ts'), logLevel: 'silent', build: { outDir: dist } });
+  server = http.createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
+    const file = path.join(dist, path.normalize(`/${name}`));
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  const base = `http://localhost:${server.address().port}/`;
+  browser = await puppeteer.launch({
+    executablePath: process.env.CHROMIUM || execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim(),
+    args: ['--no-sandbox'],
+    userDataDir: path.join(temp, 'profile'),
+  });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+  /** Waits until `check` (run in the page) is true. On failure says where focus and the page were. */
+  const until = async (what, check, ...args) => {
+    try {
+      await page.waitForFunction(check, { timeout: 8000 }, ...args);
+    } catch {
+      const at = await page.evaluate(() => `${location.hash} focus: ${document.activeElement?.tagName} "${document.activeElement?.textContent.trim().slice(0, 80)}"`);
+      throw new Error(`timed out: ${what} (${at})`);
+    }
+  };
+  const press = async (key, mod) => {
+    if (mod) await page.keyboard.down(mod);
+    await page.keyboard.press(key);
+    if (mod) await page.keyboard.up(mod);
+  };
+  const sees = (text) => until(`text "${text}"`, (t) => document.body.innerText.includes(t), text);
+  const at = (hash) => until(`address ${hash}`, (re) => new RegExp(re).test(location.hash), hash);
+  const focusOn = (text) => until(`focus on "${text}"`, (t) => document.activeElement !== document.body && document.activeElement.textContent.includes(t), text);
+  /** The deck row with this name has focus itself. */
+  const onRow = (name) => until(`focus on the row ${name}`, (n) => document.activeElement?.getAttribute('role') === 'row' && document.activeElement.querySelector('.bk-row-name')?.textContent === n, name);
+  const noDialog = () => until('no dialog', () => !document.querySelector('[role=dialog], [role=alertdialog]'));
+  /** Tab until the control with this text has focus. */
+  const tabTo = async (text) => {
+    for (let i = 0; i < 40; i++) {
+      if (await page.evaluate((t) => document.activeElement?.textContent.trim() === t, text)) return;
+      await press('Tab');
+    }
+    throw new Error(`Tab does not reach "${text}"`);
+  };
+  const open = async () => {
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await until('Decks', () => !!document.querySelector('.bk-row-name, .bk-empty'));
+  };
+
+  const addCard = async (front, back) => {
+    await press('n');
+    await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+    await page.keyboard.type(front);
+    await press('Tab');
+    await page.keyboard.type(back);
+    await press('Enter', 'Control');
+    await noDialog();
+  };
+  const newDeck = async (button, name, cards) => {
+    await tabTo(button);
+    await press('Enter');
+    await until('the name field has focus', () => document.activeElement?.tagName === 'INPUT');
+    await page.keyboard.type(name);
+    await press('Enter');
+    await at('^#/deck/\\d+$');
+    await noDialog();
+    for (const [front, back] of cards) await addCard(front, back);
+    await press('Escape');
+    await at('^#/decks$');
+  };
+
+  await open();
+  await newDeck('Start a new deck', 'Norsk', [['huske', 'to remember'], ['kanskje', 'maybe']]);
+  await newDeck('New deck', 'Substantiv', [['bil', 'car']]);
+  step('two decks and three cards, made with the keyboard');
+
+  // Open banki, press S, study, and come back.
+  await open();
+  await press('s');
+  await at('^#/review/');
+  await sees('Show answer');
+  for (let i = 0; i < 16 && (await page.evaluate(() => location.hash.startsWith('#/review'))); i++) {
+    await press('Space');
+    await until('rate buttons', () => !!document.querySelector('.rate'));
+    await press('3');
+    await until('the next card', () => !location.hash.startsWith('#/review') || !document.querySelector('.rate'));
+  }
+  await at('^#/done$');
+  await sees('Norsk is done for today.');
+  await press('Enter');
+  await at('^#/decks$');
+  await onRow('Norsk');
+  step('S, Space and 3 until done, Enter: focus is on the Norsk row');
+
+  // S, N and I on a row are keys, not the start of a deck name.
+  await press('ArrowDown');
+  await onRow('Substantiv');
+  await press('n');
+  await at('^#/deck/\\d+/add$');
+  await sees('Add card');
+  assert.equal(await page.evaluate(() => document.querySelector('h1').textContent), 'Substantiv', 'N adds to the row in focus');
+  await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await press('Escape');
+  await noDialog();
+  await press('Escape');
+  await at('^#/decks$');
+  await until('Decks', () => !!document.querySelector('.bk-row-name'));
+  await press('ArrowDown');
+  await onRow('Norsk');
+  await press('s');
+  await at('^#/(review/\\d+|done)$');
+  await sees('Norsk');
+  await press('Escape');
+  await at('^#/decks$');
+  await onRow('Norsk');
+  await press('i');
+  await at('^#/import$');
+  step('N and S work on a row, Down goes to the first row, I opens Import');
+
+  const importFile = async (file) => {
+    await sees('Choose a file');
+    await tabTo('Choose a file');
+    const [chooser] = await Promise.all([page.waitForFileChooser(), press('Enter')]);
+    await chooser.accept([fx(file)]);
+    await sees('Study now');
+    await focusOn('Study now');
+  };
+  await importFile('image-occlusion.apkg');
+  await press('Enter');
+  await at('^#/review/');
+  step('Enter on the import result studies');
+
+  await sees("banki can't show this card type yet.");
+  const left = () => page.$eval('.bk-left', (e) => parseInt(e.textContent, 10));
+  const cards = await left();
+  await press('Space');
+  await until('one card fewer', (n) => !location.hash.startsWith('#/review') || parseInt(document.querySelector('.bk-left').textContent, 10) === n - 1, cards);
+  step('Space skips a card banki cannot show, once');
+
+  await open();
+  await press('i');
+  await importFile('basic-new.apkg');
+  await press('Escape');
+  await at('^#/decks$');
+  await until('Decks', () => !!document.querySelector('.bk-row-name'));
+  await press('ArrowDown');
+  await until('a row has focus', () => document.activeElement?.getAttribute('role') === 'row');
+  // Down to the deck from the file, then open it.
+  for (let i = 0; i < 10 && !(await page.evaluate(() => document.activeElement.textContent.includes('Norsk ord'))); i++) await press('ArrowDown');
+  await onRow('Norsk ord');
+  await press('ArrowRight');
+  await at('^#/deck/\\d+$');
+  await until('the cards', () => !!document.querySelector('.bk-table tbody [role=row]'));
+  await press('/');
+  await until('the search field has focus', () => document.activeElement?.tagName === 'INPUT');
+  await press('ArrowDown');
+  await until('the first card row has focus', () => document.activeElement === document.querySelector('.bk-table tbody [role=row]'));
+  await press('s');
+  await at('^#/review/');
+  await press('Escape');
+  step('Down from the search field goes to the first card, and S still studies there');
+
+  await open();
+  await press('k', 'Control');
+  await until('the command field has focus', () => document.activeElement?.hasAttribute('cmdk-input'));
+  const items = () => page.$$eval('[cmdk-item]', (rows) => rows.map((r) => r.textContent.replace(/^\P{L}+/u, '')));
+  const typed = async (text) => {
+    await press('a', 'Control');
+    await page.keyboard.type(text);
+    await new Promise((r) => setTimeout(r, 200));
+    return items();
+  };
+  const part = await typed('stant');
+  assert.ok(part.includes('Substantiv') && !part.includes('Norsk'), `part of a word: ${part}`);
+  assert.deepEqual(await typed('sbt'), [], 'scattered letters find nothing');
+  await sees('Nothing found.');
+  await press('Escape');
+  await noDialog();
+  step('Ctrl+K: start of a word or part of one, not scattered letters');
+
+  // A dialog opens on its first control, and so does a bottom sheet on a phone.
+  await press('Tab');
+  await tabTo('About banki');
+  await press('Enter');
+  await until('focus inside the About dialog', () => document.activeElement?.matches('[role=dialog] a, [role=dialog] button'));
+  await press('Escape');
+  await noDialog();
+  await page.setViewport({ width: 390, height: 844 });
+  await open();
+  await press('ArrowDown');
+  await press('n');
+  await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await page.keyboard.type('x');
+  await press('Escape');
+  await sees('Discard this card?');
+  await new Promise((r) => setTimeout(r, 400));
+  await focusOn('Keep editing');
+  step('dialogs and sheets open with focus on a control');
+
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server?.close();
+  server?.closeAllConnections();
+  fs.rmSync(temp, { recursive: true, force: true });
+}
