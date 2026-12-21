@@ -217,3 +217,19 @@ All strings below are new.
 - Another tab has the decks (the whole Decks screen, same layout as "banki couldn't open your decks."): **banki is open in another tab.** Button **Try again**. Every address shows this screen.
 - Old decks in this browser that are not in the list (a note under the deck list): "Some of your decks are not in this list." Button **Save them to a file**. The file is `banki-other-decks-2026-12-18.banki`. Toasts: "Backup saved." · "banki couldn't make the backup."
 - A card shows only its own images. Links keep their words and go nowhere. An SVG image shows like any other image.
+
+## 15. Lists (new)
+
+All strings below are new.
+
+- Import screen, under the drop zone: link **Paste a list or open a CSV**.
+- Screen: back link **Import**, title **Paste a list**. Field label **One card per line**, placeholder "huske - to remember" / "kanskje - maybe". Button **Open a file**, then the file name.
+- File errors: "This file isn't text. Save your sheet as CSV and open that." · "This file is too big for a list. Split it in two."
+- Preview: heads **Front** · **Back**, button **Swap**, "and 37 more".
+- No card found: "No cards yet. Put a tab, comma, semicolon or \" - \" between front and back."
+- Lines that make no card: "1 line makes no card" · "3 lines make no card", then "Line 3, no back" and the line. Reasons: "no front", "no back", "column names", "a comment".
+- Deck: field **Deck** (first choice **New deck**), field **Name**, "A deck needs a name." An Anki file with several decks: "The file names 3 decks. All cards go in this one."
+- Button **Add 42 cards** ("Add 1 card"), **Adding…** while it saves. Error toast "banki couldn't add the list."
+- Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
+- Toasts after Undo: "List taken back" · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
+- Shortcuts dialog, Paste a list: Ctrl+Enter Add the cards · Z Undo, after you add · Esc Back · Enter Study now, after you add

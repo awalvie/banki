@@ -400,6 +400,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
           now: clock.now(),
           cleanText,
           cleanName,
+          cardsIn: (id) => engine.listCards(id),
           newDeck: (name, key) => ({
             sql: `INSERT INTO deck (name, emoji, cover, new_per_day, created_at, import_key) VALUES (?, ?, ${NEXT_COVER}, ?, ?, ?)`,
             params: [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now(), key],

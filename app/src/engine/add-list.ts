@@ -2,7 +2,6 @@
 import { uuid } from "./crypto";
 import type { ListCard } from "./import/list";
 import type { Statement, Store } from "./store";
-import { subtree } from "./tree-sql";
 
 /** The deck a list goes in: one that is here, or a new one with this name. */
 export type ListDeck = { id: number } | { name: string };
@@ -21,35 +20,26 @@ export type AddedList = {
   undo(): Promise<{ kept: number }>;
 };
 
-/** What the engine lends: its store, its clock, the rules of a card and a deck, and how it makes a deck. */
+/** What the engine lends: its store, its clock, the rules of a card and a deck, how a deck's cards show, and how it makes a deck. */
 type Context = {
   store: Store;
   now: number;
   cleanText: (text: { front: string; back: string }) => { front: string; back: string };
   cleanName: (name: string) => string;
+  /** The cards of a deck and its sub-decks, as they show. */
+  cardsIn: (deckId: number) => Promise<{ front: string; back: string }[]>;
   newDeck: (name: string, key: string) => Statement;
   changed: () => void;
 };
 
 const sameAs = (front: string, back: string) => JSON.stringify([front, back]);
 
-/** The front and back of every card in a deck and its sub-decks, as they show. */
-async function cardsIn(store: Store, deckId: number): Promise<Set<string>> {
-  const rows = await store.all<{ kind: string; ord: number; a: string; b: string }>(
-    `WITH RECURSIVE ${subtree()}
-     SELECT note.kind, card.ord, json_extract(note.fields, '$[0]') AS a, json_extract(note.fields, '$[1]') AS b
-     FROM card JOIN note ON note.id = card.note_id WHERE card.deck_id IN (SELECT id FROM tree)`,
-    [deckId],
-  );
-  return new Set(rows.map((r) => (r.kind === "reversed" && r.ord === 1 ? sameAs(r.b, r.a) : sameAs(r.a, r.b))));
-}
-
-export async function addList({ store, now, cleanText, cleanName, newDeck, changed }: Context, { cards, deck }: ListInput): Promise<AddedList> {
+export async function addList({ store, now, cleanText, cleanName, cardsIn, newDeck, changed }: Context, { cards, deck }: ListInput): Promise<AddedList> {
   const id = "id" in deck ? deck.id : null;
   if (id !== null && (await store.all("SELECT 1 FROM live_deck WHERE id = ?", [id])).length === 0) throw new Error("There is no deck with that id.");
   const name = "name" in deck ? cleanName(deck.name) : "";
 
-  const here = id === null ? new Set<string>() : await cardsIn(store, id);
+  const here = new Set(id === null ? [] : (await cardsIn(id)).map((c) => sameAs(c.front, c.back)));
   const rows: { guid: string; fields: string; tags: string }[] = [];
   for (const card of cards) {
     const { front, back } = cleanText(card);

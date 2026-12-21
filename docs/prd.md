@@ -122,7 +122,8 @@ Each screen has its own address, so the browser Back button and a page reload wo
 
 | Case | What the user sees |
 |---|---|
-| Not an `.apkg` (a `.csv`, a `.txt`, a photo) | **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." **Try another file** |
+| A `.csv`, `.tsv` or `.txt` file | The list screen, with the text and the first cards. Nothing is saved before **Add**. _(new)_ |
+| Not an `.apkg` and not a list (a photo) | **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." **Try another file** |
 | A whole-collection file (`.colpkg`) | Imports like a deck package: every deck, with its progress. A card from a filtered deck comes in its home deck, with its real due date. _(new)_ |
 | Broken or cut-off file | **Banki couldn't read this file.** "Export it from Anki again and try once more." _(new)_ Nothing is saved. |
 | No scheduling in the file | The import succeeds. Result says "1,240 cards · no review history. All cards start as new." _(new)_ plus the Anki export help line. |

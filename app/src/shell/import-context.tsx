@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AlreadyHere, type ImportOptions, type ImportProgress, type ImportResult } from "../engine";
 import { useEngine } from "./engine-context";
 import { logUnexpected } from "./failed";
+import { isListFile, openListFile } from "./list-draft";
 import { go, replace } from "./route";
 
 export type ImportPhase =
@@ -50,6 +51,11 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   const start = useCallback(
     async (file: File, ifHere?: ImportOptions["ifHere"]) => {
       if (running.current) return;
+      // A list is read on its own screen, where you see it before anything is saved.
+      if (isListFile(file.name)) {
+        await openListFile(file);
+        return go({ name: "list" });
+      }
       const abort = new AbortController();
       running.current = abort;
       writing.current = false;

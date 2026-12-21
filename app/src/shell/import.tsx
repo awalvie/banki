@@ -8,14 +8,14 @@ import { cardCount, formatCount, pathLabel } from "./format";
 import { useImport, type ImportPhase } from "./import-context";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
-import { go, replace } from "./route";
+import { go, href, replace } from "./route";
 import { Sheet } from "./Sheet";
 
 import "./import.css";
 
 export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the import, or back to decks"]]], [["Enter", "Study now, after an import"]]);
 
-const FILE_TYPES = [".apkg", ".colpkg"];
+const FILE_TYPES = [".apkg", ".colpkg", ".csv", ".tsv", ".txt"];
 const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
 const EXPORT_HELP = "https://docs.ankiweb.net/exporting.html";
 const NBSP = "\u00a0";
@@ -74,6 +74,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
         </FileTrigger>
       </DropZone>
       <div className="bk-import-foot">
+        <a className="bk-quietlink" href={href({ name: "list" })}>Paste a list or open a CSV</a>
         <details className="bk-how">
           <summary>How do I export from Anki?</summary>
           <p>{HELP}</p>

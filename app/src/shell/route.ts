@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 export type Route =
   | { name: "decks" }
   | { name: "import" }
+  /** Paste a list, or open a CSV. */
+  | { name: "list" }
   /** The result of an import. */
   | { name: "imported" }
   | { name: "deck"; id: number; /** The card editor: `new` to add, or a card id to edit. */ card?: "new" | number }
@@ -18,7 +20,7 @@ export function parseRoute(hash: string): Route {
   const id = toId(arg);
   switch (name) {
     case "import":
-      return { name: "import" };
+      return { name: arg === "list" ? "list" : "import" };
     case "imported":
       return { name: "imported" };
     case "deck": {
@@ -57,6 +59,8 @@ export function href(route: Route): string {
     case "imported":
     case "done":
       return `#/${route.name}`;
+    case "list":
+      return "#/import/list";
     case "review":
       return `#/review/${route.id}`;
     case "deck":

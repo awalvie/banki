@@ -205,7 +205,33 @@ try {
   await noDialog();
   step('Ctrl+K: start of a word or part of one, not scattered letters');
 
+  await open();
+  await press('i');
+  await sees('Choose a file');
+  await tabTo('Paste a list or open a CSV');
+  await press('Enter');
+  await at('^#/import/list$');
+  await until('the list field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await page.keyboard.type('sol - sun\nmåne - moon');
+  await sees('Add 2 cards');
+  for (let i = 0; i < 10 && !(await page.evaluate(() => document.activeElement?.matches('input[type=text], input:not([type])'))); i++) await press('Tab');
+  await page.keyboard.type('Himmel');
+  await press('Enter', 'Control');
+  await sees('2 cards added');
+  await focusOn('Study now');
+  await press('z');
+  await sees('List taken back');
+  await sees('Add 2 cards');
+  await tabTo('Add 2 cards');
+  await press('Enter');
+  await sees('2 cards added');
+  await focusOn('Study now');
+  await press('Enter');
+  await at('^#/review/');
+  step('a list: from Import to review with the keyboard only, and Z takes it back');
+
   // A dialog opens on its first control, and so does a bottom sheet on a phone.
+  await open();
   await press('Tab');
   await tabTo('About banki');
   await press('Enter');

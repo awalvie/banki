@@ -1,0 +1,65 @@
+/* paste a list */
+.bk-list .bk-field input, .bk-list .bk-field textarea, .bk-list .bk-select { background: var(--bg-sunk); }
+
+.bk-list .bk-form { --control: var(--bg-sunk); }
+
+.bk-band-in .bk-back + .bk-list-title { margin-top: var(--space-4); }
+
+.bk-list-text textarea { min-height: 6lh; max-height: 40vh; white-space: pre; overflow: auto; tab-size: 8; }
+
+.bk-list-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+.bk-list-failed { margin: 0; color: var(--danger-text); }
+
+.bk-list-none { margin: 0; color: var(--text-muted); }
+
+.bk-preview { display: grid; gap: var(--space-2); }
+
+.bk-preview-head, .bk-preview li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: baseline; }
+
+/* Swap sits at the end of the heads, and takes no column from the cards. */
+.bk-preview-head { position: relative; align-items: center; min-height: var(--hit-min); color: var(--text-muted-strong); font: 700 var(--text-sm) / 1 var(--font-display); }
+
+.bk-preview-head .bk-textaction { position: absolute; right: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-sm); }
+
+.bk-preview ul, .bk-skipped ul { list-style: none; margin: 0; padding: 0; }
+
+.bk-preview li { padding: var(--space-2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+
+.bk-preview-front { font: 700 var(--text-md) / var(--leading-long) var(--font-display); }
+
+.bk-preview-back { color: var(--text-muted); }
+
+.bk-preview img { max-width: 100%; max-height: var(--space-16); }
+
+.bk-skipped { color: var(--text-muted); font-size: var(--text-sm); }
+
+.bk-skipped summary { min-height: var(--hit-min); display: flex; align-items: center; width: fit-content; cursor: pointer; color: var(--text); font-weight: 600; }
+
+.bk-skipped summary::before { content: "▸"; margin-right: var(--space-2); }
+
+.bk-skipped[open] summary::before { content: "▾"; }
+
+.bk-skipped summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+.bk-skipped li { display: flex; gap: var(--space-4); padding: var(--space-1) 0; }
+
+.bk-skipped li span { flex: none; }
+
+.bk-skipped code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; font: inherit; color: var(--text); }
+
+.bk-list-undo { justify-self: center; }
+
+/* Deck, name and Add in one row, so Add is close under the cards. The button lines up with the fields, under their labels. */
+@media (min-width: 760px) {
+  .bk-list-where { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .bk-list-where .bk-field { flex: 1 1 0; min-width: 0; }
+  .bk-list-where .bk-actions { margin-top: calc(var(--text-sm) + var(--space-2)); }
+  .bk-list-where .bk-note { flex-basis: 100%; }
+}
+
+/* On a phone the preview must show under the field, so the field is lower. */
+@media (max-width: 759px) {
+  .bk-list-text textarea { min-height: 5lh; max-height: 30vh; }
+  .bk-skipped li { flex-direction: column; gap: 0; }
+}

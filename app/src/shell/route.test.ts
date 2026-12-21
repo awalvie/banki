@@ -10,6 +10,8 @@ describe("parseRoute", () => {
   it("reads the screens", () => {
     expect(parseRoute("#/import")).toEqual({ name: "import" });
     expect(parseRoute("#/imported")).toEqual({ name: "imported" });
+    expect(parseRoute("#/import/list")).toEqual({ name: "list" });
+    expect(href({ name: "list" })).toBe("#/import/list");
     expect(parseRoute("#/deck/3")).toEqual({ name: "deck", id: 3 });
     expect(parseRoute("#/review/12")).toEqual({ name: "review", id: 12 });
     expect(parseRoute("#/done")).toEqual({ name: "done" });

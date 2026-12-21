@@ -34,4 +34,17 @@ describe("the import", () => {
     await act(async () => now.reset());
     expect(phase()).toEqual({ name: "ready" });
   });
+
+  it("hands a list file to the list screen, and imports nothing", async () => {
+    root = createRoot(document.body.appendChild(document.createElement("div")));
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => root!.render(<ImportProvider><Probe /></ImportProvider>));
+    const file = new File(["hus;house"], "words.CSV");
+    // jsdom's File has no arrayBuffer.
+    file.arrayBuffer = async () => new TextEncoder().encode("hus;house").buffer;
+    await act(async () => now.start(file));
+    expect(location.hash).toBe("#/import/list");
+    expect(phase()).toEqual({ name: "ready" });
+    expect(change).not.toHaveBeenCalled();
+  });
 });

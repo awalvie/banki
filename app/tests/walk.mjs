@@ -6,6 +6,9 @@ import path from 'node:path';
 
 const FIXTURES = path.resolve(import.meta.dirname, 'fixtures/apkg');
 const fx = (name) => path.join(FIXTURES, name);
+// Not an Anki deck, and not a list.
+const PICTURE = path.resolve(import.meta.dirname, '../public/icon-192.png');
+const WORDS_CSV = path.resolve(import.meta.dirname, 'fixtures/list/Norsk words.csv');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The owner opens banki on a plain-http host name (a tailnet name, say). There the browser has
@@ -237,6 +240,80 @@ async function walkPause({ page, base, state }) {
   await pressDown(page, 'Escape');
 }
 
+// Pastes into the list in place of what it holds, the way a paste does: tabs and all.
+async function paste(page, text) {
+  await page.click('.bk-list-text textarea');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('a');
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  if (text) await page.keyboard.sendCharacter(text);
+  await sleep(500);
+}
+
+async function ctrlEnter(page) {
+  await page.keyboard.down('Control');
+  await page.keyboard.press('Enter');
+  await page.keyboard.up('Control');
+  await sleep(900);
+}
+
+const says = (page, text) => page.waitForFunction((t) => document.body.innerText.includes(t), { timeout: 15000 }, text);
+
+// "Paste a list": empty, a paste, bad lines, a CSV file, the result, Undo, and a list that is there already.
+async function walkList({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await click(page, 'Import', 'nav a, nav button, [role=tab], a, button');
+  await click(page, 'Paste a list');
+  await state('list empty');
+  await (await page.$('.bk-list input[type=file]')).uploadFile(PICTURE);
+  await says(page, 'isn’t text'.replace('’', "'"));
+  await state('list not a text file');
+  await paste(page, 'huske\nkanskje\nselvfølgelig');
+  await state('list with no cards');
+  await paste(page, [
+    'huske - to remember', 'kanskje - maybe', 'selvfølgelig - of course', 'vanskelig - difficult',
+    'å glede seg til - to look forward to', 'lett - easy', 'tung - heavy', 'ny - new', 'gammel - old', '<b>stor</b> - big',
+  ].join('\n'));
+  await state('list preview');
+  await paste(page, [
+    'huske\tto remember', 'kanskje\tmaybe', 'vanskelig',
+    'en veldig lang linje uten noe mellom ordene, som ikke kan bli et kort fordi det bare er en side',
+    '\tonly a back', 'lett\teasy',
+  ].join('\n'));
+  await state('list with bad lines');
+  await paste(page, '');
+  await (await page.$('.bk-list input[type=file]')).uploadFile(WORDS_CSV);
+  await says(page, 'Add 6 cards');
+  await state('list from a file');
+  await ctrlEnter(page);
+  await says(page, 'Norsk words is in.');
+  await state('list added');
+  await page.keyboard.press('z');
+  await says(page, 'Add 6 cards');
+  await toastsGone(page);
+  await ctrlEnter(page);
+  await says(page, 'Norsk words is in.');
+  // The same file again, into the deck it made.
+  await click(page, 'Back to decks');
+  await click(page, 'Import', 'nav a, nav button, [role=tab], a, button');
+  await (await page.waitForSelector('input[type=file]')).uploadFile(WORDS_CSV);
+  await says(page, 'Add 6 cards');
+  await page.click('.bk-list .bk-select');
+  await sleep(500);
+  // With many decks the option is scrolled out of sight, so it is pressed where it is.
+  const option = await page.waitForSelector('::-p-xpath(//*[@role="option"][contains(., "Norsk words")])');
+  await state('list deck picker');
+  await option.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  await option.click();
+  await sleep(600);
+  await click(page, 'Add 6 cards');
+  await says(page, 'Nothing new');
+  await state('list all there already');
+}
+
 // At scroll position 0, the first line of the card (or the top of its picture) is inside the card, and the
 // header, the card and the buttons are all inside the window.
 async function startInReach(page, where) {
@@ -336,7 +413,7 @@ export default async function walk({ page, base, mode, vp, state }) {
 
   await click(page, 'Import');
   await state('import');
-  await (await page.waitForSelector('input[type=file]')).uploadFile(fx('not-a-deck.txt'));
+  await (await page.waitForSelector('input[type=file]')).uploadFile(PICTURE);
   await page.waitForFunction(() => /isn.t an Anki deck/i.test(document.body.innerText), { timeout: 15000 });
   await state('import error');
   await page.goto(base, { waitUntil: 'networkidle0' });
@@ -431,6 +508,8 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkCannotShow({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
+  await walkList({ page, base, state });
+
   await installStates(page, base, state);
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.

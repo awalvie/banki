@@ -117,6 +117,19 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - **Pause card** sits above **Delete card**, also on the read-only sheet. With nothing typed it closes the editor, like Delete. With typed text the editor stays open, so nothing is lost.
   - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
 - **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
+- **Lists** (paste a list, or open a CSV). The drop zone stays the main thing on Import. Under it, the first quiet link is "Paste a list or open a CSV". A `.csv`, `.tsv` or `.txt` file that you drop or choose goes to the same screen.
+  - One screen: the text field, **Open a file**, the first four cards with **Swap**, the lines that make no card, then deck, name and **Add N cards** (one row on wide windows). A file puts its text in the field, so you can correct a line there.
+  - The result uses the scene of the import result: the title, one line ("6 cards added · 2 already there"), **Study now**, **Back to decks** and a quiet **Undo** (Z). Undo is on the screen and not in a toast, so it does not run out.
+  - The text stays in the field when you leave the screen. It goes when the cards are added.
+  - The field has focus only on a device with a mouse: a touch keyboard would cover **Open a file**.
+  - **Separator.** banki finds it, it does not ask. A tab on half of the lines or more wins. Then the sign on the most lines: a semicolon or " - " (also an en or em dash), each on half of the lines, or a comma. A comma counts only on 8 lines of 10 that are not sentences, or in a `.csv` file. A `.csv` or `.tsv` file is never split at a dash. Quotes work as in CSV. A quote that is only part of the text stays.
+  - **Columns.** The front is the first column. All other columns go on the back, one line each, so nothing is lost. Empty columns are left out.
+  - **Column names.** A first line such as "Norwegian,English" or "Front;Back" is not a card. banki lists it with the lines that make no card.
+  - **Text is text.** It is escaped as the editor does it. Only an Anki file with `#html:true` keeps markup.
+  - **Anki text export.** banki obeys `#separator`, `#html`, `#tags`, `#tags column` and `#deck`. It keeps the guid, note type, deck and tags columns off the card. All cards go to the one deck that you choose (see `docs/research-apkg.md`, section 13).
+  - **Twice.** A card with the same front and back as a card in the deck or its sub-decks is not added. The same applies to a line that is in the list two times.
+  - **Undo** removes the cards that the list added, and the new deck if it is then empty. A card that you rated or edited since stays.
+  - A file can be 2 MB at most.
 - **Another tab.** When a second tab cannot have the decks, Decks shows "banki is open in another tab." and **Try again**, laid out as the "couldn't open your decks" state. Old decks that are not in the list get one note under it, with a button that saves them to a file. A tab that another one took the decks from, after it slept for example, changes to the same state.
 - **Done for today.** On the scene: "<Deck> is done for today.", the run's count and time, when the next card is due, **Study <other deck> next**, **Back to decks** and **Study 10 more**.
 - **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time, for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
