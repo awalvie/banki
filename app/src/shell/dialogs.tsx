@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Input, Label, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
 import { MAX_NAME } from "../engine";
+import { usePwa } from "./pwa";
 import { Sheet } from "./Sheet";
 
 export function NameDialog({
@@ -45,15 +46,20 @@ export function ShortcutsDialog({ groups, isOpen, onClose }: { groups: [group: s
 }
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
+  const { install, iosHint } = usePwa();
   return (
     <Sheet isOpen title="About banki" onClose={onClose}>
       <div className="bk-form">
-        <p className="bk-dialog-body">Anki decks and progress, free and open source. No account: your data stays on your device.</p>
+        {/* An iPhone gets how to install in place of the intro, to keep the sheet short. */}
+        <p className="bk-dialog-body">{iosHint ? "Share, then Add to Home Screen. Install first, then import." : "Anki decks and progress, free and open source. No account: your data stays on your device."}</p>
         <dl className="bk-about">
           <div><dt>Version</dt><dd>{__VERSION__}</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/awalvie/banki">github.com/awalvie/banki</a></dd></div>
         </dl>
-        <div className="bk-dialog-actions"><Button variant="secondary" onPress={onClose}>Close</Button></div>
+        <div className="bk-dialog-actions">
+          <Button variant="secondary" onPress={onClose}>Close</Button>
+          {install && <Button onPress={install}>Install banki</Button>}
+        </div>
       </div>
     </Sheet>
   );

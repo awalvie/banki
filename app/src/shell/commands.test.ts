@@ -15,6 +15,11 @@ describe("buildCommands", () => {
     expect(goTo[1].action).toEqual({ kind: "go", route: { name: "deck", id: 2 } });
   });
 
+  it("offers the install only when the browser does", () => {
+    expect(find("install")).toBeUndefined();
+    expect(find("install", build({ canInstall: true }))?.action).toEqual({ kind: "install" });
+  });
+
   it("imports", () => {
     expect(find("import")?.action).toEqual({ kind: "go", route: { name: "import" } });
   });

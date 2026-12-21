@@ -45,6 +45,23 @@ android:
 android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
     nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures={{abis}}'
 
+# Install, offline use and updates, in a real browser. Builds into a temp folder.
+offline: deps
+    cd app && node tests/offline.mjs
+
+# Make the PNG icons in app/public from the mark
+icons:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d)
+    # Full bleed: no round corners (the phone cuts its own shape), the cabin moved into the safe circle.
+    sed -e 's/ rx="28"//' -e 's|<path d="M30 104V90|<g transform="translate(10 -4)"><path d="M30 104V90|' -e 's|rx="1" fill="#fbf3e4"/>|&</g>|' docs/banki-mark.svg > "$tmp/full.svg"
+    for spec in "docs/banki-mark.svg 192 icon-192" "docs/banki-mark.svg 512 icon-512" "$tmp/full.svg 512 icon-maskable-512" "$tmp/full.svg 180 apple-touch-icon"; do
+        read -r src size name <<<"$spec"
+        nix shell nixpkgs#librsvg -c rsvg-convert -w "$size" -h "$size" "$src" -o "app/public/$name.png"
+    done
+    rm -r "$tmp"
+
 # Rebuild the .apkg test fixtures with real Anki (needs nix)
 fixtures:
     #!/usr/bin/env bash
@@ -109,8 +126,9 @@ land branch issue="":
         nix flake check & flake=$!
         nix develop -c just check & check=$!
         just audit & audit=$!
+        nix develop -c just offline & offline=$!
         rc=0
-        for p in $flake $check $audit; do wait $p || rc=1; done
+        for p in $flake $check $audit $offline; do wait $p || rc=1; done
         exit $rc
     )
     trap - ERR

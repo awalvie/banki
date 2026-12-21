@@ -16,6 +16,7 @@ import { ImportProvider } from "./import-context";
 import { useKeys } from "./keys";
 import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
 import { useNarrow } from "./media";
+import { usePwa, useUpdateToast } from "./pwa";
 import { Nav, type NavDialog } from "./nav";
 import { Review } from "./review";
 import { go, hidesNav, useRoute, type Route } from "./route";
@@ -42,11 +43,14 @@ function Frame() {
   // Built when the menu opens, because focus leaves the deck row then. Kept while the menu closes, so the sheet can slide away.
   const [commands, setCommands] = useState<MenuCommand[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { install } = usePwa();
+  // Never over a review, and not over the card editor: a reload would lose what is typed there.
+  useUpdateToast(route.name === "review" || (route.name === "deck" && route.card !== undefined));
   useKeys(EVERYWHERE_KEYS, {
     "?": () => setNavDialog("shortcuts"),
     "Ctrl+k": (e) => {
       e.preventDefault();
-      setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref }));
+      setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref, canInstall: !!install }));
       setMenuOpen(true);
     },
   });
@@ -59,13 +63,14 @@ function Frame() {
     else if (action?.kind === "theme") theme.step();
     else if (action?.kind === "shortcuts") setNavDialog("shortcuts");
     else if (action?.kind === "backup") setNavDialog("backup");
+    else if (action?.kind === "install") install?.();
     else if (action?.kind === "export" && engine) void exportDeck(engine, action.deck);
   };
 
   return (
     <div className="bk-root">
       <DrawingDefs />
-      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? <Screen route={route} /> : (
         <div className="bk-app">
           <Nav route={route} theme={theme} onDialog={setNavDialog} />

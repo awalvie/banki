@@ -194,3 +194,11 @@ All strings below are new.
 - Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, one line, the buttons. With no history, the one link **Keep your progress next time**.
 - A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
 - About: the version is the one in `package.json`. Text: "Anki decks and progress, free and open source. No account: your data stays on your device."
+
+## 13. Install and offline (new)
+
+All strings below are new.
+
+- About: button **Install banki**, next to **Close**, only when the browser offers it. The same row in Ctrl+K, under **Do**.
+- About on an iPhone or iPad in the browser: "Share, then Add to Home Screen. Install first, then import." in place of the intro text. The Home Screen app does not see the decks in Safari.
+- A new version is on the device: toast "New version ready." with **Reload**. It stays until you use it, above the tab bar on a phone (beside the sidebar: the bottom right), and hides while a sheet or dialog is open. No toast during a review or in the card editor.

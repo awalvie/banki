@@ -4,7 +4,7 @@ import type { Route } from "./route";
 import type { ThemePref } from "./theme";
 
 /** What a command does. */
-export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "export"; deck: { id: number; name: string } };
+export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "install" } | { kind: "export"; deck: { id: number; name: string } };
 
 export type CommandGroup = "decks" | "do";
 
@@ -35,7 +35,7 @@ export function currentDeckId(route: Route, focused: number | null): number | nu
  * The commands in the command menu.
  * "Add card" goes to the deck in `targetId`, else to the first deck. "Export" is only for the deck in `targetId`.
  */
-export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref }): MenuCommand[] {
+export function buildCommands({ decks, targetId, theme, canInstall = false }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref; /** The browser offers to install banki. */ canInstall?: boolean }): MenuCommand[] {
   const goTo: MenuCommand[] = decks.map((d) => ({
     id: `deck-${d.id}`,
     label: `${d.emoji} ${pathLabel(d.path)}`,
@@ -55,6 +55,7 @@ export function buildCommands({ decks, targetId, theme }: { decks: FlatDeck[]; t
     { id: "backup", label: "Back up", group: "do", keywords: ["backup", "save", "restore", "export"], action: { kind: "backup" } },
     { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },
     { id: "shortcuts", label: "Keyboard shortcuts", group: "do", keywords: ["keys"], action: { kind: "shortcuts" } },
+    ...(canInstall ? [{ id: "install", label: "Install banki", group: "do", keywords: ["app", "offline", "home screen"], action: { kind: "install" } } satisfies MenuCommand] : []),
   ];
   return [...goTo, ...todo];
 }

@@ -24,6 +24,7 @@
 - Backs up and restores everything as one file
 - Exports decks back to Anki (2.1.50+)
 - Works offline, no account, data stays on your device
+- Installs as an app (from `https` or `localhost`)
 
 ## Not yet
 

@@ -7,8 +7,10 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { startPwa } from "./shell/pwa";
 import { applyTheme, readThemePref } from "./shell/theme";
 
 applyTheme(readThemePref());
+startPwa();
 
 createRoot(document.getElementById("root")!).render(<App />);

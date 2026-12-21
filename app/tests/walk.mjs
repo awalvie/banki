@@ -69,6 +69,45 @@ async function importFile(page, file, { onAsk = 'Keep both', ask, state } = {}) 
 
 async function pressDown(page, key) { await page.keyboard.press(key); await sleep(500); }
 
+// The browser offers an install, a new version is ready, and the iPhone hint. A test browser
+// does none of these by itself, so fake what the app listens to.
+async function installStates(page, base, state) {
+  const about = async (name) => {
+    const button = (await page.$('[aria-label="About banki"]')) || (await byText(page, 'About banki'));
+    await button.click();
+    await sleep(500);
+    await state(name);
+    await pressDown(page, 'Escape');
+  };
+  const offer = () => page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {} })));
+
+  await offer();
+  await about('about with install');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await sleep(500);
+  await page.keyboard.type('install');
+  await sleep(400);
+  await state('command menu install');
+  await pressDown(page, 'Escape');
+
+  const userAgent = await page.browser().userAgent();
+  await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+  // A service worker with a new version waiting.
+  const fake = await page.evaluateOnNewDocument(() => {
+    const registration = { waiting: { postMessage() {} }, installing: null, active: null, addEventListener() {}, update: async () => {} };
+    const worker = { controller: {}, ready: Promise.resolve(registration), register: async () => registration, addEventListener() {} };
+    Object.defineProperty(Navigator.prototype, 'serviceWorker', { get: () => worker, configurable: true });
+  });
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(800);
+  await state('new version toast');
+  await about('about on iphone');
+  await page.removeScriptToEvaluateOnNewDocument(fake.identifier);
+  await page.setUserAgent(userAgent);
+}
+
 export default async function walk({ page, base, mode, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(800);
@@ -166,6 +205,8 @@ export default async function walk({ page, base, mode, state }) {
   await pressDown(page, 'Escape');
 
   const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
-  if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); }
+  if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }
+
+  await installStates(page, base, state);
   if (editorFailed) throw new Error('A card row did not open the card editor.');
 }

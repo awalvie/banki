@@ -237,6 +237,9 @@
   font-family: var(--font-ui);
 }
 
+/* The update toast stays until used, so it gives way to a sheet or dialog and its buttons. */
+body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidden; }
+
 .bk-root [data-sonner-toast][data-styled="true"] [data-button] { background: var(--bg); color: var(--text); border-radius: var(--radius-pill); font: 700 var(--text-sm) / 1 var(--font-display); height: var(--control-h-sm); min-width: var(--hit-min); padding: 0 var(--space-4); }
 
 @media (max-width: 759px) {

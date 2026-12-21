@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 
 // Make dist open from file:// : classic script, no crossorigin.
 const fileFriendly = (): Plugin => ({
@@ -37,10 +39,39 @@ const noWasmUrl = (): Plugin => ({
   },
 });
 
+// Writes dist/sw.js: src/pwa/sw.js with every built file, its hash, and a version made from them.
+// SQLite's wasm and the store worker are inside the main script (both inlined), so they are in the list.
+const serviceWorker = (): Plugin => {
+  let out = "";
+  return {
+    name: "service-worker",
+    apply: "build",
+    configResolved: (config) => {
+      out = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(out, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+        // Each browser with a service worker reads woff2, so the woff copies stay on the server.
+        .filter((path) => path !== "sw.js" && !path.endsWith(".woff"))
+        .sort()
+        .map((path) => [
+          // Some servers redirect index.html to the folder, so keep the page under the folder's address.
+          path === "index.html" ? "./" : path,
+          `sha256-${createHash("sha256").update(readFileSync(join(out, path))).digest("base64")}`,
+        ]);
+      const code = readFileSync(resolve(import.meta.dirname, "src/pwa/sw.js"), "utf8");
+      const version = createHash("sha256").update(code + JSON.stringify(files)).digest("hex").slice(0, 12);
+      writeFileSync(join(out, "sw.js"), `const VERSION = "${version}";\nconst FILES = ${JSON.stringify(files)};\n${code}`);
+    },
+  };
+};
+
 export default defineConfig({
   base: "./",
-  define: { __VERSION__: JSON.stringify((JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version) },
-  plugins: [react(), fileFriendly(), inlineWasm(), noWasmUrl()],
+  define: { __VERSION__: JSON.stringify((JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8")) as { version: string }).version) },
+  plugins: [react(), fileFriendly(), inlineWasm(), noWasmUrl(), serviceWorker()],
   worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl()] },
   build: {
     modulePreload: false,
