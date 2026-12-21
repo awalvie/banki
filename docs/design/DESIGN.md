@@ -100,6 +100,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
 - **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
 - **Done for today.** On the scene: "<Deck> is done for today.", the run's count and time, when the next card is due, **Study <other deck> next**, **Back to decks** and **Study 10 more**.
+- **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time, for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
 
 ## Building

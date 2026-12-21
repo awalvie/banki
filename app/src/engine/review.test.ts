@@ -138,7 +138,8 @@ describe("a run", () => {
     await run.rate("good");
     await run.rate("again");
     await run.rate("easy");
-    expect(run.current()?.front).toBe("f0");
+    // Only learning cards are left: the one due soonest comes first.
+    expect(run.current()?.front).toBe("f1");
     const back: string[] = [];
     for (let u = await run.undo(); u; u = await run.undo()) back.push(`${u.rating} ${u.card?.front}`);
     expect(back).toEqual(["easy f2", "again f1", "good f0"]);

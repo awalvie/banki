@@ -11,7 +11,10 @@ const LEARN_AHEAD_MS = 20 * 60_000;
 const MAX_ANSWER_MS = 60_000;
 const DAY = 86_400_000;
 
-/** A review run of one deck: the cards that are due, and the new cards that are left for today. */
+/**
+ * A review run of one deck: the cards that are due, and the new cards that are left for today.
+ * The order is Anki's: a learning card that is due, then the other cards, then a learning card that is due soon.
+ */
 export interface Run {
   deckId: number;
   /** The card to review now. null when the run is over. */
@@ -33,11 +36,14 @@ export interface Run {
    * Save a rating at once. A card that is still due soon comes back later in the run.
    * A call while another write is running does nothing, so a held key cannot rate two cards.
    * A card banki cannot show (see `canShow`) is never rated.
+   * When the card changed since it was shown (an import or a restore), nothing is saved and the run reads it again.
    */
   rate(rating: Rating): Promise<void>;
   /**
    * Take back the last rating, back to the start of the run. null when there is none.
-   * `card` is null when that card was deleted since: there is nothing to restore.
+   * `card` is null when that card or its review was removed since: there is nothing to restore.
+   * A schedule that changed since the rating (an update import) stays; only the review goes.
+   * A write that fails keeps the Undo.
    */
   undo(): Promise<{ rating: Rating; card: Card | null } | null>;
   /** Leave the current card for later: no rating, no change. It is not shown again in this run. */
@@ -77,20 +83,49 @@ export const deckCounts = (now: number): { sql: string; params: SqlValue[] } => 
 /** How many new cards the deck lets in today, as far as the cards go. */
 export const newToday = (perDay: number, introduced: number, available: number) => Math.max(0, Math.min(perDay - introduced, available));
 
-const updateSchedule = (id: number, s: Schedule): Statement => ({
-  sql: `UPDATE card SET state = ?, due = ?, stability = ?, difficulty = ?, reps = ?, lapses = ?, step = ?, last_review = ?, modified_at = ? WHERE id = ?`,
-  params: [s.state, s.due, s.stability, s.difficulty, s.reps, s.lapses, s.step, s.last_review, s.modified_at, id],
-});
-
 const KIND: Record<Schedule["state"], string> = { new: "learn", learning: "learn", review: "review", relearning: "relearn" };
 
-type Shown = { card: Card; schedule: Schedule; shownAt: number };
-type Done = { cardId: number; rating: Rating; before: Schedule; ms: number };
+/**
+ * A card in the run. `guid` and `ord` say which card it is: after a restore the same id can hold another card.
+ * `learnAt` places a learning card by its due time; it is null for every other card.
+ */
+type Entry = { id: number; guid: string; ord: number; learnAt: number | null };
+type Shown = { entry: Entry; card: Card; schedule: Schedule; shownAt: number };
+type Done = { entry: Entry; rating: Rating; before: Schedule; after: Schedule; reviewId: number; reviewedAt: number; ms: number };
+
+const SCHEDULE_KEYS = SCHEDULE_COLUMNS.split(", ") as (keyof Schedule)[];
+const SAME_CARD = "card.id = ? AND card.ord = ? AND card.note_id = (SELECT id FROM note WHERE guid = ?)";
+const sameCard = (e: Entry): SqlValue[] => [e.id, e.ord, e.guid];
+
+/** The card is still this card, with this schedule. An import or a restore changes that. */
+const unchanged = (e: Entry, s: Schedule): { sql: string; params: SqlValue[] } => ({
+  sql: `${SAME_CARD} AND ${SCHEDULE_KEYS.map((k) => `card.${k} IS ?`).join(" AND ")}`,
+  params: [...sameCard(e), ...SCHEDULE_KEYS.map((k) => s[k])],
+});
+
+/** Writes the schedule `to`, only over the schedule `from`. */
+const updateSchedule = (e: Entry, from: Schedule, to: Schedule): Statement => {
+  const where = unchanged(e, from);
+  return { sql: `UPDATE card SET ${SCHEDULE_KEYS.map((k) => `${k} = ?`).join(", ")} WHERE ${where.sql}`, params: [...SCHEDULE_KEYS.map((k) => to[k]), ...where.params] };
+};
+
+/** The row one rating wrote. The id alone is not enough after a restore. */
+const RATING_ROW = "id = ? AND card_id = ? AND reviewed_at = ? AND before = ?";
+const ratingRow = (d: Done): SqlValue[] => [d.reviewId, d.entry.id, d.reviewedAt, JSON.stringify(d.before)];
+
+const isLearning = (state: Schedule["state"]) => state === "learning" || state === "relearning";
 
 export function createReviews({ store, clock, scheduler, getCard }: { store: Store; clock: Clock; scheduler: Scheduler; getCard: (id: number) => Promise<Card | null> }) {
-  const ids = async (sql: string, params: SqlValue[]) => (await store.all<{ id: number }>(sql, params)).map((r) => r.id);
+  /** The cards that `where` picks, as entries of a run. */
+  const entries = async (where: string, params: SqlValue[]): Promise<Entry[]> => {
+    const rows = await store.all<{ id: number; guid: string; ord: number; state: Schedule["state"]; due: number | null }>(
+      `SELECT card.id, note.guid, card.ord, card.state, card.due FROM card JOIN note ON note.id = card.note_id WHERE ${where}`,
+      params,
+    );
+    return rows.map((r) => ({ id: r.id, guid: r.guid, ord: r.ord, learnAt: isLearning(r.state) ? r.due : null }));
+  };
 
-  async function makeRun(deckId: number, queue: number[]): Promise<Run> {
+  async function makeRun(deckId: number, queue: Entry[]): Promise<Run> {
     let shown: Shown | null = null;
     const done: Done[] = [];
     let skipped = 0;
@@ -106,26 +141,42 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       }
     };
 
-    /** Show the first card in the queue. A card that is gone from the store, or paused, is dropped. */
-    const load = async () => {
+    const remove = (id: number) => queue.splice(0, queue.length, ...queue.filter((e) => e.id !== id));
+    const learning = () => queue.filter((e) => e.learnAt !== null).sort((a, b) => a.learnAt! - b.learnAt!);
+
+    /** A learning card that is due, else the next other card, else the learning card that is due soonest. */
+    const pick = (now: number) => {
+      const [first] = learning();
+      return first && first.learnAt! <= now ? first : (queue.find((e) => e.learnAt === null) ?? first);
+    };
+
+    /** Show `keep`, or else the card whose turn it is. A card that is gone from the store, or paused since the run began, is dropped. */
+    const load = async (keep = shown && queue.includes(shown.entry) ? shown.entry : null) => {
       while (queue.length > 0) {
-        const id = queue[0];
-        const card = await getCard(id);
-        const [row] = card ? await store.all<Schedule>(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE id = ?`, [id]) : [];
-        // A card paused since the run began leaves it.
+        const now = clock.now();
+        const entry = keep && queue.includes(keep) ? keep : pick(now);
+        const card = await getCard(entry.id);
+        const [row] = card ? await store.all<Schedule>(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE ${SAME_CARD}`, sameCard(entry)) : [];
         if (!card || !row || card.paused) {
-          queue.shift();
+          queue.splice(queue.indexOf(entry), 1);
           continue;
         }
-        const now = clock.now();
-        shown = { card, schedule: row, shownAt: shown?.card.id === id ? shown.shownAt : now };
+        shown = { entry, card, schedule: row, shownAt: shown?.entry === entry ? shown.shownAt : now };
         return;
       }
       shown = null;
     };
     await load();
 
-    const stillDue = (s: Schedule, now: number) => s.state !== "review" && s.state !== "new" && s.due !== null && s.due < now + LEARN_AHEAD_MS;
+    const stillDue = (s: Schedule, now: number) => isLearning(s.state) && s.due !== null && s.due < now + LEARN_AHEAD_MS;
+
+    /** The card changed under the run. It stays, at its new place, only when it is still to review. */
+    const readAgain = async (entry: Entry) => {
+      remove(entry.id);
+      const due = dueCondition(clock.now());
+      queue.unshift(...(await entries(`${SAME_CARD} AND (card.state = 'new' AND card.suspended = 0 OR ${due.sql})`, [...sameCard(entry), ...due.params])));
+      await load(null);
+    };
 
     return {
       deckId,
@@ -140,57 +191,82 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         const gap = (r: Rating) => (out[r].state === "review" ? daysAhead(out[r].due!, now) * DAY : out[r].due! - now);
         return { again: gap("again"), hard: gap("hard"), good: gap("good"), easy: gap("easy") };
       },
-      summary: () => ({ cards: new Set(done.map((d) => d.cardId)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
+      summary: () => ({ cards: new Set(done.map((d) => d.entry.id)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
       canUndo: () => done.length > 0,
 
       rate: (rating) =>
         exclusive(async () => {
           if (!shown) throw new Error("There is no card to rate.");
-          const { card, schedule, shownAt } = shown;
+          const { entry, card, schedule, shownAt } = shown;
           if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
           const now = clock.now();
           const after = scheduler.outcomes(schedule, now)[rating];
           const ms = Math.min(Math.max(0, now - shownAt), MAX_ANSWER_MS);
+          const before = JSON.stringify(schedule);
+          // One transaction. No row is written when the card is not the one that was shown.
           await store.batch([
-            updateSchedule(card.id, after),
+            updateSchedule(entry, schedule, after),
             {
-              sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) VALUES (?, ?, ?, ?, ?, ?)",
-              params: [card.id, now, RATINGS.indexOf(rating) + 1, KIND[schedule.state], ms, JSON.stringify(schedule)],
+              sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0",
+              params: [card.id, now, RATINGS.indexOf(rating) + 1, KIND[schedule.state], ms, before],
             },
           ]);
-          done.push({ cardId: card.id, rating, before: schedule, ms });
-          queue.shift();
-          if (stillDue(after, now)) queue.push(card.id);
-          await load();
+          const saved = unchanged(entry, after);
+          const [{ id }] = await store.all<{ id: number | null }>(
+            `SELECT MAX(id) AS id FROM review WHERE card_id = ? AND reviewed_at = ? AND before = ? AND EXISTS (SELECT 1 FROM card WHERE ${saved.sql})`,
+            [card.id, now, before, ...saved.params],
+          );
+          if (id === null) return readAgain(entry);
+          done.push({ entry, rating, before: schedule, after, reviewId: id, reviewedAt: now, ms });
+          remove(card.id);
+          if (stillDue(after, now)) {
+            let learnAt = after.due!;
+            // As Anki: with only learning cards left, the card just rated waits behind the next one, not to show twice in a row.
+            const [next] = learning();
+            if (queue.every((e) => e.learnAt !== null) && next && next.learnAt! >= learnAt && next.learnAt! + 1000 < now + LEARN_AHEAD_MS) learnAt = next.learnAt! + 1000;
+            queue.push({ ...entry, learnAt });
+          }
+          await load(null);
         }, undefined),
 
       undo: () =>
         exclusive(async () => {
-          const last = done.pop();
+          const last = done.at(-1);
           if (!last) return null;
-          queue.splice(0, queue.length, ...queue.filter((id) => id !== last.cardId));
-          // The card may be gone, deleted since the rating. Then there is nothing to put back.
-          const card = await getCard(last.cardId);
-          if (card) {
-            // Anki rows come before banki's, so this card's newest review is the rating being taken back.
+          const { entry } = last;
+          // The card or the rating may be gone: deleted, or replaced by a restore. Then there is nothing to put back.
+          const [there] = (await getCard(entry.id))
+            ? await store.all(`SELECT 1 FROM review WHERE ${RATING_ROW} AND EXISTS (SELECT 1 FROM card WHERE ${SAME_CARD})`, [...ratingRow(last), ...sameCard(entry)])
+            : [];
+          if (there) {
             await store.batch([
-              updateSchedule(last.cardId, last.before),
-              { sql: "DELETE FROM review WHERE id = (SELECT MAX(id) FROM review WHERE card_id = ?)", params: [last.cardId] },
+              updateSchedule(entry, last.after, last.before),
+              { sql: `DELETE FROM review WHERE ${RATING_ROW} AND EXISTS (SELECT 1 FROM card WHERE ${SAME_CARD})`, params: [...ratingRow(last), ...sameCard(entry)] },
             ]);
-            queue.unshift(last.cardId);
           }
-          await load();
-          return { rating: last.rating, card: card ? await getCard(last.cardId) : null };
+          // Only now: a write that failed keeps the Undo.
+          done.pop();
+          remove(entry.id);
+          if (there) {
+            // After an update import the schedule is not `before`, so the card's place comes from the store.
+            const [current] = await entries(SAME_CARD, sameCard(entry));
+            const restored = unchanged(entry, last.before);
+            const [kept] = await store.all(`SELECT 1 FROM card WHERE ${restored.sql}`, restored.params);
+            const back = kept ? entry : current;
+            queue.unshift(back);
+            await load(back);
+          } else await load();
+          return { rating: last.rating, card: there ? await getCard(entry.id) : null };
         }, null),
 
       skip: () =>
         exclusive(async () => {
-          queue.shift();
+          if (shown) queue.splice(queue.indexOf(shown.entry), 1);
           skipped++;
           await load();
         }, undefined),
 
-      refresh: () => exclusive(load, undefined),
+      refresh: () => exclusive(() => load(), undefined),
     };
   }
 
@@ -207,7 +283,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
 
   /** New cards of a deck that are not paused, in the order they were made (imports: Anki's order). */
   const newCards = (deckId: number, limit: number) =>
-    ids("SELECT id FROM card WHERE deck_id = ? AND suspended = 0 AND state = 'new' ORDER BY position IS NULL, position, id LIMIT ?", [deckId, limit]);
+    entries("card.deck_id = ? AND card.suspended = 0 AND card.state = 'new' ORDER BY card.position IS NULL, card.position, card.id LIMIT ?", [deckId, limit]);
 
   return {
     /** Studying a deck studies its sub-decks too. Each deck lets in its own number of new cards. */
@@ -217,19 +293,18 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       const due = dueCondition(now);
       const where = `card.deck_id IN (${decks.map(() => "?").join(", ")}) AND ${due.sql}`;
       const params = [...decks.map((d) => d.id), ...due.params];
-      const learning = await ids(`SELECT id FROM card WHERE ${where} AND card.state IN ('learning', 'relearning') ORDER BY due, id`, params);
-      const reviews = await ids(`SELECT id FROM card WHERE ${where} AND card.state = 'review' ORDER BY due, id`, params);
-      const fresh: number[] = [];
+      const cards = await entries(`${where} ORDER BY card.due, card.id`, params);
+      const fresh: Entry[] = [];
       for (const deck of decks) {
         const [{ n }] = await store.all<{ n: number }>(`SELECT ${introducedToday("?")} AS n`, [deck.id, dayStart(now)]);
         fresh.push(...(await newCards(deck.id, Math.max(0, deck.new_per_day - n))));
       }
-      return makeRun(deckId, [...learning, ...reviews, ...fresh]);
+      return makeRun(deckId, [...cards, ...fresh]);
     },
 
     /** A run of the next `count` new cards of the deck and its sub-decks, past today's limit. */
     async studyMore(deckId: number, count: number) {
-      const queue: number[] = [];
+      const queue: Entry[] = [];
       for (const deck of await tree(deckId)) queue.push(...(await newCards(deck.id, Math.max(0, count) - queue.length)));
       return makeRun(deckId, queue);
     },
