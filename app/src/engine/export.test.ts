@@ -40,7 +40,7 @@ const snapshot = async (store: Store) => ({
 const topDeck = async (engine: Engine) => (await engine.listDecks())[0];
 
 describe("export: a deck as an Anki package", () => {
-  it.each(["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg"])(
+  it.each(["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg", "templates.apkg"])(
     "%s: export, then import into an empty banki, gives the same data",
     async (file) => {
       const a = await setup();
@@ -111,7 +111,7 @@ describe("export: a deck as an Anki package", () => {
   it.runIf(process.env.EXPORT_DIR)("writes the exports for the Anki check", async () => {
     const dir = process.env.EXPORT_DIR!;
     mkdirSync(dir, { recursive: true });
-    for (const file of ["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "image-occlusion.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg", "collection.colpkg"]) {
+    for (const file of ["basic-new.apkg", "fsrs-new.apkg", "sm2-new.apkg", "cloze.apkg", "reversed-and-typein.apkg", "image-occlusion.apkg", "media.apkg", "subdecks.apkg", "suspended.apkg", "basic-legacy.apkg", "templates.apkg", "collection.colpkg"]) {
       const { engine } = await setup();
       await engine.importApkg(bytesOf(file));
       // A banki-made card beside the imported ones, so the check also covers a deck with two note types.

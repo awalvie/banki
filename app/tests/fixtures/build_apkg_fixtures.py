@@ -550,6 +550,89 @@ def build_hard():
     w.close()
 
 
+def build_templates():
+    """Note types whose templates are not "field 1, then field 2" (issue #29). The manifest also keeps the
+    question and answer Anki itself renders for each card, to compare banki with.
+    """
+    w = Work("templates")
+
+    def note_type(name, fields, templates, cloze=False):
+        models = w.col.models
+        m = models.new(name)
+        if cloze:
+            m["type"] = 1
+        for field in fields:
+            models.add_field(m, models.new_field(field))
+        for i, (front, back) in enumerate(templates):
+            t = models.new_template(f"Card {i + 1}")
+            t["qfmt"], t["afmt"] = front, back
+            models.add_template(m, t)
+        models.add_dict(m)
+
+    answer = "{{FrontSide}}\n\n<hr id=answer>\n\n"
+    note_type("Meaning first", ["Word", "Meaning"], [("{{Meaning}}", answer + "{{Word}}")])
+    note_type(
+        "Basic with id",
+        ["Id", "Front", "Back", "Example"],
+        [("<div class=big>{{Front}}</div>", answer + "{{Back}}{{#Example}}<p><i>{{Example}}</i></p>{{/Example}}")],
+    )
+    note_type(
+        "Filters",
+        ["Reading", "Meaning", "Note", "Clue"],
+        [
+            (
+                "<!-- the word {{Gone}} -->{{kanji:Reading}}{{#Clue}}<br>{{hint:Clue}}{{/Clue}}",
+                answer + "{{furigana:Reading}}<br>{{kana:Reading}}<br>{{text:Meaning}}{{^Note}}<br>no note{{/Note}}{{Note}}",
+            )
+        ],
+    )
+    note_type("Typed", ["Question", "Answer"], [("{{Question}}\n{{type:Answer}}", "{{Question}}\n<hr id=answer>\n{{type:Answer}}")])
+    note_type("Scripted", ["Front", "Back"], [("{{Front}}<script>document.title = 1</script>", answer + "{{Back}}")])
+    note_type("Two ways", ["Front", "Back", "Extra"], [("{{Front}}", answer + "{{Back}}"), ("{{Extra}}", answer + "{{Front}}")])
+    note_type(
+        "Cloze with header",
+        ["Header", "Text", "Extra"],
+        [("{{Header}}<br>{{cloze:Text}}", "{{Header}}<br>{{cloze:Text}}<br>{{Extra}}")],
+        cloze=True,
+    )
+
+    note_type("Capital", ["Country", "Capital"], [("Capital of {{Country}}?", answer + "{{Capital}}")])
+    note_type(
+        "Flag",
+        ["Flag", "Country"],
+        [('<div class=head>Geography</div><div style="color: teal">Flag of <b>{{Country}}</b>?</div>', answer + "{{Flag}}")],
+    )
+    w.note("Capital", ["Norway", "Oslo"])
+    w.note("Flag", ["red, white and blue", "Norway"])
+    w.note("Meaning first", ["hund", "dog"])
+    w.note("Basic with id", ["0001", "katt", "cat", "En katt sover"])
+    w.note("Filters", ["日本語[にほんご] を 話[はな]す", "to <b>speak</b> Japanese", "", "a language"])
+    w.note("Typed", ["to remember (typed)", "huske"])
+    w.note("Scripted", ["skrift", "script"])
+    w.note("Basic", [r"\(x^2\)", "x squared"])
+    w.note("Basic", ["pi", "[latex]\\pi[/latex]"])
+    two = w.note("Two ways", ["bil", "car", "a vehicle"])
+    w.note("Cloze with header", ["Verb", "Jeg {{c1::leser}} en bok.", "to read"])
+    # Card 2 of "Two ways" loses its front after it is made. Anki keeps the card until "Empty Cards".
+    two.fields[2] = ""
+    w.col.update_note(two)
+    rendered = []
+    for cid in sorted(w.col.find_cards("")):
+        c = w.col.get_card(cid)
+        render = c.render_output()
+        rendered.append(
+            {
+                "type": c.note_type()["name"],
+                "ord": c.ord,
+                "question": render.question_text,
+                "answer": render.answer_text,
+            }
+        )
+    w.export("templates.apkg")
+    manifest["templates.apkg"]["rendered"] = rendered
+    w.close()
+
+
 def build_bad_files():
     (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
     data = (OUT / "basic-new.apkg").read_bytes()
@@ -582,6 +665,7 @@ def main():
         build_moved,
         build_same_guid,
         build_hard,
+        build_templates,
         build_bad_files,
     )
     for build in builders:

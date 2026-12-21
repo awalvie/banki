@@ -971,6 +971,220 @@
    }
   ]
  },
+ "templates.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "0001",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "Norway",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "Verb",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 11
+   },
+   {
+    "front": "\\(x^2\\)",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 8
+   },
+   {
+    "front": "bil",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 10
+   },
+   {
+    "front": "bil",
+    "deck": "Norsk ord",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 10
+   },
+   {
+    "front": "hund",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "pi",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 9
+   },
+   {
+    "front": "red, white and blue",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "skrift",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 7
+   },
+   {
+    "front": "to remember (typed)",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 6
+   },
+   {
+    "front": "日本語[にほんご] を 話[はな]す",
+    "deck": "Norsk ord",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   }
+  ],
+  "rendered": [
+   {
+    "type": "Capital",
+    "ord": 0,
+    "question": "Capital of Norway?",
+    "answer": "Capital of Norway?\n\n<hr id=answer>\n\nOslo"
+   },
+   {
+    "type": "Flag",
+    "ord": 0,
+    "question": "<div class=head>Geography</div><div style=\"color: teal\">Flag of <b>Norway</b>?</div>",
+    "answer": "<div class=head>Geography</div><div style=\"color: teal\">Flag of <b>Norway</b>?</div>\n\n<hr id=answer>\n\nred, white and blue"
+   },
+   {
+    "type": "Meaning first",
+    "ord": 0,
+    "question": "dog",
+    "answer": "dog\n\n<hr id=answer>\n\nhund"
+   },
+   {
+    "type": "Basic with id",
+    "ord": 0,
+    "question": "<div class=big>katt</div>",
+    "answer": "<div class=big>katt</div>\n\n<hr id=answer>\n\ncat<p><i>En katt sover</i></p>"
+   },
+   {
+    "type": "Filters",
+    "ord": 0,
+    "question": "<!-- the word {{Gone}} -->日本語 を話す<br>\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint0a37cbcd14de1a55').style.display='block';\nreturn false;\" draggable=false>\nClue</a>\n<div id=\"hint0a37cbcd14de1a55\" class=hint style=\"display: none\">a language</div>\n",
+    "answer": "<!-- the word {{Gone}} -->日本語 を話す<br>\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint0a37cbcd14de1a55').style.display='block';\nreturn false;\" draggable=false>\nClue</a>\n<div id=\"hint0a37cbcd14de1a55\" class=hint style=\"display: none\">a language</div>\n\n\n<hr id=answer>\n\n<ruby><rb>日本語</rb><rt>にほんご</rt></ruby> を<ruby><rb>話</rb><rt>はな</rt></ruby>す<br>にほんご をはなす<br>to speak Japanese<br>no note"
+   },
+   {
+    "type": "Typed",
+    "ord": 0,
+    "question": "to remember (typed)\n[[type:Answer]]",
+    "answer": "to remember (typed)\n<hr id=answer>\n[[type:Answer]]"
+   },
+   {
+    "type": "Scripted",
+    "ord": 0,
+    "question": "skrift<script>document.title = 1</script>",
+    "answer": "skrift<script>document.title = 1</script>\n\n<hr id=answer>\n\nscript"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "\\(x^2\\)",
+    "answer": "\\(x^2\\)\n\n<hr id=answer>\n\nx squared"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "pi",
+    "answer": "pi\n\n<hr id=answer>\n\n<img class=latex alt=\"&#x5C;pi\" src=\"latex-6ac47b6d7372b4087583cfd048d20f4c1571f5cf.png\">LaTeX image generation is disabled in the preferences."
+   },
+   {
+    "type": "Two ways",
+    "ord": 0,
+    "question": "bil",
+    "answer": "bil\n\n<hr id=answer>\n\ncar"
+   },
+   {
+    "type": "Two ways",
+    "ord": 1,
+    "question": "<div>The front of this card is blank.<br><a href='https://docs.ankiweb.net/templates/errors.html#front-of-card-is-blank'>More information</a></div>",
+    "answer": "<div>The front of this card is blank.<br><a href='https://docs.ankiweb.net/templates/errors.html#front-of-card-is-blank'>More information</a></div>"
+   },
+   {
+    "type": "Cloze with header",
+    "ord": 0,
+    "question": "Verb<br>Jeg <span class=\"cloze\" data-cloze=\"leser\" data-ordinal=\"1\">[...]</span> en bok.",
+    "answer": "Verb<br>Jeg <span class=\"cloze\" data-ordinal=\"1\">leser</span> en bok.<br>to read"
+   }
+  ]
+ },
  "not-a-deck.txt": {
   "note": "plain text"
  },

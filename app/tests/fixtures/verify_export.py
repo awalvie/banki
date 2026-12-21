@@ -2,6 +2,8 @@
 
 Run it with `just verify-export` (needs nix). It exports every fixture through banki's engine first.
 Usage: verify_export.py FILE.apkg ...
+An export of `templates.apkg` is also compared with that fixture, and a difference fails the run: Anki must see
+the same fields and templates, and render the same question and answer for each card.
 """
 
 import sys
@@ -21,15 +23,55 @@ def day(col, due):
     return time.strftime("%Y-%m-%d", time.localtime(time.time() + (due - col.sched.today) * 86400))
 
 
+SOURCE = Path(__file__).resolve().parent / "apkg" / "templates.apkg"
+
+
+def load(col, path):
+    col.import_anki_package(
+        ImportAnkiPackageRequest(
+            package_path=str(path),
+            options=ImportAnkiPackageOptions(with_scheduling=True, with_deck_configs=True),
+        )
+    )
+
+
+def templated(col):
+    """What each card is made of and what Anki renders for it, by note guid and card number."""
+    out = {}
+    for cid in col.find_cards(""):
+        card = col.get_card(cid)
+        note = card.note()
+        kind = note.note_type()
+        render = card.render_output()
+        out[(note.guid, card.ord)] = (
+            note.fields,
+            [f["name"] for f in kind["flds"]],
+            [(t["qfmt"], t["afmt"]) for t in kind["tmpls"]],
+            kind["css"],
+            render.question_text,
+            render.answer_text,
+        )
+    return out
+
+
+def compare_with_source(col):
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Collection(f"{tmp}/collection.anki2")
+        load(source, SOURCE)
+        want, have = templated(source), templated(col)
+        source.close()
+    different = [key for key in want if have.get(key) != want[key]]
+    if different:
+        sys.exit(f"FAIL: {len(different)} of {len(want)} cards differ from {SOURCE.name}: {different}")
+    print(f"same fields, templates and rendered sides as {SOURCE.name}: {len(want)} cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
-        col.import_anki_package(
-            ImportAnkiPackageRequest(
-                package_path=path,
-                options=ImportAnkiPackageOptions(with_scheduling=True, with_deck_configs=True),
-            )
-        )
+        load(col, path)
+        if Path(path).name.startswith("templates."):
+            compare_with_source(col)
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})
