@@ -18,6 +18,13 @@ export type TestPackage = {
   creationOffset?: number;
   rollover?: number;
   cards: TestCard[];
+  /** A note type of your own for every note, in place of Basic. `second` adds a second template and its card. */
+  model?: { fields: string[]; front: string; back: string; type?: number; more?: [front: string, back: string][]; second?: [front: string, back: string] };
+  /** The field values of every note. */
+  values?: string[];
+  media?: Record<string, Uint8Array>;
+  /** As Anki stores them, with spaces around. */
+  tags?: string;
   reviews?: { id: number; card: number; ease: number; type?: number }[];
 };
 
@@ -31,7 +38,15 @@ const MODEL = {
 };
 
 /** An old-format Anki package with one deck "D". Card `i` has the id 5000 + i and the front "f<i>". */
-export async function apkg({ crt = CRT, creationOffset = -120, rollover = 4, cards, reviews = [] }: TestPackage) {
+export async function apkg({ crt = CRT, creationOffset = -120, rollover = 4, cards, model, values, tags = "", media = {}, reviews = [] }: TestPackage) {
+  const type = model
+    ? {
+        ...MODEL,
+        type: model.type ?? 0,
+        flds: model.fields.map((name, ord) => ({ name, ord })),
+        tmpls: [[model.front, model.back], ...(model.second ? [model.second] : []), ...(model.more ?? [])].map(([qfmt, afmt], ord) => ({ name: `Card ${ord + 1}`, ord, qfmt, afmt })),
+      }
+    : MODEL;
   const file = await openFile();
   await file.batch([
     "CREATE TABLE col (id integer primary key, crt integer, conf text, models text, decks text)",
@@ -40,15 +55,20 @@ export async function apkg({ crt = CRT, creationOffset = -120, rollover = 4, car
     "CREATE TABLE revlog (id integer primary key, cid integer, ease integer, ivl integer, lastIvl integer, factor integer, time integer, type integer)",
   ].map((sql) => ({ sql })));
   await file.batch([
-    ...insertRows("col", [{ id: 1, crt, conf: JSON.stringify({ schedVer: 2, rollover, creationOffset }), models: JSON.stringify({ 100: MODEL }), decks: JSON.stringify({ 10: { id: 10, name: "D", dyn: 0 } }) }]),
-    ...insertRows("notes", cards.map((_, i) => ({ id: i + 1, guid: `g${i}`, mid: 100, mod: 1000, tags: "", flds: `f${i}\x1fb${i}` }))),
-    ...insertRows("cards", cards.map((c, i) => ({
-      id: c.id ?? 5000 + i, nid: i + 1, did: 10, ord: 0, mod: c.mod ?? 1000, type: c.type ?? 0, queue: c.type ?? 0, due: c.due ?? i, ivl: c.ivl ?? 0,
+    ...insertRows("col", [{ id: 1, crt, conf: JSON.stringify({ schedVer: 2, rollover, creationOffset }), models: JSON.stringify({ 100: type }), decks: JSON.stringify({ 10: { id: 10, name: "D", dyn: 0 } }) }]),
+    ...insertRows("notes", cards.map((_, i) => ({ id: i + 1, guid: `g${i}`, mid: 100, mod: 1000, tags, flds: values?.join("\x1f") ?? `f${i}\x1fb${i}` }))),
+    ...insertRows("cards", type.tmpls.flatMap((_, ord) => cards.map((c, i) => ({
+      id: (c.id ?? 5000 + i) + ord * 1000, nid: i + 1, did: 10, ord, mod: c.mod ?? 1000, type: c.type ?? 0, queue: c.type ?? 0, due: c.due ?? i, ivl: c.ivl ?? 0,
       factor: c.factor ?? 2500, reps: c.type ? 3 : 0, lapses: 0, odue: 0, odid: 0, flags: 0, data: c.data ?? "",
-    }))),
+    })))),
     ...insertRows("revlog", reviews.map((r) => ({ id: r.id, cid: r.card, ease: r.ease, ivl: 1, lastIvl: 0, factor: 2500, time: 1000, type: r.type ?? 1 }))),
   ]);
-  const zip = { "collection.anki21": await file.file(), media: new TextEncoder().encode("{}") };
+  const names = Object.keys(media);
+  const zip: Record<string, Uint8Array> = {
+    "collection.anki21": await file.file(),
+    media: new TextEncoder().encode(JSON.stringify(Object.fromEntries(names.map((name, i) => [i, name])))),
+    ...Object.fromEntries(names.map((name, i) => [String(i), media[name]])),
+  };
   await file.close();
   return zipSync(zip);
 }

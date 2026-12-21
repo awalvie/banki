@@ -1,4 +1,4 @@
-import { mediaKeptBy, safeMediaName } from "./apkg/media";
+import { fieldAddresses, mediaKeptBy, mediaKeptByFields, safeMediaName } from "./apkg/media";
 import { noteTypeTexts } from "./kept-note-type";
 import type { Statement, Store } from "./store";
 
@@ -27,7 +27,7 @@ export async function readMedia(store: Store, names: string[]): Promise<Map<stri
 /**
  * The statements that drop the decks deleted before `cutoff`, and then the files no note uses.
  * Media has no owner: one file can serve notes in many decks, so a file goes only when no note
- * that stays names it, in its fields or in the templates and CSS of its note type. A name that starts with `_`
+ * that stays names it, in its fields or in the templates and CSS of its note type (also a field that a template uses as a file address). A name that starts with `_`
  * never goes: Anki keeps such files for templates, which may build the name in a script. A deleted deck inside its Undo time stays, and so do its files.
  * Nothing runs unless a deck has expired or a note went or changed since the last run (`pending_cleanup`, set by triggers),
  * so a normal start reads no notes. Run as one batch, at start-up: a card deleted in an earlier session cannot be undone, so its files are free.
@@ -45,7 +45,16 @@ export async function purgeStatements(store: Store, cutoff: number): Promise<Sta
   const used = new Set<string>();
   const use = (text: string) => { for (const name of mediaKeptBy(text)) used.add(name); };
   for (const { fields } of notes) (JSON.parse(fields) as string[]).forEach(use);
-  for (const { source } of types) noteTypeTexts(JSON.parse(source)).forEach(use);
+  for (const { source } of types) {
+    const type = JSON.parse(source);
+    noteTypeTexts(type).forEach(use);
+    // A template that names a file from a field: read the fields of its notes again. Few note types do this.
+    const addresses = fieldAddresses(noteTypeTexts(type));
+    if (addresses.length === 0) continue;
+    for (const { fields } of await store.all<{ fields: string }>(`SELECT fields FROM note WHERE source = ? AND ${stays}`, [source, cutoff])) {
+      for (const name of mediaKeptByFields(addresses, type.fields, JSON.parse(fields))) used.add(name);
+    }
+  }
   const unused = (await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name).filter((name) => !name.startsWith("_") && !used.has(name));
   return [
     { sql: "DELETE FROM deck WHERE deleted_at < ?", params: [cutoff] },

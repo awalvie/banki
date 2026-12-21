@@ -613,7 +613,7 @@ describe("notes behind cards", () => {
   ) => {
     await store.run(
       "INSERT INTO note (guid, kind, fields, field_names, mod, source) VALUES (?, ?, ?, ?, 0, ?)",
-      [`g-${kind}-${fields[0]}`, kind, JSON.stringify(fields), JSON.stringify(type?.names ?? []), type ? JSON.stringify({ templates: [{ front: type.front, back: type.back }] }) : null],
+      [`g-${kind}-${fields[0]}`, kind, JSON.stringify(fields), JSON.stringify(type?.names ?? []), type ? JSON.stringify({ kind: kind === "cloze" ? "cloze" : "normal", templates: [{ front: type.front, back: type.back }] }) : null],
     );
     const [{ id }] = await store.all<{ id: number }>("SELECT id FROM note WHERE guid = ?", [`g-${kind}-${fields[0]}`]);
     const ids: number[] = [];
@@ -715,7 +715,7 @@ describe("notes behind cards", () => {
     const [id] = await addNote(store, deck.id, "cloze", ["a book", "A {{c1::cat}} sat", "on a mat"], [0], type);
     expect(await engine.getCard(id)).toMatchObject({
       front: expect.stringContaining("A <span"),
-      back: 'A <span class="cloze">cat</span> sat<div class="cloze-extra">on a mat</div><div class="cloze-extra">a book</div>',
+      back: 'A <span class="cloze">cat</span> sat<div class="cloze-extra">on a mat a book</div>',
     });
   });
 

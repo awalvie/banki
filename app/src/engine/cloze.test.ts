@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clozeLayout, clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
+import { clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
 
 /** The tests follow the cases in Anki's own `rslib/src/cloze.rs` (fd8bcb46cefe). */
 const text = (html: string) => html.replace(/<[^>]*>/g, "");
@@ -98,19 +98,5 @@ describe("the parser's edge cases", () => {
 describe("unwrapClozes with nesting", () => {
   it("reads the words of nested clozes", () => {
     expect(unwrapClozes("{{c1::a {{c2::b::inner hint}}::outer hint}}")).toBe("a b");
-  });
-});
-
-describe("clozeLayout", () => {
-  const names = ["Text", "Back Extra"];
-  it("reads the stock type: Text is the cloze, Back Extra shows under the answer", () => {
-    expect(clozeLayout("{{cloze:Text}}", "{{cloze:Text}}<br>\n{{Back Extra}}", names)).toEqual({ text: 0, extras: [1] });
-  });
-  it("finds a cloze field that is not first, and every plain field of the answer in order", () => {
-    expect(clozeLayout("{{cloze:B}}", "{{c}}{{cloze:B}}{{#A}}{{A}}{{/A}} {{C}}", ["A", "B", "C"])).toEqual({ text: 1, extras: [0, 2] });
-  });
-  it("reads the first field, with no extras, when no template names a cloze", () => {
-    expect(clozeLayout("{{Front}}", "{{Back}}", ["Front", "Back"])).toEqual({ text: 0, extras: [] });
-    expect(clozeLayout("{{cloze:Gone}}", "{{Back Extra}}", names)).toEqual({ text: 0, extras: [] });
   });
 });

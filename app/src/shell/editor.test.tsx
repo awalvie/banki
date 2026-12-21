@@ -9,7 +9,8 @@ const change = vi.fn();
 vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], engine: {}, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
-  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", ...over,
+  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", cardsChanged: over.linked ? 2 : 1,
+  editable: over.kind === "cloze" || over.kind === "other" ? { front: null, back: null } : { front: over.front ?? "A ___", back: over.back ?? "A cat" }, ...over,
 });
 
 let root: Root | null = null;
@@ -39,9 +40,35 @@ describe("the card editor", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
+  it("shows a side it cannot edit as text, and writes only the other one", async () => {
+    await show(card({ back: "<div>A cat</div><div>En katt sover</div>", editable: { front: "A ___", back: null } }));
+    expect(document.querySelectorAll("textarea")).toHaveLength(1);
+    expect(document.body.textContent).toContain("banki can't edit this side yet.");
+    expect(document.body.textContent).toContain("En katt sover");
+    await act(async () => {
+      const [front] = document.querySelectorAll("textarea");
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(front, "A dog");
+      front.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press({ key: "Enter", ctrlKey: true });
+    const editCard = vi.fn();
+    change.mock.calls[0][0]({ editCard });
+    expect(editCard).toHaveBeenCalledWith(1, { front: "A dog" });
+  });
+
   it("tells a two-way card that both cards change", async () => {
     await show(card({ kind: "reversed", linked: true }));
     expect(document.body.textContent).toContain("Both cards change when you save.");
+  });
+
+  it("says how many cards change when there are more than two", async () => {
+    await show(card({ linked: true, cardsChanged: 3 }));
+    expect(document.body.textContent).toContain("All 3 cards change when you save.");
+  });
+
+  it("opens the stored field of a side that has words of its template", async () => {
+    await show(card({ front: "Capital of Norway?", editable: { front: "Norway", back: "A cat" } }));
+    expect(document.querySelector("textarea")!.value).toBe("Norway");
   });
 
   it("does not say it for a card on its own", async () => {

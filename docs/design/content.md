@@ -126,10 +126,13 @@ All strings below are new. They were not in the design flow.
 - Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused" ("1 card unpaused") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
 - Close with unsaved changes (add or edit): **Discard this card?** Buttons **Keep editing** (main) · **Discard** (danger)
-- Card editor, a card with a partner (two-way note): "Both cards change when you save." _(new)_
+- Card editor, a card with a partner (two-way note): "Both cards change when you save." With three or more: "All 3 cards change when you save.", with the number of cards that change. _(new)_
 - Card editor, read-only (opens from the pencil on a cloze card, or from a card row of a type banki cannot show): sheet title "Card", the text, no fields, one line why and **Close**. _(new)_
   - Cloze: "banki can't edit cloze cards yet."
   - Other types: "banki can't edit this card type yet."
+- A card side shows the words of the deck's own card template around the fields, as plain text ("Capital of Norway?"). The words are the deck's, not banki's. _(new)_
+- Card editor, a side with words and one field: the text box holds the field only.
+- Card editor, a side that is not one plain field (two fields, or a field its template changes): no text box for that side, the text the card shows, and "banki can't edit this side yet." under it. The other side stays editable. _(new)_
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
 - Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, then back to Decks. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
@@ -151,7 +154,7 @@ All strings below are new. They were not in the design flow.
 - Another deck has cards: a **Study World capitals next** button (primary; **Back to decks** moves to second place)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
-- Card type banki cannot show (image occlusion, scripts, LaTeX, text to speech): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
+- Card type banki cannot show (image occlusion, scripts, maths, LaTeX, text to speech, a blank front, a template banki cannot read): the card's plain text, then "banki can't show this card type yet." and **Skip**. The pencil is off. _(new)_
 - A card picture with no text of its own is read out as "Picture" (screen readers only). _(new)_
 - Image the deck does not hold: a small muted box with an image-off icon and "Image missing: house.png" (the image's alt text, else its file name) _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."

@@ -11,6 +11,7 @@ import { encodeKeptNoteType } from "../kept-note-type";
 import { memoryFromInterval, START_EASE, type Memory } from "../schedule";
 import { answersOf, changesSchedule } from "./answers";
 import { cardKey, type Existing, type ExistingCard } from "./existing";
+import { cardSides, type SideType } from "../sides";
 import { noteKindOf, type NoteKind } from "./note-kind";
 import type { ImportedDeck, UpdateCounts } from "./types";
 
@@ -238,6 +239,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   const renamed = new Set(renames.values());
 
   const kinds = new Map<number, NoteKind>();
+  const sideTypes = new Map<number, SideType>();
   const reviews = new Map<number, ReadReview[]>();
   for (const r of col.reviews) {
     const log = reviews.get(r.cardId);
@@ -329,7 +331,9 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const s = stats[at];
     s.cards++;
     if (card.state !== "new" || log.length > 0) s.withHistory++;
-    if (kind === "other") s.cannotShow++;
+    let sideType = sideTypes.get(type.id);
+    if (!sideType) sideTypes.set(type.id, (sideType = { cloze: type.kind === "cloze", fields: type.fields, templates: type.templates, originalStockKind: type.source.originalStockKind }));
+    if (!cardSides(sideType, card.template, note.fields, note.tags.length > 0).shown) s.cannotShow++;
     for (const field of note.fields) {
       const { images, sounds } = mediaRefs(field);
       for (const name of [...images, ...sounds]) if (media.has(name)) s.media.add(name);

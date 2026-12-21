@@ -13,8 +13,7 @@
  * rule (L131-L185: a `}}` inside `\( \)` or `\[ \]` does not close a cloze) is not here: banki does not show maths yet.
  * The wrapper spans are banki's own classes. Anki's `cloze-inactive` span is not needed.
  *
- * Which field holds the cloze, and which fields show under the answer, come from the note type's templates:
- * see `clozeLayout`.
+ * Which field holds the cloze, and which fields show with it, come from the note type's templates: see `sides.ts`.
  */
 
 type Node = string | Cloze;
@@ -110,32 +109,4 @@ export function unwrapClozes(text: string): string {
   const isShape = (n: Cloze) => typeof n.nodes[0] === "string" && n.nodes[0].startsWith(IMAGE_OCCLUSION);
   const words = (nodes: Node[]): string => nodes.map((n) => (typeof n === "string" ? n : isShape(n) ? "" : words(n.nodes))).join("");
   return words(parse(text));
-}
-
-/** Where a cloze note keeps its text, and which fields show under the answer. Indexes into the note's fields. */
-export type ClozeLayout = { text: number; extras: number[] };
-
-/**
- * Anki shows a cloze with `{{cloze:Field}}` in the template (`template_filters.rs` L91: the `cloze` filter, and
- * `template.rs` L214-L219: a replacement is `filters:field`, and the field is the last part). So the cloze field
- * is the one that tag names, not the first field. The back template then shows other fields with a plain `{{Field}}`
- * (the stock type shows `Back Extra` that way: `notetype/stock.rs` L182-L183). Those are the extras, in the order the
- * back template has them. With no such tag banki reads the first field and shows no extras.
- */
-export function clozeLayout(front: string, back: string, fieldNames: string[]): ClozeLayout {
-  const replacements = (template: string) =>
-    [...template.matchAll(/\{\{([^{}]*)\}\}/g)].flatMap(([, handle]) => {
-      const start = handle.trim();
-      if (/^[#/^!]/.test(start)) return [];
-      const parts = start.split(":");
-      return [{ key: parts[parts.length - 1], filters: parts.slice(0, -1) }];
-    });
-  const named = [...replacements(front), ...replacements(back)].find((r) => r.filters.includes("cloze"));
-  const text = named ? fieldNames.indexOf(named.key) : -1;
-  if (text < 0) return { text: 0, extras: [] };
-  const extras = replacements(back)
-    .filter((r) => r.filters.length === 0)
-    .map((r) => fieldNames.indexOf(r.key))
-    .filter((at, i, all) => at >= 0 && at !== text && all.indexOf(at) === i);
-  return { text, extras };
 }

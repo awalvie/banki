@@ -212,3 +212,36 @@ Code: `app/src/engine/export/`. Same pinned commit `fd8bcb46cefe`. The files are
 - **Review log**: `id` = time in ms (moved by 1 ms on a clash), `ease` = rating, `time` = answer time, `type` as `RevlogReviewKind` (`revlog/mod.rs` L65-80). banki keeps no interval or ease of a review row, so `ivl`, `lastIvl` and `factor` are 0. A reset and a cram review (kinds `reset`, `cram`) keep `factor` 0; set-due, filtered and rescheduling rows get 2500, so Anki does not read them as a reset or a cram review.
 - **Notes**: `sfld` is the first field and `csum` 0: Anki works both out again on import (`apkg/import/notes.rs` L434).
 - **Minimum Anki**: the manual says backups from 2.1.50 do not import into older Anki (`anki-manual` `src/backups.md` L48), and the `Support older Anki versions` option (`src/exporting.md` L61-66) is what makes the same new files. The Anki source has no version number for `.apkg` itself.
+
+## 13. Card templates
+
+Pinned commit `fd8bcb46cefe`, manual `src/templates/fields.md` and `generation.md` (read 2026-12-22). Code: `app/src/engine/template.ts` and `sides.ts`. Real Anki 26.09.4 renders the fixture `templates.apkg`; its output is in `manifest.json`.
+
+**The language** (`rslib/src/template.rs`)
+
+- A tag is `{{ ... }}`, taken up to the first `}}`. `<!-- ... -->` is a comment, and a tag inside it does nothing (`next_token`).
+- `#`, `^`, `/` open and close a conditional (`classify_handle`). A close that does not match, or a conditional that is not closed, is a template error (`parse_inner`).
+- In `a:b:Field` the field is the last part. The filter next to it runs first (`parse_inner`).
+- A template that starts with `{{=<% %>=}}` uses `<% %>` (`tokens`).
+- A field is empty when it holds only white space and `br` or `div` tags (`field_is_empty`).
+- A field name that is not known is an error, in a replacement and in a conditional (`render_into`, `evaluate_conditional`). `c1`, `c2` ... are conditionals that are true on their own card.
+- Special fields: `Tags`, `Type`, `Deck`, `Subdeck`, `CardFlag`, `Card`, `CardID` (`notetype/render.rs`, `add_special_fields`) and `FrontSide`. A note field with the same name wins.
+- **Blank front.** Anki makes no card when the front shows no field (manual `generation.md`: "Anki will not create cards with empty front sides"). A card that exists and becomes blank stays until "Empty Cards", and review shows "The front of this card is blank" (`render_card`, `template_is_empty`). For a cloze type it is blank when no field has the card's number (`cloze_is_empty`).
+
+**Filters** (`rslib/src/template_filters.rs`), and what banki does
+
+| Filter | Anki | banki |
+|---|---|---|
+| `text:` | Removes tags, comments, `style` and `script`, then reads entities (`text.rs` `strip_html`) | Removes the same. Entities stay as they are, so no new tag can appear. |
+| `furigana:`, `kanji:`, `kana:` | ` ?([^ >]+?)\[(.+?)\]`, with `&nbsp;` as a space; `[sound:]` is left | The same |
+| `hint:` | A link that shows the field | On the front: left out, and shown with the answer. A front that has only hints shows them. |
+| `type:`, `type:cloze:`, `type:nc:`, `type:ci:` | A box to type in; the answer side compares | No box. Front: nothing. Back: the field (with `cloze`, the cloze answer). `nc` and `ci` only change the comparison. |
+| `cloze:` | The cloze text | The same, on a cloze type (`cloze.ts`) |
+| empty (`::`) | Ignored | Ignored |
+| `cloze-only:`, `tts`, any other filter, another filter with `type:` | Special text, speech, or an add-on | Cannot show |
+
+**Also "cannot show":** a `<script` in the template; `[latex]`, `[$]`, `[$$]` (`latex.rs`), `\(`, `\[` or `<anki-mathjax` in the template or in a field the card shows; a field used as the address of a file (`src=`, `data=`, `[sound:{{F}}]`); a template that Anki cannot read either.
+
+**What shows:** the field values, and the template's visible words as text (entities stay, `<` and `>` are escaped). **Left out on purpose:** all template markup, attributes and comments, the text of `style`, `title` and `template` elements, static `[sound:]` marks, fields in other attributes (a link's `href`), and special fields. banki does not read CSS, so a field or a word that a template hides with CSS is shown.
+
+**Media.** Anki does not see a file that only a bare field names (`src="{{F}}"`), so its own export can leave it out. banki keeps such a file when it has it.

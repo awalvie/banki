@@ -10,7 +10,8 @@ const BASIC_STOCK = [STOCK.basic, STOCK.basicAndReversed, STOCK.basicOptionalRev
 const NEEDS_MORE = /<script|\[latex\]|\[\$|\{\{tts /i;
 
 /**
- * What banki can do with the cards of a note type. Old files do not name the stock type,
+ * The kind of a note type, stored with the note. An "Update it" compares it, to skip a note whose type changed.
+ * What one card shows and edits comes from its templates, read each time (`../sides.ts`), not from this. Old files do not name the stock type,
  * so a plain two-field type counts as basic.
  */
 export function noteKindOf(type: ReadNoteType): NoteKind {

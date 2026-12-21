@@ -47,7 +47,7 @@ export function readModernMediaMap(map: Uint8Array, budget: Budget): MediaMapEnt
 
 const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-const decodeEntities = (text: string) =>
+export const decodeEntities = (text: string) =>
   text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec, hex, name) => {
     const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : undefined;
     if (code === undefined) return NAMED_ENTITIES[String(name).toLowerCase()] ?? all;
@@ -134,20 +134,47 @@ const REFERENCES = [
  */
 export function mediaKeptBy(text: string): string[] {
   const names = new Set(mediaNamesIn(text));
-  const add = (raw: string) => names.add(mediaName(raw)).add(raw.trim().normalize("NFC"));
   for (const read of new Set([text, decodeEntities(text)])) {
-    for (const pattern of REFERENCES) {
-      for (const match of read.matchAll(pattern)) {
-        const value = match[1] ?? match[2] ?? match[3];
-        // The whole value, and each entry of a list such as `srcset`. Also without `?v=2` or a leading `./`.
-        for (const part of [value, ...value.split(",").map((p) => p.trim().split(/\s+/)[0])]) {
-          add(part);
-          add(part.replace(/^\.\//, "").replace(/[?#].*$/, ""));
-        }
-      }
-    }
+    for (const value of referencesIn(read, REFERENCES)) for (const name of namesIn(value)) names.add(name);
   }
   return [...names];
+}
+
+const referencesIn = (text: string, patterns: RegExp[]): string[] =>
+  patterns.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match[1] ?? match[2] ?? match[3]));
+
+/** The names one address can mean: the whole value, and each entry of a list such as `srcset`. Also without `?v=2` or a leading `./`. */
+function namesIn(value: string): string[] {
+  const parts = [value, ...value.split(",").map((p) => p.trim().split(/\s+/)[0])];
+  return parts.flatMap((part) => [part, part.replace(/^\.\//, "").replace(/[?#].*$/, "")]).flatMap((raw) => [mediaName(raw), raw.trim().normalize("NFC")]);
+}
+
+/**
+ * The file addresses a note type builds from fields: `src="{{File}}"`, `[sound:{{Clip}}]`,
+ * `src="flag-{{Code}}.png"`. Each is a list where the odd entries are field names. A field's value then names a
+ * file, though nothing in the field says so.
+ */
+export function fieldAddresses(templates: string[]): string[][] {
+  return templates.flatMap((template) => {
+    const fields: string[] = [];
+    const marked = template.replace(/\{\{([^{}]*)\}\}/g, (_, handle: string) => {
+      const tag = handle.trim();
+      if (/^[#^/]/.test(tag)) return "";
+      return `\u0001${fields.push(tag.slice(tag.lastIndexOf(":") + 1)) - 1}\u0001`;
+    });
+    return referencesIn(marked, [...REFERENCES, /\[sound:([^\]]*)\]/g])
+      .filter((address) => address.includes("\u0001"))
+      .map((address) => address.split("\u0001").map((part, i) => (i % 2 === 1 ? fields[Number(part)] : part)));
+  });
+}
+
+/** The media names that `fieldAddresses` make with the field values of one note. Also each value alone: to keep too much is better. */
+export function mediaKeptByFields(addresses: string[][], fieldNames: string[], values: string[]): string[] {
+  const value = (field: string) => decodeEntities((values[fieldNames.indexOf(field)] ?? "").replace(/<[^<>]*>/g, "")).trim();
+  return addresses.flatMap((address) => [
+    ...namesIn(address.map((part, i) => (i % 2 === 1 ? value(part) : part)).join("")),
+    ...address.filter((_, i) => i % 2 === 1).flatMap((field) => namesIn(value(field))),
+  ]);
 }
 
 /**

@@ -173,6 +173,31 @@ async function walkEditor({ page, base, state }) {
 // A toast covers part of the page for a few seconds. Waits until it has gone.
 const toastsGone = (page) => page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), { timeout: 15000 });
 
+// A deck with note types of its own: cards banki cannot show in the result, and an editor with one side fixed.
+async function walkTemplates({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await importFile(page, fx('templates.apkg'));
+  await state('import result cannot show');
+  await click(page, 'Back to decks');
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].filter((a) => a.textContent.trim().startsWith('Norsk ord')).at(-1).click());
+  await sleep(800);
+  await openRow(page, 'katt');
+  await state('card editor fixed side');
+  await pressDown(page, 'Escape');
+  await openRow(page, 'Capital of');
+  await state('card editor side with words');
+  await pressDown(page, 'Escape');
+  await sleep(500);
+  await click(page, 'Study');
+  await sleep(600);
+  await state('card front with template words');
+  await click(page, 'Show answer');
+  await state('card back with template words');
+  // Out of the review: the states after this need the app's frame.
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // Pause and unpause: from the editor, the deck filter, and the read-only sheet of a cloze card.
 async function walkPause({ page, base, state }) {
   await openRow(page, 'huske');
@@ -362,6 +387,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }
   await walkEditor({ page, base, state });
   await walkPause({ page, base, state });
+  await walkTemplates({ page, base, state });
 
   await installStates(page, base, state);
 

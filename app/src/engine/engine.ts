@@ -1,12 +1,12 @@
 import { uuid } from "./crypto";
-import { clozeLayout, revealCloze, unwrapClozes } from "./cloze";
 import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import { purgeStatements, readMedia, type MediaFile } from "./media";
-import { canEdit, type CardKind } from "./card-kind";
+import { readSides, shownText, type SideRow } from "./sides";
+import type { CardKind } from "./card-kind";
 import { putCardBack } from "./put-card-back";
 import { migrate } from "./schema";
 import { ancestors, subtree } from "./tree-sql";
@@ -75,8 +75,15 @@ export type Card = {
   createdAt: number;
   /** The text comes from a note with more than one card. An edit changes all of them. */
   linked: boolean;
-  /** What banki can do with the card: "basic" and "reversed" show and edit, "cloze" shows only, "other" is kept but not shown. */
+  /** How many cards an edit of this card changes, this one too: the cards of its note that show a field it edits. */
+  cardsChanged: number;
+  /** What banki can do with the card: "basic" and "reversed" show, "cloze" shows only, "other" is kept but not shown. */
   kind: CardKind;
+  /**
+   * The stored text of the field that an edit of each side changes. A side can show the words of its template
+   * too, so an editor opens this and not the side. null: the side is read-only.
+   */
+  editable: { front: string | null; back: string | null };
   /** The card is paused (Anki: suspended). It stays out of review. */
   paused: boolean;
 };
@@ -153,21 +160,13 @@ export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
 type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
-type CardRow = {
+type CardRow = SideRow & {
   id: number;
   deck_id: number;
-  ord: number;
   state: CardState;
   due: number | null;
   suspended: number;
   created_at: number;
-  kind: CardKind;
-  fields: string;
-  field_names: string;
-  /** The front and back template of a cloze note's type. null for any other note. */
-  cloze_front: string | null;
-  cloze_back: string | null;
-  siblings: number;
 };
 
 const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
@@ -182,22 +181,6 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   due: r.due_count ?? 0,
   new: newToday(r.new_per_day, r.introduced ?? 0, r.new_available ?? 0),
   newAvailable: r.new_available ?? 0,
-});
-
-/** A cloze card: the sentence with its blank, and the sentence with the answer, then the note's extra fields. Card N has cloze N+1. */
-const clozeText = (r: CardRow, fields: string[]): CardText => {
-  const { text, extras } = clozeLayout(r.cloze_front ?? "", r.cloze_back ?? "", JSON.parse(r.field_names));
-  const more = extras.map((at) => (fields[at] ?? "").trim()).filter((f) => f !== "");
-  return {
-    front: revealCloze(fields[text] ?? "", r.ord + 1, true),
-    back: revealCloze(fields[text] ?? "", r.ord + 1, false) + more.map((f) => `<div class="cloze-extra">${f}</div>`).join(""),
-  };
-};
-
-/** The first field with words, as plain text with no tags (an image is not text), for a card banki cannot show. */
-const plainText = (fields: string[]): CardText => ({
-  front: fields.map((f) => unwrapClozes(f).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).find((f) => f !== "") ?? "",
-  back: "",
 });
 
 /** The decks of one list as a tree. A parent adds its sub-decks to its counts. A deck whose parent is not in the list is a top deck. */
@@ -218,48 +201,42 @@ const toTree = (rows: DeckCountRow[]): DeckNode[] => {
   return top;
 };
 
-/** Front and back come from the note's fields. Card 1 of a two-way note shows them the other way round. */
+/** Front and back come from the note's fields, as the templates of its note type say (`sides.ts`). */
 const toCard = (r: CardRow): Card => {
-  const fields: string[] = JSON.parse(r.fields);
-  const swapped = r.kind === "reversed" && r.ord === 1;
-  const text: CardText =
-    r.kind === "cloze" ? clozeText(r, fields)
-    : r.kind === "other" ? plainText(fields)
-    : { front: (swapped ? fields[1] : fields[0]) ?? "", back: (swapped ? fields[0] : fields[1]) ?? "" };
+  const sides = readSides(r);
+  const values: string[] = JSON.parse(r.fields);
+  const stored = (at: number | null) => (at === null ? null : (values[at] ?? ""));
   return {
     id: r.id,
     deckId: r.deck_id,
-    ...text,
-    kind: r.kind,
+    front: sides.front,
+    back: sides.back,
+    kind: sides.cardKind,
+    editable: { front: stored(sides.edit.front), back: stored(sides.edit.back) },
     state: r.state,
     due: r.due,
     createdAt: r.created_at,
-    linked: r.siblings > 1,
+    linked: sides.cardsChanged > 1,
+    cardsChanged: sides.cardsChanged,
     paused: r.suspended === 1,
   };
 };
 
-/** A card with its note's kind and fields. Only cards in a deck that is not deleted. */
-const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields, note.field_names,
-    CASE WHEN note.kind = 'cloze' THEN json_extract(note.source, '$.templates[0].front') END AS cloze_front,
-    CASE WHEN note.kind = 'cloze' THEN json_extract(note.source, '$.templates[0].back') END AS cloze_back,
-    (SELECT COUNT(*) FROM card sibling WHERE sibling.note_id = card.note_id) AS siblings
+/** A card with what its sides are made of. Only cards in a deck that is not deleted. */
+const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields, note.field_names, note.tags,
+    json_extract(note.source, '$.kind', '$.originalStockKind', '$.templates') AS note_type,
+    (SELECT group_concat(sibling.ord) FROM card sibling WHERE sibling.note_id = card.note_id) AS ords
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
 
 /** The decks that are `deckId` and the live decks below it, as a subquery. */
 const IN_TREE = `card.deck_id IN (WITH RECURSIVE ${subtree()} SELECT id FROM tree)`;
 
-/** The WHERE for the cards of a deck and its sub-decks that hold `query` in the front or the back. Case does not matter. */
-const cardFilter = (deckId: number, query: string, { paused }: CardFilter = {}): { where: string; params: SqlValue[] } => {
-  const scope = paused ? `${IN_TREE} AND card.suspended = 1` : IN_TREE;
-  const needle = query.trim().toLowerCase();
-  if (!needle) return { where: scope, params: [deckId] };
-  // A field is HTML: "<" may be stored as "&lt;". Look for the text as typed and as escaped.
-  const needles = [...new Set([needle, needle.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")])];
-  const holds = needles.flatMap(() => [0, 1].map((i) => `instr(fold(json_extract(note.fields, '$[${i}]')), ?) > 0`));
-  return { where: `${scope} AND (${holds.join(" OR ")})`, params: [deckId, ...needles.flatMap((n) => [n, n])] };
-};
+/** The WHERE for the cards of a deck and its sub-decks. */
+const cardFilter = (deckId: number, { paused }: CardFilter = {}): { where: string; params: SqlValue[] } => ({
+  where: paused ? `${IN_TREE} AND card.suspended = 1` : IN_TREE,
+  params: [deckId],
+});
 
 const cleanSide = (side: "front" | "back", raw: string): string => {
   const text = raw.trim();
@@ -310,8 +287,34 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   };
   const reviews = createReviews({ store, clock, scheduler: await createScheduler(), getCard });
 
+  /**
+   * The words each card shows, for search, by card id. The search runs here and not in SQL, because what a card
+   * shows comes from its templates, and to work that out for a big deck at every key press is slow.
+   * Every write of cards empties it.
+   */
+  let shown = new Map<number, string>();
+
+  /** The ids of the cards after `after` whose front or back shows `query` (in lower case, not empty), oldest first. */
+  const search = async (deckId: number, needle: string, after: number, filter: CardFilter): Promise<number[]> => {
+    // A write while this reads swaps the map, so what was read before it is not kept.
+    const cache = shown;
+    const { where, params } = cardFilter(deckId, filter);
+    const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} AND card.id > ? ORDER BY card.id`, [...params, after])).map((r) => r.id);
+    const unread = ids.filter((id) => !cache.has(id));
+    if (unread.length > 0) {
+      for (const row of await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(unread)])) {
+        const { front, back } = readSides(row);
+        cache.set(row.id, `${shownText(front)}\n${shownText(back)}`);
+      }
+    }
+    return ids.filter((id) => cache.get(id)?.includes(needle));
+  };
+
   const listeners = new Set<() => void>();
-  const contentChanged = () => listeners.forEach((l) => l());
+  const contentChanged = () => {
+    shown = new Map();
+    listeners.forEach((l) => l());
+  };
 
   const engine: Engine = {
     startRun: reviews.startRun,
@@ -390,14 +393,22 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     getCard,
 
     async listCards(deckId, query = "", { after = 0, limit = -1, ...filter } = {}) {
-      const { where, params } = cardFilter(deckId, query, filter);
+      const needle = query.trim().toLowerCase();
+      if (needle) {
+        const found = await search(deckId, needle, after, filter);
+        const page = JSON.stringify(limit < 0 ? found : found.slice(0, limit));
+        return (await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?)) ORDER BY card.id`, [page])).map(toCard);
+      }
+      const { where, params } = cardFilter(deckId, filter);
       const rows = await store.all<CardRow>(`${CARD_SQL} WHERE ${where} AND card.id > ? ORDER BY card.id LIMIT ?`, [...params, after, limit]);
       return rows.map(toCard);
     },
 
-    async countCards(deckId, query = "", filter) {
-      const { where, params } = cardFilter(deckId, query, filter);
-      const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
+    async countCards(deckId, query = "", filter = {}) {
+      const needle = query.trim().toLowerCase();
+      if (needle) return (await search(deckId, needle, 0, filter)).length;
+      const { where, params } = cardFilter(deckId, filter);
+      const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
       return row.n;
     },
 
@@ -412,12 +423,14 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     async editCard(id, rawText) {
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!row) throw new Error(NO_CARD);
-      if (!canEdit(row)) throw new Error("banki cannot edit this kind of card yet.");
+      const { edit } = readSides(row);
+      if (edit.front === null && edit.back === null) throw new Error("banki cannot edit this kind of card yet.");
       // The note is written, so every card made from it shows the new text.
-      const swapped = row.kind === "reversed" && row.ord === 1;
       const writes = (["front", "back"] as const).flatMap((side) => {
         const text = rawText[side];
-        return text === undefined ? [] : [{ path: (side === "front") !== swapped ? "$[0]" : "$[1]", text: cleanSide(side, text) }];
+        if (text === undefined) return [];
+        if (edit[side] === null) throw new Error(`banki cannot edit the ${side} of this card yet.`);
+        return [{ path: `$[${edit[side]}]`, text: cleanSide(side, text) }];
       });
       if (writes.length === 0) return toCard(row);
       const changed = await store.all<{ id: number }>(

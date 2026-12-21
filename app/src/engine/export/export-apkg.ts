@@ -1,6 +1,6 @@
 import { sha1 } from "../crypto";
 import { zipSync } from "fflate";
-import { mediaKeptBy } from "../apkg/media";
+import { fieldAddresses, mediaKeptBy, mediaKeptByFields } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
 import type { FileStore, Store } from "../store";
 import { ANKI_SCHEMA, DEFAULT_DECK_CONFIG, NOT_SYNCED, SCHEMA_VERSION } from "./anki-schema";
@@ -146,9 +146,15 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
 
     const noteRows: Row[] = [];
     const media = new Set<string>();
+    const addresses = new Map<KeptNoteType, string[][]>();
     for (const n of notes) {
       const fields: string[] = JSON.parse(n.fields);
       for (const f of fields) for (const name of mediaKeptBy(f)) media.add(name);
+      // Also a field that a template uses as a file address.
+      const type = noteTypeOf(n);
+      let built = addresses.get(type);
+      if (!built) addresses.set(type, (built = fieldAddresses(noteTypeTexts(type))));
+      for (const name of mediaKeptByFields(built, type.fields, fields)) media.add(name);
       const tags: string[] = JSON.parse(n.tags);
       noteRows.push({
         id: noteIds.get(n.id)!, guid: n.guid, mid: typeOfNote.get(n.id)!, mod: secs(n.mod), usn: NOT_SYNCED,

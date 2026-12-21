@@ -32,6 +32,19 @@ const nextNote = (card: Card, now: number) => {
 
 type EditorProps = { deckId: number; card?: Card; onClose: () => void };
 
+/** A side banki cannot write back to one field: its text as the card shows it, and why there is no text box. */
+function FixedSide({ label, html }: { label: string; html: string }) {
+  return (
+    <div className="bk-field">
+      <span className="bk-label">{label}</span>
+      <div className="bk-readonly" data-uicheck-user>
+        <CardContent className="bk-ro-back" html={html} />
+      </div>
+      <p className="bk-note">banki can't edit this side yet.</p>
+    </div>
+  );
+}
+
 /** Add a card (no `card`) or edit one. A card banki cannot edit opens read-only. `onClose` leaves the editor. */
 export function CardEditor(props: EditorProps) {
   return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} />;
@@ -128,8 +141,11 @@ function FieldImages({ source }: { source: string }) {
 
 function CardForm({ deckId, card, onClose }: EditorProps) {
   const { flat, engine, change } = useEngine();
+  // The stored field of each side. A new card has two empty ones.
+  const editable = card?.editable ?? { front: "", back: "" };
+  const fixed = { front: editable.front === null, back: editable.back === null };
   // What the card holds when it opens. Only a field you changed is written back.
-  const [opened] = useState(() => ({ front: openField(card?.front ?? ""), back: openField(card?.back ?? "") }));
+  const [opened] = useState(() => ({ front: openField(editable.front ?? ""), back: openField(editable.back ?? "") }));
   const [front, setFront] = useState(opened.front.text);
   const [back, setBack] = useState(opened.back.text);
   // An empty field is named only after you leave it, or try to save.
@@ -260,21 +276,21 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             </Popover>
           </Select>
         )}
-        <TextField className="bk-field" value={front} onChange={setFront} onBlur={leftField("front")} autoFocus isInvalid={showFront}>
+        {fixed.front ? <FixedSide label="Front" html={card!.front} /> : <TextField className="bk-field" value={front} onChange={setFront} onBlur={leftField("front")} autoFocus isInvalid={showFront}>
           <Label>Front</Label>
           <GrowingArea inputRef={frontField} rows={1} />
           {showFront && <span className="bk-err">Write something on the front.</span>}
           {opened.front.formatted && <FieldImages source={front} />}
           {formattedUnder === "front" && <p className="bk-note">{FORMATTED_LINE}</p>}
-        </TextField>
-        <TextField className="bk-field" value={back} onChange={setBack} onBlur={leftField("back")} isInvalid={showBack}>
+        </TextField>}
+        {fixed.back ? <FixedSide label="Back" html={card!.back} /> : <TextField className="bk-field" value={back} onChange={setBack} onBlur={leftField("back")} autoFocus={fixed.front} isInvalid={showBack}>
           <Label>Back</Label>
           <GrowingArea rows={3} />
           {showBack && <span className="bk-err">Write something on the back.</span>}
           {opened.back.formatted && <FieldImages source={back} />}
           {formattedUnder === "back" && <p className="bk-note">{FORMATTED_LINE}</p>}
-        </TextField>
-        {card?.linked && <p className="bk-note">Both cards change when you save.</p>}
+        </TextField>}
+        {card?.linked && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>

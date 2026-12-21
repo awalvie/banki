@@ -100,6 +100,8 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Card editor.** An overlay (bottom sheet on phones): Front, Back, last seen and next review, **Save** and **Cancel**, and **Delete card** set apart, with an Undo toast.
   - What you type is what the card shows. A field with only text and line breaks opens as plain text. Save escapes it and writes `<br>`.
   - A field with other markup opens as its source, with one line about the tags and its images under it. That line takes the place of the next review line, to keep the words few.
+  - A side can show the words of the deck's card template. Its text box holds the field only.
+  - A side that is not one plain field has no text box: it shows as on the card, with "banki can't edit this side yet." The other side stays editable.
   - Save writes only the fields you changed. A field with no tags keeps its line breaks, also when it was typed before this rule.
   - Both fields grow with their text. An empty field is named only after you leave it or try to save, so the sheet does not jump while you type. So **Save** is never greyed out.
   - **Pause card** sits above **Delete card**, also on the read-only sheet. With nothing typed it closes the editor, like Delete. With typed text the editor stays open, so nothing is lost.
