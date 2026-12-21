@@ -41,6 +41,7 @@
 .bk-notice.is-foot { background: none; padding: 0; color: var(--text-muted); }
 
 .bk-notice svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
+.bk-notice .btn { flex: none; }
 
 /* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */
 .cloze { color: var(--accent); }

@@ -12,6 +12,7 @@ import { defineKeys, useKeys } from "./keys";
 import { TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
 import { todayLine } from "./format";
+import { useFreshCounts } from "./fresh";
 import { useStudy } from "./study";
 
 export const DECKS_KEYS = defineKeys(
@@ -21,7 +22,7 @@ export const DECKS_KEYS = defineKeys(
 );
 
 export function Decks() {
-  const { decks, flat, status, mode, change, refreshDecks, restore: rescue } = useEngine();
+  const { decks, flat, status, mode, change, refreshDecks, restore: rescue, saveStray } = useEngine();
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
@@ -32,6 +33,7 @@ export function Decks() {
 
   // Ratings and a new day change the counts. Read them again when the screen opens.
   useEffect(() => { void refreshDecks(); }, [refreshDecks]);
+  useFreshCounts(refreshDecks);
 
   // The deck whose row has focus, or whose button or link in the row has it (the Tree keeps that in its state, which the rows hand to this ref).
   // Right arrow opens it, unless it has sub-decks: there it opens the row.
@@ -61,8 +63,13 @@ export function Decks() {
           <p className="bk-sub">{todayLine(dueToday, newToday)}</p>
         )}
       </Band>
-      <main className={`bk-page${status === "error" || (ready && decks.length === 0) ? " is-empty" : ""}`}>
-        {status === "error" ? (
+      <main className={`bk-page${status === "locked" || status === "error" || (ready && decks.length === 0) ? " is-empty" : ""}`}>
+        {status === "locked" ? (
+          <section className="bk-empty">
+            <h2 className="bk-h2">banki is open in another tab.</h2>
+            <div className="bk-actions"><Button onPress={() => location.reload()}>Try again</Button></div>
+          </section>
+        ) : status === "error" ? (
           <section className="bk-empty">
             <h2 className="bk-h2">banki couldn't open your decks.</h2>
             <RestoreError error={restore.error} />
@@ -102,6 +109,13 @@ export function Decks() {
             <IconInfo />
             <span>Decks aren't saved in this window. They're gone when you close it.</span>
           </p>
+        )}
+        {saveStray && (
+          <div className="bk-notice is-foot" role="status">
+            <IconInfo />
+            <span>Some of your decks are not in this list.</span>
+            <Button size="sm" variant="secondary" onPress={() => void saveStray()}>Save them to a file</Button>
+          </div>
         )}
         {keepBackup && (
           <p className="bk-notice is-foot" role="status">

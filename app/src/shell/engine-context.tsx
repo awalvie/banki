@@ -4,9 +4,12 @@ import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
 import { noteChange } from "./backup-state";
+import { download } from "./download";
+import { backupFileName } from "./format";
 
 type EngineState = {
-  status: "loading" | "error" | "ready";
+  /** `locked`: another tab has the decks. */
+  status: "loading" | "locked" | "error" | "ready";
   /** The top decks, each with its sub-decks in `children`. */
   decks: DeckNode[];
   /** Every deck in one list, a parent before its sub-decks, with the full name in `path`. */
@@ -26,6 +29,8 @@ type EngineState = {
    * null when there is no store to write to (still loading, or the store would not open).
    */
   restore: ((bytes: Uint8Array) => Promise<void>) | null;
+  /** Saves old decks that are not in the list (see `store/stray.ts`) to a file. null when there are none. */
+  saveStray: (() => Promise<void>) | null;
   /** The review run that Review and Done show. Kept here so Done can undo the last rating. */
   run: Run | null;
   /**
@@ -45,6 +50,7 @@ export const useEngine = () => {
 
 type Open =
   | { status: "loading" }
+  | { status: "locked" }
   /** `rescue` replaces the data with a backup when the store is open but the decks would not load. */
   | { status: "error"; rescue: ((bytes: Uint8Array) => Promise<void>) | null }
   | { status: "ready"; engine: Engine; mode: StoreMode };
@@ -60,6 +66,7 @@ async function begin({ store, importer, backup, exporter }: Opened) {
 /** Opens the store and the engine, then hands the deck list to the screens. */
 export function EngineProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<Open>({ status: "loading" });
+  const [stray, setStray] = useState<Opened["stray"]>(null);
   const [decks, setDecks] = useState<DeckNode[]>([]);
 
   useEffect(() => {
@@ -71,9 +78,12 @@ export function EngineProvider({ children }: { children: ReactNode }) {
         const { engine, list } = await begin(opened);
         if (!live) return;
         setDecks(list);
+        setStray(opened.stray);
         setOpen({ status: "ready", engine, mode: opened.mode });
       } catch (e) {
-        console.error(e);
+        // A second tab is not a fault.
+        const locked = e instanceof Error && e.name === "StoreLocked";
+        if (!locked) console.error(e);
         if (!live) return;
         const store = opened;
         const rescue = store && (async (bytes: Uint8Array) => {
@@ -82,7 +92,7 @@ export function EngineProvider({ children }: { children: ReactNode }) {
           setDecks(list);
           setOpen({ status: "ready", engine, mode: store.mode });
         });
-        setOpen({ status: "error", rescue });
+        setOpen(locked ? { status: "locked" } : { status: "error", rescue });
       }
     })();
     return () => { live = false; };
@@ -106,6 +116,18 @@ export function EngineProvider({ children }: { children: ReactNode }) {
 
   const restore = engine ? (bytes: Uint8Array) => change((e) => e.restore(bytes)) : open.status === "error" ? open.rescue : null;
 
+  const saveStray = stray && (async () => {
+    try {
+      download(await stray.file(), backupFileName(Date.now()).replace("backup", "other-decks"));
+      await stray.saved();
+      setStray(null);
+      toast("Backup saved.");
+    } catch (e) {
+      console.error(e);
+      toast.error("banki couldn't make the backup.");
+    }
+  });
+
   const [run, setRun] = useState<Run | null>(null);
   const startRun = useCallback(async (deckId: number, more?: number) => {
     if (!engine) throw new Error("The decks are not open yet.");
@@ -121,6 +143,6 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   }, [engine]);
 
   const flat = useMemo(() => flatDecks(decks), [decks]);
-  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, refreshDecks, restore, run, startRun };
+  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, refreshDecks, restore, saveStray, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

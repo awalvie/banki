@@ -1,5 +1,6 @@
 import { AlreadyHere, type Backup, type Exporter, type Importer } from "../engine";
 import type { Store } from "../engine/store";
+import type { Stray } from "./stray";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
 export interface Backend {
@@ -8,6 +9,7 @@ export interface Backend {
   importer: Importer;
   backup: Backup;
   exporter: Exporter;
+  stray?: Stray | null;
 }
 
 /**
@@ -28,7 +30,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
     });
 
   const answer = async (msg: Exclude<Request, { op: "cancel" | "go" }>, cancel: AbortController): Promise<Answers[keyof Answers]> => {
-    const { store, mode, importer, backup, exporter } = await ready;
+    const { store, mode, importer, backup, exporter, stray } = await ready;
     switch (msg.op) {
       case "open": return mode;
       case "run": return store.run(msg.sql, msg.params);
@@ -37,6 +39,9 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
       case "backup": return backup.create();
       case "restore": return backup.restore(msg.bytes);
       case "export": return exporter(msg.deckId);
+      case "stray": return !!stray;
+      case "strayFile": return stray!.file();
+      case "straySaved": return stray!.saved();
       case "import":
         return importer(msg.bytes, {
           signal: cancel.signal,
@@ -65,6 +70,6 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
     imports.delete(msg.id);
     waiting.delete(msg.id);
     // The backup or export file moves to the page, not copied.
-    post(reply, reply.ok && (msg.op === "backup" || msg.op === "export") ? [(reply.value as Uint8Array).buffer as ArrayBuffer] : undefined);
+    post(reply, reply.ok && (msg.op === "backup" || msg.op === "export" || msg.op === "strayFile") ? [(reply.value as Uint8Array).buffer as ArrayBuffer] : undefined);
   };
 }

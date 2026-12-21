@@ -25,7 +25,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 ## Gotchas
 
 - After `app/package-lock.json` changes, update `npmDepsHash` in `flake.nix`: set it to `lib.fakeHash`, run `nix build`, and copy the hash it prints.
-- Data lives in the browser: OPFS in a secure context (`https` or `localhost`), IndexedDB on plain `http` (a tailnet host name, say). Memory only when both fail. See ADR 0002. On plain `http`, `navigator.locks` is missing, so `store/locks.ts` stands in: use one tab there.
+- Data lives in the browser: OPFS in a secure context (`https` or `localhost`), IndexedDB on plain `http` (a tailnet host name, say). Memory only when both fail. With OPFS, one tab holds the decks: a second tab says so. See ADR 0002. On plain `http`, `navigator.locks` is missing, so `store/locks.ts` stands in: use one tab there.
 - `app/vite.config.ts` uses `base: './'`, a classic deferred script and no `crossorigin`, so `app/dist` opens from `file://`.
 - `file://` may not keep data: if IndexedDB fails there, the page falls back to memory and shows "Decks aren't saved in this window." To test that data survives a reload, use `just dev` or serve `app/dist` over http.
 - Nix ignores files git does not know. Run `git add -N` on a new file before `nix develop` or `nix flake check` needs it.

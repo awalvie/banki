@@ -1,5 +1,6 @@
 import { AlreadyHere, type Backup, type Exporter, type Importer, type ImportProgress } from "../engine";
 import type { Store } from "../engine/store";
+import type { Stray } from "./stray";
 import type { Answers, Reply, Request, StoreMode } from "./protocol";
 
 /** The part of a Web Worker the page uses, so a test can stand in for one. */
@@ -23,7 +24,7 @@ interface CallOptions {
 }
 
 /** The store and the importer, talking to a worker. SQLite runs there, so the page stays free. */
-export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup; exporter: Exporter }> {
+export async function connect(worker: WorkerLike): Promise<{ store: Store; mode: StoreMode; importer: Importer; backup: Backup; exporter: Exporter; stray: Stray | null }> {
   let next = 0;
   const waiting = new Map<number, { ok: (value: Answers[keyof Answers]) => void; fail: (e: Error) => void; progress?: CallOptions["progress"] }>();
 
@@ -97,5 +98,8 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
     restore: (bytes) => call<"restore">({ op: "restore", bytes }, { transfer: [bytes.buffer] }),
   };
   const exporter: Exporter = (deckId) => call<"export">({ op: "export", deckId });
-  return { store, mode, importer, backup, exporter };
+  const stray: Stray | null = (await call<"stray">({ op: "stray" }))
+    ? { file: () => call<"strayFile">({ op: "strayFile" }), saved: () => call<"straySaved">({ op: "straySaved" }) }
+    : null;
+  return { store, mode, importer, backup, exporter, stray };
 }

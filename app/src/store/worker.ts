@@ -5,13 +5,44 @@ import { makeBackup } from "../engine/backup";
 import { makeExporter } from "../engine/export/export-apkg";
 import { makeImporter } from "../engine/import/import-apkg";
 import type { SqlValue, Store } from "../engine/store";
+import { hasOpfs, openDisk } from "./disk";
 import { createHandler, type Backend } from "./handler";
+import { adoptStray, type Stray } from "./stray";
 import { checkRoom } from "./storage-errors";
-import { openIdbStore, openMemoryStore, openOpfsStore } from "./sqlite";
+import { IDB_NAME, openIdbStore, openMemoryStore, openOpfsStore } from "./sqlite";
 import type { StoreMode } from "./protocol";
 
 // The wasm is inlined, so this also works when the page opens from file://.
 const loadWasm = async (url: string) => (await fetch(url)).arrayBuffer();
+
+/**
+ * Takes the lock that says "this worker has the decks", and holds it until the worker ends. false: another tab has it.
+ * It also keeps two tabs that start at the same moment from each making their own OPFS files.
+ */
+const takeLock = () =>
+  new Promise<boolean>((answer, fail) => {
+    if (!navigator.locks) return answer(true);
+    navigator.locks
+      .request("banki-store", { ifAvailable: true }, (lock) => {
+        answer(lock !== null);
+        return lock ? new Promise<never>(() => undefined) : undefined;
+      })
+      .catch(fail);
+  });
+
+/** Old decks in IndexedDB beside the OPFS store (see `stray.ts`). A fault here never stops the start. */
+async function findStray(main: Store, wasm: ArrayBuffer): Promise<Stray | null> {
+  try {
+    if (typeof indexedDB === "undefined" || (indexedDB.databases && !(await indexedDB.databases()).some((d) => d.name === IDB_NAME))) return null;
+    const old = await openIdbStore({ wasm: await loadWasm(asyncWasmUrl) });
+    const stray = await adoptStray({ main, stray: old, openFile: (file) => openMemoryStore({ wasm, file }), checkRoom });
+    if (!stray) await old.close();
+    return stray;
+  } catch (e) {
+    console.warn("banki: could not read the old IndexedDB database.", e);
+    return null;
+  }
+}
 
 async function start(): Promise<Backend> {
   const wasm = await loadWasm(wasmUrl);
@@ -31,13 +62,13 @@ async function start(): Promise<Backend> {
       disk = await open();
     });
   };
-  try {
+  // With OPFS, any failure stops the start: an empty IndexedDB store in its place would hide the decks.
+  if (await hasOpfs(self)) {
     const open = () => openOpfsStore({ wasm });
-    return wrap(open, "opfs", await open());
-  } catch (e) {
-    // No OPFS (a page that is not a secure context, such as plain http): use IndexedDB.
-    console.warn("banki: OPFS is not available, trying IndexedDB.", e);
+    const first = await openDisk({ lock: takeLock, open, sleep: (ms) => new Promise((done) => setTimeout(done, ms)) });
+    return { ...wrap(open, "opfs", first), stray: await findStray(first, wasm) };
   }
+  // No OPFS (a page that is not a secure context, such as plain http): use IndexedDB.
   try {
     const asyncWasm = await loadWasm(asyncWasmUrl);
     const open = () => openIdbStore({ wasm: asyncWasm });

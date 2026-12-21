@@ -205,3 +205,11 @@ All strings below are new.
 - About: button **Install banki**, next to **Close**, only when the browser offers it. The same row in Ctrl+K, under **Do**.
 - About on an iPhone or iPad in the browser: "Share, then Add to Home Screen. Install first, then import." in place of the intro text. The Home Screen app does not see the decks in Safari.
 - A new version is on the device: toast "New version ready." with **Reload**. It stays until you use it, above the tab bar on a phone (beside the sidebar: the bottom right), and hides while a sheet or dialog is open. No toast during a review or in the card editor.
+
+## 14. A second tab and other decks (new)
+
+All strings below are new.
+
+- Another tab has the decks (the whole Decks screen, same layout as "banki couldn't open your decks."): **banki is open in another tab.** Button **Try again**. Every address shows this screen.
+- Old decks in this browser that are not in the list (a note under the deck list): "Some of your decks are not in this list." Button **Save them to a file**. The file is `banki-other-decks-2026-12-18.banki`. Toasts: "Backup saved." · "banki couldn't make the backup."
+- A card shows only its own images. Links keep their words and go nowhere. An SVG image shows like any other image.

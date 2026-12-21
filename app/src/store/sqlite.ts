@@ -146,7 +146,14 @@ export async function openOpfsStore(
     ...opts,
     vfs: async () => {
       pool = new AccessHandlePoolVFS("/banki");
-      await pool.isReady;
+      try {
+        await pool.isReady;
+      } catch (e) {
+        // One file was held (another tab). Give back the ones this worker got, so the other tab, or a later try, can have them.
+        await new Promise((done) => setTimeout(done, 50));
+        await pool.close();
+        throw e;
+      }
       return { vfs: pool, name: "banki.db" };
     },
   });
@@ -195,4 +202,4 @@ export async function openIdbStore(
   };
 }
 
-const IDB_NAME = "banki";
+export const IDB_NAME = "banki";

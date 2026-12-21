@@ -16,6 +16,10 @@ export type Request =
   | { id: number; op: "backup" }
   | { id: number; op: "restore"; bytes: Uint8Array }
   | { id: number; op: "export"; deckId: number }
+  /** Old decks kept apart from the ones banki shows (see `stray.ts`): are there any, their backup file, and that the user has it. */
+  | { id: number; op: "stray" }
+  | { id: number; op: "strayFile" }
+  | { id: number; op: "straySaved" }
   /** Stops the import that was asked for with id `target`. It gets no reply. */
   | { id: number; op: "cancel"; target: number }
   /** Lets the import `target` write, after it said `writing`. From then on it cannot be stopped. It gets no reply. */
@@ -31,6 +35,9 @@ export interface Answers {
   backup: Uint8Array;
   restore: void;
   export: Uint8Array;
+  stray: boolean;
+  strayFile: Uint8Array;
+  straySaved: void;
 }
 
 export type Reply =

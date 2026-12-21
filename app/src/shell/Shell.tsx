@@ -35,8 +35,10 @@ function Screen({ route }: { route: Route }) {
 }
 
 function Frame() {
-  const route = useRoute();
-  const { flat, engine } = useEngine();
+  const wanted = useRoute();
+  const { flat, engine, status } = useEngine();
+  // Another tab has the decks: there is one screen to see, whatever the address says.
+  const route: Route = status === "locked" ? { name: "decks" } : wanted;
   const focused = useFocusedDeck();
   const theme = useTheme();
   const [navDialog, setNavDialog] = useState<NavDialog>(null);
