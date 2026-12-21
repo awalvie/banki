@@ -7,7 +7,7 @@ import type { Driver, ExpoDb } from "../src/expo-store";
 /**
  * A stand-in for expo-sqlite's database, on Node's own SQLite. It has the same calls and the same rules:
  * `execAsync` takes many statements and no parameters, `runAsync` and `getAllAsync` take parameters.
- * It also gives the `fold` function the engine's search needs (the phone has no such function yet).
+ * Like the phone, it has no `fold` function, so the engine's search does not run on it.
  */
 export function nodeExpoDb(file?: Uint8Array): ExpoDb {
   let path = ":memory:";
@@ -17,7 +17,6 @@ export function nodeExpoDb(file?: Uint8Array): ExpoDb {
     writeFileSync(path, file);
   }
   const db = new DatabaseSync(path);
-  db.function("fold", { deterministic: true }, (v) => (typeof v === "string" ? v.toLowerCase() : v));
   return {
     execAsync: async (sql) => void db.exec(sql),
     runAsync: async (sql: string, params?: unknown) => {
