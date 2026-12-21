@@ -1,6 +1,6 @@
 # apkg fixtures
 
-Real Anki files. Do not edit by hand. Rebuild with `just fixtures` (needs nix).
+Real Anki files. Do not edit by hand. Rebuild with `just fixtures` (needs nix), or one set with `just fixtures hard`.
 
 - Maker: `../build_apkg_fixtures.py`. It uses Anki's own Python package (`nixpkgs#anki`, 26.09.4) and libfaketime for a fixed clock.
 - **Export time:** 2026-12-01 10:00 UTC. **Collections made:** 2026-09-01 08:00 UTC. Time zone Europe/Oslo (`creationOffset` -120).
@@ -29,6 +29,7 @@ Words are from `docs/design/content.md`. "Basic" set: huske, kanskje, selvfølge
 | `resched-v1.apkg`, `resched-v2.apkg` | Basic set, exported two times. No review between them. "å glede seg til" is reviewed 6 days before export. In v2 it is moved to deck "Flyttet" and flagged, kanskje is reset (Forget), selvfølgelig gets "Set due date" 30 | v2: å glede seg til same schedule, newer `mod`. kanskje new, manual log row with factor 0. selvfølgelig due +30, manual log row |
 | `moved-v1.apkg`, `moved-v2.apkg` | Deck "Verb" (3). In v2, "å spise" is moved to a new deck "Adjektiv", which also has 2 new cards | v1: 3 new cards. v2: 5 new cards in 2 decks |
 | `same-guid.apkg` | Two notes, the second one given the GUID of the first (Anki itself does not do this) | 2 new cards |
+| `hard.apkg` | Deck "Hard cards": long front, long answer, wide PNG, code, list, table, one long word, long cloze. The walk reviews it | 8 new cards, 1 media file |
 | `not-a-deck.txt` | Plain text | Error: not an Anki file |
 | `cut-off.apkg` | First half of `basic-new.apkg` | Error: broken zip |
 

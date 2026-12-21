@@ -475,6 +475,81 @@ def build_same_guid():
     w.close()
 
 
+def framed_png(path, w, h):
+    """A plain picture with a dark frame, so a cut edge shows."""
+
+    def pixel(x, y):
+        edge = x < 16 or y < 16 or x >= w - 16 or y >= h - 16
+        return (21, 50, 58) if edge else (79, 163, 155) if (x // 100 + y // 100) % 2 else (191, 224, 220)
+
+    raw = b"".join(b"\x00" + bytes(c for x in range(w) for c in pixel(x, y)) for y in range(h))
+
+    def chunk(tag, data):
+        body = tag + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    data = b"\x89PNG\r\n\x1a\n"
+    data += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    data += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    Path(path).write_bytes(data)
+
+
+def build_hard():
+    """Cards that are hard to fit on a screen. Review shows them in this order."""
+    w = Work("hard")
+    img = Path(w.dir) / "wide.png"
+    framed_png(img, 1200, 700)
+    w.col.media.add_file(str(img))
+    deck = "Hard cards"
+    wall = (
+        "Gram-negative bacteria have a thin peptidoglycan layer between an inner cytoplasmic "
+        "membrane and an outer membrane that contains lipopolysaccharide. "
+    )
+    positive = (
+        "Gram-positive bacteria have a thick peptidoglycan layer with teichoic acids "
+        "and no outer membrane. "
+    )
+    code = (
+        "<pre><code>func Copy(dst Writer, src Reader) (written int64, err error) {\n"
+        "\treturn copyBuffer(dst, src, nil)\n}\n\n"
+        "// CopyN copies n bytes (or until an error) from src to dst.\n"
+        "func CopyN(dst Writer, src Reader, n int64) (written int64, err error)</code></pre>"
+    )
+    w.note(
+        "Basic",
+        [
+            "What is the difference between Gram-negative and Gram-positive cell walls?",
+            f"<div>{wall}</div><div><br></div><div>{positive}</div><div><br></div><div>{wall}{positive}</div>",
+        ],
+        deck,
+    )
+    w.note("Basic", [f"{wall}{positive}{wall}{positive}{wall}Which of the two is described first?", "Gram-negative"], deck)
+    w.note("Basic", ['Which organ is this?<br><img src="wide.png">', 'The liver.<br><img src="wide.png">'], deck)
+    w.note("Basic", ["What does io.Copy look like in Go?", code], deck)
+    w.note("Basic", ["Name the three layers of the skin", "<ul><li>Epidermis</li><li>Dermis</li><li>Subcutaneous tissue</li></ul>"], deck)
+    w.note(
+        "Basic",
+        [
+            "What is each layer of the skin made of?",
+            "<table><tr><th>Layer</th><th>Made of</th></tr><tr><td>Epidermis</td><td>epithelium</td></tr>"
+            "<tr><td>Dermis</td><td>connective tissue</td></tr><tr><td>Subcutis</td><td>fat</td></tr></table>",
+        ],
+        deck,
+    )
+    w.note("Basic", ["Donaudampfschifffahrtsgesellschaftskapitän", "A captain of the Danube Steamboat Shipping Company"], deck)
+    w.note(
+        "Cloze",
+        [
+            "The {{c1::mitochondrion}} makes most of the ATP in a cell by oxidative phosphorylation across "
+            "its inner membrane, which is folded into cristae.",
+            "The folds give the membrane more area.",
+        ],
+        deck,
+    )
+    w.export("hard.apkg")
+    w.close()
+
+
 def build_bad_files():
     (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
     data = (OUT / "basic-new.apkg").read_bytes()
@@ -484,10 +559,15 @@ def build_bad_files():
 
 
 def main():
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
-    for build in (
+    """With names (`just fixtures hard`), rebuild only those and leave the other files as they are."""
+    only = sys.argv[1:]
+    if only:
+        manifest.update(json.loads((OUT / "manifest.json").read_text()))
+    else:
+        if OUT.exists():
+            shutil.rmtree(OUT)
+        OUT.mkdir(parents=True)
+    builders = (
         build_basic,
         build_sm2,
         build_fsrs,
@@ -501,9 +581,12 @@ def main():
         build_resched,
         build_moved,
         build_same_guid,
+        build_hard,
         build_bad_files,
-    ):
-        build()
+    )
+    for build in builders:
+        if not only or build.__name__.removeprefix("build_") in only:
+            build()
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
     print("done:", len(manifest), "entries")
 

@@ -6,6 +6,7 @@ import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { canShow, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
+import { cardSize } from "./card-size";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
@@ -15,6 +16,7 @@ import { defineKeys, useKeys } from "./keys";
 import { leave, replace } from "./route";
 import { stopSound, useSound } from "./sound";
 import { useStudy } from "./study";
+import { useCardFit } from "./use-card-fit";
 import { useWrite } from "./use-write";
 import "./review.css";
 
@@ -129,7 +131,10 @@ export function Review({ id }: { id: number }) {
     Escape: exit,
   });
 
+  const face = useCardFit(card ? `${run?.summary().answers}-${card.id}` : "", answerShown && card?.kind !== "cloze");
+
   if (!deck || !run || !card) return null;
+  const size = `bk-size-${cardSize(card.front)}`;
   const left = run.cardsLeft();
   const { answers } = run.summary();
   const intervals = run.intervals();
@@ -144,36 +149,31 @@ export function Review({ id }: { id: number }) {
         </div>
         <div className="bk-top-tools">
           {run.canUndo() && (
-            <RACButton className="bk-undo" onPress={() => void undo()}><IconUndo /><span className="bk-undo-label">Undo</span></RACButton>
+            <RACButton className="bk-undo" aria-label="Undo" onPress={() => void undo()}><IconUndo /><span className="bk-undo-label">Undo</span></RACButton>
           )}
           <RACButton className="bk-icon bk-edit" aria-label="Edit card" isDisabled={!playable} onPress={edit}><IconPencil /></RACButton>
           <RACButton className="bk-icon" aria-label="Exit" onPress={exit}><IconClose /></RACButton>
         </div>
       </header>
 
-      <div className="bk-face" key={`${answers}-${card.id}`} onClick={show}>
+      <div className="bk-face" ref={face} key={`${answers}-${card.id}`} onClick={show} data-uicheck-user>
         {card.kind === "cloze" ? (
           // One sentence: the blank turns into the answer.
           <>
-            <CardContent className="bk-word bk-cloze" html={answerShown ? card.back : card.front} />
+            <CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.back : card.front} />
             {answerShown ? <Rule /> : <div className="bk-reserve" aria-hidden="true"><Rule /></div>}
           </>
         ) : (
-          <CardContent className={`bk-word${playable ? "" : " bk-nope"}`} html={card.front} />
+          <CardContent className={`bk-word ${size}${playable ? "" : " bk-nope"}`} html={card.front} />
         )}
         {!playable && <p className="bk-note">banki can't show this card type yet.</p>}
-        {playable && card.kind !== "cloze" && (answerShown ? (
-          <>
-            <Rule />
-            <CardContent className="bk-answer" html={card.back} />
-          </>
-        ) : (
-          // Holds the answer's room, so the front does not move when the answer comes.
-          <div className="bk-reserve" aria-hidden="true">
+        {playable && card.kind !== "cloze" && (
+          // Before the flip this holds the answer's room, so the front does not move when the answer comes.
+          <div className={answerShown ? "bk-shown" : "bk-reserve"} aria-hidden={!answerShown}>
             <Rule />
             <CardContent className="bk-answer" html={card.back} />
           </div>
-        ))}
+        )}
       </div>
 
       {!playable ? (

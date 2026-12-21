@@ -71,6 +71,9 @@ const IMAGE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" s
 export function withMedia(clean: string, urls: Map<string, string>, loaded = true): string {
   const body = parse(clean);
   for (const img of body.querySelectorAll("img[src]")) {
+    const named = img.getAttribute("alt")?.trim();
+    // Anki decks rarely name their pictures. A screen reader still has to hear that one is there.
+    if (!img.hasAttribute("alt")) img.setAttribute("alt", "Picture");
     const src = img.getAttribute("src") ?? "";
     if (src.startsWith("data:")) continue;
     const name = mediaName(src);
@@ -81,7 +84,7 @@ export function withMedia(clean: string, urls: Map<string, string>, loaded = tru
       const box = body.ownerDocument.createElement("span");
       box.className = "bk-missing";
       box.innerHTML = IMAGE_OFF;
-      box.append(`Image missing: ${img.getAttribute("alt")?.trim() || name}`);
+      box.append(`Image missing: ${named || name}`);
       img.replaceWith(box);
     }
   }

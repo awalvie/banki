@@ -129,7 +129,7 @@ describe("images from stored media", () => {
 
   it("swaps a stored name for its object URL", () => {
     const html = cleanCardHtml('<p>x</p><img src="hus.png">');
-    expect(withMedia(html, new Map([["hus.png", "blob:abc"]]))).toBe('<p>x</p><img src="blob:abc">');
+    expect(withMedia(html, new Map([["hus.png", "blob:abc"]]))).toBe('<p>x</p><img src="blob:abc" alt="Picture">');
   });
 
   it("drops the source of an image while the store has not answered, so nothing is fetched", () => {

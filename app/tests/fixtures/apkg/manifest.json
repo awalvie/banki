@@ -1236,5 +1236,101 @@
     "newPosition": 1
    }
   ]
+ },
+ "hard.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "Donaudampfschifffahrtsgesellschaftskapitän",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 7
+   },
+   {
+    "front": "Gram-negative bacteria have a thin peptidoglycan layer between an inner cytoplasmic membrane and an outer membrane that contains lipopolysaccharide. Gram-positive bacteria have a thick peptidoglycan layer with teichoic acids and no outer membrane. Gram-negative bacteria have a thin peptidoglycan layer between an inner cytoplasmic membrane and an outer membrane that contains lipopolysaccharide. Gram-positive bacteria have a thick peptidoglycan layer with teichoic acids and no outer membrane. Gram-negative bacteria have a thin peptidoglycan layer between an inner cytoplasmic membrane and an outer membrane that contains lipopolysaccharide. Which of the two is described first?",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "Name the three layers of the skin",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "The {{c1::mitochondrion}} makes most of the ATP in a cell by oxidative phosphorylation across its inner membrane, which is folded into cristae.",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 8
+   },
+   {
+    "front": "What does io.Copy look like in Go?",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "What is each layer of the skin made of?",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 6
+   },
+   {
+    "front": "What is the difference between Gram-negative and Gram-positive cell walls?",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "Which organ is this?<br><img src=\"wide.png\">",
+    "deck": "Hard cards",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   }
+  ]
  }
 }

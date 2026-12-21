@@ -66,15 +66,15 @@ icons:
     done
     rm -r "$tmp"
 
-# Rebuild the .apkg test fixtures with real Anki (needs nix)
-fixtures:
+# Rebuild the .apkg test fixtures with real Anki (needs nix). Names rebuild only those: `just fixtures hard`
+fixtures *names:
     #!/usr/bin/env bash
     set -euo pipefail
     lib=$(nix build 'nixpkgs#anki^lib' --no-link --print-out-paths)
     ft=$(nix build 'nixpkgs#libfaketime^out' --no-link --print-out-paths)
     PYTHONPATH=$(echo "$lib"/lib/python3*/site-packages) \
     FAKETIME_LIB="$ft/lib/libfaketime.so.1" \
-    nix shell nixpkgs#python3 -c python3 app/tests/fixtures/build_apkg_fixtures.py
+    nix shell nixpkgs#python3 -c python3 app/tests/fixtures/build_apkg_fixtures.py {{names}}
 
 # Export every fixture deck with banki, then read the files with real Anki (needs nix)
 verify-export:

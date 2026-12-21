@@ -201,7 +201,63 @@ async function walkPause({ page, base, state }) {
   await pressDown(page, 'Escape');
 }
 
-export default async function walk({ page, base, mode, state }) {
+// At scroll position 0, the first line of the card (or the top of its picture) is inside the card, and the
+// header, the card and the buttons are all inside the window.
+async function startInReach(page, where) {
+  const wrong = await page.evaluate(() => {
+    const face = document.querySelector('.bk-face');
+    const at = face.scrollTop;
+    face.scrollTop = 0;
+    const text = document.createTreeWalker(face, NodeFilter.SHOW_TEXT, (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode();
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const line = range.getClientRects()[0];
+    const box = face.getBoundingClientRect();
+    face.scrollTop = at;
+    if (line.top < box.top - 1 || line.bottom > box.bottom + 1) return `the first line is at ${Math.round(line.top)}..${Math.round(line.bottom)}, the card at ${Math.round(box.top)}..${Math.round(box.bottom)}`;
+    for (const sel of ['.bk-top', '.bk-face', '.bk-show, .rate-btn']) {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      if (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 || r.height < 40) return `${sel} does not fit the window (${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight})`;
+    }
+    return null;
+  });
+  if (wrong) throw new Error(`${where}: ${wrong}`);
+}
+
+// Small phones and a phone on its side: checked here, not shot.
+async function fitsOtherWindows(page, vp, where) {
+  for (const [width, height] of [[360, 640], [844, 390]]) {
+    await page.setViewport({ ...vp, width, height });
+    await sleep(300);
+    await startInReach(page, `${where} at ${width}x${height}`);
+  }
+  await page.setViewport(vp);
+  await sleep(300);
+}
+
+// The cards of hard.apkg, in the order Review shows them.
+const HARD_CARDS = ['long front', 'very long front', 'wide image', 'code', 'list', 'table', 'long word', 'long cloze'];
+
+async function walkHardCards({ page, base, vp, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await importFile(page, fx('hard.apkg'));
+  await click(page, 'Back to decks');
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === 'Hard cards').click());
+  await sleep(600);
+  await click(page, 'Study');
+  for (const name of HARD_CARDS) {
+    for (const side of ['front', 'back']) {
+      if (side === 'back') await click(page, 'Show answer');
+      await state(`${name} ${side}`);
+      await startInReach(page, `${name} ${side}`);
+      await fitsOtherWindows(page, vp, `${name} ${side}`);
+    }
+    // A resize left the card where it was; the next card starts fresh.
+    await click(page, 'Good');
+  }
+}
+
+export default async function walk({ page, base, mode, vp, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(800);
 
@@ -296,6 +352,11 @@ export default async function walk({ page, base, mode, state }) {
   await sleep(500);
   await state('shortcuts');
   await pressDown(page, 'Escape');
+
+  // Cards that are hard to fit: the start of each must be in reach.
+  await walkHardCards({ page, base, vp, state });
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
 
   const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
   if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }

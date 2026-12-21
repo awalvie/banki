@@ -17,22 +17,39 @@
 .bk-top .bk-icon svg { flex: none; }
 .bk-edit svg { width: 20px; height: 20px; }
 
+/* The card. Short content sits in the middle. "safe" keeps the start of tall content in reach. */
 .bk-face {
-  display: grid; place-content: center; justify-items: center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; gap: var(--space-2); background: var(--surface);
-  border-radius: var(--radius-lg); padding: var(--space-8); cursor: pointer; height: clamp(220px, 34vh, 340px);
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; gap: var(--space-2); background: var(--surface);
+  border-radius: var(--radius-lg); padding: var(--space-8); cursor: pointer; height: var(--face-h);
   animation: bk-enter var(--dur) var(--ease) both;
 }
+.bk-face > *, :is(.bk-shown, .bk-reserve) > * { flex: none; max-width: 100%; min-width: 0; }
+.bk-face:focus-visible, .bk-face pre:focus-visible, .bk-face table:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Question and answer do not both fit: start at the top and hold no room. */
+.bk-face.bk-tall { justify-content: flex-start; }
+.bk-tall > .bk-reserve { display: none; }
 @keyframes bk-enter { from { opacity: 0; transform: translateX(var(--space-6)); } }
 .bk-word { font-family: var(--font-display); font-weight: 800; font-size: var(--text-word); line-height: 1; letter-spacing: -0.015em; text-align: center; overflow-wrap: anywhere; }
 .bk-cloze { font-size: var(--text-cloze); line-height: 1.25; letter-spacing: 0; }
 .bk-cloze .cloze-extra { margin-top: var(--space-4); font: 400 var(--text-lg) / var(--leading) var(--font-ui); color: var(--text-muted); }
+.bk-word.bk-size-line:not(.bk-cloze, .bk-nope) { font-size: var(--text-line); line-height: var(--leading-tight); text-wrap: balance; }
 .bk-nope { font-size: var(--text-2xl); line-height: var(--leading-tight); }
+.bk-word.bk-size-text { font-size: var(--text-long); line-height: var(--leading-long); letter-spacing: 0; }
 .bk-face:has(.bk-nope) { gap: var(--space-4); cursor: default; }
-.bk-reserve { display: contents; visibility: hidden; }
+.bk-shown, .bk-reserve { display: contents; }
+.bk-reserve { visibility: hidden; }
 .bk-reserve * { animation: none; }
-.bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; animation: bk-rise var(--dur) var(--ease) both; }
+.bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; overflow-wrap: anywhere; animation: bk-rise var(--dur) var(--ease) both; }
 @keyframes bk-rise { from { opacity: 0; transform: translateY(var(--space-2)); } }
-.bk-face img { display: block; max-width: 100%; max-height: clamp(120px, 22vh, 220px); margin: 0 auto; border-radius: var(--radius-sm); }
+.bk-face img { display: block; max-width: 100%; max-height: var(--card-img-max); margin: 0 auto; border-radius: var(--radius-sm); }
+/* Code, lists and tables read from the left, as one block in the middle. Wide code and tables scroll on their own. */
+.bk-face pre {
+  max-width: 100%; overflow-x: auto; scrollbar-width: thin; margin: var(--space-3) auto; width: fit-content; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text);
+  text-align: left; white-space: pre; overflow-wrap: normal; font-weight: 400; font-size: var(--text-code); line-height: var(--leading); letter-spacing: 0; tab-size: 4;
+}
+.bk-face :is(ul, ol) { width: fit-content; max-width: 100%; margin: var(--space-3) auto; padding-left: var(--space-6); text-align: left; }
+.bk-face table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; margin: var(--space-3) auto; border-collapse: collapse; text-align: left; overflow-wrap: normal; }
+.bk-face :is(th, td) { padding: var(--space-1) var(--space-3); vertical-align: top; text-align: left; }
 .bk-missing { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); font: 400 var(--text-sm) / var(--leading-tight) var(--font-ui); overflow-wrap: anywhere; }
 .bk-missing svg { flex: none; }
 .bk-sounds { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
@@ -73,8 +90,8 @@
   /* Grid items default to their content width; a long word must not widen the screen. */
   .bk-review > * { min-width: 0; }
   /* Undo is icon only on phones, so the top row fits. */
-  .bk-undo { position: relative; width: var(--control-h-sm); padding: 0; justify-content: center; }
-  .bk-undo-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bk-undo { width: var(--control-h-sm); padding: 0; justify-content: center; }
+  .bk-undo-label { display: none; }
   .bk-face { height: auto; min-height: 260px; padding: var(--space-6) var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
@@ -82,4 +99,16 @@
   .bk-done .bk-strip-box { aspect-ratio: 5 / 2; }
   .bk-done-main { align-content: start; padding-top: var(--space-6); }
   .bk-done-body .bk-h1 { font-size: var(--text-2xl); }
+}
+
+/* A phone on its side: header, card and buttons share the window. No strip, and less room around each. */
+@media (max-height: 499px) {
+  .bk-stage:has(> .bk-review) { height: 100dvh; min-height: 0; padding-block: var(--space-2); align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .bk-panel.bk-review { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: var(--space-2); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); }
+  .bk-review > .bk-strip { display: none; }
+  .bk-review > * { min-width: 0; }
+  .bk-face { height: auto; min-height: 0; padding: var(--space-3) var(--space-4); }
+}
+@media (max-width: 759px) and (max-height: 499px) {
+  .bk-stage:has(> .bk-review) { padding-block: 0; }
 }

@@ -79,6 +79,12 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 ## Key pieces
 
 - **Review screen ("Horizon").** One sand panel holds everything. On wide windows the deck's drawing fills the whole window behind the panel; on narrow ones it is a strip on top. The sun walks a dotted path (dots evenly spaced, filling as cards are done) and sets when you're done. Panel header: deck emoji, deck name, "35 left" in muted text, an Edit pencil (E) and a round × to exit (Esc). Then the card face. Below it, one wide teal "Show answer" button (Space); once shown, it becomes four rate buttons (1–4): Again · Hard · Good · Easy, each with the next interval. Good is the accent. After a rating a small Undo button shows (Z); its toast names what it undid.
+- **Cards always fit.** The start of a card can always be reached.
+  - Front size follows the length of its plain text: up to 20 characters the card word (56–88), 21–60 at 34–48, over 60 at 24 with line height 1.3. A short question over a picture uses 34–48; one word stays big. A long cloze sentence also drops to 24. The rule is `app/src/shell/card-size.ts`, shared with the phone app.
+  - Short content sits in the middle. The hidden answer holds its room only when question and answer both fit. If not, the card starts at the top, and the flip scrolls the wavy rule up (no smooth scroll under reduced motion).
+  - Pictures take at most 40% of the window height, less where the card face is small.
+  - Code (15px), lists and tables read from the left, as one block in the middle. Wide code and tables scroll on their own.
+  - Under 500px of window height (a phone on its side) there is no strip, the card face takes what is left, and the buttons are lower.
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
 - **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Danger: `--danger-fill`, pill, only for a button that throws work away. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
 

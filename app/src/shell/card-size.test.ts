@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { cardSize, plainLength } from "./card-size";
+
+describe("plainLength", () => {
+  it("counts only the text a person reads", () => {
+    expect(plainLength('<div><b>hus</b>et</div> <img src="a.png"> [sound:a.wav]<!-- x --><style>b{}</style>')).toBe(5);
+  });
+  it("counts a break as one space and an entity as one character", () => {
+    expect(plainLength("a<br>b &amp;&nbsp;c")).toBe(7);
+    expect(plainLength("x < y")).toBe(5);
+  });
+  it("leaves out ruby readings", () => {
+    expect(plainLength("<ruby>食<rt>た</rt></ruby>べる")).toBe(3);
+  });
+  it("counts a character outside the basic plane once", () => {
+    expect(plainLength("🦊🦊")).toBe(2);
+  });
+});
+
+describe("cardSize", () => {
+  it("steps down at 21 and at 61 characters", () => {
+    expect(cardSize("a".repeat(20))).toBe("word");
+    expect(cardSize("a".repeat(21))).toBe("line");
+    expect(cardSize("a".repeat(60))).toBe("line");
+    expect(cardSize("a".repeat(61))).toBe("text");
+  });
+  it("is a word for a picture with no text or one word", () => {
+    expect(cardSize('<img src="a.png">')).toBe("word");
+    expect(cardSize('hus<br><img src="a.png">')).toBe("word");
+  });
+  it("is a line for a short question over a picture", () => {
+    expect(cardSize('Which organ is this?<br><img src="a.png">')).toBe("line");
+  });
+});

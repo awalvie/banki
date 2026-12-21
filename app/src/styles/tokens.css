@@ -71,9 +71,13 @@
   --text-2xl: 34px;
   --text-3xl: 48px;
   --text-word: clamp(56px, 7vw, 88px); /* the word on a card */
+  --text-line: clamp(var(--text-2xl), 4.4vw, var(--text-3xl)); /* a front of 21 to 60 characters */
+  --text-long: var(--text-xl); /* a front over 60 characters */
+  --text-code: var(--text-sm);
   --text-cloze: clamp(32px, 4.4vw, 52px); /* a cloze sentence on a card */
   --leading-tight: 1.1;
   --leading: 1.5;
+  --leading-long: 1.3;
 
   /* space (4px steps) */
   --space-1: 4px;
@@ -99,6 +103,8 @@
   --hit-min: 44px;
   --gutter: var(--space-4); /* the side margin of every page, band, panel and sheet; 24 on wide windows */
   --rate-h: calc(var(--space-12) + var(--space-6)); /* Show answer and the rate buttons */
+  --face-h: clamp(220px, 34vh, 340px); /* the card face on wide windows */
+  --card-img-max: 40vh; /* a picture on a card */
 
   /* motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -144,7 +150,13 @@
 
 /* phone: inline controls grow to a thumb, the page gutter stays 16 */
 @media (min-width: 760px) {
-  :root { --gutter: var(--space-6); }
+  /* The card face has a set height here: a picture leaves room for the question above it. */
+  :root { --gutter: var(--space-6); --card-img-max: min(40vh, var(--face-h) - var(--space-16) - 2 * var(--space-8)); }
+}
+
+/* a phone on its side */
+@media (max-height: 499px) {
+  :root { --rate-h: calc(var(--space-12) + var(--space-2)); --card-img-max: 32vh; }
 }
 
 @media (max-width: 759px) {
