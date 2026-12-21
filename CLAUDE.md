@@ -9,6 +9,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Serve the built app: `nix run` (Caddy, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Land a branch: `just land <branch> <issue>`. Deploy: `just deploy`.
 - UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
+- `just offline` and `just tabs` drive a real browser: work with no network, and two tabs, storage and the security policy.
 - `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once.
 - `just shots`: one PNG per screen and a contact sheet per viewport in `shots/`. Look at every sheet at full size before you hand over UI work.
 - Android app (`mobile/`, Expo, shares `app/src/engine`): `just check` also type-checks and tests it; `just check-mobile` does only that. `just android` (debug APK), `just android-release x86_64` (APK with the JS inside). These two use `nix develop .#android`.
@@ -25,7 +26,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 ## Gotchas
 
 - After `app/package-lock.json` changes, update `npmDepsHash` in `flake.nix`: set it to `lib.fakeHash`, run `nix build`, and copy the hash it prints.
-- Data lives in the browser: OPFS in a secure context (`https` or `localhost`), IndexedDB on plain `http` (a tailnet host name, say). Memory only when both fail. With OPFS, one tab holds the decks: a second tab says so. See ADR 0002. On plain `http`, `navigator.locks` is missing, so `store/locks.ts` stands in: use one tab there.
+- Data lives in the browser: OPFS in a secure context (`https` or `localhost`), IndexedDB on plain `http` (a tailnet host name, say). Memory only when both fail. One tab holds the decks: a second tab says so (a web lock with OPFS, `store/tab-lock.ts` on plain `http`). See ADR 0002.
 - `app/vite.config.ts` uses `base: './'`, a classic deferred script and no `crossorigin`, so `app/dist` opens from `file://`.
 - `file://` may not keep data: if IndexedDB fails there, the page falls back to memory and shows "Decks aren't saved in this window." To test that data survives a reload, use `just dev` or serve `app/dist` over http.
 - Nix ignores files git does not know. Run `git add -N` on a new file before `nix develop` or `nix flake check` needs it.
