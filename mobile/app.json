@@ -16,7 +16,8 @@
             "deploymentTarget": "16.4"
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "android": {
       "package": "org.workshop.banki"
