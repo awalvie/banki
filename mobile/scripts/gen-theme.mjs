@@ -19,8 +19,21 @@ const resolve = (all, v) => {
 const camel = (k) => k.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 const colour = (v) => /^#[0-9a-f]{3,8}$/i.test(v) || v.startsWith("rgba(");
 
-const colours = (all) =>
-  Object.fromEntries(Object.entries(all).map(([k, v]) => [k, resolve(all, v)]).filter(([, v]) => colour(v)).map(([k, v]) => [camel(k), v]));
+// The colours the web makes with color-mix(). The phone has no color-mix, so they are worked out here.
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, share, b) => "#" + rgb(a).map((v, i) => Math.round(v * share + rgb(b)[i] * (1 - share)).toString(16).padStart(2, "0")).join("");
+const mixed = (all) => {
+  const of = (k) => resolve(all, all[k]);
+  return {
+    scrim: `rgba(${rgb(of("scrim-ink")).join(", ")}, ${parseInt(of("scrim-pct")) / 100})`, // --scrim
+    dangerSunk: mix(of("danger"), 0.12, of("bg-sunk")), // the import box after an error (import.css)
+    rowSub: mix(of("bg-sunk"), 0.5, of("bg")), // a sub-deck row (shell.css)
+  };
+};
+const colours = (all) => ({
+  ...Object.fromEntries(Object.entries(all).map(([k, v]) => [k, resolve(all, v)]).filter(([, v]) => colour(v)).map(([k, v]) => [camel(k), v])),
+  ...mixed(all),
+});
 const sizes = Object.fromEntries(
   Object.entries(root).filter(([k, v]) => /^(space|radius|text)-/.test(k) && /^\d+px$/.test(v) && !k.startsWith("text-word") && !k.startsWith("text-cloze")).map(([k, v]) => [camel(k), parseInt(v)]),
 );

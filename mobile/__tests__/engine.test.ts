@@ -5,7 +5,7 @@ import { makeOpenFile } from "../src/expo-store";
 import { nodeDriver } from "../test/node-expo-db";
 
 // The whole engine on ExpoStore: import a real Anki deck, review a card, see the new due date.
-const fixture = new Uint8Array(readFileSync(`${__dirname}/../assets/basic-new.apkg`));
+const fixture = new Uint8Array(readFileSync(`${__dirname}/../../app/tests/fixtures/apkg/basic-new.apkg`));
 const openFile = makeOpenFile(nodeDriver);
 
 it("imports an Anki deck, rates a card and keeps the new due date", async () => {

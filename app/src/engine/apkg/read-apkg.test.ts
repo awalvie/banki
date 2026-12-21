@@ -281,6 +281,18 @@ describe("hostile files", () => {
 });
 
 describe("progress and cancel", () => {
+  it("waits for what onProgress returns before it goes on, so a caller on the screen thread can draw", async () => {
+    const log: string[] = [];
+    await read("media.apkg", {
+      onProgress: async (p) => {
+        log.push(`${p.step} ${p.done} in`);
+        await new Promise((done) => setTimeout(done, 0));
+        log.push(`${p.step} ${p.done} out`);
+      },
+    });
+    expect(log).toEqual(["cards 3 in", "cards 3 out", "media 1 in", "media 1 out", "media 2 in", "media 2 out"]);
+  });
+
   it("counts cards and media files up to the total", async () => {
     const seen: Progress[] = [];
     await read("media.apkg", { onProgress: (p) => seen.push(p) });

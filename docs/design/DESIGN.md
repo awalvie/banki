@@ -140,6 +140,15 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time, for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
 
+## Phone app
+
+Native screens that copy the web at phone width: top bar, bottom tabs, landscape band, sheets, the same words.
+
+- Colours and sizes come from `tokens.css` through the generated theme. The `color-mix()` colours are worked out there too.
+- The drawings have no grain or wobble: the phone has no SVG filters.
+- The phone has no card list yet. A tap on a deck opens a small Deck screen with **Study** and the deck menu. The play button on the row studies at once.
+- Backup is a sheet over the screen you are on, as on the web.
+
 ## Building
 
 - Behaviour from React Aria Components (keyboard, focus, menus). Restyle it fully; it must never look stock.

@@ -45,7 +45,10 @@ export const light = {
   "sideMuted": "#a9cbc6",
   "sideActive": "rgba(251, 243, 228, 0.16)",
   "sideHover": "rgba(251, 243, 228, 0.08)",
-  "sideFocus": "#f6b93b"
+  "sideFocus": "#f6b93b",
+  "scrim": "rgba(21, 50, 58, 0.8)",
+  "dangerSunk": "#eed3b9",
+  "rowSub": "#f6ecd8"
 } as const;
 
 export const dark = {
@@ -93,7 +96,10 @@ export const dark = {
   "sideMuted": "#9fb0b5",
   "sideActive": "rgba(243, 234, 218, 0.14)",
   "sideHover": "rgba(243, 234, 218, 0.07)",
-  "sideFocus": "#e9b04f"
+  "sideFocus": "#e9b04f",
+  "scrim": "rgba(4, 9, 12, 0.85)",
+  "dangerSunk": "#272124",
+  "rowSub": "#121f28"
 } as const;
 
 export const size = {

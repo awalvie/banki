@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { sceneColors, useTheme, type Cover } from "./theme";
@@ -19,7 +20,7 @@ function sunAt(t: number): [number, number] {
 }
 
 /** The deck's landscape. `progress` (0 to 1) puts the sun on its path; `sunDown` sets it behind the hills. Without `progress`, the sun sits at its rest place. */
-export function Scene({ cover, height, progress, sunDown = false }: { cover: Cover; height: number; progress?: number; sunDown?: boolean }) {
+export function Scene({ cover, height, progress, sunDown = false, fill = false }: { cover: Cover; height: number; progress?: number; sunDown?: boolean; /** The drawing fills the height and its sides are cut, as on the web's result screen. */ fill?: boolean }) {
   const { c, isDark } = useTheme();
   const k = sceneColors(c, isDark, cover);
   const [sx, sy] = sunDown ? [PATH[8]![0], 96] : progress === undefined ? [173, 44] : sunAt(progress);
@@ -27,7 +28,7 @@ export function Scene({ cover, height, progress, sunDown = false }: { cover: Cov
   return (
     // The drawing keeps its shape (5 to 1) at the bottom. The sky colour fills the space above it, under the status bar.
     <View style={{ height, backgroundColor: k.sky, justifyContent: "flex-end" }}>
-    <Svg width="100%" style={{ aspectRatio: 5 }} viewBox="0 0 600 120">
+    <Svg width="100%" height={fill ? "100%" : undefined} style={fill ? undefined : { aspectRatio: 5 }} viewBox="0 0 600 120" preserveAspectRatio={fill ? "xMidYMid slice" : undefined}>
       <Rect x={-20} y={-20} width={640} height={160} fill={k.sky} />
       {PATH.map(([x, y], i) => (
         <Circle key={i} cx={x} cy={y} r={i <= done ? 5.5 : 4.5} fill={k.dot} opacity={i <= done ? 0.95 : 0.55} />
@@ -45,6 +46,33 @@ export function Scene({ cover, height, progress, sunDown = false }: { cover: Cov
         <Rect x={54} y={94} width={10} height={9} rx={2} fill={k.win} />
       </G>
     </Svg>
+    </View>
+  );
+}
+
+const HILLS_H = 80;
+
+/** The head of Decks, Deck and Import (app/src/shell/Band.tsx): the title on plain sky, the hills right under it. */
+export function Band({ cover, children }: { cover: Cover; children: ReactNode }) {
+  const { c, s, isDark } = useTheme();
+  const k = sceneColors(c, isDark, cover);
+  return (
+    <View style={{ backgroundColor: k.sky }}>
+      <Svg style={{ position: "absolute", left: 0, right: 0, bottom: 0 }} width="100%" height={HILLS_H} viewBox="0 100 1600 220" preserveAspectRatio="xMaxYMax slice">
+        <Circle cx={1240} cy={190} r={44} fill={k.sun} />
+        {isDark && <Circle cx={1268} cy={174} r={42} fill={k.sky} />}
+        <G transform="translate(0 28)">
+          <Path d="M-100 250C100 190 220 150 340 150c90 0 150 50 240 80 140 46 260 6 380-46 70-30 130-24 190 22 90 70 200 60 340 30l210-30v150H-100z" fill={k.far} />
+          <Path d="M700 340c140-100 260-140 360-140 80 0 140 36 220 58 110 28 220 14 330-14v100H700z" fill={k.near} />
+          <Path d="M-100 284c420-14 1000-10 1800 6v60H-100z" fill={k.water} />
+          <G transform="translate(760 -2)">
+            <Path d="M130 282l2-42 36-28 36 28 2 42z" fill={k.cabin} />
+            <Path d="M118 242l50-42 50 42" fill="none" stroke={k.roof} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+            <Rect x="158" y="246" width="22" height="20" rx="5" fill={k.win} />
+          </G>
+        </G>
+      </Svg>
+      <View style={{ paddingTop: s.space4, paddingHorizontal: s.space4, paddingBottom: Math.round(HILLS_H * 0.62) + s.space4 }}>{children}</View>
     </View>
   );
 }

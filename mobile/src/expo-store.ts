@@ -1,4 +1,5 @@
-import { deserializeDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
+import { File } from "expo-file-system";
+import { defaultDatabaseDirectory, deserializeDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 import { OutOfRoom, type FileStore, type SqlValue, type Statement } from "../../app/src/engine/store";
 
 /** The part of expo-sqlite's database that the store uses, so a test can stand in for it. */
@@ -62,12 +63,36 @@ export async function expoStore(db: ExpoDb): Promise<FileStore> {
   };
 }
 
+const DATABASE = "banki.db";
+
 /** The app's own database: one SQLite file in the app's storage. */
 export async function openAppStore(): Promise<FileStore> {
-  const db = await openDatabaseAsync("banki.db");
-  await db.execAsync("PRAGMA journal_mode = WAL");
-  return expoStore(db);
+  const db = await openDatabaseAsync(DATABASE);
+  try {
+    await db.execAsync("PRAGMA journal_mode = WAL");
+    return await expoStore(db);
+  } catch (e) {
+    // A file that cannot be read must not stay open: a restore moves it away.
+    await db.closeAsync().catch(() => undefined);
+    throw e;
+  }
 }
+
+/** The database file and the two files SQLite keeps next to it. */
+const appFiles = (suffix: string) => ["", "-wal", "-shm"].map((end) => new File(`file://${defaultDatabaseDirectory}`, `${DATABASE}${end}${suffix}`));
+
+const move = (from: string, to: string) => {
+  const targets = appFiles(to);
+  appFiles(from).forEach((file, i) => {
+    if (targets[i]!.exists) targets[i]!.delete();
+    if (file.exists) file.moveSync(targets[i]!);
+  });
+};
+
+/** Moves a database that cannot be opened out of the way, so a new one can be made. It is kept until the restore has worked. */
+export const setAsideAppStore = () => move("", ".broken");
+export const bringBackAppStore = () => move(".broken", "");
+export const dropSetAsideAppStore = () => appFiles(".broken").forEach((f) => f.exists && f.delete());
 
 /** How to get a database: from bytes, or empty in memory. The phone uses expo-sqlite; a test uses Node's SQLite. */
 export type Driver = {

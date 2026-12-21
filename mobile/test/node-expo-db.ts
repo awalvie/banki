@@ -10,12 +10,15 @@ import type { Driver, ExpoDb } from "../src/expo-store";
  * Like the phone, it has no `fold` function, so the engine's search does not run on it.
  */
 export function nodeExpoDb(file?: Uint8Array): ExpoDb {
-  let path = ":memory:";
-  if (file) {
-    // Node's SQLite cannot open bytes in memory, so the bytes go to a temp file first.
-    path = join(mkdtempSync(join(tmpdir(), "banki-")), "file.db");
-    writeFileSync(path, file);
-  }
+  if (!file) return nodeExpoFile(":memory:");
+  // Node's SQLite cannot open bytes in memory, so the bytes go to a temp file first.
+  const path = join(mkdtempSync(join(tmpdir(), "banki-")), "file.db");
+  writeFileSync(path, file);
+  return nodeExpoFile(path);
+}
+
+/** The same on a database file of the given path. */
+export function nodeExpoFile(path: string): ExpoDb {
   const db = new DatabaseSync(path);
   return {
     execAsync: async (sql) => void db.exec(sql),

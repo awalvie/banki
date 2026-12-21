@@ -9,6 +9,5 @@ const config = getDefaultConfig(root);
 config.watchFolders = [...config.watchFolders, shared];
 // Packages the engine imports come from this app, not from ../app/node_modules.
 config.resolver.nodeModulesPaths = [path.resolve(root, "node_modules")];
-config.resolver.assetExts = [...config.resolver.assetExts, "apkg"];
 
 module.exports = config;

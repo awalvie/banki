@@ -25,6 +25,7 @@
     "ios": {
       "bundleIdentifier": "org.workshop.banki",
       "supportsTablet": false
-    }
+    },
+    "userInterfaceStyle": "automatic"
   }
 }

@@ -1,0 +1,18 @@
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+
+// The icons of app/src/shell/icons.tsx that the phone uses.
+type Props = { color: string; size?: number };
+const stroke = (color: string) => ({ stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" }) as const;
+
+const Icon = ({ size = 22, children }: { size?: number; children: React.ReactNode }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">{children}</Svg>
+);
+
+export const IconDecks = ({ color }: Props) => <Icon><Rect x="4" y="7" width="16" height="12" rx="3" {...stroke(color)} /><Path d="M7 4h10" {...stroke(color)} /></Icon>;
+export const IconImport = ({ color }: Props) => <Icon><Path d="M12 4v10M8 10l4 4 4-4M5 19h14" {...stroke(color)} /></Icon>;
+export const IconBackup = ({ color }: Props) => <Icon><Path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 0 9.5z" {...stroke(color)} /></Icon>;
+export const IconInfo = ({ color }: Props) => <Icon><Circle cx="12" cy="12" r="9" {...stroke(color)} /><Path d="M12 11v5M12 8h.01" {...stroke(color)} /></Icon>;
+export const IconPlay = ({ color }: Props) => <Icon><Path d="M8 5.5v13l11-6.5z" {...stroke(color)} fill={color} /></Icon>;
+export const IconChevron = ({ color }: Props) => <Icon><Path d="M9 6l6 6-6 6" {...stroke(color)} /></Icon>;
+export const IconBack = ({ color }: Props) => <Icon size={18}><Path d="M15 6l-6 6 6 6" {...stroke(color)} strokeWidth={2.4} /></Icon>;
+export const IconDots = ({ color }: Props) => <Icon><Circle cx="5" cy="12" r="1.6" fill={color} /><Circle cx="12" cy="12" r="1.6" fill={color} /><Circle cx="19" cy="12" r="1.6" fill={color} /></Icon>;

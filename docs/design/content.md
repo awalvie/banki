@@ -255,3 +255,12 @@ All strings below are new.
 - Deck menu: **New sub-deck** opens a sheet with title **New sub-deck**, field **Name**, buttons **Cancel** · **Create**. **Move deck** (only when there is a place to go) opens a sheet "Move Verb" with **Top level** (only for a sub-deck) and the decks.
 - Toasts for decks, with **Undo**: "Made Verb in Norsk." · "Moved Verb to Norsk." · "Moved Verb to the top." · with a taken name: "Moved Verb to Norsk as Verb (2)."
 - Errors: "banki couldn't move the card." · "banki couldn't move the card back." · "banki couldn't move the cards." · "banki couldn't move the cards back." · "banki couldn't delete the cards." · "banki couldn't bring the cards back." · "banki couldn't move the deck." · "banki couldn't move the deck back." · "banki couldn't undo that."
+
+## 17. Phone app (new)
+
+The phone app uses the words above. It differs only here.
+
+- A fault inside banki during an import: **Something went wrong in banki.** "Your file is fine. Close banki and open it again." _(new)_
+- Import box: always "Add an Anki deck".
+- Android does not say when the share sheet was closed with nothing picked. banki still shows "Backup saved." or "Exported Norsk ord." there. iOS says it, so there banki shows nothing.
+- Not in the phone app yet: **Start a new deck**, **New deck**, the theme button, the card list, and the other deck menu items. The deck menu holds **Export to Anki** only.
