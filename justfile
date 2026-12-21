@@ -17,7 +17,15 @@ build: deps
 
 # Type-check, test and build
 check: deps
-    cd app && npx tsc --noEmit && npm test && npm run build
+    #!/usr/bin/env bash
+    set -uo pipefail
+    cd app
+    npx tsc --noEmit & types=$!
+    npm test & tests=$!
+    npm run build & build=$!
+    rc=0
+    for p in $types $tests $build; do wait $p || rc=1; done
+    exit $rc
 
 # Rebuild the .apkg test fixtures with real Anki (needs nix)
 fixtures:
@@ -43,31 +51,19 @@ verify-export:
 # uicheck: shared UI checks. Change this one line to switch to `github:awalvie/uicheck`.
 uicheck := env("UICHECK", "path:/home/awalvie/code/lamp/uicheck")
 
-# Stop if the audit port is taken: the audit would test whatever runs there, not this app
-[private]
-port-free:
+# Check the UI: static checks, then the browser checks, one browser for each viewport and colour scheme
+audit:
     #!/usr/bin/env bash
-    set -euo pipefail
-    port=$(grep -o '"baseUrl": *"[^"]*"' uicheck.json | grep -o ':[0-9]*"$' | tr -dc 0-9)
-    if ss -ltn "sport = :$port" | grep -q LISTEN; then
-        echo "port $port is in use. Stop what runs there first."
-        exit 1
-    fi
-
-# Check the UI: static checks, then browser checks if uicheck.json has a server and urls
-audit: port-free
-    #!/usr/bin/env bash
-    set -euo pipefail
+    set -uo pipefail
+    nix run {{uicheck}}#static -- . & static=$!
     rc=0
-    nix run {{uicheck}}#static -- . || rc=1
-    if [ -f uicheck.json ] && grep -q '"urls"' uicheck.json && grep -q '"server"' uicheck.json; then
-        nix run {{uicheck}}#audit -- uicheck.json || rc=1
-    fi
+    nix develop -c node app/tests/ui.mjs audit {{uicheck}} || rc=1
+    wait $static || rc=1
     exit $rc
 
-# Shoot every screen into shots/: one PNG per state and a contact sheet per viewport
-shots: port-free
-    nix run {{uicheck}}#shots -- uicheck.json
+# Shoot every screen into shots/: one PNG per state and a contact sheet per viewport. `just shots --dark` for dark.
+shots *flags:
+    nix develop -c node app/tests/ui.mjs shots {{uicheck}} {{flags}}
 
 # Land a branch on master: rebase, every check, ff-merge, then clean up and close the issue
 land branch issue="":
@@ -91,9 +87,13 @@ land branch issue="":
         nix fmt
         git diff --exit-code
         test -z "$(git ls-files --others --exclude-standard)" || { echo "nix fmt left untracked files"; exit 1; }
-        nix flake check
-        nix develop -c just check
-        just audit
+        # The three checks do not depend on each other: run them side by side.
+        nix flake check & flake=$!
+        nix develop -c just check & check=$!
+        just audit & audit=$!
+        rc=0
+        for p in $flake $check $audit; do wait $p || rc=1; done
+        exit $rc
     )
     trap - ERR
     git checkout -q master
