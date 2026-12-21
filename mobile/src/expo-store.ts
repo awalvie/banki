@@ -94,12 +94,25 @@ async function dropUnicase(db: ExpoDb): Promise<boolean> {
   return true;
 }
 
+/**
+ * A copy of a SQLite file that is not in WAL mode. Anki files are: bytes 18 and 19 of the header are 2. A database in
+ * memory cannot be WAL, and SQLite refuses to open one ("unable to open database file", code 14). Value 1 is the
+ * plain rollback journal (https://www.sqlite.org/fileformat2.html#file_format_version_numbers). Data pages are the same.
+ */
+export function withoutWal(bytes: Uint8Array): Uint8Array {
+  if (bytes[18] !== 2 && bytes[19] !== 2) return bytes;
+  const copy = bytes.slice();
+  copy[18] = 1;
+  copy[19] = 1;
+  return copy;
+}
+
 /** A SQLite file in memory, for an import or a backup: with `bytes` the file is opened, with none it is empty. */
 export const makeOpenFile =
   (driver: Driver) =>
   async (bytes?: Uint8Array): Promise<FileStore> => {
     if (!bytes) return expoStore(await driver.memory());
-    let db = await driver.deserialize(bytes.byteOffset === 0 ? bytes : bytes.slice());
+    let db = await driver.deserialize(withoutWal(bytes));
     if (await dropUnicase(db)) {
       const fixed = await db.serializeAsync();
       await db.closeAsync();

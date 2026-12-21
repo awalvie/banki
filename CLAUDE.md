@@ -11,6 +11,7 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
 - `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once.
 - `just shots`: one PNG per screen and a contact sheet per viewport in `shots/`. Look at every sheet at full size before you hand over UI work.
+- Android app (`mobile/`, Expo, shares `app/src/engine`): `just check` also type-checks and tests it; `just check-mobile` does only that. `just android` (debug APK), `just android-release x86_64` (APK with the JS inside). These two use `nix develop .#android`.
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-import { expoStore } from "../src/expo-store";
+import { expoStore, withoutWal } from "../src/expo-store";
 import { nodeExpoDb } from "../test/node-expo-db";
 
 // The same cases as app/src/store/sqlite.test.ts: the contract of `Store.batch`.
@@ -64,5 +64,18 @@ describe("run and all", () => {
   it("turns foreign keys on", async () => {
     const store = await fresh();
     expect(await store.all("PRAGMA foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+  });
+});
+
+describe("withoutWal", () => {
+  it("sets the journal bytes of a WAL file to 1 and leaves other files as they are", () => {
+    const wal = new Uint8Array(100);
+    wal[18] = 2;
+    wal[19] = 2;
+    const plain = withoutWal(wal);
+    expect([plain[18], plain[19]]).toEqual([1, 1]);
+    expect(wal[18]).toBe(2);
+    const other = new Uint8Array(100).fill(1);
+    expect(withoutWal(other)).toBe(other);
   });
 });

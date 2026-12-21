@@ -38,12 +38,17 @@ export default function Home() {
 
   const importSample = async () => {
     if (!engine) return;
-    const bytes = await sampleDeck();
-    const t0 = Date.now();
-    const result = await engine.importApkg(bytes);
-    log("import ms", Date.now() - t0, "cards", result.decks.map((d) => d.cards).join(","));
-    setNote(`imported in ${Date.now() - t0} ms`);
-    await refresh(engine);
+    try {
+      const bytes = await sampleDeck();
+      const t0 = Date.now();
+      const result = await engine.importApkg(bytes);
+      log("import ms", Date.now() - t0, "cards", result.decks.map((d) => d.cards).join(","));
+      setNote(`imported in ${Date.now() - t0} ms`);
+      await refresh(engine);
+    } catch (e) {
+      log("import failed", String(e), String((e as Error).cause));
+      setNote(`import failed: ${e}`);
+    }
   };
 
   const study = async (deckId: number) => {

@@ -41,6 +41,10 @@ check-mobile: mobile-deps
 android:
     nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug'
 
+# Build a release APK with the JS inside (signed with the debug key, only for tests). `abis` is for example x86_64 for an emulator.
+android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
+    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures={{abis}}'
+
 # Rebuild the .apkg test fixtures with real Anki (needs nix)
 fixtures:
     #!/usr/bin/env bash
