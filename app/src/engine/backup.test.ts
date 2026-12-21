@@ -104,7 +104,7 @@ describe("a file that is not a good backup", () => {
   it("refuses a SQLite file banki did not make", async () => {
     const other = await openFile(new Uint8Array(0).slice());
     await other.run("CREATE TABLE x (a)");
-    await refused(other.file(), NotABackup);
+    await refused(await other.file(), NotABackup);
   });
 
   it("refuses a backup from a newer banki", async () => {
@@ -157,7 +157,7 @@ const crafted = async (change: string[]) => {
   const file = await openFile(await engine.backup());
   await file.run("PRAGMA foreign_keys = OFF");
   for (const sql of change) await file.run(sql);
-  return { file: file.file(), source: store };
+  return { file: await file.file(), source: store };
 };
 
 describe("a backup file that is made up", () => {
@@ -255,7 +255,7 @@ describe("a backup from an older banki", () => {
     await old.run("PRAGMA application_id = 1650552427");
 
     const target = await setup();
-    await target.engine.restore(old.file());
+    await target.engine.restore(await old.file());
     const [norsk] = await target.engine.listDecks();
     expect(norsk).toMatchObject({ name: "Norsk", children: [{ name: "Verb", cards: 1 }] });
     expect((await dump(target.store)).review).toHaveLength(1);

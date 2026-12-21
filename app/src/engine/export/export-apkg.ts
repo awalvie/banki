@@ -213,7 +213,7 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
         ...insertRows("cards", cardRows),
         ...insertRows("revlog", revlogRows),
       ]);
-      const collection = file.file();
+      const collection = await file.file();
       return await pack(collection, mediaFiles);
     } finally {
       await file.close();

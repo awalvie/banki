@@ -130,7 +130,7 @@ export async function openMemoryStore(
   });
   return {
     ...store,
-    file: () => memoryFile(vfs, "banki"),
+    file: async () => memoryFile(vfs, "banki"),
   };
 }
 

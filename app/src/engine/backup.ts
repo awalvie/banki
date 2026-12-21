@@ -53,7 +53,7 @@ type Context = {
 
 /** SQLite `application_id` of a banki backup: "bank". */
 const APPLICATION_ID = 0x62616e6b;
-const MAGIC = "SQLite format 3\0";
+const MAGIC = Uint8Array.from("SQLite format 3\0", (c) => c.charCodeAt(0));
 /** Media rows are big, so a statement holds few of them. */
 const MEDIA_PER_STATEMENT = 20;
 
@@ -86,7 +86,7 @@ const readRows = (store: Store, table: string, where: string, columns: string[] 
 
 /** What the first 100 bytes of a SQLite file say (https://www.sqlite.org/fileformat2.html#the_database_header). */
 function readHeader(bytes: Uint8Array) {
-  if (bytes.length < 100 || new TextDecoder("latin1").decode(bytes.subarray(0, 16)) !== MAGIC) throw new NotABackup();
+  if (bytes.length < 100 || MAGIC.some((b, i) => bytes[i] !== b)) throw new NotABackup();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const pageSize = view.getUint16(16) === 1 ? 65536 : view.getUint16(16);
   return { pageSize, pages: view.getUint32(28), version: view.getUint32(60), applicationId: view.getUint32(68) };
@@ -118,7 +118,7 @@ export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context
         for (const { table, where, maxRows } of TABLES) statements.push(...insertRows(table, await readRows(store, table, where), maxRows));
         await copy.batch(statements);
         await copy.run(`PRAGMA application_id = ${APPLICATION_ID}`);
-        return copy.file();
+        return await copy.file();
       } finally {
         await copy.close();
       }

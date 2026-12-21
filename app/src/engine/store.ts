@@ -20,7 +20,7 @@ export interface Store {
 /** A store in memory that can hand over its whole SQLite file. Used to make and to read a backup. */
 export interface FileStore extends Store {
   /** The database file as it is now. Call it when no write is running. */
-  file(): Uint8Array;
+  file(): Promise<Uint8Array>;
 }
 
 /** The device has no room for a write. The write was rolled back, so nothing is half-saved. The message is the line the screen shows. */
