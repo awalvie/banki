@@ -3,13 +3,8 @@ import { Input, Label, NumberField, Radio, RadioGroup, TextField } from "react-a
 import { Button } from "../components/Button";
 import { Cover } from "../components/Cover";
 import { COVERS, EMOJI, MAX_NAME, type CoverId, type DeckNode, type EmojiId } from "../engine";
+import { COVER_LABEL, deleteDeckLine, EMOJI_LABEL } from "./deck-words";
 import { Sheet } from "./Sheet";
-
-/** Names of the built-in pictures. A screen reader says them. */
-const COVER_LABEL: Record<CoverId, string> = { sun: "Sun", mist: "Mist", peach: "Peach" };
-const EMOJI_LABEL: Record<EmojiId, string> = {
-  "🇳🇴": "Norway", "🌍": "World", "🐹": "Hamster", "📚": "Books", "🧠": "Brain", "🎸": "Guitar", "🍜": "Noodles", "🔭": "Telescope",
-};
 
 type DialogProps = { onClose: () => void };
 
@@ -86,9 +81,7 @@ export function DeleteDialog({ deck, onConfirm, onClose }: DialogProps & { deck:
   return (
     <Sheet isOpen title={`Delete ${deck.name}?`} onClose={onClose} alert>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); onConfirm(); }}>
-        <p className="bk-dialog-body">
-          Its {deck.cards.toLocaleString("en")} {deck.cards === 1 ? "card goes" : "cards go"} too{deck.children.length > 0 && ", and its sub-decks"}.
-        </p>
+        <p className="bk-dialog-body">{deleteDeckLine(deck)}</p>
         <Actions onClose={onClose} cta="Delete" danger />
       </form>
     </Sheet>

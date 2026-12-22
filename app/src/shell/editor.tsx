@@ -5,6 +5,7 @@ import { Button } from "../components/Button";
 import { canEdit, type Card, type MovedCards } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
+import { FORMATTED_LINE, nextNote } from "./editor-words";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
 import { nextReview } from "./format";
@@ -20,17 +21,6 @@ export const EDITOR_KEYS = defineKeys(
   [["Ctrl+Enter", ["Ctrl+Enter", "Save"]], ["Ctrl+Shift+Enter", ["Ctrl+Shift+Enter", "Save and add another"]]],
   [["Tab", "Next field"], ["Esc", "Close"]],
 );
-
-/** One sentence from the same data the table shows. */
-const nextNote = (card: Card, now: number) => {
-  const next = nextReview(card, now);
-  switch (next.kind) {
-    case "paused": return "Paused. It stays out of review.";
-    case "new": return "New card, not seen yet.";
-    case "today": return "Due today.";
-    case "days": return `Next review in ${next.days === 1 ? "1 day" : `${next.days} days`}.`;
-  }
-};
 
 type EditorProps = { deckId: number; card?: Card; onClose: () => void };
 
@@ -152,8 +142,6 @@ function GrowingArea({ inputRef, ...props }: ComponentProps<typeof TextArea> & {
   });
   return <TextArea ref={ref} {...props} />;
 }
-
-const FORMATTED_LINE = "This card has formatting. Keep the tags to keep it.";
 
 /** The images in the source of a field, drawn under it: a tag alone does not say which picture it is. */
 function FieldImages({ source }: { source: string }) {

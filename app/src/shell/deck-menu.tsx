@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { relatives, type DeckNode, type FlatDeck } from "../engine";
 import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-dialogs";
 import { MoveSheet } from "./deck-picker";
+import { DECK_MENU, type DeckDialog } from "./deck-words";
 import { NameDialog } from "./dialogs";
 import { exportDeck } from "./export";
 import { failedLine } from "./failed";
@@ -14,26 +15,9 @@ import { useNarrow } from "./media";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
 
-type Dialog = "rename" | "cover" | "perDay" | "subDeck" | "move" | "delete";
-type Item = Dialog | "export";
-
-const ITEMS: { id: Item; label: string; danger?: boolean }[][] = [
-  [
-    { id: "subDeck", label: "New sub-deck" },
-    { id: "move", label: "Move deck" },
-  ],
-  [
-    { id: "rename", label: "Rename" },
-    { id: "cover", label: "Change cover" },
-    { id: "perDay", label: "New cards a day" },
-    { id: "export", label: "Export to Anki" },
-  ],
-  [{ id: "delete", label: "Delete deck", danger: true }],
-];
-
 /** The rows of the menu. `canMove`: there is a place to move the deck to. */
 const items = (canMove: boolean) =>
-  ITEMS.map((group, i) => (
+  DECK_MENU.map((group, i) => (
     <MenuSection key={i}>
       {i > 0 && <Separator className="bk-sep" />}
       {group.filter((it) => canMove || it.id !== "move").map((it) => (
@@ -56,7 +40,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
   const { change, engine, flat } = useEngine();
   const narrow = useNarrow();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dialog, setDialog] = useState<DeckDialog | null>(null);
   const close = () => setDialog(null);
   const targets = places(flat, deck);
   const atTop = deck.parentId === null;
@@ -77,7 +61,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
   const pick = (key: Key) => {
     setSheetOpen(false);
     if (key === "export") return void (engine && exportDeck(engine, deck));
-    setDialog(key as Dialog);
+    setDialog(key as DeckDialog);
   };
 
   // Close when the save works. If it fails the dialog stays open, with what you typed.
