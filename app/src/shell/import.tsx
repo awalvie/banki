@@ -4,7 +4,8 @@ import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { Band } from "./Band";
 import { cardCount, formatCount, pathLabel } from "./format";
-import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, SHARED_DECKS_URL } from "./import-text";
+import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL } from "./import-text";
+import { useEngine } from "./engine-context";
 import { useImport, type ImportPhase } from "./import-context";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
@@ -54,7 +55,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
     <>
       <DropZone className={`bk-dz${error ? " is-error" : ""}`} aria-label="Drop your Anki deck" onDrop={onDrop}>
         <BoxArt />
-        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop an .apkg file here"}</p>
+        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop an .apkg or .colpkg file here"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
         <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>
@@ -133,6 +134,7 @@ const LISTED = 3;
 /** What the import brought in: a calm arrival on the deck's scene. */
 export function ImportedScreen() {
   const { result } = useImport();
+  const { mode } = useEngine();
   useKeys(IMPORT_KEYS, { Escape: () => go({ name: "decks" }) });
   // After a reload there is no result to show.
   useEffect(() => { if (!result) replace({ name: "decks" }); }, [result]);
@@ -142,7 +144,8 @@ export function ImportedScreen() {
   const { first, study, only, listed, title, progressKept, hiddenLine, notes: allNotes } = importSummary(result);
   // With nothing to study, the note about hidden cards is the main line.
   const none = hiddenLine !== null && !study;
-  const notes = none ? allNotes.filter((n) => n !== hiddenLine) : allNotes;
+  const notes = none ? allNotes.filter((n) => n !== hiddenLine) : [...allNotes];
+  if (mode === "memory") notes.push(NOT_SAVED_LINE);
   const stat = (n: number, label: string) => <div><dd>{formatCount(n)}</dd><dt>{label}</dt></div>;
 
   return (

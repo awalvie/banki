@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { CoverId } from "../engine";
-import { Strip } from "./Drawings";
+import { Strip, StripShore } from "./Drawings";
 import { Sun } from "./Sun";
 import "./Stage.css";
 
@@ -53,6 +53,18 @@ function Scene({ progress, sunDown }: { progress: number; sunDown: boolean }) {
           <path d="M-90 640C100 560 200 500 300 498c70-2 120 50 190 82 120 56 240 14 340-52 60-40 110-30 160 20 80 80 180 70 290 48v300H-90z" style={{ fill: "var(--n-far)" }} />
           <path d="M520 860c120-130 220-180 300-180 60 0 110 40 180 66 90 34 180 20 260-4v140z" style={{ fill: "var(--n-near)" }} />
           <path d="M-90 700c340-14 880-10 1400 4v140H-90z" style={{ fill: "var(--n-water)" }} />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/** The house and its shore. It keeps to the left edge, so a narrow frame never cuts the house in half. */
+function Shore() {
+  return (
+    <svg className="bk-scene" viewBox="0 0 1600 800" preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false">
+      <g filter="url(#hand)">
+        <g transform="scale(1.3333 1)">
           <path d="M-90 712c90-30 220-30 300 0 40 14 60 40 76 100H-90z" style={{ fill: "var(--n-land)" }} />
         </g>
         <g transform="translate(70 0)">
@@ -89,6 +101,7 @@ function SunStrip({ progress, sunDown }: { progress: number; sunDown: boolean })
     <div className="bk-strip">
       <div className="bk-strip-box">
         <Strip />
+        <StripShore />
         <svg className="bk-strip-dots" viewBox="0 0 600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
           <g filter="url(#hand-sm)" style={{ fill: "var(--n-dot)" }}>
             {STRIP_PATH.map(([cx, cy], i) => (
@@ -116,6 +129,7 @@ export function Stage({ cover, progress, sunDown = false, scene = "centred", cla
   return (
     <main className={`bk-stage cover-${cover}`} data-uicheck-scene={scene}>
       <Scene progress={progress} sunDown={sunDown} />
+      <Shore />
       <section className={`bk-panel ${className}`} data-uicheck-panel>
         <SunStrip progress={sunDown ? 1 : progress} sunDown={sunDown} />
         {children}

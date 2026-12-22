@@ -5,7 +5,12 @@
 
 .bk-band-in .bk-back + .bk-list-title { margin-top: var(--space-4); }
 
-.bk-list-text textarea { min-height: 6lh; max-height: 40vh; white-space: pre; overflow: auto; tab-size: 8; }
+/* Two classes, so that the field rules of shell.css do not win.
+   The room above and below is a border, not padding: text scrolls out at it, so no line is cut at the box edge.
+   The box is a whole number of lines, so at the end the top line is whole. */
+.bk-list .bk-list-text textarea { --edge: var(--space-3); border-block: var(--edge) solid transparent; padding-block: 0; min-height: calc(6lh + 2 * var(--edge)); max-height: 40vh; max-height: calc(round(down, 40vh, 1lh) + 2 * var(--edge)); white-space: pre; overflow: auto; tab-size: 8; }
+/* An inset shadow would draw inside that border. */
+.bk-list .bk-list-text textarea:focus { box-shadow: none; outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .bk-list-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
@@ -58,6 +63,6 @@
 
 /* On a phone the preview must show under the field, so the field is lower. */
 @media (max-width: 759px) {
-  .bk-list-text textarea { min-height: 5lh; max-height: 30vh; }
+  .bk-list .bk-list-text textarea { min-height: calc(5lh + 2 * var(--edge)); max-height: 30vh; max-height: calc(round(down, 30vh, 1lh) + 2 * var(--edge)); }
   .bk-skipped li { flex-direction: column; gap: 0; }
 }

@@ -15,6 +15,7 @@ import { go, href } from "./route";
 import { formatCount, todayLine } from "./format";
 import { useFreshCounts } from "./fresh";
 import { useStudy } from "./study";
+import { NOT_SAVED_LINE } from "./import-text";
 import { keepOnDevice } from "./keep-on-device";
 
 export const DECKS_KEYS = defineKeys(
@@ -132,7 +133,7 @@ export function Decks() {
         {mode === "memory" && (
           <p className="bk-notice is-foot" role="status">
             <IconInfo />
-            <span>Decks aren't saved in this window. They're gone when you close it.</span>
+            <span>{NOT_SAVED_LINE}</span>
           </p>
         )}
         {saveStray && (

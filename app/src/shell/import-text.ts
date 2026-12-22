@@ -7,10 +7,13 @@ export const EXPORT_HELP_URL = "https://docs.ankiweb.net/exporting.html";
 export const SHARED_DECKS_URL = "https://ankiweb.net/shared/decks";
 const NBSP = "\u00a0";
 
+/** Memory mode: said on Decks and on the import result. */
+export const NOT_SAVED_LINE = "Decks aren't saved in this window. They're gone when you close it.";
+
 /** What the screen says for each error from the import. Any other error is a fault in banki, not in the file. */
 const FAILED: Record<string, (message: string) => { title: string; line: string }> = {
   BrokenFile: () => ({ title: "banki couldn't read this file.", line: "It looks cut off or damaged. Export it from Anki again and try once more." }),
-  NotAnAnkiDeck: () => ({ title: "This file isn't an Anki deck.", line: "banki reads .apkg files exported from Anki." }),
+  NotAnAnkiDeck: () => ({ title: "This file isn't an Anki deck.", line: "banki reads .apkg and .colpkg files from Anki." }),
   TooLarge: () => ({ title: "This deck is too big for banki.", line: "Split it into smaller decks in Anki and export them one by one." }),
   TooOld: () => ({ title: "This deck uses Anki's old scheduler.", line: "In Anki, upgrade the scheduler, then export the deck again." }),
   OutOfRoom: (message) => ({ title: message, line: "Free some space on this device and try again. Nothing was saved." }),
