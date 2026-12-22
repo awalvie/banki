@@ -10,7 +10,7 @@ import { Clamp } from "./clamp";
 import { DeckPath } from "./deck-path";
 import { MoveSheet } from "./deck-picker";
 import { useEngine } from "./engine-context";
-import { cardCount, formatCount, pathLabel } from "./format";
+import { cardCount, deckLabel, formatCount, pathLabel } from "./format";
 import { keepOnDevice } from "./keep-on-device";
 import { defineKeys, useKeys } from "./keys";
 import { clearDraft, openListFile, setDraft, useDraft, type ListDraft } from "./list-draft";
@@ -144,7 +144,7 @@ export function ListScreen() {
     const added = await write(() => engine.addList({ cards: now.cards, deck: target ? { id: target.id } : { name: called } }), "banki couldn't add the list.");
     if (added) {
       const deck = target ?? (await engine.listDecks()).find((d) => d.id === added.deckId)!;
-      setDone({ added, name: target ? pathLabel(target.path) : called, emoji: deck.emoji, cover: deck.cover, isNew: !target, draft });
+      setDone({ added, name: target ? deckLabel(flat, target) : called, emoji: deck.emoji, cover: deck.cover, isNew: !target, draft });
       clearDraft();
       setTried(false);
     }

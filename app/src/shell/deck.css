@@ -172,6 +172,9 @@
   font: var(--text-md) / var(--leading) var(--font-ui);
 }
 
+/* A long name must not press the arrow flat. */
+.bk-select > svg { flex: none; }
+
 :root[data-theme="dark"] .bk-select { background: var(--bg-sunk); }
 
 .bk-select[data-focus-visible] { box-shadow: inset 0 0 0 2px var(--focus); }

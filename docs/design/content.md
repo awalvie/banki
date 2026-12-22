@@ -252,7 +252,7 @@ All strings below are new.
 - Lines that make no card: "1 line makes no card" · "3 lines make no card", then "Line 3, no back" and the line. Reasons: "no front", "no back", "column names", "a comment".
 - Deck: field **Deck** (first choice **New deck**), field **Name**, "A deck needs a name." An Anki file with several decks: "The file names 3 decks. All cards go in this one."
 - Button **Add 42 cards** ("Add 1 card"), **Adding…** while it saves. Error toast "banki couldn't add the list."
-- Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
+- Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** A sub-deck has its own name only, or its path when two decks have that name. One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
 - Toasts after Undo: "List taken back." · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
 - Shortcuts dialog, Paste a list: Ctrl+Enter Add the cards · Z Undo, after you add · Esc Back · Enter Study now, after you add
 
