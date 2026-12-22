@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input, Label, NumberField, Radio, RadioGroup, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
 import { Cover } from "../components/Cover";
-import { COVERS, EMOJI, MAX_NAME, type CoverId, type DeckNode, type EmojiId } from "../engine";
+import { COVERS, EMOJI, MAX_NAME, type CoverId, type DeckNode, type EmojiId, type NewOrder } from "../engine";
 import { COVER_LABEL, deleteDeckLine, EMOJI_LABEL } from "./deck-words";
 import { Sheet } from "./Sheet";
 
@@ -61,16 +61,25 @@ export function CoverDialog({ deck, onSave, onClose }: DialogProps & { deck: Dec
   );
 }
 
-export function PerDayDialog({ deck, onSave, onClose }: DialogProps & { deck: DeckNode; onSave: (count: number) => void }) {
+const ORDERS: [NewOrder, string][] = [["added", "As added"], ["mixed", "Mixed"]];
+
+export function PerDayDialog({ deck, onSave, onClose }: DialogProps & { deck: DeckNode; onSave: (count: number, order: NewOrder) => void }) {
   const [count, setCount] = useState(deck.newPerDay);
+  const [order, setOrder] = useState(deck.newOrder);
   const ok = !Number.isNaN(count);
   return (
     <Sheet isOpen title={deck.name} onClose={onClose}>
-      <form className="bk-form" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(count); }}>
+      <form className="bk-form" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(count, order); }}>
         <NumberField className="bk-field is-narrow" value={count} onChange={setCount} minValue={0} formatOptions={{ maximumFractionDigits: 0 }} autoFocus>
           <Label>New cards a day</Label>
           <Input />
         </NumberField>
+        <RadioGroup className="bk-field" value={order} onChange={(v) => setOrder(v as NewOrder)} orientation="horizontal">
+          <Label className="bk-field-label">Order of new cards</Label>
+          <div className="bk-set-choices">
+            {ORDERS.map(([id, label]) => <Radio key={id} value={id} className="bk-chip">{label}</Radio>)}
+          </div>
+        </RadioGroup>
         <Actions onClose={onClose} cta="Save" isDisabled={!ok} />
       </form>
     </Sheet>

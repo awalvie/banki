@@ -13,7 +13,7 @@ export { answerToType, compareAnswer, speechText, MAX_TYPED } from "./compare-an
 export type { AnswerToType, Comparison, Letters } from "./compare-answer";
 export { NO_STUDY_OPTIONS } from "./study-options";
 export type { StudyOptions } from "./study-options";
-export type { Card, CardEdit, CardFilter, DeckFilters, StarredCards, TaggedCards, CardPage, CardState, CardText, NewCard, NewPicture, PictureExt, Clock, CoverId, Deck, DeckNode, DeletedCard, DeletedCards, EmojiId, Engine, FlatDeck, MediaFile, MovedCards, MovedDeck, Progress, Rating, Run } from "./engine";
+export type { Card, CardEdit, CardFilter, DeckFilters, StarredCards, TaggedCards, CardPage, CardState, CardText, NewCard, NewPicture, PictureExt, Clock, CoverId, Deck, DeckNode, DeletedCard, DeletedCards, EmojiId, Engine, FlatDeck, MediaFile, MovedCards, MovedDeck, NewOrder, Progress, Rating, Run } from "./engine";
 export { AlreadyHere } from "./import/errors";
 export { OutOfRoom, StorageBlocked } from "./store";
 export { makeImporter } from "./import/import-apkg";

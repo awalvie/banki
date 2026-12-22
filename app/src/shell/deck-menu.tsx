@@ -143,7 +143,10 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
 
       {dialog === "rename" && <RenameDialog deck={deck} onClose={close} onSave={(name) => save(() => change((e) => e.renameDeck(deck.id, name)))} />}
       {dialog === "cover" && <CoverDialog deck={deck} onClose={close} onSave={(c) => save(() => change((e) => e.setCover(deck.id, c)))} />}
-      {dialog === "perDay" && <PerDayDialog deck={deck} onClose={close} onSave={(n) => save(() => change((e) => e.setNewPerDay(deck.id, n)))} />}
+      {dialog === "perDay" && <PerDayDialog deck={deck} onClose={close} onSave={(n, order) => save(() => change(async (e) => {
+        await e.setNewPerDay(deck.id, n);
+        await e.setNewOrder(deck.id, order);
+      }))} />}
       {dialog === "study" && <StudyDialog deck={deck} onClose={close} onSave={(o) => save(() => change((e) => e.setStudyOptions(deck.id, o)))} />}
       {dialog === "subDeck" && <NameDialog title="New sub-deck" cta="Create" onClose={close} onSave={(name) => void addSubDeck(name)} />}
       {dialog === "move" && <MoveSheet title={`Move ${deck.name}`} decks={targets} top={atTop ? undefined : "Top level"} onClose={close} onPick={(to) => void move(to)} />}

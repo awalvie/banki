@@ -32,6 +32,9 @@ export type { Aim, Settings } from "./settings";
 export type { CardFilter, DeckFilters, StarredCards, TaggedCards } from "./organise";
 export type { MediaFile, NewPicture, PictureExt } from "./media";
 
+/** The order in which a deck gives out its new cards: the one they were added in, or a mixed one (ADR 0017). */
+export type NewOrder = "added" | "mixed";
+
 export type CoverId = "sun" | "mist" | "peach";
 
 export type EmojiId = "🇳🇴" | "🌍" | "🐹" | "📚" | "🧠" | "🎸" | "🍜" | "🔭";
@@ -45,6 +48,7 @@ export type Deck = {
   emoji: EmojiId;
   cover: CoverId;
   newPerDay: number;
+  newOrder: NewOrder;
   createdAt: number;
   /** Type the answer and read aloud. A deck with none saved uses those of the deck above. */
   study: StudyOptions;
@@ -157,6 +161,7 @@ export interface Engine {
   setCover(id: number, cover: { cover: CoverId; emoji: EmojiId }): Promise<Deck>;
   /** A whole number, 0 or more. */
   setNewPerDay(id: number, count: number): Promise<Deck>;
+  setNewOrder(id: number, order: NewOrder): Promise<Deck>;
   /** Save the options of a deck for itself and the sub-decks that have none. Options equal to those above are not saved, so the deck follows that one. */
   setStudyOptions(id: number, options: StudyOptions): Promise<void>;
   /** Hides the deck and its sub-decks. `undeleteDeck` brings them back as they were. A deleted deck goes for good when the engine starts an hour or more after the delete. */
@@ -256,7 +261,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -266,7 +271,7 @@ export const DEFAULT_EMOJI: EmojiId = "📚";
 /** Longest deck name. The name fields stop at it. */
 export const MAX_NAME = 100;
 
-type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number; study_options: string | null };
+type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; new_mixed: number; created_at: number; study_options: string | null };
 type DeckCountRow = DeckRow & { card_count: number; hidden_count: number; due_count: number; new_available: number; introduced: number };
 type CardRow = SideRow & {
   id: number;
@@ -285,6 +290,7 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   emoji: r.emoji,
   cover: r.cover,
   newPerDay: r.new_per_day,
+  newOrder: r.new_mixed ? "mixed" : "added",
   createdAt: r.created_at,
   study: readStudyOptions(r.study_options) ?? NO_STUDY_OPTIONS,
   studyFrom: readStudyOptions(r.study_options) ? r.id : null,
@@ -612,6 +618,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       if (!Number.isInteger(count) || count < 0) throw new Error("New cards a day must be a whole number, 0 or more.");
       return updateDeck(id, "new_per_day = ?", [count]);
     },
+
+    setNewOrder: (id, order) => updateDeck(id, "new_mixed = ?", [order === "mixed" ? 1 : 0]),
 
     // The sub-decks go with the deck, with the same time. Undo brings back the ones that carry that time (a sub-deck that was deleted on its own stays deleted), and the parents above, so the deck is not lost.
     async deleteDeck(id) {

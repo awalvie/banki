@@ -434,3 +434,8 @@ All strings below are new. Sample: "Oslo is the capital of Norway.", hint "count
 - Toasts: "2 cards saved." ("1 card saved.") · "Card saved." · "Blank removed, with its card." · "2 blanks removed, with their cards.", both with **Undo**.
 - Edit card of an imported note: its own field names. Anki's "Text" and "Back Extra" are **Front** and **Note on the answer**.
 - Lists, search, CSV and print show a hint in brackets: "Oslo is the capital of [country]."
+
+## 29. Card history, start again, order, undo an import
+
+Order of new cards, in the deck's **New cards a day** dialog:
+- Field **Order of new cards**: chips **As added** · **Mixed**

@@ -185,6 +185,20 @@ describe("settings", () => {
     expect((await readModernCatalog(store)).counter).toMatchObject({ rollover: 5, creationOffset: -120 });
   });
 
+  // `DeckConfig.Config`: field 20 is the order at insert, 34 how new cards are gathered (`deck_config.proto`).
+  it.each([
+    ["random places", [0xa0, 0x01, 1], true],
+    ["gathered at random", [0x90, 0x02, 3], true],
+    ["Anki's default", [0x48, 20], undefined],
+  ])("reads the order of new cards from a preset: %s", async (_, config, mixed) => {
+    const store = await modernStore({});
+    await store.run("CREATE TABLE deck_config (id, config)");
+    await store.run("INSERT INTO deck_config VALUES (7, ?)", [bytes(...config)]);
+    // `Deck.KindContainer.normal` (field 1) with `config_id` 7.
+    await store.run("INSERT INTO decks (id, name, kind) VALUES (10, 'D', ?)", [bytes(0x0a, 2, 0x08, 7)]);
+    expect((await readModernCatalog(store)).decks[0].newMixed).toBe(mixed);
+  });
+
   it("says BrokenFile when a setting it uses is not JSON", async () => {
     await expect(readModernCatalog(await modernStore({ rollover: "{not json" }))).rejects.toBeInstanceOf(BrokenFile);
   });

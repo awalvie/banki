@@ -1145,6 +1145,7 @@ async function walkProgress({ page, base, vp, state }) {
   };
   await openDeckMenu(page);
   await click(page, 'New cards a day', '[role=menuitem]');
+  await state('new cards a day and order');
   await page.keyboard.down('Control');
   await pressDown(page, 'a');
   await page.keyboard.up('Control');

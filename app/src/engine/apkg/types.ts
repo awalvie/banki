@@ -33,6 +33,8 @@ export interface ReadDeck {
   children: ReadDeck[];
   /** New cards a day, when the file has a number that the person chose (not Anki's own default). */
   newPerDay?: number;
+  /** New cards in a random order, when the person chose that. */
+  newMixed?: boolean;
   /** Anki's built-in "Default" deck with no cards and no sub-decks. Import can skip it. */
   isEmptyDefault: boolean;
 }

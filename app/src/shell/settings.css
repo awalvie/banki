@@ -10,7 +10,7 @@
 .bk-set-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* A chip and a list button stand on the panel, so they take the card face's colour. */
-.bk-set .bk-chip { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit-min); }
+.bk-set-choices .bk-chip { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit-min); }
 .bk-set .bk-chip:not([data-selected]), .bk-set .bk-field input, .bk-set .bk-select { background: var(--surface); }
 :root[data-theme="dark"] .bk-set .bk-field input, :root[data-theme="dark"] .bk-set .bk-select { background: var(--surface); }
 

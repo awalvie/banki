@@ -130,6 +130,10 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
    CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
   // The choices for the whole app (`settings.ts`, ADR 0015). No row for a choice means its default.
   `CREATE TABLE setting (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`,
+  // The order of a deck's new cards: 0 as added, 1 mixed (ADR 0017). The view is made again, because it copied the old column list.
+  `DROP VIEW live_deck;
+   ALTER TABLE deck ADD COLUMN new_mixed INTEGER NOT NULL DEFAULT 0;
+   CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
 ];
 
 /**

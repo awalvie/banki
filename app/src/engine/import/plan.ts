@@ -116,13 +116,14 @@ type PlannedDeck = {
   /** Where the parent is in the list. null for a top deck. */
   parent: number | null;
   newPerDay?: number;
+  newMixed?: boolean;
 };
 
 /** Every deck of the tree, parents first. A parent that only shows in a sub-deck's name is a deck too. */
 function flattenDecks(decks: ReadDeck[], parent: PlannedDeck | null = null, out: PlannedDeck[] = []): PlannedDeck[] {
   for (const deck of decks) {
     const path = parent ? `${parent.path}::${deck.name}` : deck.name;
-    const planned = { ankiId: deck.id, name: deck.name, path, parent: parent ? out.indexOf(parent) : null, newPerDay: deck.newPerDay };
+    const planned = { ankiId: deck.id, name: deck.name, path, parent: parent ? out.indexOf(parent) : null, newPerDay: deck.newPerDay, newMixed: deck.newMixed };
     if (!deck.isEmptyDefault) out.push(planned);
     flattenDecks(deck.children, deck.isEmptyDefault ? parent : planned, out);
   }
@@ -370,7 +371,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const statements = [
-    ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: d.emoji, cover: d.cover, new_per_day: d.newPerDay ?? ctx.settings.newPerDay, created_at: ctx.now, import_key: deckKey(ctx.importKey, i), study_options: d.parent === null ? newDeckOptions(ctx.settings) : null }]))),
+    ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: d.emoji, cover: d.cover, new_per_day: d.newPerDay ?? ctx.settings.newPerDay, new_mixed: d.newMixed ? 1 : 0, created_at: ctx.now, import_key: deckKey(ctx.importKey, i), study_options: d.parent === null ? newDeckOptions(ctx.settings) : null }]))),
     // A new deck goes under its parent: a deck that was here, or one made just above, found by its key.
     ...decks.flatMap((d, i) => {
       if (d.known || d.skip || d.parent === null) return [];

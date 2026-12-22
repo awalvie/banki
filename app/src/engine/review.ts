@@ -103,6 +103,15 @@ const introducedToday = (deck: string) =>
   `(SELECT COUNT(*) FROM review JOIN card introduced ON introduced.id = review.card_id
     WHERE introduced.deck_id = ${deck} AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
 
+/**
+ * The place of a card in a mixed deck: a number that only its id gives, so the order is the same at every read and no
+ * card is written (ADR 0017). The square keeps neighbours apart; every step stays inside SQLite's 64-bit integers.
+ */
+const MIXED_PLACE = "((card.id % 2147483647) * (card.id % 2147483647) % 2147483647 * 48271 + card.id * 2654435761) % 2147483647";
+
+/** New cards in line: the order of the deck, then as added (imports: Anki's order). */
+const NEW_LINE = `CASE WHEN (SELECT new_mixed FROM deck WHERE deck.id = card.deck_id) THEN ${MIXED_PLACE} END, card.position IS NULL, card.position, card.id`;
+
 /** A card that a run of picked cards can take. */
 const PICKABLE = "card.suspended = 0 AND card.shows = 1";
 
@@ -389,9 +398,9 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
     return decks;
   };
 
-  /** New cards of a deck that are not paused and that banki can show, in the order they were made (imports: Anki's order). */
+  /** New cards of a deck that are not paused and that banki can show, in the deck's order. */
   const newCards = (deckId: number, limit: number) =>
-    entries(`card.deck_id = ? AND ${NEW_CARD} ORDER BY card.position IS NULL, card.position, card.id LIMIT ?`, [deckId, limit]);
+    entries(`card.deck_id = ? AND ${NEW_CARD} ORDER BY ${NEW_LINE} LIMIT ?`, [deckId, limit]);
 
   /** What a normal run of a deck holds now. */
   const todays = async (deckId: number): Promise<Entry[]> => {
@@ -426,7 +435,7 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
     /** A run of these cards of a deck, whatever is due and whatever today's limit is: due ones first, then new ones in line. */
     async studyThese(deckId: number, ids: number[]) {
       await tree(deckId);
-      const queue = await entries(`card.id IN (SELECT value FROM json_each(?)) AND ${PICKABLE} ORDER BY card.state = 'new', card.due, card.position IS NULL, card.position, card.id`, [JSON.stringify(ids)]);
+      const queue = await entries(`card.id IN (SELECT value FROM json_each(?)) AND ${PICKABLE} ORDER BY card.state = 'new', card.due, ${NEW_LINE}`, [JSON.stringify(ids)]);
       return makeRun(deckId, queue, { picked: true });
     },
     async countThese(ids: number[]) {

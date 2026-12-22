@@ -16,9 +16,9 @@ const DEFAULT_DECK_ID = 1;
  * Names like `Norsk::Verb` become a tree. New files store the separator as `\x1f`.
  * `usedDeckIds` are the decks that hold cards.
  */
-export function buildDeckTree(decks: { id: number; name: string; newPerDay?: number }[], usedDeckIds: Set<number>): ReadDeck[] {
+export function buildDeckTree(decks: { id: number; name: string; newPerDay?: number; newMixed?: boolean }[], usedDeckIds: Set<number>): ReadDeck[] {
   const roots: ReadDeck[] = [];
-  for (const { id, name, newPerDay } of decks) {
+  for (const { id, name, newPerDay, newMixed } of decks) {
     let level = roots;
     let node: ReadDeck | undefined;
     for (const part of name.split(/::|\x1f/)) {
@@ -31,6 +31,7 @@ export function buildDeckTree(decks: { id: number; name: string; newPerDay?: num
     }
     node!.id = id;
     if (newPerDay !== undefined) node!.newPerDay = newPerDay;
+    if (newMixed) node!.newMixed = true;
   }
   const finish = (nodes: ReadDeck[]) => {
     nodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

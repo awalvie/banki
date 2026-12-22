@@ -3,7 +3,10 @@ import { DEFAULT_ROLLOVER, type DayCounter } from "./due";
 import { BrokenFile, TooOld } from "./errors";
 import {
   bytesField,
+  DECK_CONFIG_GATHER_PRIORITY,
+  DECK_CONFIG_INSERT_ORDER,
   DECK_CONFIG_NEW_PER_DAY,
+  DECK_CONFIG_SORT_ORDER,
   DECK_KIND_FILTERED,
   DECK_KIND_NORMAL,
   decodeMessage,
@@ -22,7 +25,7 @@ import { type Row, utf8 } from "./util";
 
 /** Decks, note types and the clock settings: the parts that differ between the two formats. */
 export interface Catalog {
-  decks: { id: number; name: string; filtered: boolean; newPerDay?: number }[];
+  decks: { id: number; name: string; filtered: boolean; newPerDay?: number; newMixed?: boolean }[];
   noteTypes: ReadNoteType[];
   counter: DayCounter;
 }
@@ -78,6 +81,17 @@ function counterFrom(crt: number, settings: Settings): DayCounter {
   };
 }
 
+/*
+ * New cards in a random order (`proto/anki/deck_config.proto`): random places when they are added
+ * (`NewCardInsertOrder` 1), gathered at random (`NewCardGatherPriority` 3 to 5), or sorted at random
+ * (`NewCardSortOrder` 2 to 4). Anki's default is none of these, so each one is a choice of the person.
+ */
+const mixed = (randomInsert: boolean, gather: unknown, sort: unknown): { newMixed?: true } =>
+  randomInsert || [3, 4, 5].includes(gather as number) || [2, 3, 4].includes(sort as number) ? { newMixed: true } : {};
+
+/** `NewCardOrderSchema11` (`rslib/src/deckconfig/schema11.rs`): 0 is random. */
+const LEGACY_RANDOM = 0;
+
 /** The parts of Anki's old JSON that banki reads. */
 interface LegacyModel {
   id: number | string;
@@ -98,7 +112,7 @@ interface LegacyDeck {
 }
 
 /** `col.dconf`: the deck presets by id. */
-function legacyPresets(text: unknown): Record<string, { new?: { perDay?: unknown } } | undefined> {
+function legacyPresets(text: unknown): Record<string, { new?: { perDay?: unknown; order?: unknown }; newGatherPriority?: unknown; newSortOrder?: unknown } | undefined> {
   try {
     return JSON.parse(text as string) ?? {};
   } catch {
@@ -130,7 +144,16 @@ export async function readLegacyCatalog(store: Store): Promise<Catalog> {
 
   return {
     counter: counterFrom(col.crt as number, settings),
-    decks: decks.map((d) => ({ id: legacyId(d.id, "deck"), name: d.name, filtered: d.dyn === 1, ...chosenPerDay(d.newLimit, presets[String(d.conf)]?.new?.perDay) })),
+    decks: decks.map((d) => {
+      const preset = presets[String(d.conf)];
+      return {
+        id: legacyId(d.id, "deck"),
+        name: d.name,
+        filtered: d.dyn === 1,
+        ...chosenPerDay(d.newLimit, preset?.new?.perDay),
+        ...mixed(preset?.new?.order === LEGACY_RANDOM, preset?.newGatherPriority, preset?.newSortOrder),
+      };
+    }),
     noteTypes: models.map((m) => ({
       id: legacyId(m.id, "note type"),
       name: m.name,
@@ -143,11 +166,15 @@ export async function readLegacyCatalog(store: Store): Promise<Catalog> {
   };
 }
 
-/** New cards a day of each preset, by id. Empty when the table cannot be read. */
-async function readPresets(store: Store): Promise<Map<number, number>> {
+/** New cards a day and their order, of each preset, by id. Empty when the table cannot be read. */
+async function readPresets(store: Store): Promise<Map<number, { perDay: number; order: { newMixed?: true } }>> {
   try {
     const rows = await store.all<Row>("SELECT id, config FROM deck_config");
-    return new Map(rows.map((r) => [r.id as number, varintField(decodeMessage(r.config as Uint8Array), DECK_CONFIG_NEW_PER_DAY)]));
+    return new Map(rows.map((r) => {
+      const config = decodeMessage(r.config as Uint8Array);
+      const order = mixed(varintField(config, DECK_CONFIG_INSERT_ORDER) === 1, varintField(config, DECK_CONFIG_GATHER_PRIORITY), varintField(config, DECK_CONFIG_SORT_ORDER));
+      return [r.id as number, { perDay: varintField(config, DECK_CONFIG_NEW_PER_DAY), order }];
+    }));
   } catch {
     return new Map();
   }
@@ -184,11 +211,13 @@ export async function readModernCatalog(store: Store): Promise<Catalog> {
       const fields = normal ? decodeMessage(normal) : [];
       // The limit is `optional` in Anki's file: a missing field is no limit, a 0 is a limit of none.
       const own = fields.some((f) => f.number === NORMAL_DECK_NEW_LIMIT) ? varintField(fields, NORMAL_DECK_NEW_LIMIT) : undefined;
+      const preset = normal ? presets.get(varintField(fields, NORMAL_DECK_CONFIG_ID)) : undefined;
       return {
         id: d.id as number,
         name: d.name as string,
         filtered: bytesField(kind, DECK_KIND_FILTERED) !== undefined,
-        ...chosenPerDay(own, normal ? presets.get(varintField(fields, NORMAL_DECK_CONFIG_ID)) : undefined),
+        ...chosenPerDay(own, preset?.perDay),
+        ...preset?.order,
       };
     }),
     noteTypes: noteTypes.map((t) => {
