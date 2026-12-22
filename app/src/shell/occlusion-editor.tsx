@@ -7,7 +7,7 @@ import { Button as RACButton, Checkbox, FileTrigger, Label, TextArea, TextField 
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import {
-  cardNumbers, frameOf, freeNumber, hidesAll, parseTags, placeMask, rectMask, setHideAll,
+  cardNumbers, frameOf, freeNumber, hidesAll, parseTags, rectMask, setHideAll,
   type Box, type Card, type Mask, type NewPicture, type OcclusionNote,
 } from "../engine";
 import { CardContent } from "./CardContent";
@@ -22,6 +22,7 @@ import { cardCount } from "./format";
 import { IconCheck, IconPicture } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
+import { ARROWS, between, clamp, inside, place, SMALLEST, STEP, type Item } from "./occlusion-boxes";
 import { PictureFrame, ShapeArea, ShapeMark, ShapeText, type Size } from "./occlusion-picture";
 import { NotAPicture, preparePicture } from "./picture";
 import { NOT_A_PICTURE } from "./pictures-field";
@@ -41,21 +42,7 @@ export const PICTURE_KEYS = defineKeys("Hide parts of a picture", [["Ctrl+z", ["
 /** What "Add card" hands on: its deck and what was typed or added there. */
 export type HideStart = { startDeck: number; header: string; extra: string; tags: string; picture?: NewPicture };
 
-/** One step of the arrow keys, and the smallest side of a box, as parts of the picture. */
-const STEP = 0.01;
-const SMALLEST = 0.02;
-
-const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-const clamp = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high);
-const inside = ({ left, top, width, height }: Box): Box => {
-  const [w, h] = [clamp(width, SMALLEST, 1), clamp(height, SMALLEST, 1)];
-  return { left: clamp(left, 0, 1 - w), top: clamp(top, 0, 1 - h), width: w, height: h };
-};
-/** The frame between two points of the picture. */
-const between = (a: [number, number], b: [number, number]): Box => ({ left: Math.min(a[0], b[0]), top: Math.min(a[1], b[1]), width: Math.abs(a[0] - b[0]), height: Math.abs(a[1] - b[1]) });
-
 type Picked = NewPicture & { url: string };
-type Item = { key: number; mask: Mask };
 type Drag = { from: [number, number] } & ({ draw: true } | { key: number; frame: Box; before: Item[] });
 
 /** The stored boxes and words of a card, read before the editor opens. */
@@ -191,7 +178,6 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
     setSelected(made.key);
     focusKey.current = made.key;
   };
-  const place = (key: number, frame: Box, list = items) => list.map((i) => (i.key === key ? { key, mask: placeMask(i.mask, inside(frame)) } : i));
   const addButton = useRef<HTMLButtonElement>(null);
   /** The focus goes to the box beside it, so the keys go on working. Else the sheet would put it on its first control. */
   const remove = (key: number) => {
@@ -223,7 +209,7 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
     if ("draw" in now) return setDraft(between(now.from, to));
     const [dx, dy] = [to[0] - now.from[0], to[1] - now.from[1]];
     // A press that does not travel only selects.
-    if (dx !== 0 || dy !== 0) setItems(place(now.key, { ...now.frame, left: now.frame.left + dx, top: now.frame.top + dy }, now.before));
+    if (dx !== 0 || dy !== 0) setItems(place(now.before, now.key, { ...now.frame, left: now.frame.left + dx, top: now.frame.top + dy }));
   };
   const up = (e: PointerEvent<SVGSVGElement>) => {
     const now = drag.current;
@@ -246,7 +232,7 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
     e.preventDefault();
     const frame = frameOf(mask.shape!);
     const [dx, dy] = [step[0] * STEP, step[1] * STEP];
-    update(place(key, e.shiftKey ? { ...frame, width: frame.width + dx, height: frame.height + dy } : { ...frame, left: frame.left + dx, top: frame.top + dy }));
+    update(place(items, key, e.shiftKey ? { ...frame, width: frame.width + dx, height: frame.height + dy } : { ...frame, left: frame.left + dx, top: frame.top + dy }));
   };
 
   const pause = usePause(card, () => {

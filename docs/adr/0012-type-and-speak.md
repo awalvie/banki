@@ -1,6 +1,6 @@
 # Type the answer, and read aloud
 
-Decided 2026-12-22 (issue #42). Web. The phone app comes in its own ticket (#47).
+Decided 2026-12-22 (issue #42). The phone app has Type the answer (issue #47) but not read aloud: `expo-speech` cannot tell a voice on the device from one that sends the text to a server. To read aloud there needs a small native module that asks Android (`Voice.isNetworkConnectionRequired`).
 
 ## Options of a deck
 
@@ -30,7 +30,7 @@ Alternative: the deck in review decides. Then one card could ask in two ways, an
 
 - **No field** when the answer is only a picture, a sound or maths, has maths in that line, is over 500 characters, or the field of the type box is empty.
 - **First line.** A list import puts other columns on the back, one line each. They are notes, not the answer.
-- **Letter by letter,** by grapheme, after NFC and trim. Capitals and repeated spaces do not count, and curly quotes are straight ones. "a" for "å" is a mistake, unless the card says `nc`. `ci` changes nothing.
+- **Letter by letter,** by grapheme (the phone has no `Intl.Segmenter`, so there a simple rule joins a letter with its marks, skin tone and joined emoji), after NFC and trim. Capitals and repeated spaces do not count, and curly quotes are straight ones. "a" for "å" is a mistake, unless the card says `nc`. `ci` changes nothing.
 - **What shows** (2026-12-22): the card already shows the answer, so a right answer is only "✓ Right", and a wrong one is only the typed line. A wrong letter is struck through. A hyphen stands for each missing letter, as in Anki (`to_tokens` in `typeanswer.rs`, the `insert` arm). Where wrong letters stand for missed ones, only the extra missed ones get a hyphen. A screen reader also hears the answer. When the back leaves the asked field out, the answer stands under a wrong line.
 - **The typed text is never stored.** It goes with its card. banki does not pick a rating.
 - The field has spelling help off: it would give the answer away, and some browsers send the text to a server to check it.

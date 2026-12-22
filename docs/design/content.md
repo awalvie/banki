@@ -285,9 +285,13 @@ The phone app uses the words above. It differs only here.
   - the theme button and **Paste a list or open a CSV**
   - adding a sound to a card, and recording
   - Progress (section 19)
-  - stars, tags, filters and **Study these** (section 20)
-  - **Type and read aloud** (section 21)
+  - filters and **Study these**, and stars and tags in the selection bar (section 20)
+  - read aloud (section 21)
   - Export as CSV, Print, find and replace, and the line that a card is here already (section 22)
+- **Type the answer** _(new)_ is the deck menu item and dialog title, where the web says **Type and read aloud**: the phone cannot read aloud yet. The dialog has the switches **Type the answer** and **Play sound automatically**.
+- A side of a picture that cannot be drawn on a phone (SVG, or a picture that is gone) makes its card open read-only.
+- **Hide parts of a picture**, before there is a picture: **Choose a picture** and **Take a picture** _(new)_. A phone has no paste or drop.
+- Card editor, stars, tags, history, Start again, fill-the-blank and picture cards use the words of sections 20, 23, 28 and 29.
 - A field of the card editor shows its pictures small under it, with the words of section 18. A picture that is not stored, or an SVG, is a small box with its file name. A sound is a small box with its file name, and its × reads as in section 24: "Remove huske.mp3 from the front".
 
 ## 18. Two-way cards and pictures (new)

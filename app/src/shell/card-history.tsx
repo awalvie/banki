@@ -1,35 +1,12 @@
 import { useEffect, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { toast } from "sonner";
-import type { Card, HistoryEntry, NextStep } from "../engine";
+import type { Card, HistoryEntry } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { cardCount, RATING_LABEL } from "./format";
+import { dayText, entryText, FIRST, startedText } from "./history-words";
 import "./card-history.css";
-import { START_AGAIN_FAILED, startAgainText } from "./card-actions";
-
-/** The newest entries that show before "Show all". */
-const FIRST = 5;
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-const stepText = (next: NextStep) => {
-  if ("days" in next) return plural(next.days, "day");
-  const minutes = Math.max(1, Math.round(next.minutes));
-  return minutes < 60 ? `${minutes} min` : plural(Math.round(minutes / 60), "hour");
-};
-
-const entryText = (entry: HistoryEntry) => {
-  if (entry.what === "restarted") return "Started again";
-  if (entry.what === "byHand") return "Due date set by hand";
-  return `${RATING_LABEL[entry.rating]}${entry.next ? `, next in ${stepText(entry.next)}` : ""}`;
-};
-
-/** `18 Dec`, with the year when it is not this one. */
-const dayText = (at: number, now: number) => {
-  const year = new Date(at).getFullYear() !== new Date(now).getFullYear();
-  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year && { year: "numeric" }) });
-};
+import { START_AGAIN_FAILED } from "./card-actions";
 
 /** The History button of the card editor, closed at first. A card with no history has none. */
 export function CardHistory({ cardId }: { cardId: number }) {
@@ -83,7 +60,7 @@ export function useStartAgain(card: Card | undefined, after: () => void) {
     try {
       const done = await change((e) => e.startAgain([card.id]));
       setNew(true);
-      toast(done.count > 0 ? "Card starts again." : "That card is new already.", done.count > 0 ? {
+      toast(startedText(done.count), done.count > 0 ? {
         action: { label: "Undo", onClick: () => void change(() => done.undo()).then(() => setNew(false), failed) },
       } : undefined);
       after();

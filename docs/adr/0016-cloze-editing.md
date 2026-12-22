@@ -28,4 +28,4 @@ From `ankitects/anki` at `fd8bcb46cefe` and the manual (`ankitects/anki-manual`,
 - **A new card** is a cloze card when its front has a blank. The back is optional.
 - **Already in this deck** compares the whole text, with the words of the blanks. The first field of a cloze note counts, as Anki's duplicate check does.
 - **A cloze note made here** has the stored kind `cloze`, as an import writes it. Thus "Update it" matches the two.
-- **The phone** shows the cards but cannot make or edit them.
+- **The phone** makes and edits them as the web does (2026-12-22, issue #47).

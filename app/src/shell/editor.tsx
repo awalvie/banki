@@ -10,7 +10,7 @@ import { blankCards, cardCount, goingLine, removedLine } from "./blank-words";
 import { CardHistory, StartAgainButton, useStartAgain } from "./card-history";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { FORMATTED_LINE, nextNote } from "./editor-words";
+import { FORMATTED_LINE, formFields, nextNote, type FormField } from "./editor-words";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
 import { nextReview } from "./format";
@@ -216,28 +216,6 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
       </div>
     </Sheet>
   );
-}
-
-type FormField = { key: Side; label: string; /** null: banki cannot write this side. */ stored: string | null; /** Its words can be hidden. */ cloze: boolean; /** Its place in the note. */ at?: number };
-
-/** Anki's two fields of a Cloze note, as the form calls them when you make one. */
-const CLOZE_LABELS: Record<string, string> = { Text: "Front", "Back Extra": "Note on the answer" };
-
-/** The fields of a fill-the-blank note, or front and back. A new card has two empty ones, and its front can have blanks. */
-function formFields(card: Card | undefined, note: ClozeNote | undefined): FormField[] {
-  if (note) {
-    return note.fields.map(({ at, name, value, cloze }) => {
-      const label = CLOZE_LABELS[name] ?? name;
-      // Anki's field names differ by more than case. The place keeps the two apart when a label is a field's name.
-      const taken = note.fields.some((other) => other.name !== name && other.name.toLowerCase() === label.toLowerCase());
-      return { key: taken ? `${label.toLowerCase()} ${at + 1}` : label.toLowerCase(), label, stored: value, cloze, at };
-    });
-  }
-  const editable = card?.editable ?? { front: "", back: "" };
-  return [
-    { key: "front", label: "Front", stored: editable.front, cloze: !card },
-    { key: "back", label: "Back", stored: editable.back, cloze: false },
-  ];
 }
 
 /** A text area as tall as its text, so every line you type is in view. */

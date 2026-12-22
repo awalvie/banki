@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Input, TextField } from "react-aria-components";
-import { compareAnswer, MAX_TYPED, type AnswerToType, type Comparison, type Letters } from "../engine";
+import { MAX_TYPED, type Comparison } from "../engine";
 import "./type-answer.css";
 
 /** True while the screen's keyboard takes a good part of the window. */
@@ -53,16 +53,6 @@ export function TypeAnswer({ value, onChange, onShow, lang }: { value: string; o
       <button type="submit" className="bk-show" onPointerDown={(e) => e.preventDefault()}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Enter</kbd></button>
     </form>
   );
-}
-
-const wrongParts = (letters: Letters) => letters.filter((run) => !run.ok).map((run) => (run.text === " " ? "a space" : run.text)).join(", ");
-
-/** What a screen reader hears when the answer shows. */
-export function comparisonWords(result: Comparison, typed: string, answer: string): string {
-  if (result.right) return `Right: ${answer}.`;
-  const wrong = wrongParts(result.typed);
-  const missed = wrongParts(result.expected);
-  return [`Not the same. You typed ${typed.trim()}.`, `The answer is ${answer}.`, wrong && `Wrong: ${wrong}.`, missed && `Missed: ${missed}.`].filter(Boolean).join(" ");
 }
 
 /**

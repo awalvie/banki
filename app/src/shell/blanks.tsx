@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
-import { clozeSpans, hideWords, setHint, showWords, unwrapClozes, type ClozeSpan } from "../engine";
-import { decode } from "./field-text";
+import { clozeSpans, hideWords, setHint, showWords } from "../engine";
+import { CANNOT, hiddenWords, SELECT_FIRST } from "./blank-words";
 import { IconClose } from "./icons";
 import { defineKeys } from "./keys";
 import "./blanks.css";
@@ -11,12 +11,6 @@ import "./blanks.css";
 
 /** The name of a letter key has no Shift (see `keyName`), so the handler looks for it. */
 export const BLANK_KEYS = defineKeys("Fill-the-blank", [["Ctrl+c", ["Ctrl+Shift+C", "Hide the selected words"]]]);
-
-const SELECT_FIRST = "Select the words to hide first.";
-const CANNOT = "banki can't hide that. Select words outside a blank, or all of it.";
-
-/** The words a blank hides, as text. */
-const words = (text: string, span: ClozeSpan) => decode(unwrapClozes(text.slice(span.body, span.bodyEnd)).replace(/<[^<>]*>/g, " ")).replace(/\s+/g, " ").trim();
 
 /** A field with formatting as its preview shows it: each blank's words marked, with no braces. */
 export function markedBlanks(text: string): string {
@@ -101,7 +95,7 @@ export function Blanks({ areaRef, value, onChange, next, hideRef }: {
         <ul className="bk-blank-list">
           {spans.map((span, i) => {
             const number = span.numbers.join(", ");
-            const hidden = words(value, span);
+            const hidden = hiddenWords(value, span);
             return (
               <li key={i}>
                 <span className="bk-blank-number" aria-hidden="true">{number}</span>

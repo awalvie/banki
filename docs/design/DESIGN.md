@@ -229,6 +229,11 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
   - **Done for today** is as on the web: the sun is down, the title and one line, and the buttons under them, full width.
   - The system's buttons at the bottom are light over dark grounds and dark over light grounds.
   - A toast lies on the scene, clear of the header, as on the web. With large text the deck's name takes two lines, not a cut.
+  - **Type the answer** is as on the web. The field is over **Show answer**. It does not take the focus by itself: the keyboard comes on a tap. With the keyboard open there is no drawing, and the card takes the room that is left.
+  - **Read aloud is not on the phone.** `expo-speech` gives a voice's name, language and quality, but not whether it needs a network. So banki cannot promise that card text stays on the phone. The deck menu item is **Type the answer**, and a deck keeps the languages that the web saved.
+  - The star is on the corner of the card, on a strip of its own, as on the web.
+  - The sun stands in front of the hills. At night no path dot is drawn under the moon. Once it has set, it is not drawn.
+- **Card editor on the phone.** It does what the web editor does with stars, tags, blanks, picture cards, history and Start again. **Hide this** hides the selected words. In a picture card a finger draws a box or moves one. There are no arrow keys, and as on the web no handles to size a box: remove it and draw it again.
 - A tap on a deck opens its Deck screen: search, **Add card**, **Study**, the **Paused** chip and the card rows of the web at phone width. The list is virtual and reads 100 cards at a time. The play button on a deck row studies at once.
 - The card editor and the deck dialogs are bottom sheets. A sheet stands on the keyboard, and a toast shows over it. Android back closes the keyboard, then the sheet (which asks before it drops typed text), then the screen.
 - The keyboard comes up for a new card, a new deck, a new name and new cards a day. An old card opens without it, so the whole card is in view.

@@ -106,12 +106,22 @@ function typedLine(a: string[], okA: boolean[], okB: boolean[]): Marks {
   return out;
 }
 
+/** A flag, or a letter with its marks, skin tone and joined emoji. */
+const LETTER = /[\u{1F1E6}-\u{1F1FF}]{2}|\P{M}(?:\p{M}|[\u{1F3FB}-\u{1F3FF}]|\u200d\P{M})*/gu;
+
+/**
+ * The letters as the reader sees them. The phone's JavaScript has no Segmenter, so it has the simple rule of `LETTER`.
+ * The Segmenter is made here and not when the file loads: making it would fail there.
+ */
+function lettersOf(text: string): string[] {
+  if (typeof Intl.Segmenter !== "function") return text.match(LETTER) ?? [];
+  return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment);
+}
+
 /** Compare letter by letter. null when nothing is typed. */
 export function compareAnswer(expected: string, typed: string, { nc = false } = {}): Comparison | null {
   if (!tidy(typed)) return null;
-  // Made here and not when the file loads: the phone's JavaScript has no Segmenter, and it does not compare.
-  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-  const letters = (text: string) => Array.from(segmenter.segment(tidy(text)), (s) => s.segment).slice(0, 2 * MAX_TYPED);
+  const letters = (text: string) => lettersOf(tidy(text)).slice(0, 2 * MAX_TYPED);
   const a = letters(typed);
   const b = letters(expected);
   const ka = a.map((l) => keyOf(l, nc));

@@ -20,6 +20,19 @@ describe("compareAnswer", () => {
     expect(compare("don't", "don’t")[0]).toBe(true);
   });
 
+  it("compares letter by letter where there is no Segmenter, as in the phone app's JavaScript", () => {
+    const Segmenter = Intl.Segmenter;
+    delete (Intl as { Segmenter?: unknown }).Segmenter;
+    try {
+      expect(compare("på", "pa\u030a")[0]).toBe(true);
+      expect(compare("på", "pa")).toEqual([false, "p[a]", "p[å]"]);
+      // A mark, a skin tone and a joined emoji stay with their letter.
+      expect(compare("नमस्ते 👩‍👩‍👧 👍🏽", "नमस्ते 👩‍👩‍👧 👍")[1]).toContain("[👍]");
+    } finally {
+      (Intl as { Segmenter?: typeof Segmenter }).Segmenter = Segmenter;
+    }
+  });
+
   it("shows a letter mistake", () => {
     expect(compare("på", "pa")).toEqual([false, "p[a]", "p[å]"]);
     expect(compare("kanskje", "kansje")).toEqual([false, "kansje", "kans[k]je"]);

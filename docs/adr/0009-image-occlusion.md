@@ -35,7 +35,7 @@ From `ankitects/anki` at `fd8bcb46cefe`:
 - **CSV** (ADR 0013): a row holds the title and the note. A card with neither has no row. The toast says that pictures are not in the file.
 - **Print** (ADR 0013): the left column has the title and the picture with the box hidden, the right one the picture with the box open, and the note.
 - **"Already in this deck"** is not in the picture editor.
-- **Making on the phone** is not done. The phone shows the cards.
+- **Making on the phone** (2026-12-22, issue #47): a finger draws and moves boxes, as the web does with a pointer. An SVG picture cannot be drawn there, so its card is read-only.
 - **Sounds.** A picture card takes no sound in this editor. **Hide parts of a picture** is not there while the card in Add card has a sound or a recording: it is a choice for the start of a card, and the sound would be lost. A sound that is dropped or pasted on the editor is never taken as the picture. Sounds that an imported card has in its title or note stay on save and play in Review.
 
 ## Image Occlusion Enhanced (the add-on)
