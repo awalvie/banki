@@ -91,7 +91,11 @@ export const textField = (fields: Field[], number: number): string => {
 export const META_VERSION = 1;
 export const MEDIA_ENTRIES_ENTRY = 1;
 export const MEDIA_ENTRY_NAME = 1;
+export const DECK_KIND_NORMAL = 1;
 export const DECK_KIND_FILTERED = 2;
+export const NORMAL_DECK_CONFIG_ID = 1;
+export const NORMAL_DECK_NEW_LIMIT = 7;
+export const DECK_CONFIG_NEW_PER_DAY = 9;
 export const NOTETYPE_KIND = 1;
 export const NOTETYPE_CSS = 3;
 export const NOTETYPE_ORIGINAL_STOCK_KIND = 9;

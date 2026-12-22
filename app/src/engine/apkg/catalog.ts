@@ -3,8 +3,12 @@ import { DEFAULT_ROLLOVER, type DayCounter } from "./due";
 import { BrokenFile, TooOld } from "./errors";
 import {
   bytesField,
+  DECK_CONFIG_NEW_PER_DAY,
   DECK_KIND_FILTERED,
+  DECK_KIND_NORMAL,
   decodeMessage,
+  NORMAL_DECK_CONFIG_ID,
+  NORMAL_DECK_NEW_LIMIT,
   NOTETYPE_CSS,
   NOTETYPE_KIND,
   NOTETYPE_ORIGINAL_STOCK_KIND,
@@ -18,7 +22,7 @@ import { type Row, utf8 } from "./util";
 
 /** Decks, note types and the clock settings: the parts that differ between the two formats. */
 export interface Catalog {
-  decks: { id: number; name: string; filtered: boolean }[];
+  decks: { id: number; name: string; filtered: boolean; newPerDay?: number }[];
   noteTypes: ReadNoteType[];
   counter: DayCounter;
 }
@@ -26,6 +30,8 @@ export interface Catalog {
 const NOTETYPE_KIND_CLOZE = 1;
 const LEGACY_TYPE_CLOZE = 1;
 const OLD_SCHEDULER = 1;
+/** Anki's default new cards a day (`rslib/src/deckconfig/mod.rs` L44). */
+const ANKI_NEW_PER_DAY = 20;
 
 /** The only settings the reader uses. */
 interface Settings {
@@ -44,6 +50,18 @@ const parseJson = (text: string, what: string): unknown => {
   } catch (cause) {
     throw new BrokenFile(`The ${what} are damaged.`, { cause });
   }
+};
+
+const count = (value: unknown): number | undefined => (Number.isSafeInteger(value) && (value as number) >= 0 ? (value as number) : undefined);
+
+/**
+ * New cards a day of one deck, when the person chose it: the deck's own limit, or its preset's number when that
+ * is not Anki's default. A file with no presets (exported without them) says 20 for every deck: not a choice.
+ * See docs/research-apkg.md section 15. The number is extra, so a damaged one is left out and stops nothing.
+ */
+const chosenPerDay = (ownLimit: unknown, preset: unknown): { newPerDay?: number } => {
+  const newPerDay = count(ownLimit) ?? (count(preset) === ANKI_NEW_PER_DAY ? undefined : count(preset));
+  return newPerDay === undefined ? {} : { newPerDay };
 };
 
 function counterFrom(crt: number, settings: Settings): DayCounter {
@@ -74,6 +92,18 @@ interface LegacyDeck {
   id: number | string;
   name: string;
   dyn: number;
+  /** The id of the deck's preset in `col.dconf`. */
+  conf?: number | string;
+  newLimit?: number | null;
+}
+
+/** `col.dconf`: the deck presets by id. */
+function legacyPresets(text: unknown): Record<string, { new?: { perDay?: unknown } } | undefined> {
+  try {
+    return JSON.parse(text as string) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -88,16 +118,19 @@ const legacyId = (value: number | string, what: string): number => {
 
 /** Schema 11: decks, note types and settings are JSON in the one `col` row. */
 export async function readLegacyCatalog(store: Store): Promise<Catalog> {
-  const [col] = await store.all<Row>("SELECT crt, conf, models, decks FROM col");
+  // `*`: some files have no `dconf` column.
+  const [col] = await store.all<Row>("SELECT * FROM col");
   if (!col) throw new BrokenFile("The collection has no settings row.");
   const conf = parseJson(col.conf as string, "settings") as Record<string, unknown>;
   const settings: Settings = Object.fromEntries(SETTING_KEYS.map((key) => [key, asNumber(conf?.[key])]));
   const models = Object.values(parseJson(col.models as string, "note types") as Record<string, LegacyModel>);
   const decks = Object.values(parseJson(col.decks as string, "decks") as Record<string, LegacyDeck>);
 
+  const presets = legacyPresets(col.dconf);
+
   return {
     counter: counterFrom(col.crt as number, settings),
-    decks: decks.map((d) => ({ id: legacyId(d.id, "deck"), name: d.name, filtered: d.dyn === 1 })),
+    decks: decks.map((d) => ({ id: legacyId(d.id, "deck"), name: d.name, filtered: d.dyn === 1, ...chosenPerDay(d.newLimit, presets[String(d.conf)]?.new?.perDay) })),
     noteTypes: models.map((m) => ({
       id: legacyId(m.id, "note type"),
       name: m.name,
@@ -108,6 +141,16 @@ export async function readLegacyCatalog(store: Store): Promise<Catalog> {
       source: { config: new TextEncoder().encode(JSON.stringify(m)), originalStockKind: asNumber(m.originalStockKind) ?? 0 },
     })),
   };
+}
+
+/** New cards a day of each preset, by id. Empty when the table cannot be read. */
+async function readPresets(store: Store): Promise<Map<number, number>> {
+  try {
+    const rows = await store.all<Row>("SELECT id, config FROM deck_config");
+    return new Map(rows.map((r) => [r.id as number, varintField(decodeMessage(r.config as Uint8Array), DECK_CONFIG_NEW_PER_DAY)]));
+  } catch {
+    return new Map();
+  }
 }
 
 /**
@@ -131,13 +174,23 @@ export async function readModernCatalog(store: Store): Promise<Catalog> {
   const fields = await store.all<Row>("SELECT ntid, ord, name FROM fields ORDER BY ord");
   const templates = await store.all<Row>("SELECT ntid, ord, name, config FROM templates ORDER BY ord");
 
+  const presets = await readPresets(store);
+
   return {
     counter: counterFrom(col.crt as number, settings),
-    decks: decks.map((d) => ({
-      id: d.id as number,
-      name: d.name as string,
-      filtered: bytesField(decodeMessage(d.kind as Uint8Array), DECK_KIND_FILTERED) !== undefined,
-    })),
+    decks: decks.map((d) => {
+      const kind = decodeMessage(d.kind as Uint8Array);
+      const normal = bytesField(kind, DECK_KIND_NORMAL);
+      const fields = normal ? decodeMessage(normal) : [];
+      // The limit is `optional` in Anki's file: a missing field is no limit, a 0 is a limit of none.
+      const own = fields.some((f) => f.number === NORMAL_DECK_NEW_LIMIT) ? varintField(fields, NORMAL_DECK_NEW_LIMIT) : undefined;
+      return {
+        id: d.id as number,
+        name: d.name as string,
+        filtered: bytesField(kind, DECK_KIND_FILTERED) !== undefined,
+        ...chosenPerDay(own, normal ? presets.get(varintField(fields, NORMAL_DECK_CONFIG_ID)) : undefined),
+      };
+    }),
     noteTypes: noteTypes.map((t) => {
       const raw = t.config as Uint8Array;
       const config = decodeMessage(raw);

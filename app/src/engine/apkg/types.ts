@@ -31,6 +31,8 @@ export interface ReadDeck {
   /** The last part of the name: `Verb` for `Norsk::Verb`. */
   name: string;
   children: ReadDeck[];
+  /** New cards a day, when the file has a number that the person chose (not Anki's own default). */
+  newPerDay?: number;
   /** Anki's built-in "Default" deck with no cards and no sub-decks. Import can skip it. */
   isEmptyDefault: boolean;
 }

@@ -294,3 +294,14 @@ Date: 2026-12-22. Code: `app/src/engine/import/list.ts`. Sources: `rslib/src/imp
 - `#deck` and the deck column only give the name of a new deck, when they name one deck.
 - Anki guesses `html` from the content when there is no line. banki takes it as text.
 - The old `tags:` first line is not read.
+
+## 15. New cards a day
+
+Source: ankitects/anki at fd8bcb46cefe.
+
+- Each deck points at a preset. The preset holds the number. Latest format: table `deck_config`, protobuf `DeckConfig.Config.new_per_day` is field 9 (`proto/anki/deck_config.proto`). `decks.kind` holds `Deck.Normal` in field 1, with `config_id` (field 1) and the deck's own `new_limit` (field 7, optional) (`proto/anki/decks.proto`).
+- Old format: `col.dconf` is JSON by preset id, with `new.perDay`. A deck has `conf` (the preset id) and `newLimit` (`rslib/src/decks/schema11.rs`, `rslib/src/deckconfig/schema11.rs`).
+- Anki's default is 20 (`rslib/src/deckconfig/mod.rs` L44).
+- An export without deck presets sets each deck to preset 1 and takes away `new_limit` (`rslib/src/import_export/gather.rs`, `reset_decks`). So the file then says Anki's default, not the person's number.
+
+banki takes the deck's own limit, else the preset's number when it is not 20.
