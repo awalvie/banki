@@ -15,7 +15,8 @@ async function exportedDay(now: number, due: number, lastReview: number) {
   const card = await engine.addCard(deck.id, { front: "huske", back: "to remember" });
   await store.run("UPDATE card SET state = 'review', due = ?, stability = 10, difficulty = 5, reps = 3, last_review = ? WHERE id = ?", [due, lastReview, card.id]);
   const [out] = (await readApkg(await engine.exportApkg(deck.id), { openStore: openFile })).cards;
-  return { day: out.dueAt!, interval: out.interval };
+  if (out.state === "new") throw new Error("The card came out as new.");
+  return { day: out.dueAt, interval: out.interval };
 }
 
 /** A local time: month 1 is January. */

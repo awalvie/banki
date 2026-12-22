@@ -1,5 +1,7 @@
 import { addList, type AddedList, type ListInput } from "./add-list";
 import { uuid } from "./crypto";
+import { deckRows, type DeckRowOfCard } from "./deck-sheet";
+import { previewReplace, replaceText, type Replaced, type ReplacePlan, type Replacement } from "./replace";
 import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
@@ -211,6 +213,14 @@ export interface Engine {
   backup(): Promise<Uint8Array>;
   /** A deck with its sub-decks, cards, progress, review rows and media as an Anki package (.apkg, new format). Throws `DeckNotFound`. */
   exportApkg(deckId: number): Promise<Uint8Array>;
+  /** Every card of the deck that banki can show, as rows for a CSV file or a printed page. */
+  deckRows(deckId: number): Promise<DeckRowOfCard[]>;
+  /** The oldest card of the deck and its sub-decks, not `except`, whose front shows the same words as this field. null: none, or no words. */
+  sameFront(deckId: number, field: string, except?: number): Promise<Card | null>;
+  /** What `replaceText` would change in these cards. Writes nothing. */
+  previewReplace(cardIds: number[], replacement: Replacement): Promise<ReplacePlan>;
+  /** Replaces text in these cards, in one transaction. Sides banki cannot edit stay (see `replace.ts`). */
+  replaceText(cardIds: number[], replacement: Replacement): Promise<Replaced>;
   /** Replaces all data with a backup, all or nothing. Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`. */
   restore(bytes: Uint8Array): Promise<void>;
   /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
@@ -218,7 +228,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -683,6 +693,30 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     exportApkg: (deckId) => exporter(deckId),
 
     media: (names) => readMedia(store, names),
+
+    deckRows: (deckId) => deckRows(store, deckId),
+
+    async sameFront(deckId, field, except) {
+      // The words of a picture alone are none.
+      const words = shownText(field).trim().normalize("NFC");
+      if (!words) return null;
+      const cache = shown;
+      const { where, params } = await cardFilter(store, deckId);
+      const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
+      await readShown(ids, cache);
+      const found = ids.find((id) => {
+        const text = id === except ? undefined : cache.get(id);
+        return text !== undefined && text.slice(0, text.indexOf("\n")).trim() === words;
+      });
+      return found === undefined ? null : getCard(found);
+    },
+
+    previewReplace: (cardIds, replacement) => previewReplace(store, cardIds, replacement),
+
+    async replaceText(cardIds, replacement) {
+      const done = await replaceText(store, cardIds, replacement, clock.now());
+      return { cards: done.cards, undo: () => done.undo().then(contentChanged) };
+    },
 
     async deleteCard(id) {
       const gone = await move.deleteCards(store, [id]);

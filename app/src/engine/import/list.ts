@@ -187,17 +187,21 @@ function isColumnNames([a = "", b = ""]: string[]) {
 const SHOWN = 80;
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
+/** The first line of banki's own CSV file (ADR 0013), with the sign a spreadsheet may have put between its cells. */
+const OWN_HEADER = /^"?front"?([,;\t])"?back"?\1"?tags"?\1"?deck"?(\n|$)/i;
+
 /** Cards from a list. `name` is the file's name, when the text came from a file. */
 export function parseList(input: string, { name = "" }: { name?: string } = {}): ParsedList {
   const text = input.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
   const { header, rest, count } = ankiHeader(text);
-  const sign = separatorOf(header.get("separator"));
+  const own = count === 0 ? OWN_HEADER.exec(rest)?.[1] : undefined;
+  const sign = own ?? separatorOf(header.get("separator"));
   const rows = sign ? split(rest, sign) : rowsOf(rest, name);
   const anki = count > 0;
   const html = /^\s*true/i.test(header.get("html") ?? "");
   const column = (key: string) => (Number.parseInt(header.get(key) ?? "", 10) || 0) - 1;
-  const deckAt = column("deck column");
-  const tagsAt = column("tags column");
+  const deckAt = own ? 3 : column("deck column");
+  const tagsAt = own ? 2 : column("tags column");
   const notCard = new Set([deckAt, tagsAt, column("guid column"), column("notetype column")]);
   const allTags = words(header.get("tags") ?? "");
   const field = (cell: string) => (html ? cell.trim() : textToField(cell));

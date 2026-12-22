@@ -29,3 +29,5 @@ export type { Exporter } from "./export/export-apkg";
 export { decodeList, parseList } from "./import/list";
 export type { ListCard, ParsedList, SkippedLine, SkipReason } from "./import/list";
 export type { AddedList, ListDeck, ListInput } from "./add-list";
+export type { DeckRowOfCard } from "./deck-sheet";
+export type { Replaced, ReplacePlan, Replacement, SideChange } from "./replace";
