@@ -18,7 +18,6 @@ import { ListScreen } from "./list";
 import { ProgressScreen } from "./progress";
 import { SettingsScreen } from "./settings";
 import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
-import { useNarrow } from "./media";
 import { PrintScreen } from "./print";
 import { usePwa, useUpdateToast } from "./pwa";
 import { Nav, type NavDialog } from "./nav";
@@ -26,6 +25,9 @@ import { Review } from "./review";
 import { go, hidesNav, useRoute, type Route } from "./route";
 import { useTheme, type Theme } from "./theme";
 import "./shell.css";
+
+/** The update toast is the one at the bottom (`pwa.ts`). */
+const TOAST_BOTTOM = "calc(var(--tabbar-h) + var(--space-4))";
 
 function Screen({ route, theme, onDialog }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void }) {
   switch (route.name) {
@@ -67,10 +69,7 @@ function Frame() {
       openMenu();
     },
   });
-  // On a phone the bottom holds the tab bar, the rate buttons and sheet buttons. Under Review and Done it is dark water,
-  // where a dark toast does not show. So toasts go to the top there.
-  const narrow = useNarrow();
-  const toastsOnTop = narrow || hidesNav(route);
+  const toastTop = hidesNav(route) ? "var(--space-4)" : "var(--toast-top)";
 
   // A new screen when the decks are taken away, so no dialog of the old one stays open.
   const screen = <Screen key={status === "locked" ? "locked" : "open"} route={route} theme={theme} onDialog={setNavDialog} />;
@@ -88,7 +87,8 @@ function Frame() {
   return (
     <div className="bk-root">
       <DrawingDefs />
-      <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ top: "var(--space-4)", bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
+      {/* Toasts are at the top on every width, so they cover no button of a dialog. Under Review and Done there is no top bar. */}
+      <Toaster position="top-center" offset={{ top: toastTop, bottom: TOAST_BOTTOM }} mobileOffset={{ top: toastTop, bottom: TOAST_BOTTOM }} />
       {hidesNav(route) ? screen : (
         <div className="bk-app">
           <Nav route={route} onDialog={setNavDialog} onSearch={openMenu} />

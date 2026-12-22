@@ -220,7 +220,7 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
         <Focused field={field}><PerDayForm ref={field} deck={deck} onClose={close} onSave={(n) => save(() => change((e) => e.setNewPerDay(deck.id, n)))} /></Focused>
       ) : (
         <>
-          <SheetText>{deleteDeckLine(deck)}</SheetText>
+          {deleteDeckLine(deck) !== "" && <SheetText>{deleteDeckLine(deck)}</SheetText>}
           <Actions onClose={close} cta="Delete" danger onPress={remove} />
         </>
       )}

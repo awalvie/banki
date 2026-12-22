@@ -27,6 +27,9 @@ export const DECK_MENU: DeckMenuItem[][] = [
   [{ id: "delete", label: "Delete deck", danger: true }],
 ];
 
-/** What goes with a deck that is deleted. */
-export const deleteDeckLine = (deck: DeckNode) =>
-  `Its ${deck.cards.toLocaleString("en")} ${deck.cards === 1 ? "card goes" : "cards go"} too${deck.children.length > 0 ? ", and its sub-decks" : ""}.`;
+/** What goes with a deck that is deleted, or "" when nothing does. */
+export const deleteDeckLine = (deck: DeckNode) => {
+  const subs = deck.children.length > 0;
+  if (deck.cards === 0) return subs ? "Its sub-decks go too." : "";
+  return `Its ${deck.cards.toLocaleString("en")} ${deck.cards === 1 ? "card goes" : "cards go"} too${subs ? ", and its sub-decks" : ""}.`;
+};

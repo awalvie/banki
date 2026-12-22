@@ -23,6 +23,7 @@ import { addedPictures, pictureParts } from "./picture-rules";
 import type { HideRef } from "./blanks";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { isSoundFile, SoundButton, Sounds, useSounds } from "./sounds-field";
+import { useShortPhone } from "./media";
 import { Sheet } from "./Sheet";
 import { useStar } from "./star";
 import { TagsField } from "./tags-field";
@@ -346,6 +347,8 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
   const isEmpty = (key: Side) => !note && !(blanked && key === "back") && empty(key) && (!card || changed(key));
   const noBlanks = !!note && numbers.length === 0;
   const canSave = !busy && !asking && !adding.busy && !sounds.busy && !sounds.held && engine !== null;
+  const short = useShortPhone();
+  const another = !card && <Button variant="secondary" isDisabled={!canSave} onPress={() => void save(true)}>Save and add another</Button>;
   const show = (key: Side) => isEmpty(key) && (passed[key] || tried);
   // Any unsaved change asks before it is thrown away.
   const moving = card !== undefined && target !== home;
@@ -581,9 +584,11 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
         )}
         {card?.linked && !note && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, ...(restart.isNew && { state: "new", due: null }), paused: pause.paused }, Date.now())}</p>}
+        {/* On a low phone only the row of Save stays at the bottom: three rows would hide the field. */}
+        {short && another}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>
-          {!card && <Button variant="secondary" isDisabled={!canSave} onPress={() => void save(true)}>Save and add another</Button>}
+          {!short && another}
           <Button isDisabled={!canSave} onPress={() => void save(false)}>Save</Button>
         </div>
         {card && (

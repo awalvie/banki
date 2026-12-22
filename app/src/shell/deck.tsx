@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import type { Card, CardFilter, DeckFilters, DeckNode } from "../engine";
 import { Band } from "./Band";
 import { FilterChips, stale } from "./card-filters";
+import { DeckGone } from "./deck-gone";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
 import { MoveSheet } from "./deck-picker";
@@ -242,16 +243,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   });
 
   if (status === "loading") return null;
-  if (!deck) {
-    return (
-      <main className="bk-page">
-        <section className="bk-empty">
-          <h1 className="bk-h2">That deck isn't here.</h1>
-          <div className="bk-actions"><Button onPress={() => go({ name: "decks" })}>Back to decks</Button></div>
-        </section>
-      </main>
-    );
-  }
+  if (!deck) return <DeckGone />;
 
   const now = Date.now();
   const tag = (c: Card) => cardTag(c, now);

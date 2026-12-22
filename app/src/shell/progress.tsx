@@ -3,6 +3,7 @@ import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
 import { MIN_REVIEWS, type Progress } from "../engine";
 import { Band } from "./Band";
+import { DeckGone } from "./deck-gone";
 import { DeckPath } from "./deck-path";
 import { MoveSheet } from "./deck-picker";
 import { Decks } from "./decks";
@@ -123,16 +124,7 @@ export function ProgressScreen({ id }: { id?: number }) {
   if (status === "loading") return null;
   // Decks says why they could not be opened.
   if (status !== "ready") return <Decks />;
-  if (gone) {
-    return (
-      <main className="bk-page">
-        <section className="bk-empty">
-          <h1 className="bk-h2">That deck isn't here.</h1>
-          <div className="bk-actions"><Button onPress={() => go({ name: "decks" })}>Back to decks</Button></div>
-        </section>
-      </main>
-    );
-  }
+  if (gone) return <DeckGone />;
 
   const cards = deck ? deck.cards : decks.reduce((sum, d) => sum + d.cards, 0);
   const progress = shown && shown.id === id ? shown.progress : null;

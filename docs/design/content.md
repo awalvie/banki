@@ -67,7 +67,7 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
 - Drop zone (as built): "Drop your Anki file here" (on a phone or touch screen: "Add an Anki deck") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
 - Result (as built): **Norsk ord is in.** then "1,240 cards · progress kept". Several decks: **3 decks are in.** and one line each, "Norsk › Verb · 3 cards", then "Progress kept" when there was history. A taken name shows as **Norsk ord (2) is in.** Update: **Norsk ord updated.** with the three counts and "Your progress stays." Everything is centred. The nav keeps **Import** marked.
-- Result with no history: "1,240 cards · all new" and one link, **Keep your progress next time** (to the Anki export help).
+- Result with no history: "1,240 cards · all new" and one link, **Keep your progress next time** (to the Anki export help). The same with several decks, under their lines.
 - Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
   - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg and .colpkg files from Anki."
@@ -114,7 +114,7 @@ All strings below are new.
 - Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
 - Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
 - New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
-- Delete dialog: title **Delete Norsk ord?**, body "Its 1,240 cards go too." ("Its 1 card goes too."). A deck with sub-decks: "Its 6 cards go too, and its sub-decks." _(new)_, buttons **Cancel** · **Delete**
+- Delete dialog: title **Delete Norsk ord?**, body "Its 1,240 cards go too." ("Its 1 card goes too."). A deck with sub-decks: "Its 6 cards go too, and its sub-decks." _(new)_ A deck with no cards has no body, or "Its sub-decks go too.", buttons **Cancel** · **Delete**
 - Toast after delete: "Deleted Norsk ord." Button **Undo**
 - Save error toast: "banki couldn't save that." Undo error toast: "banki couldn't bring it back."
 - Deck route placeholder, deck missing: **That deck isn't here.** Link **Back to decks**
@@ -341,7 +341,7 @@ All strings below are new.
 - A saved language with no voice here stays in its list as "French (no voice here)". Its side gets no button.
 - A sub-deck that has no options of its own: "Same as the deck above. A change is for this deck and its sub-decks."
 - Review, before the answer: field placeholder **Type the answer** (name for screen readers: "Your answer"), then **Show answer** with the key hint **Enter**. Sample: card "to look forward to", answer "å glede seg til".
-- Review, after the answer, when something was typed: "✓ Right" and the answer, or two lines, **You typed** and **Answer**. Wrong letters are struck through, missed letters are underlined.
+- Review, after the answer, when something was typed: "✓ Right", or the line of what you typed. Wrong letters are struck through, and a hyphen stands for each missing letter. The card shows the answer.
 - A screen reader hears "Right: huske." or "Not the same. You typed kansje. The answer is kanskje. Missed: k." ("Wrong: e." for letters too many; "a space" for a space).
 - Read aloud buttons (screen readers): **Read the front aloud** · **Read the back aloud** · on a cloze card **Read aloud**.
 - Shortcuts dialog, Review: S Read aloud · Ctrl+Z Undo, while typing

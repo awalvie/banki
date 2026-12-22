@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 /**
- * A long deck name in a centred heading, on two lines at most (`--lines: 0` in a style sheet: no cut). CSS line-clamp adds its "…" after the line is centred,
+ * A long deck name in a centred heading, on two lines at most (`--lines` in a style sheet changes that). CSS line-clamp adds its "…" after the line is centred,
  * so that line stands off centre. Here the cut is in the text. A screen reader hears the whole name.
  */
 export function Clamp({ text }: { text: string }) {
@@ -27,9 +27,9 @@ export function Clamp({ text }: { text: string }) {
       setCut(n < letters.length);
     };
     const style = getComputedStyle(seen);
-    if (style.getPropertyValue("--lines").trim() === "0") return show(letters.length);
-    // The letters of two lines stand less than two and a half lines high.
-    const fits = () => seen.getBoundingClientRect().height <= 2.5 * parseFloat(style.lineHeight);
+    const lines = Number(style.getPropertyValue("--lines")) || 2;
+    // The letters of n lines stand less than n and a half lines high.
+    const fits = () => seen.getBoundingClientRect().height <= (lines + 0.5) * parseFloat(style.lineHeight);
     show(letters.length);
     if (fits()) return;
     // The most letters that fit.

@@ -73,6 +73,16 @@
 
 .bk-td-check .bk-check, .bk-th-check .bk-check { justify-items: end; padding-right: calc(var(--hang) - var(--space-8) + var(--space-1)); }
 
+/*
+ * With no room beside the column (a small wide window, or one beside the sidebar), the box cannot hang: it has a
+ * column of its own, so it is not on the edge of the window or of the sidebar.
+ */
+@media (min-width: 760px) and (max-width: 1199px) {
+  .bk-table { --hang: 0px; }
+  .bk-table th.bk-th-check { width: calc(var(--space-8) + var(--space-2)); }
+  .bk-td-check .bk-check, .bk-th-check .bk-check { justify-items: start; padding: 0 0 0 var(--space-2); }
+}
+
 .bk-tr { cursor: pointer; outline: none; }
 
 .bk-td { padding: var(--space-4); border-top: 1px solid var(--line); outline: none; overflow-wrap: anywhere; }
@@ -147,7 +157,7 @@
 
 .bk-selbar-count .bk-textaction { font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 4px; }
 
-.bk-selbar-actions { display: flex; gap: var(--space-3); --control: var(--bg-sunk); }
+.bk-selbar-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); --control: var(--bg-sunk); }
 
 :root[data-theme="dark"] .bk-selbar-actions { --control: transparent; }
 
@@ -274,6 +284,7 @@
 
 .bk-form .bk-input .bk-icon.bk-pic-add[data-hovered], .bk-form .bk-input .bk-icon.bk-pic-add[data-pressed] { background: var(--control-hover); }
 
+.bk-pic:has(.bk-missing) { min-height: 0; }
 .bk-pics { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 
 .bk-pic { position: relative; min-width: var(--space-16); min-height: var(--space-16); padding-right: var(--space-3); }

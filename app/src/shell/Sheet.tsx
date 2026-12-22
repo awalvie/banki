@@ -57,7 +57,8 @@ function useStuckActions() {
     // button is left alone, so the button does not move from under the finger.
     const seen = (e: FocusEvent) => {
       const at = e.target as HTMLElement;
-      if (at !== box && at.matches(":focus-visible")) at.scrollIntoView({ block: "nearest" });
+      // Not for a list that is taller than the box: that would open the sheet with its title out of view.
+      if (at !== box && at.offsetHeight < box.clientHeight && at.matches(":focus-visible")) at.scrollIntoView({ block: "nearest" });
     };
     box.addEventListener("focusin", seen);
     fit();

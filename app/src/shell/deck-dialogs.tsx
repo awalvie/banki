@@ -90,7 +90,7 @@ export function DeleteDialog({ deck, onConfirm, onClose }: DialogProps & { deck:
   return (
     <Sheet isOpen title={`Delete ${deck.name}?`} onClose={onClose} alert>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); onConfirm(); }}>
-        <p className="bk-dialog-body">{deleteDeckLine(deck)}</p>
+        {deleteDeckLine(deck) && <p className="bk-dialog-body">{deleteDeckLine(deck)}</p>}
         <Actions onClose={onClose} cta="Delete" danger />
       </form>
     </Sheet>

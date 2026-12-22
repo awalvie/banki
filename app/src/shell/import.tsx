@@ -217,7 +217,7 @@ export function ImportedScreen() {
         <>
           {only ? (
             <p className="bk-kept">{cardCount(only.cards)} · {progressKept ? "progress kept" : "all new"}</p>
-          ) : progressKept && <p className="bk-kept">Progress kept</p>}
+          ) : <p className="bk-kept">{progressKept ? "Progress kept" : `${cardCount(listed.reduce((n, d) => n + d.cards, 0))} · all new`}</p>}
           {!progressKept && (
             <a className="bk-quietlink bk-tip" href={EXPORT_HELP_URL} target="_blank" rel="noopener">Keep your progress next time</a>
           )}

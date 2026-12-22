@@ -890,6 +890,14 @@ async function walkBigCollection({ page, base, vp, state }) {
   await openDeck(page, 'Donaudampf');
   await state('deck with cards banki cannot show');
   await large('deck');
+  // The long one-word name wraps in a dialog's title, and the buttons stay in the dialog.
+  for (const [item, name] of [['Delete deck', 'delete'], ['Export', 'export'], ['Move deck', 'move']]) {
+    await openDeckMenu(page);
+    await click(page, item, '[role=menuitem]');
+    await state(`${name} a deck with a long name`);
+    await pressDown(page, 'Escape');
+    await page.waitForSelector('[role=dialog], [role=alertdialog]', { hidden: true });
+  }
   if (phone) {
     // The editor opens with the large size already set, as for a person who has it.
     await textSize(page, 32);

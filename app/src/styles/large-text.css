@@ -24,7 +24,8 @@
   .bk-row .bk-row-counts { flex-wrap: wrap; white-space: normal; }
   .bk-row .bk-emoji { display: none; }
   .bk-deck-title { grid-template-columns: minmax(0, 1fr); }
-  .bk-deck-title .bk-h1 { display: block; padding-right: 0; }
+  /* A long name takes three lines, in a smaller size, so the buttons stay in reach. */
+  .bk-deck-title .bk-h1 { -webkit-line-clamp: 3; line-clamp: 3; padding-right: 0; font-size: var(--text-xl); }
   .bk-bar .bk-search { flex: 1 1 100%; }
 
   /* Review: the tools on one line with the emoji, the name and the count under them. The rate buttons 2 by 2.
@@ -35,14 +36,20 @@
   .bk-review > .bk-face { min-height: 12rem; height: auto; }
   .bk-top { flex-wrap: wrap; }
   .bk-top .bk-top-text { order: 1; flex: 1 0 100%; }
-  .bk-root .bk-top .bk-title { white-space: normal; overflow-wrap: anywhere; }
+  .bk-root .bk-top .bk-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .rate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rate-btn, .bk-show { height: auto; min-height: var(--rate-h); }
 
   /* Import result: nothing is cut, and each count sits under its name. */
   .bk-arrive-decks li { flex-direction: column; align-items: center; gap: 0; text-align: center; }
-  .bk-arrive-decks li > .bk-clamp { display: inline; }
-  .bk-arrive-name .bk-name { --lines: 0; }
+  .bk-arrive-decks li > .bk-clamp { -webkit-line-clamp: 3; line-clamp: 3; }
+  .bk-arrive-name { font-size: var(--text-lg); }
+  .bk-arrive-name .bk-name { --lines: 3; }
 
   .bk-keys dl div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}
+
+/* A low phone at the usual text size (320x568): Cancel and Save of the editor stay side by side, so the row is low. */
+@media (min-width: 18em) and (max-width: 22em) and (max-height: 640px) {
+  .bk-dialog-actions.bk-editor-actions:not(.is-stack) { grid-template-columns: 1fr 1fr; }
 }
