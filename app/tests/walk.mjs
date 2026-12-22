@@ -238,7 +238,8 @@ async function walkPictures({ page, base, state }) {
   await (await page.$('[role=dialog] [data-side=front] .bk-rec input[type=file]')).uploadFile(SOUND_FILE);
   await sleep(800);
   await state('card editor with sound');
-  await ctrlEnter(page);
+  // Not Ctrl+Enter: with touch the focus is on the sound button, which takes it.
+  await click(page, 'Save');
   await toastsGone(page);
   await click(page, 'Study');
   await sleep(600);
