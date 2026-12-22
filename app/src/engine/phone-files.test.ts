@@ -76,6 +76,15 @@ describe.skipIf(!dir)("files between the phone and the web", () => {
     writeFileSync(`${dir}/big-media.apkg`, await engine.exportApkg(deck.id));
   }, 120_000);
 
+  it.skipIf(step !== "video")("makes a card with a long sound and a video", async () => {
+    const { store, engine } = await setup();
+    const deck = await engine.createDeck("Sound and video");
+    await engine.addCard(deck.id, { front: "huske [sound:long.wav][sound:clip.mp4]", back: "to remember" });
+    // The video is a recording of the phone's own screen.
+    for (const [name, bytes] of [["long.wav", bigWav(60)], ["clip.mp4", readFileSync(`${dir}/clip.mp4`)]] as const) await store.run("INSERT INTO media (name, bytes) VALUES (?, ?)", [name, bytes]);
+    writeFileSync(`${dir}/sound-video.apkg`, await engine.exportApkg(deck.id));
+  }, 120_000);
+
   it.skipIf(step !== "check")("restores the phone's backup, reads its export, and makes a backup for the phone", async () => {
     const { store, engine } = await setup();
     await engine.restore(new Uint8Array(readFileSync(`${dir}/phone.banki`)));
