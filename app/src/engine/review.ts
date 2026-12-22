@@ -66,6 +66,18 @@ const dueCondition = (now: number): { sql: string; params: SqlValue[] } => ({
 });
 
 /**
+ * The reviews due tomorrow, to study ahead (ADR 0008). Not a card rated today: it was just seen. Not a card with
+ * nothing to count the days from: FSRS would take it for a new card and give it back in minutes.
+ */
+const aheadCondition = (now: number): { sql: string; params: SqlValue[] } => {
+  const tomorrow = nextDayStart(now);
+  return {
+    sql: `card.suspended = 0 AND card.shows = 1 AND card.state = 'review' AND card.due >= ? AND card.due < ? AND (card.last_review < ? OR (card.last_review IS NULL AND card.stability IS NOT NULL))`,
+    params: [tomorrow, nextDayStart(tomorrow), dayStart(now)],
+  };
+};
+
+/**
  * The first review of a new card is the day it was introduced. Undo deletes that row, so it gives the card back.
  * Only banki's own answers count (`before` is set): Anki answers from before an import do not use up today's limit.
  */
@@ -91,6 +103,9 @@ export const deckCounts = (now: number): { sql: string; params: SqlValue[] } => 
 export const newToday = (perDay: number, introduced: number, available: number) => Math.max(0, Math.min(perDay - introduced, available));
 
 const KIND: Record<Schedule["state"], string> = { new: "learn", learning: "learn", review: "review", relearning: "relearn" };
+
+/** A review before its day is Anki's "filtered" row (ADR 0008). */
+const kindOf = (s: Schedule, now: number) => (s.state === "review" && s.due !== null && daysAhead(s.due, now) > 0 ? "filtered" : KIND[s.state]);
 
 /**
  * A card in the run. `guid` and `ord` say which card it is: after a restore the same id can hold another card.
@@ -132,7 +147,8 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     return rows.map((r) => ({ id: r.id, guid: r.guid, ord: r.ord, learnAt: isLearning(r.state) ? r.due : null }));
   };
 
-  async function makeRun(deckId: number, queue: Entry[]): Promise<Run> {
+  /** `ahead`: the run also reviews cards that are due tomorrow. */
+  async function makeRun(deckId: number, queue: Entry[], ahead = false): Promise<Run> {
     let shown: Shown | null = null;
     const done: Done[] = [];
     let skipped = 0;
@@ -195,8 +211,9 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     const readAgain = async (entry: Entry) => {
       remove(entry.id);
       const due = dueCondition(clock.now());
+      const early = ahead ? aheadCondition(clock.now()) : { sql: "0", params: [] };
       await settleShows(store);
-      queue.unshift(...(await entries(`${SAME_CARD} AND (${NEW_CARD} OR ${due.sql})`, [...sameCard(entry), ...due.params])));
+      queue.unshift(...(await entries(`${SAME_CARD} AND (${NEW_CARD} OR (${due.sql}) OR (${early.sql}))`, [...sameCard(entry), ...due.params, ...early.params])));
       await load(null);
     };
 
@@ -230,7 +247,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
             updateSchedule(entry, schedule, after),
             {
               sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0",
-              params: [card.id, now, RATINGS.indexOf(rating) + 1, KIND[schedule.state], ms, before],
+              params: [card.id, now, RATINGS.indexOf(rating) + 1, kindOf(schedule, now), ms, before],
             },
           ]);
           const saved = unchanged(entry, after);
@@ -308,22 +325,35 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
   const newCards = (deckId: number, limit: number) =>
     entries(`card.deck_id = ? AND ${NEW_CARD} ORDER BY card.position IS NULL, card.position, card.id LIMIT ?`, [deckId, limit]);
 
+  /** What a normal run of a deck holds now. */
+  const todays = async (deckId: number): Promise<Entry[]> => {
+    const decks = await tree(deckId);
+    const now = clock.now();
+    const due = dueCondition(now);
+    const where = `card.deck_id IN (${decks.map(() => "?").join(", ")}) AND ${due.sql}`;
+    const params = [...decks.map((d) => d.id), ...due.params];
+    const cards = await entries(`${where} ORDER BY card.due, card.id`, params);
+    const fresh: Entry[] = [];
+    for (const deck of decks) {
+      const [{ n }] = await store.all<{ n: number }>(`SELECT ${introducedToday("?")} AS n`, [deck.id, dayStart(now)]);
+      fresh.push(...(await newCards(deck.id, Math.max(0, deck.new_per_day - n))));
+    }
+    return [...cards, ...fresh];
+  };
+
+  /** The cards to study ahead. None while the deck still has cards for today. */
+  const aheadCards = async (deckId: number): Promise<Entry[]> => {
+    if ((await todays(deckId)).length > 0) return [];
+    const decks = await tree(deckId);
+    const early = aheadCondition(clock.now());
+    return entries(`card.deck_id IN (${decks.map(() => "?").join(", ")}) AND ${early.sql} ORDER BY card.due, card.id`, [...decks.map((d) => d.id), ...early.params]);
+  };
+
   return {
     /** Studying a deck studies its sub-decks too. Each deck lets in its own number of new cards. */
-    async startRun(deckId: number) {
-      const decks = await tree(deckId);
-      const now = clock.now();
-      const due = dueCondition(now);
-      const where = `card.deck_id IN (${decks.map(() => "?").join(", ")}) AND ${due.sql}`;
-      const params = [...decks.map((d) => d.id), ...due.params];
-      const cards = await entries(`${where} ORDER BY card.due, card.id`, params);
-      const fresh: Entry[] = [];
-      for (const deck of decks) {
-        const [{ n }] = await store.all<{ n: number }>(`SELECT ${introducedToday("?")} AS n`, [deck.id, dayStart(now)]);
-        fresh.push(...(await newCards(deck.id, Math.max(0, deck.new_per_day - n))));
-      }
-      return makeRun(deckId, [...cards, ...fresh]);
-    },
+    startRun: async (deckId: number) => makeRun(deckId, await todays(deckId)),
+    studyAhead: async (deckId: number) => makeRun(deckId, await aheadCards(deckId), true),
+    countAhead: async (deckId: number) => (await aheadCards(deckId)).length,
 
     /** A run of the next `count` new cards of the deck and its sub-decks, past today's limit. */
     async studyMore(deckId: number, count: number) {

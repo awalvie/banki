@@ -158,6 +158,17 @@ export interface Engine {
   startRun(deckId: number): Promise<Run>;
   /** Review the next `count` new cards of a deck, past today's limit. */
   studyMore(deckId: number, count: number): Promise<Run>;
+  /** Review a deck that is done for today and has reviews due tomorrow: those cards, now. See ADR 0008. */
+  studyAhead(deckId: number): Promise<Run>;
+  /** How many cards `studyAhead` would show. */
+  countAhead(deckId: number): Promise<number>;
+  /**
+   * The cards of every deck that hold each word of `query` (2 characters or more), the best first, at most `limit`.
+   * Stops and gives nothing when `signal` aborts.
+   */
+  findCards(query: string, options: { limit: number; signal?: AbortSignal }): Promise<Card[]>;
+  /** How many ratings given in banki after `time` (ms) are kept. Undo takes one away. */
+  ratingsSince(time: number): Promise<number>;
   /**
    * Import an Anki package (.apkg or .colpkg). All or nothing: a cancel or an error leaves no data.
    * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere` (unless `ifHere` says what to do), `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
@@ -267,6 +278,21 @@ const cardFilter = (deckId: number, { paused }: CardFilter = {}): { where: strin
   params: [deckId],
 });
 
+/** A query as it is compared with the words of a card: "Å" is "å", also when it is written as two signs. */
+const needleOf = (query: string) => query.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
+
+const START = "(^|[^\\p{L}\\p{N}])";
+
+/** How good a hit is, lower is better. `text` is the front and the back, one line each. null: a word is missing. */
+const hitRank = (text: string, needle: string, words: string[], startsAWord: RegExp): number | null => {
+  if (!words.every((w) => text.includes(w))) return null;
+  const front = text.slice(0, text.indexOf("\n"));
+  if (front === needle) return 0;
+  if (front.startsWith(needle)) return 1;
+  if (!words.every((w) => front.includes(w))) return 4;
+  return startsAWord.test(front) ? 2 : 3;
+};
+
 const cleanSide = (side: "front" | "back", raw: string): string => {
   const text = raw.trim();
   if (!text) throw new Error(`A card needs a ${side}.`);
@@ -326,19 +352,28 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
    */
   let shown = new Map<number, string>();
 
-  /** The ids of the cards after `after` whose front or back shows `query` (in lower case, not empty), oldest first. */
+  /** Cards read at a time. Between two reads the page can take a key press. */
+  const READ = 500;
+
+  /** Put the words of the cards that are not in `cache` into it. false: `signal` aborted, so stop. */
+  const readShown = async (ids: number[], cache: Map<number, string>, signal?: AbortSignal) => {
+    const unread = ids.filter((id) => !cache.has(id));
+    for (let at = 0; at < unread.length && !signal?.aborted; at += READ) {
+      for (const row of await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(unread.slice(at, at + READ))])) {
+        const { front, back } = readSides(row);
+        cache.set(row.id, `${shownText(front)}\n${shownText(back)}`.normalize("NFC"));
+      }
+    }
+    return !signal?.aborted;
+  };
+
+  /** The ids of the cards after `after` whose front or back shows `query` (from `needleOf`, not empty), oldest first. */
   const search = async (deckId: number, needle: string, after: number, filter: CardFilter): Promise<number[]> => {
     // A write while this reads swaps the map, so what was read before it is not kept.
     const cache = shown;
     const { where, params } = cardFilter(deckId, filter);
     const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} AND card.id > ? ORDER BY card.id`, [...params, after])).map((r) => r.id);
-    const unread = ids.filter((id) => !cache.has(id));
-    if (unread.length > 0) {
-      for (const row of await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(unread)])) {
-        const { front, back } = readSides(row);
-        cache.set(row.id, `${shownText(front)}\n${shownText(back)}`);
-      }
-    }
+    await readShown(ids, cache);
     return ids.filter((id) => cache.get(id)?.includes(needle));
   };
 
@@ -351,6 +386,31 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   const engine: Engine = {
     startRun: reviews.startRun,
     studyMore: reviews.studyMore,
+    studyAhead: reviews.studyAhead,
+    countAhead: reviews.countAhead,
+
+    async findCards(query, { limit, signal }) {
+      const needle = needleOf(query);
+      if (needle.length < 2) return [];
+      const cache = shown;
+      const ids = (await store.all<{ id: number }>("SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id ORDER BY card.id")).map((r) => r.id);
+      if (!(await readShown(ids, cache, signal))) return [];
+      const words = needle.split(" ");
+      const startsAWord = new RegExp(START + words[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u");
+      const hits: { id: number; rank: number }[] = [];
+      for (const id of ids) {
+        const rank = hitRank(cache.get(id) ?? "", needle, words, startsAWord);
+        if (rank !== null) hits.push({ id, rank });
+      }
+      const best = hits.sort((a, b) => a.rank - b.rank || a.id - b.id).slice(0, limit).map((h) => h.id);
+      const rows = await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(best)]);
+      return signal?.aborted ? [] : best.flatMap((id) => rows.filter((r) => r.id === id).map(toCard));
+    },
+
+    async ratingsSince(time) {
+      const [row] = await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM review WHERE reviewed_at > ? AND before IS NOT NULL", [time]);
+      return row.n;
+    },
 
     async createDeck(rawName, parentId) {
       let name = cleanName(rawName);
@@ -392,7 +452,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async cardIds(deckId, query = "", filter = {}) {
-      const needle = query.trim().toLowerCase();
+      const needle = needleOf(query);
       if (needle) return search(deckId, needle, 0, filter);
       const { where, params } = cardFilter(deckId, filter);
       return (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
@@ -480,7 +540,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     getCard,
 
     async listCards(deckId, query = "", { after = 0, limit = -1, ...filter } = {}) {
-      const needle = query.trim().toLowerCase();
+      const needle = needleOf(query);
       if (needle) {
         const found = await search(deckId, needle, after, filter);
         const page = JSON.stringify(limit < 0 ? found : found.slice(0, limit));
@@ -492,7 +552,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async countCards(deckId, query = "", filter = {}) {
-      const needle = query.trim().toLowerCase();
+      const needle = needleOf(query);
       if (needle) return (await search(deckId, needle, 0, filter)).length;
       const { where, params } = cardFilter(deckId, filter);
       const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);

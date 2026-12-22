@@ -36,6 +36,10 @@ _Avoid_: Scheduled, pending
 A **Card** never reviewed. Each **Deck** lets in a set number of **New cards** a day.
 _Avoid_: Unseen card, fresh card
 
+**Study ahead**:
+A **Review** of the cards that are due tomorrow, when a **Deck** is done for today. Anki calls it review ahead.
+_Avoid_: Cram, extra study
+
 **Cards left**:
 **Due** and **New cards** still to review in this **Review** run of a **Deck**.
 _Avoid_: Remaining, queue

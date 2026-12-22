@@ -7,14 +7,15 @@ import { DeckNotFound } from "./export/export-apkg";
 import { makeImporter } from "./import/import-apkg";
 import { readApkg } from "./apkg/read-apkg";
 import type { Store } from "./store";
+import { daysAhead, dayStart } from "./day";
 
 const fixtures = new URL("../../tests/fixtures/apkg/", import.meta.url);
 const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(name, fixtures)));
 const clock: Clock = { now: () => Date.parse("2026-12-01T10:00:00Z") };
 
-const setup = async () => {
+const setup = async (time: Clock = clock) => {
   const store = await memoryStore();
-  const engine = await createEngine({ store, clock, importer: makeImporter({ store, clock, openFile }), backup: testBackup(store), exporter: testExporter(store, clock) });
+  const engine = await createEngine({ store, clock: time, importer: makeImporter({ store, clock: time, openFile }), backup: testBackup(store), exporter: testExporter(store, time) });
   return { store, engine };
 };
 
@@ -121,6 +122,7 @@ describe("export: a deck as an Anki package", () => {
     }
     await writeMoved(dir);
     await writeMade(dir);
+    await writeAhead(dir);
   });
 });
 
@@ -164,6 +166,23 @@ async function writeMade(dir: string) {
   const shown = (await engine.listCards(deck.id)).map((c) => [c.front, c.back]);
   writeFileSync(`${dir}/made.Norsk.apkg`, await engine.exportApkg(deck.id));
   writeFileSync(`${dir}/made.Norsk.json`, JSON.stringify({ shown, picture: name, bytes: bytes.length }));
+}
+
+/**
+ * A card reviewed a day early (study ahead, ADR 0008). Beside the package goes how many days ahead banki put it,
+ * for the check in Anki.
+ */
+async function writeAhead(dir: string) {
+  // Today, in the middle of the study day: Anki counts its days from the real time.
+  const now = dayStart(Date.now()) + 8 * 3_600_000;
+  const { engine, store } = await setup({ now: () => now });
+  const deck = await engine.createDeck("Norsk ord");
+  const card = await engine.addCard(deck.id, { front: "huske", back: "to remember" });
+  await store.run("UPDATE card SET state = 'review', due = ?, stability = 10, difficulty = 5, reps = 3, last_review = ? WHERE id = ?", [now + 86_400_000, now - 9 * 86_400_000, card.id]);
+  await (await engine.studyAhead(deck.id)).rate("good");
+  const [{ due }] = await store.all<{ due: number }>("SELECT due FROM card WHERE id = ?", [card.id]);
+  writeFileSync(`${dir}/ahead.Norsk.apkg`, await engine.exportApkg(deck.id));
+  writeFileSync(`${dir}/ahead.Norsk.json`, JSON.stringify({ days: daysAhead(due, now) }));
 }
 
 describe("export: review rows keep their meaning", () => {

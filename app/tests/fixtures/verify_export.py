@@ -6,6 +6,7 @@ An export of `templates.apkg` or `maths.apkg` is also compared with that fixture
 the same fields and templates, and render the same question and answer for each card.
 An export of cards made in banki (`made.*`) must hold Anki's own "Basic (and reversed card)" for the two-way note, show on
 each card what banki shows, and carry the picture added in banki.
+An export after study ahead (`ahead.*`) must hold the early review as Anki logs one.
 An export after moves (`moved.*`) is compared with the deck of each card in banki, and a difference fails the run.
 """
 
@@ -126,6 +127,18 @@ def compare_made(col, path):
     print(f"two-way note as Anki's own type, the same sides, and the picture: {len(have)} cards")
 
 
+def compare_ahead(col, path):
+    """A review a day early: Anki counts it as a real answer (a filtered row with an ease factor), and the card is where banki put it."""
+    days = json.loads(Path(path).with_suffix(".json").read_text())["days"]
+    rows = col.db.all("select ease, type, factor from revlog")
+    if rows != [[3, 3, 2500]]:
+        sys.exit(f"FAIL: the early review is not a filtered row with an ease factor: {rows}")
+    card = col.get_card(col.find_cards("")[0])
+    if (card.type, card.queue, card.due - col.sched.today) != (2, 2, days):
+        sys.exit(f"FAIL: the card is not due in {days} days: type={card.type} queue={card.queue} in {card.due - col.sched.today}")
+    print(f"an early review as Anki's own filtered row, due in {days} days: 1 card")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -137,6 +150,8 @@ def check(path):
             compare_decks(col, path)
         if kind == "made":
             compare_made(col, path)
+        if kind == "ahead":
+            compare_ahead(col, path)
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})
