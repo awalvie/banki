@@ -12,6 +12,7 @@ export const IconSun = () => <Icon><circle cx="12" cy="12" r="4" /><path d="M12 
 export const IconMoon = () => <Icon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Icon>;
 export const IconSystem = () => <Icon><rect x="3" y="4" width="18" height="12" rx="3" /><path d="M9 20h6M12 16v4" /></Icon>;
 export const IconInfo = () => <Icon><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Icon>;
+export const IconSearch = () => <Icon><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Icon>;
 export const IconKeys = () => <Icon><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></Icon>;
 export const IconStar = ({ filled }: { filled?: boolean }) => (
   <Icon><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z" fill={filled ? "var(--progress)" : "none"} /></Icon>
@@ -36,6 +37,6 @@ const Small = ({ children, size = 16, box = 16 }: { children: ReactNode; size?: 
 const line = { stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
 export const IconBack = () => <Small><path d="M10 3L5 8l5 5" {...line} /></Small>;
 export const IconCaret = () => <Small><path d="M4 6l4 4 4-4" {...line} /></Small>;
-export const IconSearch = () => <Small size={18} box={20}><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></Small>;
+export const IconSearchSmall = () => <Small size={18} box={20}><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></Small>;
 export const IconNote = () => <Small size={18} box={20}><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M10 9v5M10 6.2v.1" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></Small>;
 export const IconPlus = () => <Small size={18} box={24}><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></Small>;

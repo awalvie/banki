@@ -280,7 +280,8 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-row-text { gap: var(--space-2); }
 
-.bk-row-name { line-height: 1.2; }
+/* A long name takes two lines here. */
+.bk-row-name { line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 
 /* Study is a round play button here, so the counts get the room. */
 .bk-row-actions .btn { width: var(--control-h-sm); padding: 0; }
@@ -348,6 +349,9 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-nav-item[data-focus-visible], a.bk-nav-item:focus-visible { outline: 2px solid var(--side-focus); outline-offset: -3px; }
 
+/* In the sidebar, Search is one more row over Decks: it takes back the gap under it. */
+.bk-nav-search { margin-bottom: calc(var(--space-1) - var(--space-6)); }
+
 .bk-textlink { border: 0; padding: 0; background: none; cursor: pointer; outline: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font: 600 var(--text-sm) / 1.4 var(--font-ui); }
 
 :root[data-theme="dark"] .bk-nav { box-shadow: inset -1.5px 0 0 var(--line); }
@@ -406,11 +410,17 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-nav-keys { display: none; }
 
+/* With large text the name stops growing, as the tab labels do. */
+.bk-nav .bk-mark-text { font-size: min(var(--text-xl), 6vw); }
 
-.bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
+
+.bk-nav-search, .bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
 
 /* The button has its own aria-label, so the visible label can go. */
-.bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { display: none; }
+.bk-nav-search .bk-nav-label, .bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { display: none; }
+
+/* It stands with the two buttons of the foot, with no gap. */
+.bk-nav-search { margin: 0 calc(-1 * var(--space-2)) 0 0; }
 
 .bk-nav-main {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0;

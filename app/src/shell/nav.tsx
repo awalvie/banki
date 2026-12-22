@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { useBackupHint } from "./backup";
-import { IconBackup, IconDecks, IconImport, IconInfo, IconKeys, IconMoon, IconProgress, IconSun, IconSystem } from "./icons";
+import { IconBackup, IconDecks, IconImport, IconInfo, IconKeys, IconMoon, IconProgress, IconSearch, IconSun, IconSystem } from "./icons";
 import { href, type Route } from "./route";
 import type { Theme, ThemePref } from "./theme";
 
@@ -23,7 +23,7 @@ function Mark() {
 }
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
-export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void }) {
+export function Nav({ route, theme, onDialog, onSearch }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void; onSearch: () => void }) {
   const { dot } = useBackupHint();
   const here = route.name === "import" || route.name === "imported" || route.name === "list" ? "import" : route.name === "progress" ? "progress" : "decks";
 
@@ -43,6 +43,8 @@ export function Nav({ route, theme, onDialog }: { route: Route; theme: Theme; on
     <>
       <nav className="bk-nav" aria-label="Main">
         <a className="bk-nav-home" href={href({ name: "decks" })} aria-label="banki, all decks"><Mark /></a>
+        {/* The command menu, for those with no Ctrl+K. */}
+        {action("Search", <IconSearch />, onSearch, "bk-nav-search")}
         <div className="bk-nav-main">
           {link("decks", "Decks", <IconDecks />)}
           {link("progress", "Progress", <IconProgress />)}

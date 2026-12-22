@@ -13,7 +13,7 @@ import { MoveSheet } from "./deck-picker";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { IconStar, IconBack, IconClose, IconSearch } from "./icons";
+import { IconStar, IconBack, IconClose, IconSearchSmall } from "./icons";
 import { useStar } from "./star";
 import { TagsSheet } from "./tags-sheet";
 import { cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText, rowBack, rowFront } from "./format";
@@ -287,7 +287,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
               ) : (
               <>
                 <SearchField className="bk-search" value={query} onChange={setQuery} aria-label="Search cards">
-                  <IconSearch />
+                  <IconSearchSmall />
                   <Input ref={search} placeholder="Search cards" onKeyDown={(e) => {
                     if (e.key !== "ArrowDown") return;
                     e.preventDefault();

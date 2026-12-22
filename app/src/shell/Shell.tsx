@@ -54,12 +54,15 @@ function Frame() {
   const { install } = usePwa();
   // Never over a review, and not over the card editor: a reload would lose what is typed there.
   useUpdateToast(route.name === "review" || (route.name === "deck" && route.card !== undefined));
+  const openMenu = () => {
+    setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref, canInstall: !!install }));
+    setMenuOpen(true);
+  };
   useKeys(EVERYWHERE_KEYS, {
     "?": () => setNavDialog("shortcuts"),
     "Ctrl+k": (e) => {
       e.preventDefault();
-      setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref, canInstall: !!install }));
-      setMenuOpen(true);
+      openMenu();
     },
   });
   // On a phone the bottom holds the tab bar, the rate buttons and sheet buttons. Under Review and Done it is dark water,
@@ -86,7 +89,7 @@ function Frame() {
       <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ top: "var(--space-4)", bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? screen : (
         <div className="bk-app">
-          <Nav route={route} theme={theme} onDialog={setNavDialog} />
+          <Nav route={route} theme={theme} onDialog={setNavDialog} onSearch={openMenu} />
           <div className="bk-content">{screen}</div>
         </div>
       )}
