@@ -38,8 +38,10 @@ function boxesOf(face: HTMLElement, question: Element[]): [number, number][] {
 /**
  * Where the card scrolls to when the answer of a card that does not fit shows (DESIGN.md, "Cards always fit"):
  * 1. The answer is in view from the start: nowhere.
- * 2. Else the wavy rule goes to the top, as far as the card scrolls.
- * 3. A line, formula or picture of the question is never cut at the top edge. When it would be, the card stops
+ * 2. Pictures of the question can give up the room that is missing and keep half their height: they get smaller,
+ *    and the card does not move.
+ * 3. Else the wavy rule goes to the top, as far as the card scrolls.
+ * 4. A line, formula or picture of the question is never cut at the top edge. When it would be, the card stops
  *    over it if the whole answer stays in view, else goes past it, with room added under the answer.
  */
 function stopFor(face: HTMLElement, rule: Element): number {
@@ -48,6 +50,12 @@ function stopFor(face: HTMLElement, rule: Element): number {
   const end = face.scrollHeight - parseFloat(style.paddingBottom);
   const least = Math.ceil(end + UNDER - face.clientHeight);
   if (least <= 0) return 0;
+  const pictures = [...face.querySelectorAll<HTMLImageElement>(".bk-word img")].map((img) => [img, img.getBoundingClientRect().height] as const);
+  const tall = pictures.reduce((sum, [, height]) => sum + height, 0);
+  if (least <= tall / 2) {
+    for (const [img, height] of pictures) img.style.maxHeight = `${Math.floor(height * (1 - least / tall))}px`;
+    return 0;
+  }
   const toRule = face.scrollTop + rule.getBoundingClientRect().top - face.getBoundingClientRect().top - parseFloat(style.paddingTop);
   const wanted = Math.min(toRule, max);
   // What stands before the answer's part of the card: the question, its pictures and its buttons.
