@@ -1,6 +1,6 @@
 
 .bk-back {
-  display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); margin-left: calc(-1 * var(--space-1));
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); margin-left: calc(-1 * var(--space-1));
   color: var(--text); text-decoration: none; font: 700 var(--text-sm) / 1 var(--font-display); outline: none;
 }
 
