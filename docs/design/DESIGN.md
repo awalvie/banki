@@ -122,7 +122,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - Both fields grow with their text. An empty field is named only after you leave it or try to save, so the sheet does not jump while you type. So **Save** is never greyed out.
   - **Pause card** sits above **Delete card**, also on the read-only sheet. With nothing typed it closes the editor, like Delete. With typed text the editor stays open, so nothing is lost.
   - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
-  - **Also ask back to front** is one checkbox on **Add card** only, with the box of the card lists. It stays as set while the editor is open for **Save and add another**, and starts off each time. It makes one two-way note (ADR 0003). The two cards are asked one after the other: banki has no rule that keeps them apart.
+  - **Also ask back to front** is one checkbox on **Add card** only, with the box of the card lists. It stays as set while the editor is open for **Save and add another**, and starts off each time. It makes one two-way note (ADR 0003). A review keeps the two cards apart.
   - **Pictures.** Paste, drop, or the small button in the corner of a field. A picture is never shown as its tag: it is a small thumbnail under the field, with a ×. There is no toolbar.
     - Pictures at the start and end of a field are taken out of its text. A save writes them back there, each on its own line. A new picture goes at the end. A picture between words stays in the source view.
     - A drop beside the fields goes to the back. It never starts an import. A paste with text on the clipboard pastes the text only.

@@ -21,7 +21,7 @@ Decided 2026-12-22 (issue #34).
 
 - **One note, two cards.** The note's `kind` is `reversed`, with no `source`. Card 0 asks field 0, card 1 asks field 1. An edit changes both, and a delete takes one card only.
 - **The export gives Anki's stock "Basic (and reversed card)"** note type. A note with one of its two cards deleted keeps that type and its one card. An import of the file gives the same note.
-- **No sibling rule.** banki does not keep the two cards of a note apart in a review. New cards come in the order they were made, so the two come one after the other.
+- **Apart in a review.** One card of a note can give the answer to another. So after a rating, the other cards of that note wait behind 5 other ratings, or as many as the run has. This holds for imported notes and cloze cards too. Only the order in the run changes: no card moves to another day, and learning cards keep their time. Anki can also put the other card off to the next day ("bury"). banki does not.
 
 ## Moves
 

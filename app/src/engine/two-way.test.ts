@@ -124,3 +124,47 @@ describe("export of a card made in banki", () => {
     expect((await b.engine.listCards(deck.id)).map((c) => [c.front, c.back])).toEqual([["to remember", "huske"]]);
   });
 });
+
+describe("the cards of one note in a review", () => {
+  const asked = async (engine: Awaited<ReturnType<typeof setup>>["engine"], deckId: number) => {
+    const run = await engine.startRun(deckId);
+    const fronts: string[] = [];
+    for (let card = run.current(); card; card = run.current()) {
+      fronts.push(card.front);
+      await run.rate("easy");
+    }
+    return { fronts, run };
+  };
+
+  it("come with five other cards between them", async () => {
+    const { engine, deck } = await setup();
+    await engine.addCard(deck.id, { front: "hus", back: "house" }, { reversed: true });
+    for (const n of [1, 2, 3, 4, 5, 6]) await engine.addCard(deck.id, { front: `front ${n}`, back: `back ${n}` });
+    expect((await asked(engine, deck.id)).fronts).toEqual(["hus", "front 1", "front 2", "front 3", "front 4", "front 5", "house", "front 6"]);
+  });
+
+  it("come as far apart as a short run lets them, and none is left out", async () => {
+    const { engine, deck } = await setup();
+    for (const [front, back] of [["hus", "house"], ["bok", "book"]]) await engine.addCard(deck.id, { front, back }, { reversed: true });
+    expect((await asked(engine, deck.id)).fronts).toEqual(["hus", "bok", "house", "book"]);
+  });
+
+  it("come one after the other when there is nothing else", async () => {
+    const { engine, deck } = await setup();
+    await engine.addCard(deck.id, { front: "hus", back: "house" }, { reversed: true });
+    expect((await asked(engine, deck.id)).fronts).toEqual(["hus", "house"]);
+  });
+
+  it("go back in the same order with Undo", async () => {
+    const { engine, deck } = await setup();
+    await engine.addCard(deck.id, { front: "hus", back: "house" }, { reversed: true });
+    await engine.addCard(deck.id, { front: "bok", back: "book" });
+    const run = await engine.startRun(deck.id);
+    await run.rate("easy");
+    expect(run.current()?.front).toBe("bok");
+    await run.undo();
+    expect(run.current()?.front).toBe("hus");
+    await run.rate("easy");
+    expect(run.current()?.front).toBe("bok");
+  });
+});

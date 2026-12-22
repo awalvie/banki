@@ -53,6 +53,9 @@ export interface Run {
   refresh(): Promise<void>;
 }
 
+/** Ratings between two cards of one note, when the run has enough other cards. */
+const APART = 5;
+
 const NO_DECK = "There is no deck with that id.";
 export const SCHEDULE_COLUMNS = "state, due, stability, difficulty, reps, lapses, step, last_review, modified_at";
 
@@ -148,10 +151,24 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     const remove = (id: number) => queue.splice(0, queue.length, ...queue.filter((e) => e.id !== id));
     const learning = () => queue.filter((e) => e.learnAt !== null).sort((a, b) => a.learnAt! - b.learnAt!);
 
+    /**
+     * The next card that is not a learning card. One card of a note can give the answer to another, so a card whose
+     * note was just rated waits: behind `APART` other notes when there are that many, else as far back as it can.
+     */
+    const next = () => {
+      const others = queue.filter((e) => e.learnAt === null);
+      for (let n = APART; n > 0; n--) {
+        const recent = new Set(done.slice(-n).map((d) => d.entry.guid));
+        const other = others.find((e) => !recent.has(e.guid));
+        if (other) return other;
+      }
+      return others[0];
+    };
+
     /** A learning card that is due, else the next other card, else the learning card that is due soonest. */
     const pick = (now: number) => {
       const [first] = learning();
-      return first && first.learnAt! <= now ? first : (queue.find((e) => e.learnAt === null) ?? first);
+      return first && first.learnAt! <= now ? first : (next() ?? first);
     };
 
     /** Show `keep`, or else the card whose turn it is. A card that is gone from the store, or paused since the run began, is dropped. */

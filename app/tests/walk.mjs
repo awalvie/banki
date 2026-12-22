@@ -470,12 +470,11 @@ async function fitsOtherWindows(page, vp, where) {
   await sleep(300);
 }
 
-// Cards with maths, in the order Review shows them. `drawn`: the side holds MathML; else it shows its source.
+// Cards with maths, in the order Review shows them. The second card of the cloze note comes later. `drawn`: the side holds MathML; else it shows its source.
 const MATHS_CARDS = [
   { name: 'maths inline', drawn: true },
   { name: 'maths wide', drawn: true },
   { name: 'maths cloze', drawn: true },
-  { name: 'maths cloze two', drawn: true, skip: true },
   { name: 'maths not drawn', drawn: false },
   { name: 'maths latex block', drawn: true },
 ];
@@ -488,7 +487,7 @@ async function walkMaths({ page, base, state }) {
   await sleep(600);
   await state('deck with maths');
   await click(page, 'Study');
-  for (const { name, drawn, skip } of MATHS_CARDS) {
+  for (const { name, drawn } of MATHS_CARDS) {
     for (const side of ['front', 'back']) {
       if (side === 'back') await click(page, 'Show answer');
       if (drawn) await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
@@ -496,7 +495,7 @@ async function walkMaths({ page, base, state }) {
       else if (side === 'back') await page.waitForSelector('.bk-answer .bk-maths-source', { timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
       await sleep(300);
-      if (!skip) await state(`${name} ${side}`);
+      await state(`${name} ${side}`);
       await startInReach(page, `${name} ${side}`);
     }
     await click(page, 'Good');
