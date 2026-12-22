@@ -12,6 +12,8 @@ const varint = (value: number): number[] => {
 export type Part = number[];
 
 export const uintField = (number: number, value: number): Part => (value === 0 ? [] : [...varint(number * 8), ...varint(value)]);
+/** An `optional` number is written also when it is 0. */
+export const optionalUintField = (number: number, value: number): Part => [...varint(number * 8), ...varint(value)];
 export const bytesField = (number: number, value: Uint8Array | Part): Part =>
   value.length === 0 ? [] : [...varint(number * 8 + 2), ...varint(value.length), ...value];
 export const textField = (number: number, value: string): Part => bytesField(number, enc.encode(value));

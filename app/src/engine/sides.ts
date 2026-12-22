@@ -9,6 +9,8 @@ import { decodeEntities, stripSounds } from "./apkg/media";
 import type { CardKind } from "./card-kind";
 import { clozeAnswer, clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
 import type { NoteKind } from "./import/note-kind";
+import { cardNumbers, faceShapes, readMasks, type FaceShapes } from "./occlusion";
+import { IMAGE_OCCLUSION_KIND, occlusionFields } from "./occlusion-type";
 import { ankiMathjax, latexCannotShow, plainMaths } from "./maths";
 import { fieldIsEmpty, parseTemplate, templateIsEmpty, type TemplateNode } from "./template";
 
@@ -29,12 +31,44 @@ export interface Sides {
   edit: { front: number | null; back: number | null };
   /** What a typed answer is compared with, for a card with a type box or a cloze (see `compare-answer.ts`). */
   typed?: TypedAnswer;
+  /** Set for an image occlusion card. `front` is then the words above the picture and `back` the ones under it. */
+  occlusion?: CardPicture;
+  /** A picture card: the field of its title and of its note, for find and replace. The editor writes them itself. */
+  words?: { front: number | null; back: number | null };
 }
 
 /** `answer` is card text. `asked`: the front has a type box. `nc`: accents do not count. */
 export type TypedAnswer = { answer: string; asked: boolean; nc: boolean };
 
-const IMAGE_OCCLUSION = 6;
+/** The picture of an image occlusion card and what is drawn over it. */
+export type CardPicture = FaceShapes & {
+  /** The `<img>` tag of the Image field, as stored: it is cleaned as all card text is. */
+  image: string;
+  /** This card's box among the boxes of the picture, from 1, and how many there are. */
+  place: number;
+  count: number;
+};
+
+const IMG_TAG = /<img\b(?:"[^"]*"|'[^']*'|[^<>"'])*>/i;
+
+/** An image occlusion card (ADR 0009). Its templates draw with a script, so banki reads the fields itself. */
+function occlusionSides(type: SideType, ord: number, values: string[]): Sides {
+  const fields = occlusionFields(type);
+  const masks = readMasks(values[fields.occlusion] ?? "");
+  const face = faceShapes(masks, ord + 1);
+  const numbers = cardNumbers(masks);
+  const image = IMG_TAG.exec(values[fields.image] ?? "")?.[0];
+  if (!image || !numbers.includes(ord + 1) || face.asked.length === 0) return cannotShow(values);
+  const join = (at: number[]) => {
+    const lines = at.map((i) => values[i] ?? "").filter((v) => !fieldIsEmpty(v));
+    return lines.length > 1 ? lines.map((l) => `<div>${l}</div>`).join("") : (lines[0] ?? "");
+  };
+  const [front, back] = [join(fields.header), join(fields.extra)];
+  if (needsLatex(front, back)) return cannotShow(values);
+  const only = (at: number[]) => (at.length === 1 ? at[0] : null);
+  const words = { front: only(fields.header), back: only(fields.extra) };
+  return { shown: true, front, back, edit: { front: null, back: null }, words, occlusion: { ...face, image, place: numbers.indexOf(ord + 1) + 1, count: numbers.length } };
+}
 /** Fields Anki fills in itself (`notetype/render.rs`, `add_special_fields`). A note field with the same name wins. banki does not show them. */
 const SPECIAL = new Set(["Tags", "Type", "Deck", "Subdeck", "CardFlag", "Card", "CardID"]);
 const CLOZE_NUMBER = /^c\d+$/;
@@ -373,7 +407,8 @@ function typedAnswer(context: Context, front: TemplateNode[], asks: Piece[]): Ty
 
 /** The sides of card `ord` of a note with these field values. */
 export function cardSides(type: SideType, ord: number, values: string[], hasTags: boolean): Sides {
-  const template = type.originalStockKind === IMAGE_OCCLUSION ? null : templateOf(type, ord);
+  if (type.originalStockKind === IMAGE_OCCLUSION_KIND) return type.cloze ? occlusionSides(type, ord, values) : cannotShow(values);
+  const template = templateOf(type, ord);
   if (!template) return cannotShow(values);
   const context = { type, ord, values, hasTags };
   // No card in Anki: its front is blank, or no field has this cloze number.
@@ -450,7 +485,7 @@ export function readSides(r: SideRow): Sides & { cardKind: CardKind; cardsChange
   }
   const type = typeOf(r.note_type, r.field_names);
   const sides = cardSides(type, r.ord, values, r.tags !== "[]");
-  const cardKind = !sides.shown ? "other" : type.cloze ? "cloze" : r.kind === "reversed" ? "reversed" : "basic";
+  const cardKind = !sides.shown ? "other" : sides.occlusion ? "occlusion" : type.cloze ? "cloze" : r.kind === "reversed" ? "reversed" : "basic";
   // Another card changes too when it shows a field that an edit of this one changes. All cloze cards share their text.
   let cardsChanged = ords.length;
   if (cardsChanged > 1 && !type.cloze) {

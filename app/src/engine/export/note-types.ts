@@ -1,6 +1,7 @@
 import type { KeptNoteType } from "../kept-note-type";
 import { LATEX_POST, LATEX_PRE } from "./anki-schema";
-import { message, messageField, textField, uintField } from "./protobuf-write";
+import { IMAGE_OCCLUSION_KIND, occlusionFields } from "../occlusion-type";
+import { message, messageField, optionalUintField, textField, uintField } from "./protobuf-write";
 
 const STOCK_ID = 1_700_000_000_001;
 const STOCK_CSS = ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n";
@@ -61,7 +62,23 @@ export function noteTypeConfig(type: KeptNoteType): Uint8Array {
 }
 
 /** `fields.config`, protobuf `Notetype.Field.Config` (L80-93). Font and size are Anki's defaults for a field (`schema11.rs` L271-286). */
-export const fieldConfig = (): Uint8Array => message(textField(3, "Arial"), uintField(4, 20));
+export const fieldConfig = (tag?: number): Uint8Array =>
+  message(textField(3, "Arial"), uintField(4, 20), ...(tag === undefined ? [] : [optionalUintField(10, tag), ...(tag < COMMENTS ? [uintField(11, 1)] : [])]));
+
+/** `ImageOcclusionField.COMMENTS`, the one field Anki lets you delete (`image_occlusion/notetype.rs`). */
+const COMMENTS = 4;
+
+/**
+ * The tag of each field of an image occlusion type, by which Anki finds the fields (`ImageOcclusionField`:
+ * Occlusions 0, Image 1, Header 2, Back Extra 3, Comments 4). undefined for any other field and type.
+ */
+export function fieldTags(type: KeptNoteType): (number | undefined)[] {
+  if (type.originalStockKind !== IMAGE_OCCLUSION_KIND) return type.fields.map(() => undefined);
+  const { occlusion, image, header, extra } = occlusionFields(type);
+  const roles = [occlusion, image, header[0], extra[0]];
+  const comments = type.fields.findIndex((_, i) => !roles.includes(i));
+  return type.fields.map((_, i) => (roles.includes(i) ? roles.indexOf(i) : i === comments ? COMMENTS : undefined));
+}
 
 /** `templates.config`, protobuf `Notetype.Template.Config` (L96-108): the two formats banki keeps. */
 export const templateConfig = (t: { front: string; back: string }): Uint8Array => message(textField(1, t.front), textField(2, t.back));

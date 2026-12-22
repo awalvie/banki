@@ -351,6 +351,24 @@ def build_image_occlusion():
     w.close()
 
 
+def build_cannot_show():
+    """Two cards that run a script, so banki can show none of the file. For the walk and the screen shots."""
+    w = Work("cannot-show")
+    models = w.col.models
+    m = models.new("Scripted")
+    for field in ("Front", "Back"):
+        models.add_field(m, models.new_field(field))
+    t = models.new_template("Card 1")
+    t["qfmt"], t["afmt"] = "{{Front}}<script>document.title = 1</script>", "{{Back}}"
+    models.add_template(m, t)
+    models.add_dict(m)
+    w.note("Scripted", ["skrift", "script"], deck="Default")
+    w.note("Scripted", ["kart", "map"], deck="Default")
+    w.export("cannot-show.apkg")
+    del manifest["cannot-show.apkg"]
+    w.close()
+
+
 def build_media():
     w = Work("media")
     media = Path(w.dir) / "m"
@@ -608,7 +626,7 @@ def build_templates():
     w.note("Basic with id", ["0001", "katt", "cat", "En katt sover"])
     w.note("Filters", ["日本語[にほんご] を 話[はな]す", "to <b>speak</b> Japanese", "", "a language"])
     w.note("Typed", ["to remember (typed)", "huske"])
-    w.note("Scripted", ["skrift", "script"])
+    w.note("Scripted", ["skrift", "script"], deck="Default")
     w.note("Basic", [r"\(x^2\)", "x squared"])
     w.note("Basic", ["pi", "[latex]\\pi[/latex]"])
     two = w.note("Two ways", ["bil", "car", "a vehicle"])
@@ -765,6 +783,7 @@ def main():
         build_cloze,
         build_note_types,
         build_image_occlusion,
+        build_cannot_show,
         build_media,
         build_subdecks,
         build_states,

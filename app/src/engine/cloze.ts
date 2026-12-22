@@ -141,6 +141,19 @@ export function clozeNumbers(text: string): Set<number> {
   return numbers;
 }
 
+/** Every cloze of a field that starts with text, at any depth, with its numbers. An image occlusion shape is one such cloze. */
+export function clozeTexts(text: string): { numbers: number[]; text: string }[] {
+  const out: { numbers: number[]; text: string }[] = [];
+  const walk = (nodes: Node[]) =>
+    nodes.forEach((n) => {
+      if (typeof n === "string") return;
+      if (typeof n.nodes[0] === "string") out.push({ numbers: n.numbers, text: n.nodes[0] });
+      walk(n.nodes);
+    });
+  walk(parse(text));
+  return out;
+}
+
 /**
  * The text of a field with its clozes taken out and their words kept, for a card banki cannot show.
  * Like Anki's `strip_clozes` (`cloze.rs` L542-L544), but it reads nested clozes. An image occlusion shape has no words.

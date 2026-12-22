@@ -6,7 +6,7 @@ import { insertRows, type Row } from "../rows";
 import type { FileStore, Store } from "../store";
 import { ANKI_SCHEMA, DEFAULT_DECK_CONFIG, NOT_SYNCED, SCHEMA_VERSION } from "./anki-schema";
 import { decodeKeptNoteType, noteTypeTexts, type KeptNoteType } from "../kept-note-type";
-import { DECK_COMMON, DECK_KIND, fieldConfig, noteTypeConfig, stockNoteType, templateConfig } from "./note-types";
+import { DECK_COMMON, DECK_KIND, fieldConfig, fieldTags, noteTypeConfig, stockNoteType, templateConfig } from "./note-types";
 import { bytesField, message, textField, uintField } from "./protobuf-write";
 import { zstdStore } from "./zstd-store";
 
@@ -217,7 +217,10 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
           ...decks.map((d) => ({ id: ankiDeck(d.id), name: d.path, mtime_secs: mtime, usn: NOT_SYNCED, common: DECK_COMMON, kind: DECK_KIND })),
         ]),
         ...insertRows("notetypes", typeList.map((t) => ({ id: t.id, name: t.name, mtime_secs: mtime, usn: NOT_SYNCED, config: noteTypeConfig(t) }))),
-        ...insertRows("fields", typeList.flatMap((t) => t.fields.map((name, ord) => ({ ntid: t.id, ord, name, config: fieldConfig() })))),
+        ...insertRows("fields", typeList.flatMap((t) => {
+          const tags = fieldTags(t);
+          return t.fields.map((name, ord) => ({ ntid: t.id, ord, name, config: fieldConfig(tags[ord]) }));
+        })),
         ...insertRows("templates", typeList.flatMap((t) => t.templates.map((tpl, ord) => ({ ntid: t.id, ord, name: tpl.name, mtime_secs: mtime, usn: NOT_SYNCED, config: templateConfig(tpl) })))),
         ...insertRows("notes", noteRows),
         ...insertRows("cards", cardRows),

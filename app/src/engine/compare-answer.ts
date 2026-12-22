@@ -47,7 +47,8 @@ export type AnswerToType = { answer: string; /** Anki's `nc`: accents do not cou
  */
 export function answerToType(card: Pick<Card, "kind" | "back" | "typed">, typeAnswer: boolean): AnswerToType | null {
   const { typed } = card;
-  if (!canShow(card) || !(typed?.asked || typeAnswer)) return null;
+  // A picture card asks for a box, and the words under its picture are not the answer.
+  if (!canShow(card) || card.kind === "occlusion" || !(typed?.asked || typeAnswer)) return null;
   const lines = textLines(typed ? typed.answer : card.back);
   // As Anki: the lines of a field or a cloze are one line. A back of the deck's own is read to its first line.
   const answer = typed ? lines.join(" ") : (lines[0] ?? "");

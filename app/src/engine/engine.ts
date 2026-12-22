@@ -7,8 +7,9 @@ import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
+import * as occlusion from "./occlusion-notes";
 import { newPictureName, newSoundName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
-import { readSides, shownText, type SideRow, type TypedAnswer } from "./sides";
+import { readSides, shownText, type CardPicture, type SideRow, type TypedAnswer } from "./sides";
 import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
@@ -109,6 +110,8 @@ export type Card = {
   mirrored?: boolean;
   /** The answer to type, when the card's template says (see `answerToType`). */
   typed?: TypedAnswer;
+  /** An image occlusion card: its picture and boxes. */
+  occlusion?: CardPicture;
 };
 
 export type CardText = { front: string; back: string };
@@ -121,6 +124,9 @@ export type CardEdit = Partial<CardText> & { tags?: string[] };
 
 /** A page of cards: the ones after card `after`, at most `limit`. */
 export type CardPage = CardFilter & { after?: number; limit?: number };
+
+/** A picture card that was just changed: how many cards were made and taken away. */
+export type ChangedOcclusion = { added: number; removed: number; undo(): Promise<void> };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
 export type DeletedCard = { undo(): Promise<Card> };
@@ -154,6 +160,12 @@ export interface Engine {
   undeleteDeck(id: number): Promise<Deck>;
   /** With `reversed`, one note with two cards. Gives the front-to-back one. */
   addCard(deckId: number, text: CardText, more?: NewCard): Promise<Card>;
+  /** Make picture cards, one per box, and give them. */
+  addOcclusion(deckId: number, note: occlusion.NewOcclusion, pictures?: NewPicture[]): Promise<Card[]>;
+  /** What an editor of a picture card works on. null: the card is not one. */
+  occlusionNote(cardId: number): Promise<occlusion.OcclusionNote | null>;
+  /** Change the boxes and words of a picture card and the other cards of its picture (see `editOcclusion`). */
+  editOcclusion(cardId: number, change: occlusion.OcclusionChange): Promise<ChangedOcclusion>;
   /** The name to give a new picture in card text: by its content, and not the name of another file here. Stores nothing. */
   pictureName(bytes: Uint8Array, ext: PictureExt): Promise<string>;
   /** The name for a new sound file. `pending` are files that are not saved yet. */
@@ -230,7 +242,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -319,6 +331,7 @@ const toCard = (r: CardRow): Card => {
     tags: JSON.parse(r.tags),
     ...(sides.cardKind === "reversed" && r.ord > 0 && { mirrored: true }),
     ...(sides.typed && { typed: sides.typed }),
+    ...(sides.occlusion && { occlusion: sides.occlusion }),
   };
 };
 
@@ -595,6 +608,18 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid]);
       if (!row) throw new Error("The card was not saved.");
       return toCard(row);
+    },
+
+    async addOcclusion(deckId, note, pictures = []) {
+      const guid = await occlusion.addOcclusion({ store, now: clock.now(), insertCard }, deckId, note, pictures);
+      return (await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid])).map(toCard);
+    },
+
+    occlusionNote: (cardId) => occlusion.occlusionNote(store, cardId),
+
+    async editOcclusion(cardId, change) {
+      const { added, removed, undo } = await occlusion.editOcclusion({ store, now: clock.now(), insertCard }, cardId, change);
+      return { added, removed, undo: () => undo().then(contentChanged) };
     },
 
     addList: (input) =>

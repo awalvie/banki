@@ -151,13 +151,6 @@ describe("import: old-format and new-format .apkg", () => {
     expect(linked.every((c) => c.kind === "reversed" && canEdit(c))).toBe(true);
   });
 
-  it("counts cards banki cannot show, and keeps them", async () => {
-    const { engine } = await setup();
-    const result = await engine.importApkg(bytesOf("image-occlusion.apkg"));
-    expect(result.decks[0]).toMatchObject({ cards: 2, cannotShow: 2 });
-    expect((await allCards(engine)).every((c) => c.kind === "other" && !canShow(c))).toBe(true);
-  });
-
   it("counts the media a deck holds and the media it misses", async () => {
     const { engine } = await setup();
     const result = await engine.importApkg(bytesOf("media.apkg"));
@@ -267,18 +260,6 @@ describe("import: old-format and new-format .apkg", () => {
     const typein = (await allCards(engine)).filter((c) => /type it/.test(c.front));
     expect(typein).toHaveLength(2);
     expect(typein.every((c) => c.kind === "basic" && canEdit(c) && !c.linked)).toBe(true);
-  });
-
-  it("keeps image occlusion cards as plain text it cannot show", async () => {
-    const { engine } = await setup();
-    await engine.importApkg(bytesOf("image-occlusion.apkg"));
-    const cards = await allCards(engine);
-    expect(cards.map((c) => c.kind)).toEqual(["other", "other"]);
-    // The shapes and the image are not text. The header is.
-    expect(cards.map((c) => c.front)).toEqual(["Norge", "Norge"]);
-    const [deck] = await engine.listDecks();
-    expect(deck).toMatchObject({ cards: 2, cannotShow: 2, new: 0 });
-    expect((await engine.startRun(deck.id)).current()).toBeNull();
   });
 
   it("finds the new decks again when the clock moves during the import", async () => {

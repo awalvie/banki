@@ -16,7 +16,12 @@ export interface KeptNoteType {
 const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 const unbase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-export const encodeKeptNoteType = (type: ReadNoteType): string =>
+export const encodeKeptNoteType = (type: ReadNoteType): string => write(type, type.source);
+
+/** The same text for a note type that banki wrote itself. */
+export const keptNoteTypeText = (type: KeptNoteType): string => write(type, type);
+
+const write = (type: Pick<KeptNoteType, "id" | "name" | "kind" | "fields" | "templates" | "css">, source: Pick<KeptNoteType, "originalStockKind" | "config">): string =>
   JSON.stringify({
     id: type.id,
     name: type.name,
@@ -24,8 +29,8 @@ export const encodeKeptNoteType = (type: ReadNoteType): string =>
     fields: type.fields,
     templates: type.templates,
     css: type.css,
-    originalStockKind: type.source.originalStockKind,
-    config: base64(type.source.config),
+    originalStockKind: source.originalStockKind,
+    config: base64(source.config),
   });
 
 export function decodeKeptNoteType(source: string): KeptNoteType {

@@ -192,7 +192,7 @@ describe("the flag stays right", () => {
   });
 
   it("keeps the rules' version in step with the code that decides", () => {
-    const rules = ["sides.ts", "template.ts", "cloze.ts", "maths.ts"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\0");
+    const rules = ["sides.ts", "template.ts", "cloze.ts", "maths.ts", "occlusion.ts", "occlusion-type.ts"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\0");
     // The code that decides what a card can show has changed. Put the new value in SHOWN_RULES (shows.ts),
     // so every database works its flags out again.
     expect(SHOWN_RULES).toBe(createHash("sha256").update(rules).digest("hex").slice(0, 12));

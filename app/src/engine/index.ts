@@ -32,3 +32,6 @@ export type { ListCard, ParsedList, SkippedLine, SkipReason } from "./import/lis
 export type { AddedList, ListDeck, ListInput } from "./add-list";
 export type { DeckRowOfCard } from "./deck-sheet";
 export type { Replaced, ReplacePlan, Replacement, SideChange } from "./replace";
+export * from "./occlusion";
+export { NO_BOXES, type NewOcclusion, type OcclusionChange, type OcclusionNote } from "./occlusion-notes";
+export type { CardPicture } from "./sides";

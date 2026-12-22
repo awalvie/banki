@@ -24,9 +24,9 @@ export async function saveCards(store: Store, ids: number[]): Promise<SavedCards
  * Writes deleted cards back in one transaction and gives their ids, in the order of `saved.cards`. Since the
  * delete, a new card can have taken an id, and an import of the same file can have brought a note back. Then
  * both stay: the deleted card takes a free id and, when its place on the note is filled, a copy of the note
- * with a new guid.
+ * with a new guid. `also` is written in the same transaction, after the cards.
  */
-export async function putCardsBack(store: Store, { cards, notes, reviews: log }: SavedCards): Promise<number[]> {
+export async function putCardsBack(store: Store, { cards, notes, reviews: log }: SavedCards, also: Statement[] = []): Promise<number[]> {
   const guids = inList(notes.map((n) => n.guid));
   // The notes that are here now under a saved guid, with the places their cards take.
   const here = new Map<SqlValue, Set<SqlValue>>();
@@ -70,7 +70,7 @@ export async function putCardsBack(store: Store, { cards, notes, reviews: log }:
   // Rows that keep their id go first, so SQLite cannot give one of those ids to a row with none.
   const nullsLast = (rows: Row[]) => rows.sort((a, b) => Number(a.id === null) - Number(b.id === null));
   // `shows` is worked out again: the note that takes the card can be a newer one than at the delete.
-  const statements: Statement[] = [...insertRows("note", nullsLast(noteRows)), ...insertRows("card", cardRows.map((c) => ({ ...c, shows: -1 }))), ...insertRows("review", nullsLast(reviews))];
+  const statements: Statement[] = [...insertRows("note", nullsLast(noteRows)), ...insertRows("card", cardRows.map((c) => ({ ...c, shows: -1 }))), ...insertRows("review", nullsLast(reviews)), ...also];
   await store.batch(statements);
   await settleShows(store);
   return cards.map((c) => cardIds.get(c.id)!);

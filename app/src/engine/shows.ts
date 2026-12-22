@@ -10,10 +10,10 @@ import { canShowRow, type SideRow } from "./sides";
 import type { Store } from "./store";
 
 /**
- * A hash of the code that decides (`sides.ts`, `template.ts`, `cloze.ts`, `maths.ts`). A database with flags from other code
+ * A hash of the code that decides (`sides.ts`, `template.ts`, `cloze.ts`, `maths.ts`, `occlusion.ts`, `occlusion-type.ts`). A database with flags from other code
  * works them all out again at the next start. `shows.test.ts` fails when the code changes and this does not.
  */
-export const SHOWN_RULES = "7bf910b04fa7";
+export const SHOWN_RULES = "0f06b4a6efec";
 
 /** Cards worked out in one write. */
 const BATCH = 2000;

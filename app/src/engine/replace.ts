@@ -120,7 +120,7 @@ async function plan(store: Store, cardIds: number[], replacement: Replacement) {
     const sides = readSides(row);
     const values: string[] = JSON.parse(row.fields);
     for (const side of ["front", "back"] as const) {
-      const at = sides.edit[side];
+      const at = sides.edit[side] ?? sides.words?.[side] ?? null;
       if (at === null) {
         if (replaceInField(sides[side], replacement) !== sides[side]) locked++;
         continue;
