@@ -208,6 +208,13 @@
 
 .bk-modal:has(.bk-keys) { width: min(820px, 100%); padding-block: var(--space-6) 0; }
 
+/* Three columns, so that every key fits a 1280x800 window. */
+@media (min-width: 1200px) {
+  .bk-keys { columns: 3; }
+
+  .bk-modal:has(.bk-keys) { width: min(1140px, 100%); }
+}
+
 /* If the list is taller than the window, it fades out at the bottom edge. */
 .bk-modal:has(.bk-keys)::after { content: ""; position: sticky; bottom: 0; display: block; height: var(--space-8); margin-top: calc(-1 * var(--space-8)); background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
 

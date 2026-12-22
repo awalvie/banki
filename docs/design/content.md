@@ -177,7 +177,7 @@ All strings below are new.
 - Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Go to a deck or do something". Empty result: "Nothing found."
 - Groups: **Go to a deck** (one row per deck, emoji and name) · **Do**
 - Do rows: **Import from Anki** · **Back up** (opens the Backup sheet) _(new)_ · **Export Norsk ord to Anki** (the deck you are on, or the deck with focus on Decks; none otherwise) _(new)_ · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
-- Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Enter Study now, after an import · Esc Stop the import, or back to decks.
+- Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Enter Study now, after an import · Esc Stop, or back to decks.
 - Each screen names its keys next to its handlers, and the list is built from them.
 - `?` and Ctrl+K work on every screen, Review and Done too. Ctrl+K also works while you type in a field. No other key does.
 

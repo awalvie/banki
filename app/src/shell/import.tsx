@@ -13,7 +13,7 @@ import { Sheet } from "./Sheet";
 
 import "./import.css";
 
-export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop the import, or back to decks"]]], [["Enter", "Study now, after an import"]]);
+export const IMPORT_KEYS = defineKeys("Import", [["Escape", ["Esc", "Stop, or back to decks"]]], [["Enter", "Study now, after an import"]]);
 
 const FILE_TYPES = [".apkg", ".colpkg", ".csv", ".tsv", ".txt"];
 const HELP = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
