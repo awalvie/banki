@@ -489,6 +489,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-cmd-front { flex: 0 1 auto; max-width: 50%; }
 .bk-cmd-back { flex: 1 1 0; color: var(--text-muted); }
 .bk-cmd-deck { flex: 0 1 auto; max-width: 30%; }
+.bk-cmd:has(.bk-cmd-empty) .bk-cmd-list { display: none; }
 .bk-cmd-empty { padding: var(--space-4) var(--space-3); color: var(--text-muted); }
 @media (max-width: 759px) {
   .bk-cmd-item { min-height: 52px; }

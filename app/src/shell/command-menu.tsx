@@ -49,8 +49,9 @@ function Menu({ commands, onRun }: { commands: MenuCommand[]; onRun: (c: MenuCom
   return (
     <Command className="bk-cmd" label="Command menu" filter={score}>
       <Command.Input className="bk-cmd-input" placeholder="Find a card or a deck" value={search} onValueChange={setSearch} autoFocus />
+      {/* Outside the list: a list box with no option in it is wrong for a screen reader, so it is hidden then. */}
+      {!pending && <Command.Empty className="bk-cmd-empty">Nothing found.</Command.Empty>}
       <Command.List className="bk-cmd-list">
-        {!pending && <Command.Empty className="bk-cmd-empty">Nothing found.</Command.Empty>}
         {GROUPS.map((group) => (
           <Command.Group key={group} heading={GROUP_HEADINGS[group]} className="bk-cmd-group">
             {commands.filter((c) => c.group === group).map((c) => (
