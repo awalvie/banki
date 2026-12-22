@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fittedSize } from "./card-size";
+import { watchMore } from "./more-below";
 
 /** The room that stays under the answer when the card does not need to scroll to show it. */
 const UNDER = 8;
@@ -70,6 +72,39 @@ function stopFor(face: HTMLElement, rule: Element): number {
   return down;
 }
 
+/** The smallest a long word makes a side, in rem: the size of a long text, which still reads well. */
+const FLOOR_REM = 1.5;
+
+/**
+ * No word breaks: each side of the card goes down in size until its longest word fits, and no lower than the floor.
+ * The two sides of a cloze card take one size, so the text does not jump on the flip.
+ */
+function fitWords(face: HTMLElement) {
+  const words = [...face.querySelectorAll<HTMLElement>(".bk-word")];
+  // The unseen side of a cloze is not displayed on a phone. It is measured too.
+  const unseen = [...face.querySelectorAll<HTMLElement>(".bk-stack > .bk-reserve")];
+  for (const el of unseen) el.style.display = "block";
+  for (const word of words) {
+    word.style.removeProperty("font-size");
+    word.style.overflowWrap = "normal";
+  }
+  const floor = FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  let least = Infinity;
+  let shrunk = false;
+  for (const word of words) {
+    if (word.clientWidth === 0) continue;
+    const size = parseFloat(getComputedStyle(word).fontSize);
+    const fitted = fittedSize(size, word.scrollWidth, word.clientWidth, floor);
+    shrunk ||= fitted < size;
+    least = Math.min(least, fitted);
+  }
+  for (const word of words) {
+    word.style.removeProperty("overflow-wrap");
+    if (shrunk) word.style.fontSize = `${least}px`;
+  }
+  for (const el of unseen) el.style.removeProperty("display");
+}
+
 /**
  * Keeps the card face in step with its content. On a wide window, code, a table or a formula that does not fit widens the panel.
  * The answer's room is held only when question and answer both fit; if not, the face gets `bk-tall` and starts at the top.
@@ -94,6 +129,8 @@ export function useCardFit(card: string, flipped: boolean) {
     panel?.style.removeProperty("--grow");
     const over = Math.max(0, ...Array.from(el.querySelectorAll("pre, table, .bk-maths-block, .bk-maths-wide"), (box) => box.scrollWidth - box.clientWidth));
     if (over > 0) panel?.style.setProperty("--grow", `${over + 1}px`);
+    // Then the size of the words: it too changes how tall the text is.
+    fitWords(el);
     // The room that the flip added under the answer (below) is not content.
     const tall = el.scrollHeight - Number(el.dataset.room ?? 0) > el.clientHeight + 1;
     el.classList.toggle("bk-tall", tall);
@@ -108,6 +145,8 @@ export function useCardFit(card: string, flipped: boolean) {
   useLayoutEffect(() => {
     if (!face) return;
     fit(face);
+    // The fonts can come after the card, and they change how wide a word is.
+    void document.fonts?.ready.then(() => face.isConnected && fit(face));
     // The window turns, a picture loads, the editor changes the text.
     const sizes = new ResizeObserver(() => fit(face));
     const watch = () => {
@@ -117,7 +156,10 @@ export function useCardFit(card: string, flipped: boolean) {
     watch();
     const content = new MutationObserver(watch);
     content.observe(face, { childList: true, subtree: true });
+    // After the observers above, so it reads the card as they leave it: browsers call them in the order they are made.
+    const stopWatching = watchMore(face);
     return () => {
+      stopWatching();
       sizes.disconnect();
       content.disconnect();
     };

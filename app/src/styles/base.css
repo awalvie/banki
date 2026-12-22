@@ -34,3 +34,7 @@ button { font: inherit; color: inherit; }
 .bk-same a:focus-visible,
 .bk-skipped summary:focus-visible,
 .bk-how summary:focus-visible, .bk-quietlink:focus-visible { border-radius: var(--radius-sm); }
+
+/* More to read below: the bottom edge fades (`shell/more-below.ts`). Not under a focus ring, which the mask would cut.
+   In a mask only the strength of the colour counts, so the text colour is as good as black. */
+[data-more]:not(:focus-visible) { -webkit-mask-image: linear-gradient(var(--text) calc(100% - var(--space-12)), transparent); mask-image: linear-gradient(var(--text) calc(100% - var(--space-12)), transparent); }

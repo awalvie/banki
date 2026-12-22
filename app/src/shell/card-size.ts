@@ -64,6 +64,15 @@ function shortMaths(text: string): string {
   return out + text.slice(at);
 }
 
+/**
+ * The size of a side whose widest word is `widest` px at `size` px, in `room` px: as large as lets the word fit, and
+ * no smaller than `floor`. Under the floor the word breaks.
+ */
+export function fittedSize(size: number, widest: number, room: number, floor: number): number {
+  if (widest <= room || size <= floor) return size;
+  return Math.max(floor, Math.floor((size * room) / widest));
+}
+
 /** The number of characters a person reads in card text. */
 export const plainLength = (html: string): number => [...plainText(html)].length;
 

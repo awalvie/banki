@@ -28,11 +28,13 @@
 /* A cloze sentence's other side. Only a wide window needs its room: see below. */
 .bk-stack { display: contents; }
 .bk-stack > .bk-reserve { display: none; }
+/* The word of a cloze is not wider than the card: then the long word shows as too wide, and gets a smaller size. */
+.bk-stack > *, .bk-stack > .bk-reserve > * { min-width: 0; max-width: 100%; }
 .bk-reserve { visibility: hidden; }
 .bk-reserve * { animation: none; }
 .bk-answer { font-size: var(--text-xl); color: var(--text-muted); text-align: center; overflow-wrap: anywhere; animation: bk-rise var(--dur) var(--ease) both; }
 @keyframes bk-rise { from { opacity: 0; transform: translateY(var(--space-2)); } }
-.bk-face img { display: block; max-width: 100%; max-height: var(--card-img-max); margin: 0 auto; border-radius: var(--radius-sm); }
+.bk-face img { display: block; max-width: 100%; max-height: var(--card-img-max); margin: var(--space-3) auto 0; border-radius: var(--radius-sm); }
 /* Code, lists and tables read from the left, as one block in the middle. Wide code and tables scroll on their own. */
 .bk-face pre {
   max-width: 100%; overflow-x: auto; scrollbar-width: thin; margin: var(--space-3) auto; width: fit-content; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text);

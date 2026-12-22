@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardSize, plainLength, previewLine } from "./card-size";
+import { cardSize, fittedSize, plainLength, previewLine } from "./card-size";
 
 describe("plainLength", () => {
   it("counts only the text a person reads", () => {
@@ -50,4 +50,20 @@ it("previews card text in one short line, with no DOM", () => {
   expect(previewLine('<img src="hus.png">')).toBe("Picture");
   expect(previewLine("a &lt; b &amp;&nbsp;c &#229;")).toBe("a < b & c å");
   expect(previewLine("Area of a circle with radius \\(r\\)?", 12)).toBe("Area of a c…");
+});
+
+describe("fittedSize", () => {
+  it("keeps the size when the longest word fits", () => {
+    expect(fittedSize(56, 300, 300, 24)).toBe(56);
+  });
+  it("goes down until the longest word fits, in whole pixels", () => {
+    expect(fittedSize(56, 400, 300, 24)).toBe(42);
+    expect(fittedSize(56, 331, 300, 24)).toBe(50);
+  });
+  it("stops at the floor, where the word breaks", () => {
+    expect(fittedSize(56, 3000, 300, 24)).toBe(24);
+  });
+  it("does not make a side that is under the floor larger", () => {
+    expect(fittedSize(20, 400, 300, 24)).toBe(20);
+  });
 });
