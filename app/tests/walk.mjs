@@ -314,6 +314,73 @@ async function walkList({ page, base, state }) {
   await state('list all there already');
 }
 
+// Selects the first two cards of the deck on screen, with the keys a row has.
+async function selectTwo(page) {
+  await page.focus('.bk-table tbody [role=row], .bk-cardlist [role=row]');
+  await pressDown(page, 'Space');
+  await page.keyboard.down('Shift');
+  await pressDown(page, 'ArrowDown');
+  await page.keyboard.up('Shift');
+}
+
+const deckByName = async (page, base, name) => {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await page.evaluate((n) => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === n).click(), name);
+  await sleep(800);
+};
+
+const openDeckMenu = async (page) => {
+  await (await page.waitForSelector('[aria-label="Deck menu"]')).click();
+  await sleep(600);
+};
+
+// Select cards and move them, move a deck, make a sub-deck. The decks of the walk are many by now.
+async function walkMove({ page, base, state }) {
+  await deckByName(page, base, 'Norsk');
+  await selectTwo(page);
+  await state('deck cards selected');
+  await click(page, 'Move', '.bk-selbar button');
+  await state('move cards picker');
+  await page.keyboard.type('hard');
+  await sleep(500);
+  await state('move cards picker search');
+  await pressDown(page, 'Enter');
+  await toastsGone(page);
+  await state('cards moved');
+  await selectTwo(page);
+  await click(page, 'Pause', '.bk-selbar button');
+  await toastsGone(page);
+  await state('cards paused');
+
+  await page.focus('.bk-table tbody [role=row], .bk-cardlist [role=row]');
+  await pressDown(page, 'Enter');
+  await state('card editor with deck');
+  // Its list of decks is not a state: uicheck reads a popover over a dialog as text half hidden. The same list is in the move sheets.
+  await pressDown(page, 'Escape');
+
+  await openDeckMenu(page);
+  await click(page, 'New sub-deck', '[role=menuitem]');
+  await state('new sub-deck');
+  await page.keyboard.type('Adjektiv og andre ord som er vanskelige å huske');
+  await pressDown(page, 'Enter');
+  await toastsGone(page);
+  await state('sub-deck made');
+  await openDeckMenu(page);
+  await click(page, 'Move deck', '[role=menuitem]');
+  await state('move deck picker');
+  await page.keyboard.type('hard');
+  await sleep(500);
+  await pressDown(page, 'Enter');
+  await toastsGone(page);
+  await state('deck moved');
+  // The deck now sits under another: the picker has "Top level" too.
+  await openDeckMenu(page);
+  await click(page, 'Move deck', '[role=menuitem]');
+  await state('move sub-deck picker');
+  await pressDown(page, 'Escape');
+}
+
 // At scroll position 0, the first line of the card (or the top of its picture) is inside the card, and the
 // header, the card and the buttons are all inside the window.
 async function startInReach(page, where) {
@@ -539,6 +606,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkPause({ page, base, state });
   await walkTemplates({ page, base, state });
   await walkMaths({ page, base, state });
+  await walkMove({ page, base, state });
 
   await walkCannotShow({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });

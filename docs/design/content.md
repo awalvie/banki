@@ -109,7 +109,7 @@ All strings below are new. They were not in the design flow.
 
 All strings below are new.
 
-- Deck button: **Deck menu**. Items: **Rename** · **Change cover** · **New cards a day** · **Export to Anki** _(new)_ · **Delete deck**
+- Deck button: **Deck menu**. Items: **New sub-deck** · **Move deck** _(new, see section 16)_ · **Rename** · **Change cover** · **New cards a day** · **Export to Anki** _(new)_ · **Delete deck**
 - Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
 - Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
 - New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
@@ -144,7 +144,7 @@ All strings below are new. They were not in the design flow.
 - Card editor, a side that is not one plain field (two fields, or a field its template changes): no text box for that side, the text the card shows, and "banki can't edit this side yet." under it. The other side stays editable. _(new)_
 - Toasts: "Card saved" · "Card deleted" with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
-- Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Esc Clear search, then back to Decks. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
+- Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Ctrl+A Select all cards · M / Del Move or delete selected · Esc Clear, then back · Space / Shift+↓ Select cards. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
 
 ## 9. Review and Done (new)
 
@@ -242,3 +242,16 @@ All strings below are new.
 - Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
 - Toasts after Undo: "List taken back" · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
 - Shortcuts dialog, Paste a list: Ctrl+Enter Add the cards · Z Undo, after you add · Esc Back · Enter Study now, after you add
+
+## 16. Move cards and decks (new)
+
+All strings below are new.
+
+- Card editor: the **Deck** field is on Edit card and on the read-only sheet too, above Front. On Edit card, **Save** moves the card. On the read-only sheet, a new deck moves it at once.
+- Deck list in the field and in the sheets: emoji and full name ("Norsk › Verb"), parents cut first. With more than 8 decks, a search field "Search decks". No match: "Nothing found."
+- Selection bar (it takes the place of the search row): **Clear selection** (×) · "2 selected" · **Select all 1,240** (only when not all are selected) · **Move** · **Pause** (**Unpause** when every selected card is paused) · **Delete**. Checkbox of the header, for screen readers: "Select all cards".
+- Move sheet: title "Move 2 cards" ("Move 1 card"), then the deck list. One press moves.
+- Toasts, each with **Undo**: "2 cards moved to Verb." ("Card moved to Verb.") · "2 cards paused" · "2 cards unpaused" · "2 cards deleted". No card to move: "Already in Verb." (no Undo).
+- Deck menu: **New sub-deck** opens a sheet with title **New sub-deck**, field **Name**, buttons **Cancel** · **Create**. **Move deck** (only when there is a place to go) opens a sheet "Move Verb" with **Top level** (only for a sub-deck) and the decks.
+- Toasts for decks, with **Undo**: "Made Verb in Norsk." · "Moved Verb to Norsk." · "Moved Verb to the top." · with a taken name: "Moved Verb to Norsk as Verb (2)."
+- Errors: "banki couldn't move the card." · "banki couldn't move the card back." · "banki couldn't move the cards." · "banki couldn't move the cards back." · "banki couldn't delete the cards." · "banki couldn't bring the cards back." · "banki couldn't move the deck." · "banki couldn't move the deck back." · "banki couldn't undo that."

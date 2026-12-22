@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent, type RefObject } from "react";
-import {
-  Button as RACButton, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextArea, TextField,
-} from "react-aria-components";
+import { Button as RACButton, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import { canEdit, type Card } from "../engine";
+import { canEdit, type Card, type MovedCards } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { nextReview, pathLabel } from "./format";
+import { movedText } from "./card-actions";
+import { DeckSelect } from "./deck-picker";
+import { nextReview } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
@@ -89,9 +89,33 @@ function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
 /** A card banki cannot edit: its text, no fields, no keys, one line why. */
 function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
   const pause = usePause(card, onClose);
+  const { flat, change } = useEngine();
+  const [deckId, setDeckId] = useState(card.deckId);
+  // There is no Save here, so a new deck moves the card at once.
+  const move = async (to: number) => {
+    if (to === deckId) return;
+    try {
+      const from = deckId;
+      const moved = await change((e) => e.moveCards([card.id], to));
+      setDeckId(to);
+      toast(movedText(flat, to, moved.ids.length), {
+        action: {
+          label: "Undo",
+          onClick: () => void change(() => moved.undo()).then(() => setDeckId(from), (e) => {
+            console.error(e);
+            toast.error(failedLine(e, "banki couldn't move the card back."));
+          }),
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error(failedLine(e, "banki couldn't move the card."));
+    }
+  };
   return (
     <Sheet isOpen title="Card" onClose={onClose}>
       <div className="bk-form">
+        <DeckSelect decks={flat} value={deckId} onChange={(to) => void move(to)} />
         <div className="bk-readonly" data-uicheck-user>
           <CardContent className="bk-ro-front" html={card.front} />
           {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
@@ -151,7 +175,9 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   // An empty field is named only after you leave it, or try to save.
   const [passed, setPassed] = useState({ front: false, back: false });
   const [tried, setTried] = useState(false);
-  const [target, setTarget] = useState(deckId);
+  // The deck of the card. A new card starts in the deck you are on.
+  const home = card?.deckId ?? deckId;
+  const [target, setTarget] = useState(home);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const frontField = useRef<HTMLTextAreaElement>(null);
@@ -165,7 +191,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const showFront = frontEmpty && (passed.front || tried);
   const showBack = backEmpty && (passed.back || tried);
   // Any unsaved change asks before it is thrown away.
-  const dirty = frontChanged || backChanged;
+  const moving = card !== undefined && target !== home;
+  const dirty = frontChanged || backChanged || moving;
   // The line goes under the last field that needs it, once.
   const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
   // A press on a button is not leaving the field: a line that appears then would move the button away.
@@ -188,6 +215,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     if (!canSave) return;
     if (frontEmpty || backEmpty) return setTried(true);
     setBusy(true);
+    let moved: MovedCards | undefined;
     try {
       await change((e) =>
         card
@@ -197,13 +225,26 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             })
           : e.addCard(target, { front: saveField(front, false), back: saveField(back, false) }),
       );
+      // The text first: a card that leaves the deck closes this editor.
+      if (moving) moved = await change((e) => e.moveCards([card.id], target));
     } catch (e) {
       console.error(e);
       toast.error(failedLine(e, "banki couldn't save the card."));
       setBusy(false);
       return;
     }
-    toast("Card saved");
+    if (moved) {
+      const undo = moved.undo;
+      toast(movedText(flat, target, moved.ids.length), {
+        action: {
+          label: "Undo",
+          onClick: () => void change(() => undo()).catch((e) => {
+            console.error(e);
+            toast.error(failedLine(e, "banki couldn't move the card back."));
+          }),
+        },
+      });
+    } else toast("Card saved");
     setBusy(false);
     if (another && !card) {
       setFront("");
@@ -260,22 +301,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   return (
     <Sheet isOpen title={card ? "Edit card" : "Add card"} onClose={close}>
       <div className="bk-form">
-        {!card && (
-          <Select className="bk-field" selectedKey={target} onSelectionChange={(key) => setTarget(Number(key))}>
-            <Label className="bk-label">Deck</Label>
-            <RACButton className="bk-select">
-              <SelectValue />
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
-            </RACButton>
-            <Popover className="bk-pop is-select">
-              <ListBox className="bk-menu">
-                {flat.map((d) => (
-                  <ListBoxItem key={d.id} id={d.id} textValue={pathLabel(d.path)} className="bk-item">{d.emoji} {pathLabel(d.path)}</ListBoxItem>
-                ))}
-              </ListBox>
-            </Popover>
-          </Select>
-        )}
+        <DeckSelect decks={flat} value={target} onChange={setTarget} />
         {fixed.front ? <FixedSide label="Front" html={card!.front} /> : <TextField className="bk-field" value={front} onChange={setFront} onBlur={leftField("front")} autoFocus isInvalid={showFront}>
           <Label>Front</Label>
           <GrowingArea inputRef={frontField} rows={1} />

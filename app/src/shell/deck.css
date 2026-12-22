@@ -53,9 +53,18 @@
 
 .bk-table th.bk-th-next, .bk-td-next { text-align: right; }
 
-.bk-table th:nth-child(1) { width: 32%; }
+.bk-table th:nth-child(2) { width: 32%; }
 
-.bk-table th:nth-child(3) { width: 18%; }
+.bk-table th:nth-child(4) { width: 18%; }
+
+/* The checkbox column hangs into the gutter, so the text stays near the title's left edge. */
+.bk-table { margin-left: calc(-1 * var(--space-4)); width: calc(100% + var(--space-4)); }
+
+.bk-table th.bk-th-check { width: var(--space-8); padding: 0; }
+
+.bk-td.bk-td-check { padding: 0; }
+
+.bk-td.bk-td-check + .bk-td, .bk-table th.bk-th-check + th { padding-left: var(--space-2); }
 
 .bk-tr { cursor: pointer; outline: none; }
 
@@ -65,7 +74,7 @@
 
 .bk-td-next { color: var(--text-muted-strong); font-size: var(--text-sm); }
 
-.bk-tr[data-hovered] .bk-td, .bk-tr[data-focus-visible] .bk-td { background: var(--bg-sunk); }
+.bk-tr[data-hovered] .bk-td, .bk-tr[data-focus-visible] .bk-td, .bk-tr[data-selected] .bk-td { background: var(--bg-sunk); }
 
 .bk-tr[data-focus-visible] .bk-td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
 
@@ -86,6 +95,55 @@
 .bk-cr-back { grid-column: 1; color: var(--text-muted); font-size: var(--text-sm); }
 
 .bk-cr-next { grid-column: 2; grid-row: 1; color: var(--text-muted-strong); font-size: var(--text-xs); }
+
+/* Selecting cards. The checkbox shows on hover, on keyboard focus and while cards are selected. */
+.bk-check { display: grid; place-items: center; width: 100%; min-height: var(--control-h-sm); cursor: pointer; outline: none; }
+
+.bk-check-box {
+  display: grid; place-items: center; width: var(--space-5); height: var(--space-5); border-radius: var(--space-1);
+  box-shadow: inset 0 0 0 2px var(--text-muted); background: var(--bg);
+}
+
+.bk-check-box svg { width: var(--space-4); height: var(--space-4); stroke-width: 3; }
+
+.bk-check[data-selected] .bk-check-box, .bk-check[data-indeterminate] .bk-check-box { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+
+.bk-check-some { width: var(--space-3); height: 2px; background: currentColor; }
+
+.bk-check[data-focus-visible] .bk-check-box { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.bk-table .bk-check { opacity: 0; }
+
+.bk-table.is-selecting .bk-check, .bk-table th:hover .bk-check, .bk-tr[data-hovered] .bk-check, .bk-tr[data-focus-visible] .bk-check, .bk-check[data-focus-visible] { opacity: 1; }
+
+/* On a card row the box sits on the corner, so nothing moves when it shows. */
+.bk-cardrow { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+.bk-cardrow .bk-check { position: absolute; right: calc(-1 * var(--space-2)); top: calc(-1 * var(--space-2)); width: var(--space-8); min-height: var(--space-8); opacity: 0; }
+
+.bk-cardrow[data-hovered] .bk-check, .bk-cardrow[data-selected] .bk-check, .bk-cardrow .bk-check[data-focus-visible] { opacity: 1; }
+
+.bk-cardrow[data-selected] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* On touch a box you cannot see must not take a press: a long press starts the selection there. */
+@media (hover: none) {
+  .bk-table:not(.is-selecting) .bk-check, .bk-cardlist:not(.is-selecting) .bk-check { pointer-events: none; opacity: 0; }
+}
+
+/* The bar of the selected cards. It takes the search row's place, at its height, and stays in view. */
+.bk-bar.is-selecting { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-block: var(--space-2); margin-block: calc(-1 * var(--space-2)); }
+
+.bk-selbar { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
+
+.bk-selbar-count { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); }
+
+.bk-selbar-count .bk-search-clear { width: var(--control-h-sm); height: var(--control-h-sm); background: var(--bg-sunk); color: var(--text); }
+
+.bk-selbar-n { font: 700 var(--text-md) / 1 var(--font-display); }
+
+.bk-selbar-count .bk-textaction { font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 4px; }
+
+.bk-selbar-actions { display: flex; gap: var(--space-3); }
 
 .bk-err { color: var(--danger-text); font-size: var(--text-sm); }
 
@@ -140,6 +198,16 @@
   .bk-search { flex: 1 0 100%; }
 
   .bk-bar > .btn { flex: 1 1 0; }
+
+  .bk-bar.is-selecting { top: calc(56px + env(safe-area-inset-top)); }
+
+  .bk-selbar-count { flex: 1 0 100%; }
+
+  .bk-selbar-count .bk-textaction { margin-left: auto; }
+
+  .bk-selbar-actions { flex: 1 0 100%; }
+
+  .bk-selbar-actions > * { flex: 1 1 0; }
 }
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */

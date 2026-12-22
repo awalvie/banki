@@ -58,7 +58,7 @@ export function useKeys<K extends string>(_keys: KeyGroup<K>, map: Record<K, (e:
       const allowed = mayRun({
         key: e.key,
         ctrl: e.ctrlKey || e.metaKey,
-        typing: (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]") !== null,
+        typing: (e.target as HTMLElement).closest('input:not([type="checkbox"]), textarea, select, [contenteditable]') !== null,
         dialogOpen: dialogWasOpen.get(e) ?? dialogIsOpen(),
         inDialog,
       });

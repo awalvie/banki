@@ -6,7 +6,7 @@ import type { Card } from "../engine";
 import { CardEditor } from "./editor";
 
 const change = vi.fn();
-vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], engine: {}, change }) }));
+vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], flat: [], engine: {}, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
   id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", cardsChanged: over.linked ? 2 : 1,

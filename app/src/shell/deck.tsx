@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import {
   Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader, ToggleButton,
@@ -8,6 +8,7 @@ import type { Card, DeckNode } from "../engine";
 import { Band } from "./Band";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
+import { MoveSheet } from "./deck-picker";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
@@ -15,6 +16,7 @@ import { backPreview, cardCount, cardTag, deckLine, formatCount, nextReview, nex
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
+import { SelectBox, SelectionBar, useSelection } from "./selection";
 import { useStudy } from "./study";
 import { NO_TYPE_AHEAD } from "./tree-keys";
 import "./deck.css";
@@ -81,8 +83,11 @@ export function EditCard({ deckId, cardId }: { deckId: number; cardId: number })
 
 export const DECK_KEYS = defineKeys(
   "Deck",
-  [["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["Escape", ["Esc", "Clear search, then back"]]],
-  [["Up / Down", "Move"], ["Enter", "Edit card"]],
+  [
+    ["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["Ctrl+a", ["Ctrl+A", "Select all cards"]],
+    ["m", ["M / Del", "Move or delete selected"]], ["Delete", null], ["Escape", ["Esc", "Clear, then back"]],
+  ],
+  [["Up / Down", "Move"], ["Enter", "Edit card"], ["Space / Shift+↓", "Select cards"]],
 );
 
 /** What the table shows: the cards read so far, how many match in all, and how many of the deck are paused. */
@@ -132,6 +137,12 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     setLoadingMore(false);
   }
 
+  /** With cards selected, React Aria leaves Enter on a row alone. It still opens the card. */
+  const openSelected = (e: KeyboardEvent) => {
+    const row = e.target as Element;
+    if (e.key === "Enter" && selection.active && row.matches('[role="row"][data-key]')) go({ name: "deck", id, card: Number(row.getAttribute("data-key")) });
+  };
+
   const unpauseAll = async () => {
     try {
       const ids = await change((e) => e.unpauseAll(id));
@@ -150,14 +161,39 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     }
   };
 
+  const firstRow = () => document.querySelector<HTMLElement>('.bk-table tbody [role="row"], .bk-cardlist [role="row"]');
+  // The bar goes after an action, and the focus with it. When the list is read again, the first card has it.
+  const refocus = useRef(false);
+  const selection = useSelection(id, needle, { paused }, () => { refocus.current = true; });
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const timer = setTimeout(() => firstRow()?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  const [moving, setMoving] = useState(false);
+  const toSearch = () => {
+    selection.clear();
+    // The search field is not there while cards are selected.
+    requestAnimationFrame(() => search.current?.focus());
+  };
+
   const more = shown !== null && shown.cards.length < shown.total;
   const endRef = useNearEnd(loadMore, more && !loadingMore);
 
   useKeys(DECK_KEYS, {
-    "/": () => search.current?.focus(),
+    "/": toSearch,
     s: () => void study(id),
     n: () => go({ name: "deck", id, card: "new" }),
-    Escape: () => (query ? setQuery("") : go({ name: "decks" })),
+    // In the search field, Ctrl+A selects the text.
+    "Ctrl+a": (e) => {
+      if ((e.target as Element).closest('input:not([type="checkbox"]), textarea')) return;
+      e.preventDefault();
+      void selection.selectAll();
+    },
+    m: () => { if (selection.active) setMoving(true); },
+    Delete: () => void selection.remove(),
+    Escape: () => (selection.active ? selection.clear() : query ? setQuery("") : go({ name: "decks" })),
   });
 
   if (status === "loading") return null;
@@ -200,20 +236,26 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
           </section>
         ) : (
           <>
-            <div className="bk-bar">
-              <SearchField className="bk-search" value={query} onChange={setQuery} aria-label="Search cards">
-                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-                <Input ref={search} placeholder="Search cards" onKeyDown={(e) => {
-                  if (e.key !== "ArrowDown") return;
-                  e.preventDefault();
-                  document.querySelector<HTMLElement>('.bk-table tbody [role="row"], .bk-cardlist [role="row"]')?.focus();
-                }} />
-                <RACButton className="bk-search-clear" aria-label="Clear search">
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-                </RACButton>
-              </SearchField>
-              <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
-              <Button size="sm" onPress={() => void study(id)}>Study</Button>
+            <div className={`bk-bar${selection.active ? " is-selecting" : ""}`}>
+              {selection.active ? (
+                <SelectionBar selection={selection} total={shown?.total ?? 0} onMove={() => setMoving(true)} />
+              ) : (
+              <>
+                <SearchField className="bk-search" value={query} onChange={setQuery} aria-label="Search cards">
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                  <Input ref={search} placeholder="Search cards" onKeyDown={(e) => {
+                    if (e.key !== "ArrowDown") return;
+                    e.preventDefault();
+                    firstRow()?.focus();
+                  }} />
+                  <RACButton className="bk-search-clear" aria-label="Clear search">
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+                  </RACButton>
+                </SearchField>
+                <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
+                <Button size="sm" onPress={() => void study(id)}>Study</Button>
+              </>
+              )}
               {shown !== null && shown.paused > 0 && (
                 <div className="bk-filters">
                   <ToggleButton className="bk-chip" isSelected={paused} onChange={(on) => setFiltered(on ? id : null)}>Paused · {formatCount(shown.paused)}</ToggleButton>
@@ -228,35 +270,46 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
               </section>
             ) : (
               <>
-                {narrow ? (
-                  <GridList {...NO_TYPE_AHEAD} aria-label="Cards" className="bk-cardlist" onAction={(key) => open(Number(key))}>
-                    {shown.cards.map((c) => (
-                      <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
-                        <span className="bk-cr-front">{previewText(c.front, 80)}</span>
-                        <span className="bk-cr-back">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</span>
-                        {tag(c) && <span className="bk-cr-next">{tag(c)}</span>}
-                      </GridListItem>
-                    ))}
-                  </GridList>
-                ) : (
-                  <Table aria-label="Cards" className="bk-table" onRowAction={(key) => open(Number(key))}>
-                    <TableHeader>
-                      <Column isRowHeader>Front</Column>
-                      <Column>Back</Column>
-                      <Column className="bk-th-next">Next review</Column>
-                    </TableHeader>
-                    <TableBody>
+                <div onKeyDownCapture={openSelected}>
+                  {narrow ? (
+                    <GridList
+                      {...NO_TYPE_AHEAD} aria-label="Cards" className={`bk-cardlist${selection.active ? " is-selecting" : ""}`} onAction={(key) => open(Number(key))}
+                      selectionMode="multiple" selectionBehavior="toggle" escapeKeyBehavior="none" selectedKeys={selection.ids} onSelectionChange={selection.onChange}
+                    >
                       {shown.cards.map((c) => (
-                        <Row key={c.id} id={c.id} className="bk-tr">
-                          {/* The type-ahead of a Table cannot be turned off, so give it a text that no letter matches: S and N are screen keys. */}
-                          <Cell textValue=" " className="bk-td bk-td-front">{previewText(c.front, 80)}</Cell>
-                          <Cell className="bk-td">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</Cell>
-                          <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
-                        </Row>
+                        <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
+                          <span className="bk-cr-front">{previewText(c.front, 80)}</span>
+                          <span className="bk-cr-back">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</span>
+                          {tag(c) && <span className="bk-cr-next">{tag(c)}</span>}
+                          <SelectBox />
+                        </GridListItem>
                       ))}
-                    </TableBody>
-                  </Table>
-                )}
+                    </GridList>
+                  ) : (
+                    <Table
+                      aria-label="Cards" className={`bk-table${selection.active ? " is-selecting" : ""}`} onRowAction={(key) => open(Number(key))}
+                      selectionMode="multiple" selectionBehavior="toggle" escapeKeyBehavior="none" selectedKeys={selection.ids} onSelectionChange={selection.onChange}
+                    >
+                      <TableHeader>
+                        <Column className="bk-th-check" textValue=" "><SelectBox label="Select all cards" /></Column>
+                        <Column isRowHeader>Front</Column>
+                        <Column>Back</Column>
+                        <Column className="bk-th-next">Next review</Column>
+                      </TableHeader>
+                      <TableBody>
+                        {shown.cards.map((c) => (
+                          <Row key={c.id} id={c.id} className="bk-tr">
+                            {/* The type-ahead of a Table cannot be turned off, so give it a text that no letter matches: S and N are screen keys. */}
+                            <Cell textValue=" " className="bk-td bk-td-check"><SelectBox /></Cell>
+                            <Cell textValue=" " className="bk-td bk-td-front">{previewText(c.front, 80)}</Cell>
+                            <Cell className="bk-td">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</Cell>
+                            <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
+                          </Row>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </div>
                 <div ref={endRef} aria-hidden="true" />
                 {needle.trim() !== "" && <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>}
               </>
@@ -264,6 +317,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
           </>
         )}
 
+        {moving && <MoveSheet title={`Move ${cardCount(selection.ids.size)}`} decks={flat} onClose={() => setMoving(false)} onPick={(to) => { setMoving(false); if (to) void selection.move(to.id); }} />}
         {editing === "new" && <CardEditor deckId={id} onClose={closeEditor} />}
         {typeof editing === "number" && <EditCard key={editing} deckId={id} cardId={editing} />}
       </main>

@@ -1,0 +1,16 @@
+/* The list of decks in a sheet and under the "Deck" field. It scrolls; the search field above it stays. */
+.bk-decks, .bk-decks-scroll { max-height: min(340px, 45dvh); overflow: auto; }
+.bk-decks-scroll .bk-decks { max-height: none; overflow: visible; }
+.bk-decks-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.bk-decks .bk-item { gap: var(--space-3); min-width: 0; flex: none; }
+.bk-pick-sheet { min-width: 0; }
+.bk-pick-search input {
+  width: 100%; height: var(--control-h); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--bg-sunk); color: var(--text);
+  font: var(--text-md) var(--font-ui); outline: none;
+}
+.bk-pick-search input:focus { box-shadow: inset 0 0 0 2px var(--focus); }
+.bk-pick-search input::-webkit-search-cancel-button { display: none; }
+.bk-pick-pop { display: flex; flex-direction: column; gap: var(--space-2); }
+/* The chosen deck in the "Deck" field, on one line. */
+.bk-select > span { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.bk-no-emoji { visibility: hidden; }

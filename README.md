@@ -20,7 +20,7 @@
 - Imports Anki decks (`.apkg`, `.colpkg`) with media and review history
 - Makes a deck from a pasted list, a CSV or a text export
 - Reviews with FSRS
-- Sub-decks
+- Sub-decks, and moving cards and decks
 - Adds and edits basic cards (cloze: view only)
 - Backs up and restores everything as one file
 - Exports decks back to Anki (2.1.50+)

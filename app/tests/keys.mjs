@@ -187,6 +187,40 @@ try {
   await press('Escape');
   step('Down from the search field goes to the first card, and S still studies there');
 
+  // Select cards with the keyboard, move them, and undo.
+  await open();
+  await press('ArrowDown');
+  await until('a row has focus', () => document.activeElement?.getAttribute('role') === 'row');
+  for (let i = 0; i < 10 && !(await page.evaluate(() => document.activeElement.textContent.includes('Norsk ord'))); i++) await press('ArrowDown');
+  await press('ArrowRight');
+  await at('^#/deck/\\d+$');
+  await until('the cards', () => !!document.querySelector('.bk-table tbody [role=row]'));
+  await press('/');
+  await until('the search field has focus', () => document.activeElement?.tagName === 'INPUT');
+  await press('ArrowDown');
+  const selected = (n) => until(`${n} selected`, (t) => (document.querySelector('.bk-selbar-n')?.textContent ?? '0 selected') === t, `${n} selected`);
+  await press('Space');
+  await selected(1);
+  await press('ArrowDown', 'Shift');
+  await selected(2);
+  await press('Enter');
+  await until('the editor opens on a selected row', () => document.activeElement?.tagName === 'TEXTAREA');
+  await press('Escape');
+  await noDialog();
+  await selected(2);
+  await press('Escape');
+  await selected(0);
+  assert.ok(await page.evaluate(() => location.hash.startsWith('#/deck/')), 'Esc clears the selection, and stays on the deck');
+  await press('a', 'Control');
+  await selected(5);
+  await press('m');
+  await until('focus in the deck list', () => document.activeElement?.getAttribute('role') === 'option');
+  for (let i = 0; i < 10 && !(await page.evaluate(() => document.activeElement.textContent.includes('Substantiv'))); i++) await press('ArrowDown');
+  await press('Enter');
+  await sees('5 cards moved to Substantiv.');
+  await sees('No cards yet.');
+  step('Space, Shift+Down, Enter, Esc, Ctrl+A and M: select and move with the keyboard');
+
   await open();
   await press('k', 'Control');
   await until('the command field has focus', () => document.activeElement?.hasAttribute('cmdk-input'));
@@ -249,6 +283,21 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   await focusOn('Keep editing');
   step('dialogs and sheets open with focus on a control');
+
+  // Esc in the deck list closes the list, not the sheet under it.
+  await page.goto('about:blank');
+  await open();
+  await press('ArrowDown');
+  await press('n');
+  await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await page.focus('[role=dialog] .bk-select');
+  await press('Enter');
+  await until('the deck list', () => !!document.querySelector('[role=listbox]'));
+  await press('Escape');
+  await until('the list is closed', () => !document.querySelector('[role=listbox]'));
+  await new Promise((r) => setTimeout(r, 600));
+  assert.ok(await page.evaluate(() => !!document.querySelector('[role=dialog] .bk-select')), 'the card editor stays open');
+  step('Esc closes the deck list and leaves the sheet');
 
   assert.deepEqual(errors, []);
 } finally {
