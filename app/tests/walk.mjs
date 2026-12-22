@@ -38,9 +38,9 @@ const NO_IDB = workerWithout('Object.defineProperty(self, "indexedDB", { value: 
 const NO_OPFS = workerWithout('Object.defineProperty(navigator.storage, "getDirectory", { value: undefined });');
 
 export const modes = [
-  'default',
-  'http-idb', host: 'banki.test',
-  'http-memory', host: 'banki.test', initScript: NO_IDB },
+  { name: 'default' },
+  { name: 'http-idb', host: 'banki.test' },
+  { name: 'http-memory', host: 'banki.test', initScript: NO_IDB },
 ];
 
 // The first visible, uncovered control whose text is `text` (or starts with it).
@@ -688,7 +688,7 @@ async function fitsOtherWindows(page, vp, where) {
   await sleep(300);
 }
 
-// Cards with maths, in the order Review shows them. The second card of the cloze note comes later. `drawn`: the side holds MathML; else it shows its source.
+// Cards with maths, in the order Review shows them. The second card of the cloze note comes later.
 const MATHS_CARDS = [
   'maths inline',
   'maths wide',
@@ -708,7 +708,8 @@ async function walkMaths({ page, base, state }) {
   for (const name of MATHS_CARDS) {
     for (const side of ['front', 'back']) {
       if (side === 'back') await click(page, 'Show answer');
-      await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
+      // The question about chemistry is words only.
+      if (name !== 'maths chemistry' || side === 'back') await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
       await sleep(300);
       await state(`${name} ${side}`);
@@ -728,7 +729,6 @@ async function walkMaths({ page, base, state }) {
   await retype(page, 0, 'A minus sign from another system');
   await retype(page, 1, String.raw`\(\unicode{x2212}\)`);
   await ctrlEnter(page);
-  await pressDown(page, 'Escape');
   await click(page, 'Study');
   await click(page, 'Show answer');
   await page.waitForSelector('.bk-answer .bk-maths-source', { timeout: 10000 });
@@ -749,7 +749,6 @@ async function walkHistory({ page, base, state }) {
   await retype(page, 0, 'huske');
   await retype(page, 1, 'to remember');
   await ctrlEnter(page);
-  await pressDown(page, 'Escape');
   await click(page, 'Study');
   await click(page, 'Show answer');
   await click(page, 'Easy');
