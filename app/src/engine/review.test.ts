@@ -566,3 +566,42 @@ describe("the Decks row and Study agree", () => {
     await agree(ctx, sub.id);
   });
 });
+
+describe("putBack", () => {
+  it("brings back a card that a pause or a delete took out of the run, and only that", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    const first = run.current()!;
+    await engine.setPaused([first.id], true);
+    await run.refresh();
+    await run.putBack();
+    expect(run.cardsLeft()).toBe(1);
+    await engine.setPaused([first.id], false);
+    await run.putBack();
+    expect(run.cardsLeft()).toBe(2);
+    expect(run.current()!.id).toBe(first.id);
+
+    const deleted = await engine.deleteCard(first.id);
+    await run.refresh();
+    await deleted.undo();
+    await run.putBack();
+    await run.putBack();
+    expect(run.cardsLeft()).toBe(2);
+    expect(run.current()!.front).toBe("f0");
+  });
+
+  it("does not add a card twice after Undo of its rating", async () => {
+    const { engine, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    const { id } = run.current()!;
+    await run.rate("again");
+    await engine.setPaused([id], true);
+    await run.refresh();
+    await run.undo();
+    await engine.setPaused([id], false);
+    await run.putBack();
+    expect(run.cardsLeft()).toBe(1);
+  });
+});

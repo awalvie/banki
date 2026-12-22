@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { canShow, flatDecks, RATINGS, type FlatDeck, type Run } from "../../app/src/engine";
 import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
 import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
+import { CardEditor } from "../src/card-editor";
 import CardFace from "../src/card-face";
 import { dataUrl } from "../src/data-url";
 import { useEngine } from "../src/engine-context";
@@ -79,6 +80,8 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
   // A web view that the system closed cannot draw again: a new one takes its place.
   const [face, setFace] = useState(0);
   const replaceFace = () => setFace((n) => n + 1);
+  // The id of the card in the editor. It can stay open when its card is paused under it.
+  const [editing, setEditing] = useState<number | null>(null);
   if (!card) return null;
   const playable = canShow(card);
 
@@ -109,7 +112,9 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
                 <Path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
               </Round>
             )}
-            {/* The pencil of the card editor goes here (#36). After an edit, call session.refresh(). */}
+            <Round label="Edit card" disabled={!playable} onPress={() => setEditing(card.id)}>
+              <Path d="M4 20l4.2-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20zM14 7l3 3" />
+            </Round>
             <Round label="Exit" onPress={onExit}>
               <Path d="M6 6l12 12M18 6L6 18" />
             </Round>
@@ -133,6 +138,7 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
             card={{ kind: card.kind, front: card.front, back: card.back }}
             cardKey={key}
             answerShown={flipped}
+            quiet={editing !== null}
             isDark={isDark}
             imageMax={Math.round(height * 0.4)}
             onShow={async () => session.show()}
@@ -163,15 +169,26 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
           </Pressable>
         )}
       </View>
+      {editing !== null && (
+        <CardEditor
+          key={editing}
+          cardId={editing}
+          onClose={() => {
+            setEditing(null);
+            void session.refresh();
+          }}
+          onRestored={() => void session.putBack()}
+        />
+      )}
     </Ground>
   );
 }
 
 /** A round button of the header, with its icon drawn in lines. */
-function Round({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+function Round({ label, disabled, onPress, children }: { label: string; disabled?: boolean; onPress: () => void; children: ReactNode }) {
   const { c, isDark } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "transparent" : c.bg, borderWidth: isDark ? 1.5 : 0, borderColor: c.line, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "transparent" : c.bg, borderWidth: isDark ? 1.5 : 0, borderColor: c.line, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 })}>
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">{children}</Svg>
     </Pressable>
   );

@@ -164,10 +164,12 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
 
 - Colours and sizes come from `tokens.css` through the generated theme. The `color-mix()` colours are worked out there too.
 - The drawings have no grain or wobble: the phone has no SVG filters.
-- **Review** has the web's header at phone width: the deck's emoji and name with the cards left under it, Undo (only after a rating) and ×. The card face is the web's card face: the same sizes, fit, pictures, play buttons and maths.
+- **Review** has the web's header at phone width: the deck's emoji and name with the cards left under it, Undo (only after a rating), the pencil and ×. The card face is the web's card face: the same sizes, fit, pictures, play buttons and maths.
   - **A finger is not a key.** A tap less than 400ms after the card changed does nothing. So two fast taps rate one card, and two fast taps on **Show answer** do not rate. A tap while a rating is saved does nothing too.
   - A save that fails shows the web's line with **Try again**, and the card stays.
   - Undo shows the toast of the web, and the card comes back with its answer.
+  - The pencil opens the card editor over the card. A sound stops. After the edit, the card shows the new text, with its answer if it was shown. A card that was paused or deleted leaves the run.
+  - **Undo** on the toast of a delete or a pause brings the card back to the run, question side up, also from Done. The web brings the card back to the deck only.
   - When the app comes back to the front, the card and the next times are read again. A study day can have started at 4 am.
   - **Done for today** is as on the web: the sun is down, the title and one line, and the buttons under them, full width.
   - The system's buttons at the bottom are light over dark grounds and dark over light grounds.

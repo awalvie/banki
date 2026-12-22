@@ -1,19 +1,12 @@
 import { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { mediaName, mediaRefs } from "../../app/src/engine";
+import { dataUrl } from "./data-url";
 import { useEngine } from "./engine-context";
 import { font, useTheme } from "./theme";
 
 /** The address in an `<img>` tag. */
 const SRC = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
-const BINARY_CHUNK = 0x8000;
-
-const base64 = (bytes: Uint8Array) => {
-  let text = "";
-  for (let i = 0; i < bytes.length; i += BINARY_CHUNK) text += String.fromCharCode(...bytes.subarray(i, i + BINARY_CHUNK));
-  return btoa(text);
-};
-
 /**
  * The pictures of a field, small, from its `<img>` tags. They stay on the card: the phone cannot add or take off one
  * yet. One that is not stored, or that a phone cannot draw (SVG), has a box with its name.
@@ -27,7 +20,7 @@ export function Pictures({ tags }: { tags: string[] }) {
   useEffect(() => {
     let live = true;
     engine?.media(mediaRefs(key).images).then(
-      (files) => live && setUris(new Map([...files].filter(([, f]) => f.type !== "image/svg+xml").map(([name, f]) => [name, `data:${f.type};base64,${base64(f.bytes)}`]))),
+      (files) => live && setUris(new Map([...files].filter(([, f]) => f.type !== "image/svg+xml").map(([name, f]) => [name, dataUrl(f)]))),
       (e) => console.error(e),
     );
     return () => void (live = false);

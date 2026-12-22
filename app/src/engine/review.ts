@@ -51,6 +51,8 @@ export interface Run {
   skip(): Promise<void>;
   /** Read the current card again, after an edit. A card that is gone or paused is dropped. */
   refresh(): Promise<void>;
+  /** The cards that `refresh` or a load dropped, and that are back now (Undo of a delete or a pause), are to review again, the first of them now. */
+  putBack(): Promise<void>;
 }
 
 /** Ratings between two cards of one note, when the run has enough other cards. */
@@ -152,6 +154,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     let shown: Shown | null = null;
     const done: Done[] = [];
     let skipped = 0;
+    const dropped: Entry[] = [];
     // One write at a time. A call that comes while one runs does nothing: a double key press must not rate two cards.
     let working = false;
     const exclusive = async <T>(work: () => Promise<T>, whenBusy: T): Promise<T> => {
@@ -195,7 +198,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         const card = await getCard(entry.id);
         const [row] = card ? await store.all<Schedule>(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE ${SAME_CARD}`, sameCard(entry)) : [];
         if (!card || !row || card.paused) {
-          queue.splice(queue.indexOf(entry), 1);
+          dropped.push(...queue.splice(queue.indexOf(entry), 1));
           continue;
         }
         shown = { entry, card, schedule: row, shownAt: shown?.entry === entry ? shown.shownAt : now };
@@ -306,6 +309,20 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
         }, undefined),
 
       refresh: () => exclusive(() => load(), undefined),
+
+      putBack: () =>
+        exclusive(async () => {
+          const back: Entry[] = [];
+          for (const entry of dropped.splice(0)) {
+            // Undo of a rating can bring a dropped card into the queue, and a load then drops it a second time.
+            if ([...queue, ...back].some((e) => e.id === entry.id)) continue;
+            const [there] = await store.all(`SELECT 1 FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${SAME_CARD} AND card.suspended = 0`, sameCard(entry));
+            (there ? back : dropped).push(entry);
+          }
+          if (back.length === 0) return;
+          queue.unshift(...back);
+          await load(back[0]);
+        }, undefined),
     };
   }
 

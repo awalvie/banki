@@ -193,6 +193,47 @@ it("drops a card that was paused while the app was away", async () => {
   expect(session.state().card!.id).not.toBe(card!.id);
 });
 
+it("keeps the answer shown after an edit, with the new text", async () => {
+  const { engine, session, wait } = await start();
+  const { card, key } = session.state();
+  session.show();
+  wait();
+  await engine.editCard(card!.id, { back: "new words" });
+  await session.refresh();
+  expect(session.state()).toMatchObject({ flipped: true, key, card: { id: card!.id, back: "new words" } });
+});
+
+it("shows the next card without its answer after a delete, and Undo brings the card back", async () => {
+  const { engine, session, wait } = await start();
+  const { card, left } = session.state();
+  session.show();
+  wait();
+  const deleted = await engine.deleteCard(card!.id);
+  await session.refresh();
+  expect(session.state()).toMatchObject({ flipped: false, left: left - 1 });
+  expect(session.state().card!.id).not.toBe(card!.id);
+  wait();
+  session.show();
+  await deleted.undo();
+  await session.putBack();
+  expect(session.state()).toMatchObject({ flipped: false, left, card: { id: card!.id } });
+});
+
+it("is done when the last card is deleted, and Undo brings it back", async () => {
+  const { engine, session } = await start();
+  const current = session.state().card!;
+  const others = (await engine.listCards(current.deckId, "", { limit: 100 })).filter((c) => c.id !== current.id);
+  await engine.deleteCards(others.map((c) => c.id));
+  await session.refresh();
+  const { card } = session.state();
+  const deleted = await engine.deleteCard(card!.id);
+  await session.refresh();
+  expect(session.state().card).toBeNull();
+  await deleted.undo();
+  await session.putBack();
+  expect(session.state()).toMatchObject({ left: 1, card: { id: card!.id } });
+});
+
 it("gives the card face a file as one string, and back", () => {
   const bytes = new Uint8Array(100_000).map((_, i) => i % 256);
   const url = dataUrl({ bytes, type: "audio/wav" });

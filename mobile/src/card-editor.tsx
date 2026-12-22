@@ -14,13 +14,17 @@ import { useToast } from "./toast";
 import { ButtonRow, Pill } from "./ui";
 
 /** `cardId`: edit that card. `deckId`: add a card to that deck. */
-type EditorProps = ({ cardId: number; deckId?: never } | { cardId?: never; deckId: number }) & { onClose: () => void };
+type EditorProps = ({ cardId: number; deckId?: never } | { cardId?: never; deckId: number }) & {
+  onClose: () => void;
+  /** Undo on the toast brought back a card that was deleted or paused. The editor may be gone by then. */
+  onRestored?: () => void;
+};
 
 /**
  * The card editor, a sheet over any screen (app/src/shell/editor.tsx). Show it to edit or add, and take it away
  * in `onClose`. A card that is gone closes it. A card banki cannot edit opens read-only.
  */
-export function CardEditor({ cardId, deckId, onClose }: EditorProps) {
+export function CardEditor({ cardId, deckId, onClose, onRestored }: EditorProps) {
   const { engine } = useEngine();
   const [card, setCard] = useState<Card | null>(null);
 
@@ -40,11 +44,11 @@ export function CardEditor({ cardId, deckId, onClose }: EditorProps) {
 
   if (cardId === undefined) return <CardForm deckId={deckId} onClose={onClose} />;
   if (!card) return null;
-  return canEdit(card) ? <CardForm card={card} onClose={onClose} /> : <ReadOnlyCard card={card} onClose={onClose} />;
+  return canEdit(card) ? <CardForm card={card} onClose={onClose} onRestored={onRestored} /> : <ReadOnlyCard card={card} onClose={onClose} onRestored={onRestored} />;
 }
 
 /** Pause card / Unpause card, with a toast that can take it back. `after` runs once the card is changed. */
-function usePause(card: Card | undefined, after: () => void) {
+function usePause(card: Card | undefined, after: () => void, onRestored?: () => void) {
   const { change } = useEngine();
   const toast = useToast();
   const [paused, setPaused] = useState(card?.paused ?? false);
@@ -63,7 +67,7 @@ function usePause(card: Card | undefined, after: () => void) {
     setBusy(true);
     try {
       await set(to);
-      toast(to ? "Card paused" : "Card unpaused", { label: "Undo", onPress: () => void set(!to).catch(failed(!to)) });
+      toast(to ? "Card paused" : "Card unpaused", { label: "Undo", onPress: () => void set(!to).then(() => !to || onRestored?.()).catch(failed(!to)) });
       after();
     } catch (e) {
       failed(to)(e);
@@ -73,9 +77,9 @@ function usePause(card: Card | undefined, after: () => void) {
   return { paused, busy, toggle: () => void toggle() };
 }
 
-function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
+function ReadOnlyCard({ card, onClose, onRestored }: { card: Card; onClose: () => void; onRestored?: () => void }) {
   const { c, s } = useTheme();
-  const pause = usePause(card, onClose);
+  const pause = usePause(card, onClose, onRestored);
   return (
     <Sheet open title="Card" onClose={onClose}>
       <View style={{ gap: s.space3, padding: s.space5, backgroundColor: c.bg, borderRadius: s.radiusLg }}>
@@ -95,7 +99,7 @@ function More({ children }: { children: React.ReactNode }) {
   return <View style={{ alignItems: "flex-start", paddingTop: s.space2, borderTopWidth: 1, borderColor: c.line }}>{children}</View>;
 }
 
-function CardForm({ deckId, card, onClose }: { deckId?: number; card?: Card; onClose: () => void }) {
+function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card?: Card; onClose: () => void; onRestored?: () => void }) {
   const { c, s } = useTheme();
   const { engine, change } = useEngine();
   const toast = useToast();
@@ -119,7 +123,7 @@ function CardForm({ deckId, card, onClose }: { deckId?: number; card?: Card; onC
   // With nothing typed, Pause closes the editor, like Delete card. With typed text it stays, so nothing is lost.
   const pause = usePause(card, () => {
     if (!state.dirty) onClose();
-  });
+  }, onRestored);
 
   const close = () => {
     if (asking) setAsking(false);
@@ -160,10 +164,12 @@ function CardForm({ deckId, card, onClose }: { deckId?: number; card?: Card; onC
       toast("Card deleted", {
         label: "Undo",
         onPress: () =>
-          void change(() => deleted.undo()).catch((e) => {
-            console.error(e);
-            toast(failedLine(e, "banki couldn't bring the card back."));
-          }),
+          void change(() => deleted.undo())
+            .then(() => onRestored?.())
+            .catch((e) => {
+              console.error(e);
+              toast(failedLine(e, "banki couldn't bring the card back."));
+            }),
       });
     } catch (e) {
       console.error(e);

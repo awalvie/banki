@@ -70,6 +70,8 @@ type Props = {
   /** A new value for each card that comes up. */
   cardKey: string;
   answerShown: boolean;
+  /** Something lies over the card: its sound stops. */
+  quiet: boolean;
   isDark: boolean;
   /** The most a picture may be tall: 40% of the window. */
   imageMax: number;
@@ -80,7 +82,7 @@ type Props = {
 };
 
 /** A card face in a web view: card text is Anki HTML, so it needs one. It looks and fits as the web's card face. */
-export default function CardFace({ card, cardKey, answerShown, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
+export default function CardFace({ card, cardKey, answerShown, quiet, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
   // The app's functions are new on each update of the props. The page keeps one of each.
   const app = useRef({ loadMedia, onSay });
   app.current = { loadMedia, onSay };
@@ -92,6 +94,7 @@ export default function CardFace({ card, cardKey, answerShown, isDark, imageMax,
   const value = useMemo(() => ({ media, play }), [media, play]);
   // As on the web: a sound ends with its card.
   useEffect(() => stopSound, [cardKey]);
+  useEffect(() => void (quiet && stopSound()), [quiet]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = isDark ? "dark" : "light";

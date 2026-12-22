@@ -89,6 +89,16 @@ export function reviewSession(run: Run, { write, toast, now = Date.now }: Option
       }),
     );
 
+  /** Read the run again. Another card than before comes up question side up. */
+  const reread = (work: () => Promise<void>) =>
+    save(FAILED.read, () =>
+      write(async () => {
+        const at = run.current()?.id;
+        await work();
+        if (run.current()?.id !== at) flipped = false;
+      }),
+    );
+
   return {
     state: () => state,
     subscribe(listener: () => void) {
@@ -129,7 +139,11 @@ export function reviewSession(run: Run, { write, toast, now = Date.now }: Option
      * card was edited. A card that is gone or paused is dropped.
      */
     async refresh() {
-      await save(FAILED.read, () => write(() => run.refresh()));
+      await reread(() => run.refresh());
+    },
+    /** Undo of a delete or a pause brought a card back: it is up again, question side up. */
+    async putBack() {
+      await reread(() => run.putBack());
     },
   };
 }
