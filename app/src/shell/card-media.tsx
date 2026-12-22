@@ -9,6 +9,9 @@ export const TOO_BIG = "banki/too-big";
 
 export type MediaButton = ComponentType<{ className: string; label: string; onPress: () => void; children: ReactNode }>;
 
+/** A clear picture of one dot. Without a poster, Android's WebView draws a large grey play icon. */
+const NO_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 type VideoProps = { name: string; media: Engine["media"] | undefined; playing: boolean; onToggle: () => void; Button: MediaButton };
 
 /** A video on a card: a box the size of a picture, with play and pause. It never takes the whole screen. */
@@ -38,9 +41,10 @@ function Video({ name, media, playing, onToggle, Button }: VideoProps) {
   }, [name, media]);
 
   if (line) return <p className="bk-note">{line}</p>;
+  // The poster hides the first frame until something plays or seeks. The `#t` in the address seeks to it.
   return (
     <div className="bk-video">
-      <video src={url || undefined} data-name={name} aria-label={name} playsInline preload="metadata" disablePictureInPicture onClick={onToggle} onError={() => url && setLine(`banki can't play ${name} here.`)} />
+      <video src={url ? `${url}#t=0.001` : undefined} poster={NO_POSTER} data-name={name} aria-label={name} playsInline preload="metadata" disablePictureInPicture onClick={onToggle} onError={() => url && setLine(`banki can't play ${name} here.`)} />
       <Button className="bk-icon bk-sound" label={`${playing ? "Pause" : "Play"} ${name}`} onPress={onToggle}>{playing ? <IconPause /> : <IconPlay />}</Button>
     </div>
   );
