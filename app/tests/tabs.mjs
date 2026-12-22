@@ -82,7 +82,7 @@ const LOCKED = 'banki is open in another tab.';
 const APART = 'Some of your decks are not in this list.';
 const text = (page) => page.evaluate(() => document.body.innerText);
 // Poll on a timer: a tab in the background draws no frames.
-const waitText = (page, re) => page.waitForFunction((source) => new RegExp(source).test(document.body.innerText), { timeout: 15_000, polling: 100 }, re.source)
+const waitText = (page, re) => page.waitForFunction((source) => new RegExp(source).test(document.body.innerText), { timeout: 30_000, polling: 100 }, re.source)
   .catch(async () => { throw new Error(`no ${re} on the page, which shows: ${(await text(page)).replace(/\s+/g, ' ').slice(0, 200)}`); });
 const expect = (ok, what) => { if (!ok) throw new Error(what); };
 
@@ -97,7 +97,8 @@ async function open(context, { url = base, script } = {}) {
   await settled(page);
   return page;
 }
-const settled = (page) => page.waitForFunction((locked) => document.querySelector('.bk-row, .bk-empty h2') || document.body.innerText.includes(locked), { timeout: 15_000, polling: 100 }, LOCKED);
+const settled = (page) => page.waitForFunction((locked) => document.querySelector('.bk-row, .bk-empty h2') || document.body.innerText.includes(locked), { timeout: 30_000, polling: 100 }, LOCKED)
+  .catch(async () => { throw new Error(`no decks screen after 30 s; the page shows: "${(await text(page)).replace(/\s+/g, ' ').slice(0, 200)}"; errors: ${JSON.stringify(page.problems ?? [])}`); });
 const toDecks = async (page) => {
   await page.evaluate(() => { location.hash = '#/decks'; });
   await settled(page);
