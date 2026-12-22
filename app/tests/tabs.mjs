@@ -117,12 +117,19 @@ const press = async (page, label) => {
   expect(pressed, `no button "${label}"`);
 };
 
-/** A tab on plain http that is open within about 3 seconds and has the decks of `basic-new`. */
+/**
+ * A tab on plain http that does not wait long for the lock of a tab that is gone, and has the decks of `basic-new`.
+ * The lock asks for 1.5 s, and gives up on a stuck tab after 4 s (`tab-lock.ts`). A slow computer needs seconds only to
+ * load the page, so a tab with no lock in its way is timed first, and only the extra time counts.
+ */
 async function opensSoon(context, after) {
-  const start = Date.now();
-  const page = await open(context, { url: plain, script: HOOK });
-  const took = Date.now() - start;
-  expect(took < 3500, `after ${after} it took ${took} ms to open`);
+  const free = await browser.createBrowserContext();
+  const time = async (work) => { const start = Date.now(); const page = await work(); return { page, took: Date.now() - start }; };
+  const alone = await time(() => open(free, { url: plain, script: HOOK }));
+  await free.close();
+  const { page, took } = await time(() => open(context, { url: plain, script: HOOK }));
+  const waited = took - alone.took;
+  expect(waited < 3000, `after ${after} it waited ${waited} ms for the lock (${took} ms to open, ${alone.took} ms with no lock)`);
   await waitText(page, /Norsk/);
   return page;
 }
