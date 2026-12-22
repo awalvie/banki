@@ -252,7 +252,10 @@ function reviewSteps() {
   console.log("a big picture shows and a big sound plays");
   tap("Edit card");
   waitFor("Cancel");
+  // Android needs a moment to see a paused sound. The sound is a minute long.
+  for (let i = 0; i < 20 && soundsPlaying() > 0; i++) sleep(500);
   expect(soundsPlaying() === 0, "A sound must end when the card editor opens.");
+  console.log("the sound stops when the editor opens");
   tap("Cancel");
   tap("Exit");
   waitFor("Study Big files");
