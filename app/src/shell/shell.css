@@ -149,7 +149,7 @@
 .bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Dark: a thin edge, so a sheet stands off the page. */
-:root[data-theme="dark"] .bk-sheet { box-shadow: 0 -1px 0 var(--line); }
+:root[data-theme="dark"] .bk-sheet { box-shadow: 0 -1px 0 var(--line), 0 var(--space-16) 0 var(--surface); }
 
 .bk-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-4); background: var(--scrim); }
 
@@ -238,7 +238,12 @@
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; gap: var(--space-3); align-content: start;
   max-height: 92dvh; overflow: auto; padding: var(--space-3) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
   background: var(--surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; outline: none;
+  /* A drag up shows a gap under the sheet. A shadow fills it: it is outside the box, so it does not scroll. */
+  box-shadow: 0 var(--space-16) 0 var(--surface);
 }
+
+/* vaul hangs a block under the sheet. This sheet scrolls, so the block lay over its end and took the taps. */
+.bk-drawer.bk-sheet[data-vaul-drawer]::after { display: none; }
 
 .bk-grab { width: var(--space-12); height: 5px; border-radius: var(--radius-pill); background: var(--text-muted); opacity: 0.55; margin: 0 auto var(--space-2); }
 

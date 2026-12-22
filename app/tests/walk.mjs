@@ -183,6 +183,10 @@ async function walkEditor({ page, base, state }) {
   await retype(page, 0, 'What do you call the long, light evenings in the north of Norway, when the sun stays up past midnight and nobody in the town wants to go to bed yet?');
   await retype(page, 1, 'midnattssol\nthe midnight sun\nList<String> & "quotes"');
   await state('card editor long');
+  // A card longer than a phone screen: a scroll must bring Cancel where a tap lands on it. `click` needs that.
+  await retype(page, 1, 'What do you call the long, light evenings in the north of Norway, when the sun stays up past midnight and nobody in the town wants to go to bed yet?');
+  await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent === 'Cancel').scrollIntoView({ block: 'end' }));
+  await sleep(600);
   await click(page, 'Cancel');
   await click(page, 'Discard');
 }
