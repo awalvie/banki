@@ -61,7 +61,7 @@ export function useDelete(card: Card | undefined, onClose: () => void) {
     try {
       const deleted = await change((e) => e.deleteCard(card.id));
       onClose();
-      toast("Card deleted", {
+      toast("Card deleted.", {
         action: {
           label: "Undo",
           onClick: () => change(() => deleted.undo()).catch((e) => {

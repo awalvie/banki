@@ -281,12 +281,12 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
         // The deck after the boxes: a card that leaves the deck closes this editor.
         const stays = next.some((m) => m.numbers.includes(card.occlusion ? cardNumbers(note!.masks)[card.occlusion.place - 1] : 0));
         const moved = target !== home && stays ? await change((e) => e.moveCards([card.id], target)) : undefined;
-        if (done.removed > 0) offer(done.removed === 1 ? "Box removed, with its card" : `${done.removed} boxes removed, with their cards`, done.undo, "banki couldn't bring the card back.");
+        if (done.removed > 0) offer(done.removed === 1 ? "Box removed, with its card." : `${done.removed} boxes removed, with their cards.`, done.undo, "banki couldn't bring the card back.");
         else if (moved) offer(movedText(flat, target, moved.ids.length), moved.undo, "banki couldn't move the card back.");
-        else toast("Card saved");
+        else toast("Card saved.");
       } else {
         const made = await change((e) => e.addOcclusion(target, { image: picked!.name, masks: next, header: saveField(header, false), extra: saveField(extra, false), tags: parseTags(tagText) }, [{ name: picked!.name, bytes: picked!.bytes }]));
-        toast(`${cardCount(made.length)} saved`);
+        toast(`${cardCount(made.length)} saved.`);
       }
     } catch (e) {
       said(e, "banki couldn't save the card.");

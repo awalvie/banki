@@ -367,7 +367,7 @@ All strings below are new. Sample: title "Huset", note "house".
 - Add card sheet, one quiet button: **Hide parts of a picture**. It is not there while the card has a sound or a recording.
 - Box editor: sheet title **Hide parts of a picture** (a new one) or **Edit card**. **Deck**, then **Choose a picture** and "Or paste one, or drop it here." (touch: "Or paste one.") With a picture: **Add box** · **Remove box** · **Undo**, one line, the check **Hide the other boxes too** (on for a new picture), **Title above the picture**, **Note on the answer**, **Tags**, then **Cancel** · **Save and add another** · **Save**. A card that is here also has **Star card**, **Pause card** and **Delete card**.
 - The line: "Draw a box over each part to hide." · "2 cards, one for each box." Save with no box: "Draw at least one box."
-- Toasts: "2 cards saved" ("1 card saved") · "Card saved" · "Box removed, with its card" · "2 boxes removed, with their cards", both with **Undo**. Errors are the card editor's.
+- Toasts: "2 cards saved." ("1 card saved.") · "Card saved." · "Box removed, with its card." · "2 boxes removed, with their cards.", both with **Undo**. Errors are the card editor's.
 - Card rows and search: the title, or "Picture" with no title; second, "Box 1 of 2".
 - Card face: the asked box is yellow with "?". The answer frames it in fjord and shows the picture under it. Screen readers: "Box 1 of 2 is hidden" · "Box 1 of 2 is open".
 - A picture card has no field to type in. Read aloud says its title and the note, never the boxes or the picture.
