@@ -435,6 +435,9 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-content { padding-bottom: var(--tabbar-h); }
 
+/* The update toast stays until used: the end of a page can still scroll clear of it. */
+body:has([data-sonner-toast].bk-update) .bk-content { padding-bottom: calc(var(--tabbar-h) + 4rem); }
+
 }
 
 @media (max-width: 759px) {

@@ -210,7 +210,7 @@ describe("the card editor", () => {
     await act(async () => button("Pause card").click());
     expect(onClose).not.toHaveBeenCalled();
     expect(areas()[0].value).toBe("new");
-    expect(document.body.textContent).toContain("Paused. It stays out of review.");
+    expect(document.body.textContent).toContain("Paused, so it stays out of review.");
   });
 
   it("saves a basic card with Ctrl+Enter", async () => {

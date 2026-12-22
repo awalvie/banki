@@ -133,7 +133,7 @@ All strings below are new. They were not in the design flow.
 - A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Images between its words show under the field. _(new)_
 - Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused." / "Card unpaused." with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
 - Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused." ("1 card unpaused.") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
-- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
+- Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused, so it stays out of review." _(new)_
 - Close with unsaved changes: **Discard this card?** (add) · **Discard your changes?** (edit). Buttons **Keep editing** (main) · **Discard** (danger)
 - A side with formatting shows under its source as the card shows it. No words on screen; for screen readers "Front as the card shows it" · "Back as the card shows it". _(new)_
 - Card editor, a card with a partner (two-way note): "Both cards change when you save." With three or more: "All 3 cards change when you save.", with the number of cards that change. _(new)_
