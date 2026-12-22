@@ -356,7 +356,17 @@ try {
     if (i > 300) throw new Error("The emulator did not boot.");
     sleep(1000);
   }
-  adb("root");
+  // Right after the boot, adbd can close the connection here.
+  for (let i = 0; ; i++) {
+    try {
+      adb("root");
+      break;
+    } catch (error) {
+      if (i > 4) throw error;
+      sleep(2000);
+      adb("wait-for-device");
+    }
+  }
   adb("wait-for-device");
   for (const scale of ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]) adb("shell", "settings", "put", "global", scale, "0");
   night(false);
