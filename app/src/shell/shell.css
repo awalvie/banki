@@ -105,7 +105,7 @@
 
 .bk-chevron { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--control); color: var(--text-muted-strong); cursor: pointer; outline: none; }
 
-.bk-chevron svg { width: 22px; height: 22px; transition: transform 120ms; }
+.bk-chevron svg { width: 22px; height: 22px; transition: transform var(--dur-fast) var(--ease); }
 
 .bk-node[data-expanded] .bk-chevron svg { transform: rotate(90deg); }
 
@@ -244,6 +244,23 @@
 
 /* vaul hangs a block under the sheet. This sheet scrolls, so the block lay over its end and took the taps. */
 .bk-drawer.bk-sheet[data-vaul-drawer]::after { display: none; }
+
+/* A long form: its buttons stay at the bottom while the rest scrolls (see `useStuckActions` in Sheet.tsx). */
+.bk-sheet[data-stuck-actions] .bk-dialog-actions {
+  position: sticky; z-index: 2; bottom: calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--gutter)) calc(-1 * (var(--space-3) + env(safe-area-inset-bottom)));
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--surface);
+}
+
+/* What passes under the stuck row fades out. */
+.bk-sheet[data-stuck-actions] .bk-dialog-actions::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--space-3); background: linear-gradient(transparent, var(--surface)); pointer-events: none;
+}
+
+/* vaul has no rule of its own for this. */
+@media (prefers-reduced-motion: reduce) {
+  [data-vaul-drawer], [data-vaul-overlay] { animation: none !important; transition: none !important; }
+}
 
 .bk-grab { width: var(--space-12); height: 5px; border-radius: var(--radius-pill); background: var(--text-muted); opacity: 0.55; margin: 0 auto var(--space-2); }
 

@@ -541,14 +541,14 @@ function cardsAndDecks() {
   shot("editor-edit");
   fill("Back", " or so");
   tap("Cancel");
-  waitFor("Discard this card?");
+  waitFor("Discard your changes?");
   shot("editor-discard");
   tap("Keep editing");
   waitFor("Delete card");
   // Android back asks too, after it closes the keyboard.
   if (keyboardUp()) back();
   back();
-  waitFor("Discard this card?");
+  waitFor("Discard your changes?");
   tap("Discard");
   waitFor(row("kanskje"));
   if (!find("kanskje, maybe")) throw new Error("A discarded change must not be saved.");

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Drawer } from "vaul";
 import { useNarrow } from "./media";
@@ -26,9 +26,55 @@ function FirstFocus() {
   return <span ref={here} hidden />;
 }
 
+/**
+ * A long form keeps its buttons at the bottom of the sheet, and a field with focus stays above them. A row that
+ * would take more than a third of the screen (large text, say) scrolls with the rest.
+ */
+function useStuckActions() {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!box || typeof ResizeObserver === "undefined") return;
+    let row: HTMLElement | null = null;
+    const fit = () => {
+      const now = box.querySelector<HTMLElement>(".bk-dialog-actions");
+      if (now !== row) {
+        if (row) sizes.unobserve(row);
+        row = now;
+        if (row) sizes.observe(row);
+      }
+      // Without its padding, which the stuck row changes.
+      const style = row && getComputedStyle(row);
+      const tall = row ? row.offsetHeight - parseFloat(style!.paddingTop) - parseFloat(style!.paddingBottom) : 0;
+      const stuck = !!row && tall <= (window.visualViewport?.height ?? window.innerHeight) / 3;
+      box.toggleAttribute("data-stuck-actions", stuck);
+      box.style.scrollPaddingBottom = stuck ? `${row!.offsetHeight}px` : "";
+    };
+    const sizes = new ResizeObserver(fit);
+    const content = new MutationObserver(fit);
+    content.observe(box, { childList: true, subtree: true });
+    window.visualViewport?.addEventListener("resize", fit);
+    // A browser does not always bring focus into view: not on the wrap from the last control to the first. A press on a
+    // button is left alone, so the button does not move from under the finger.
+    const seen = (e: FocusEvent) => {
+      const at = e.target as HTMLElement;
+      if (at !== box && at.matches(":focus-visible")) at.scrollIntoView({ block: "nearest" });
+    };
+    box.addEventListener("focusin", seen);
+    fit();
+    return () => {
+      box.removeEventListener("focusin", seen);
+      sizes.disconnect();
+      content.disconnect();
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, [box]);
+  return setBox;
+}
+
 /** Centre dialog on wide windows, sheet from the bottom on phones. One component for every dialog. `alert` is for a question that needs an answer. `hideTitle` keeps the title for screen readers only. */
 export function Sheet({ isOpen, onClose, title, alert = false, hideTitle = false, children }: { isOpen: boolean; onClose: () => void; title: string; alert?: boolean; hideTitle?: boolean; children: ReactNode }) {
   const narrow = useNarrow();
+  const sheet = useStuckActions();
   // The phone sheet has no trigger button, so it must hand focus back to what had it before it opened.
   const opener = useRef<Element | null>(null);
   useLayoutEffect(() => { if (isOpen) opener.current = document.activeElement; }, [isOpen]);
@@ -37,7 +83,7 @@ export function Sheet({ isOpen, onClose, title, alert = false, hideTitle = false
       <Drawer.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <Drawer.Portal>
           <Drawer.Overlay className="bk-overlay" />
-          <Drawer.Content tabIndex={-1} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} onEscapeKeyDown={(e) => {
+          <Drawer.Content ref={sheet} tabIndex={-1} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} onEscapeKeyDown={(e) => {
             // Esc in a list that is open over the sheet closes the list only.
             if ((e.target as Element).closest(".bk-pop")) e.preventDefault();
           }} onCloseAutoFocus={(e) => {

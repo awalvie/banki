@@ -216,14 +216,14 @@ function GrowingArea({ inputRef, ...props }: ComponentProps<typeof TextArea> & {
   return <TextArea ref={ref} {...props} />;
 }
 
-/** The images in the source of a field, drawn under it: a tag alone does not say which picture it is. */
-function FieldImages({ source }: { source: string }) {
-  const images = source.match(/<img\b[^>]*>/gi);
-  if (!images) return null;
-  // Parsed only to give each image a name, its file's, when it has none. CardContent cleans the result as it does all card text.
-  const body = new DOMParser().parseFromString(images.join(""), "text/html").body;
-  for (const img of body.querySelectorAll("img:not([alt])")) img.setAttribute("alt", img.getAttribute("src") ?? "");
-  return <CardContent className="bk-field-images" html={body.innerHTML} />;
+/** A field with formatting as the card shows it, under its source. It follows what you type, and it loads no more than the card does. */
+function AsShown({ label, source }: { label: string; source: string }) {
+  if (source.trim() === "") return null;
+  return (
+    <div className="bk-readonly bk-shows" role="group" aria-label={`${label} as the card shows it`} data-uicheck-user>
+      <CardContent className="bk-ro-back" html={source} silent />
+    </div>
+  );
 }
 
 const isSound = (p: EditedPicture) => p.tag.startsWith("[sound:");
@@ -407,7 +407,7 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
 
   if (asking) {
     return (
-      <Sheet isOpen title="Discard this card?" onClose={close}>
+      <Sheet isOpen title={card ? "Discard your changes?" : "Discard this card?"} onClose={close}>
         {/* The key makes these new elements, not the form's reused, so the focus lands. */}
         <div key="ask" className="bk-dialog-actions">
           <Button autoFocus onPress={close}>Keep editing</Button>
@@ -435,7 +435,7 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
         <Pictures side={name} pictures={pictures[name]} onRemove={removePicture(name)} />
         <Sounds side={name} pictures={pictures[name]} adding={sounds} onRemove={removePicture(name)} />
         {adding.refused === name && <p className="bk-err" role="alert">{NOT_A_PICTURE}</p>}
-        {opened[name].formatted && <FieldImages source={name === "front" ? front : back} />}
+        {opened[name].formatted && <AsShown label={name === "front" ? "Front" : "Back"} source={value} />}
         {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}
         {name === "front" && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened.front.formatted)} onOpen={openCard} />}
       </div>

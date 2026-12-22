@@ -213,7 +213,7 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
 
   if (asking) {
     return (
-      <Sheet open title="Discard this card?" onClose={close}>
+      <Sheet open title={card ? "Discard your changes?" : "Discard this card?"} onClose={close}>
         <ButtonRow>
           <Pill label="Keep editing" onPress={() => setAsking(false)} style={{ flex: 1 }} />
           <Pill danger label="Discard" onPress={onClose} style={{ flex: 1 }} />

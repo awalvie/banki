@@ -100,7 +100,12 @@ describe("the card editor", () => {
     await show(card({ front: "<b>a</b>", back: '<i>b <img src="hus.png" alt="hus"> c</i>' }));
     expect(areas().map((a) => a.value)).toEqual(["<b>a</b>", '<i>b <img src="hus.png" alt="hus"> c</i>']);
     expect(document.body.textContent!.split("This card has formatting. Keep the tags to keep it.")).toHaveLength(2);
-    expect(document.querySelector(".bk-field-images")).not.toBeNull();
+    // Each formatted side shows as on the card, and follows what you type.
+    const shown = (side: string) => document.querySelector(`[aria-label="${side} as the card shows it"]`)!;
+    expect(shown("Back").querySelector("img")).not.toBeNull();
+    await type(areas()[0], "<b>new</b><script>x()</script>");
+    expect(shown("Front").querySelector("b")!.textContent).toBe("new");
+    expect(shown("Front").querySelector("script")).toBeNull();
   });
 
   const remove = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;

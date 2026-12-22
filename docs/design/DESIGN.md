@@ -76,7 +76,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - Fast (120ms) for press and hover, 220ms to show an answer or move a card, 600ms only for "Done for today" (the sun sets).
 - Show answer: the wavy rule draws itself and the answer slides up.
 - Rate: the button dips, the card leaves left, the next one comes in from the right.
-- All motion is off under reduced motion.
+- All motion is off under reduced motion, also vaul's sheets.
 
 ## Key pieces
 
@@ -143,7 +143,9 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - Save writes only the fields you changed. A field with no tags keeps its line breaks, also when it was typed before this rule.
   - Both fields grow with their text. An empty field is named only after you leave it or try to save, so the sheet does not jump while you type. So **Save** is never greyed out.
   - **Pause card** sits above **Delete card**, also on the read-only sheet. With nothing typed it closes the editor, like Delete. With typed text the editor stays open, so nothing is lost.
-  - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
+  - **Save** and **Cancel** stay at the bottom of a phone sheet while a long form scrolls. This is for every sheet with a row of dialog buttons. The field with focus stays above the row. A row taller than a third of the screen (large text, say) scrolls with the rest.
+  - A side with formatting shows under its source as the card shows it, small and quiet, and follows what you type. It has no play buttons.
+  - **Discard this card?** for a new card, **Discard your changes?** for a card that exists: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
   - **Also ask back to front** is one checkbox on **Add card** only, with the box of the card lists. It stays as set while the editor is open for **Save and add another**, and starts off each time. It makes one two-way note (ADR 0003). A review keeps the two cards apart.
   - **Pictures.** Paste, drop, or the small button in the corner of a field. A picture is never shown as its tag: it is a small thumbnail under the field, with a ×. There is no toolbar.
     - Pictures at the start and end of a field are taken out of its text. A save writes them back there, each on its own line. A new picture goes at the end. A picture between words stays in the source view.
