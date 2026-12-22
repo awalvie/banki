@@ -59,7 +59,7 @@ offline: deps
 tabs: deps
     cd app && node tests/tabs.mjs
 
-# The keyboard paths, with the keyboard only, in a real browser. Builds into a temp folder.
+# The keyboard paths, with the keyboard only, and read aloud, in a real browser. Builds into a temp folder.
 keys: deps
     cd app && node tests/keys.mjs
 

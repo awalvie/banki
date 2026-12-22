@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { build } from 'vite';
+import { speechSteps } from './speech.mjs';
 
 const APP = path.resolve(import.meta.dirname, '..');
 const fx = (name) => path.join(APP, 'tests/fixtures/apkg', name);
@@ -468,6 +469,8 @@ try {
   step('Esc closes the deck list and leaves the sheet');
 
   assert.deepEqual(errors, []);
+
+  await speechSteps({ browser, base, step });
 } finally {
   await browser?.close();
   server?.close();
