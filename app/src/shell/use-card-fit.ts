@@ -1,43 +1,71 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-/**
- * A scroll position near `top` that cuts no line, picture or button of the question at the top edge of the face.
- * It goes past the cut one, even a little past the end of the scroll (`max`): the caller then makes that room.
- * If that takes more than `spare`, as for a large picture, `top` stays: the answer must not go out of view.
- */
-function clearTop(face: HTMLElement, question: Element, top: number, max: number, spare: number): number {
+/** The room that stays under the answer when the card does not need to scroll to show it. */
+const UNDER = 8;
+
+/** Every line, formula, picture and button of the question: from where to where each stands in the scroll. */
+function boxesOf(face: HTMLElement, question: Element[]): [number, number][] {
   const origin = face.getBoundingClientRect().top - face.scrollTop;
   const boxes: [number, number][] = [];
   const range = document.createRange();
-  const nodes = document.createTreeWalker(question, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-  for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+  const add = (node: Node) => {
     // A formula is one box, as a picture is: a cut between its rows would cut it.
-    if (node instanceof Element && node.localName === "math") {
+    if (node instanceof Element && (node.localName === "math" || node.matches("img, video, button, .bk-occ"))) {
       const r = node.getBoundingClientRect();
       boxes.push([r.top - origin, r.bottom - origin]);
-    } else if (node instanceof Text && node.data.trim() && !node.parentElement!.closest("math")) {
+    } else if (node instanceof Text && node.data.trim() && !node.parentElement!.closest("math, button")) {
       // A line is as tall as its line height, not as the rectangle of its letters.
-      const line = parseFloat(getComputedStyle(node.parentElement!).lineHeight);
+      const style = getComputedStyle(node.parentElement!);
+      const size = parseFloat(style.fontSize);
+      const line = parseFloat(style.lineHeight);
+      // In tight lines the letters hang under the line box.
+      const hang = line < 1.2 * size ? 0.1 * size : 0;
       range.selectNodeContents(node);
       for (const r of range.getClientRects()) {
-        const middle = (r.top + r.bottom) / 2 - origin;
+        const middle = (r.top + r.bottom) / 2 - origin + hang;
         boxes.push([middle - (line || r.height) / 2, middle + (line || r.height) / 2]);
       }
-    } else if (node instanceof HTMLImageElement || node instanceof HTMLVideoElement || node instanceof HTMLButtonElement) {
-      const r = node.getBoundingClientRect();
-      boxes.push([r.top - origin, r.bottom - origin]);
     }
+  };
+  for (const part of question) {
+    add(part);
+    const nodes = document.createTreeWalker(part, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) add(node);
   }
+  return boxes;
+}
+
+/**
+ * Where the card scrolls to when the answer of a card that does not fit shows (DESIGN.md, "Cards always fit"):
+ * 1. The answer is in view from the start: nowhere.
+ * 2. Else the wavy rule goes to the top, as far as the card scrolls.
+ * 3. A line, formula or picture of the question is never cut at the top edge. When it would be, the card stops
+ *    over it if the whole answer stays in view, else goes past it, with room added under the answer.
+ */
+function stopFor(face: HTMLElement, rule: Element): number {
+  const style = getComputedStyle(face);
+  const max = face.scrollHeight - face.clientHeight;
+  const end = face.scrollHeight - parseFloat(style.paddingBottom);
+  const least = Math.ceil(end + UNDER - face.clientHeight);
+  if (least <= 0) return 0;
+  const toRule = face.scrollTop + rule.getBoundingClientRect().top - face.getBoundingClientRect().top - parseFloat(style.paddingTop);
+  const wanted = Math.min(toRule, max);
+  // What stands before the answer's part of the card: the question, its pictures and its buttons.
+  const answer = rule.parentElement!;
+  const boxes = boxesOf(face, [...face.children].filter((part) => part.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING && !part.contains(answer)));
   const cut = (at: number) => boxes.filter(([from, to]) => from < at - 1 && to > at + 1);
-  let down = top;
+  let up = wanted;
+  while (cut(up).length > 0) up = Math.floor(Math.min(...cut(up).map(([from]) => from)));
+  if (up === wanted || up >= least) return Math.max(0, up);
+  let down = wanted;
   while (cut(down).length > 0) down = Math.ceil(Math.max(...cut(down).map(([, to]) => to)));
-  return down <= max + spare ? down : top;
+  return down;
 }
 
 /**
  * Keeps the card face in step with its content. On a wide window, code, a table or a formula that does not fit widens the panel.
  * The answer's room is held only when question and answer both fit; if not, the face gets `bk-tall` and starts at the top.
- * On the flip of a tall card the wavy rule scrolls into view. On a wide window that scroll cuts no line of the question.
+ * On the flip of a tall card the answer scrolls into view (`stopFor`).
  * `card` names the card on screen. `flipped` is true when its answer shows under the question.
  */
 export function useCardFit(card: string, flipped: boolean) {
@@ -99,19 +127,11 @@ export function useCardFit(card: string, flipped: boolean) {
     const rule = face.querySelector(".bk-rule");
     if (scrolled.current === card || !rule || !face.classList.contains("bk-tall")) return;
     scrolled.current = card;
-    const style = getComputedStyle(face);
-    let top = face.scrollTop + rule.getBoundingClientRect().top - face.getBoundingClientRect().top - parseFloat(style.paddingTop);
-    // --face-max is set on wide windows only (review.css).
-    const question = face.querySelector(".bk-word");
-    if (question && style.getPropertyValue("--face-max")) {
-      const max = face.scrollHeight - face.clientHeight;
-      const padding = parseFloat(style.paddingTop);
-      top = clearTop(face, question, Math.min(top, max), max, 2 * padding);
-      const room = Math.ceil(top - max);
-      if (room > 0) {
-        face.style.paddingBottom = `${parseFloat(style.paddingBottom) + room}px`;
-        face.dataset.room = String(room);
-      }
+    const top = stopFor(face, rule);
+    const room = Math.ceil(top - (face.scrollHeight - face.clientHeight));
+    if (room > 0) {
+      face.style.paddingBottom = `${parseFloat(getComputedStyle(face).paddingBottom) + room}px`;
+      face.dataset.room = String(room);
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     face.scrollTo({ top, behavior: still ? "auto" : "smooth" });
