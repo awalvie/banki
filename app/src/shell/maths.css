@@ -10,3 +10,5 @@
 .bk-maths math { font-family: "banki maths", math; flex-wrap: nowrap; }
 /* A formula on its own line: a block in the middle, which its holder can scroll. */
 .bk-maths-block math { display: block math; width: fit-content; margin: 0 auto; }
+/* Temml draws a `\rule`, such as the dashes of mhchem's `\bond{~}`, in a fixed black. It must follow the text. */
+.bk-maths mspace[mathbackground="black"] { background-color: currentColor; }

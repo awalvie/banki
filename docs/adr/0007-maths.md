@@ -31,7 +31,7 @@ The web app is one classic script, so that it opens from `file://`. A dynamic `i
 
 ## Chemistry
 
-`\ce{...}` and `\pu{...}` work, as in Anki. They come from **mhchem**, the add-on of Temml (`temml/contrib/mhchem/mhchem.min.js`, 35 KB, 10 KB gzip).
+`\ce{...}` and `\pu{...}` work, as in Anki. They come from **mhchem**, the add-on of Temml (`temml/contrib/mhchem/mhchem.min.js`, 35 KB, 8 KB gzip).
 
 - The web app copies the add-on as a file of its own. It loads it after Temml, and only for a card with `\ce` or `\pu`. The first page load does not change. The service worker keeps it, so it works offline.
 - The phone app needs no change: the module build of Temml, which its card face bundles, holds mhchem already.

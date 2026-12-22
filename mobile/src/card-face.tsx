@@ -127,6 +127,7 @@ export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, 
         :root[data-theme="dark"] .bk-sound { box-shadow: inset 0 0 0 1.5px var(--line); }
         .bk-maths math { font-family: "STIX Two Math", math; flex-wrap: nowrap; }
         .bk-maths-block math { display: block math; width: fit-content; margin: 0 auto; }
+        .bk-maths mspace[mathbackground="black"] { background-color: currentColor; }
       `}</style>
       <div className="bk-face" ref={face} key={cardKey} onClick={() => void onShow()}>
         <CardSides card={card} answerShown={answerShown} playable={playable} Content={Content} />
