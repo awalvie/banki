@@ -22,10 +22,13 @@ async function open(name = "basic-new.apkg") {
   const run = await engine.startRun(deck!.id);
   const toasts: { text: string; action?: { label: string; onPress: () => void } }[] = [];
   let fail: Error | null = null;
+  let failRead: Error | null = null;
   const session = reviewSession(run, {
     write: async (work) => {
       if (fail) throw fail;
-      return work();
+      const done = await work();
+      if (failRead) throw failRead;
+      return done;
     },
     toast: (text, action) => toasts.push({ text, action }),
     now: clock.now,
@@ -38,6 +41,8 @@ async function open(name = "basic-new.apkg") {
     reviews,
     wait: (ms = GUARD_MS) => void (now += ms),
     failWrites: (e: Error | null) => void (fail = e),
+    /** The write is saved, but the deck list cannot be read again. */
+    failReads: (e: Error | null) => void (failRead = e),
   };
 }
 
@@ -108,6 +113,18 @@ it("keeps the card after a failed save, and Try again saves it", async () => {
   toasts.at(-1)!.action!.onPress();
   await settle();
   expect(await reviews()).toBe(before + 1);
+});
+
+it("shows the next card without its answer when only the deck list fails to load", async () => {
+  const { session, reviews, wait, failReads } = await start();
+  const { card } = session.state();
+  session.show();
+  wait();
+  failReads(new Error("no list"));
+  await session.rate("good");
+  expect(await reviews()).toBe(before + 1);
+  expect(session.state().card!.id).not.toBe(card!.id);
+  expect(session.state().flipped).toBe(false);
 });
 
 it("says why when the disk is full", async () => {

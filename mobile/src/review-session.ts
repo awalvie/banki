@@ -81,10 +81,13 @@ export function reviewSession(run: Run, { write, toast, now = Date.now }: Option
 
   /** Rate or Skip: on to the next card, question side up. */
   const next = (failed: string, work: () => Promise<void>) =>
-    save(failed, async () => {
-      await write(work);
-      flipped = false;
-    });
+    save(failed, () =>
+      write(async () => {
+        await work();
+        // Here, not after `write`: when only the deck list fails to load, the next card must not show its answer.
+        flipped = false;
+      }),
+    );
 
   return {
     state: () => state,
