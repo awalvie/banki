@@ -18,17 +18,18 @@ const DOCS = /^(docs\/|\.github\/|\.claude\/|LICENSE$)|\.md$/;
 const PHONE = /^mobile\//;
 const UICHECK_JSON = /^uicheck\.json$/;
 const UNIT_TESTS = /^app\/src\/.*\.test\.tsx?$/;
-// Each browser script loads only itself, vite and the fixtures.
-const scripts = (...own) => new RegExp(`^app/tests/(?!(${own.join('|')})$)[^/]*\\.(mjs|js)$`);
-const browserSkips = (name) => [DOCS, PHONE, UICHECK_JSON, UNIT_TESTS, scripts(`${name}\\.mjs`)];
+// The scripts that one check starts. No check loads the script of another. A file that is not named here
+// (a helper such as speech.mjs, or a new file) is an input of every check.
+const otherScripts = (...own) => new RegExp(`^app/tests/(${['offline', 'tabs', 'keys', 'walk', 'ui'].filter((s) => !own.includes(s)).join('|')})\\.mjs$`);
+const browserSkips = (name) => [DOCS, PHONE, UICHECK_JSON, UNIT_TESTS, otherScripts(name)];
 
 export const CHECKS = [
-  { name: 'audit', cmd: ['just', 'audit'], extra: 'uicheck', skips: [DOCS, PHONE, scripts('walk\\.mjs', 'ui\\.mjs', 'checks\\.mjs')] },
+  { name: 'audit', cmd: ['just', 'audit'], extra: 'uicheck', skips: [DOCS, PHONE, otherScripts('walk', 'ui')] },
   { name: 'check', cmd: ['just', 'check'], skips: [DOCS, UICHECK_JSON] },
   { name: 'offline', cmd: ['just', 'offline'], skips: browserSkips('offline') },
   { name: 'tabs', cmd: ['just', 'tabs'], skips: browserSkips('tabs') },
   { name: 'keys', cmd: ['just', 'keys'], skips: browserSkips('keys') },
-  { name: 'verify-export', cmd: ['just', 'verify-export'], extra: 'anki', skips: [DOCS, PHONE, UICHECK_JSON, /^app\/src\/(?!engine\/export\.test\.ts$).*\.test\.tsx?$/, scripts()] },
+  { name: 'verify-export', cmd: ['just', 'verify-export'], extra: 'anki', skips: [DOCS, PHONE, UICHECK_JSON, /^app\/src\/(?!engine\/export\.test\.ts$).*\.test\.tsx?$/, otherScripts()] },
   // The format check copies the whole tree.
   { name: 'flake', cmd: ['nix', 'flake', 'check'], skips: [] },
 ];
@@ -137,7 +138,7 @@ export function plan(changed, tests, base, browser = false) {
 
   step('offline', hit(/^app\/(tests\/offline\.mjs|src\/pwa\/|vite\.config\.ts)/), 'offline code did not change (just full runs it)', ['just', 'offline'], { heavy: true, browser: true });
   step('tabs', hit(/^app\/(tests\/tabs\.mjs|src\/store\/(?!.*\.test\.)|vite\.config\.ts)/), 'storage did not change (just full runs it)', ['just', 'tabs'], { heavy: true, browser: true });
-  step('keys', hit(/^app\/(tests\/keys\.mjs|src\/shell\/keys\.ts$)/), 'key code did not change (just full runs it)', ['just', 'keys'], { heavy: true, browser: true });
+  step('keys', hit(/^app\/(tests\/(keys|speech)\.mjs|src\/shell\/keys\.ts$)/), 'key code did not change (just full runs it)', ['just', 'keys'], { heavy: true, browser: true });
   step('verify-export', hit(/^app\/(src\/engine\/export(\/|\.test\.ts$)|tests\/fixtures\/verify_export\.py$)/), 'export did not change (just full runs it)', ['just', 'verify-export'], { heavy: true });
   return { run, skip };
 }

@@ -78,6 +78,16 @@ test('each check counts app code, the lock and the justfile; flake counts every 
   assert.notEqual(inputsKey(root, flake), before);
 });
 
+test('each browser check counts the files that its script imports, also a new one', () => {
+  for (const name of ['offline', 'tabs', 'keys']) {
+    const check = CHECKS.find((c) => c.name === name);
+    const imports = [...fs.readFileSync(new URL(`${name}.mjs`, import.meta.url), 'utf8').matchAll(/from '\.\/([^']+)'/g)].map((m) => `app/tests/${m[1]}`);
+    for (const file of [`app/tests/${name}.mjs`, 'app/tests/new-helper.mjs', ...imports]) {
+      assert.ok(!check.skips.some((skip) => skip.test(file)), `${name}: ${file}`);
+    }
+  }
+});
+
 test('a pass is stored, and the next run is skipped', async (t) => {
   const { root } = repo(t, TREE);
   let runs = 0;
@@ -167,6 +177,7 @@ test('config, the lock, a phone file and a file that is not mapped', () => {
 
 test('a changed browser script runs', () => {
   for (const name of ['offline', 'tabs', 'keys']) assert.deepEqual(ranUi(`app/tests/${name}.mjs`), ['format', name]);
+  assert.ok(ranUi('app/tests/speech.mjs').includes('keys'));
   assert.ok(ran('app/tests/fixtures/verify_export.py').includes('verify-export'));
 });
 
