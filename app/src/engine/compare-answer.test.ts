@@ -4,7 +4,7 @@ import { apkg } from "../test/apkg";
 import { testApp } from "../test/app";
 import { memoryStore } from "../test/memory-store";
 import { MIGRATIONS } from "./schema";
-import { answerToType, compareAnswer, speechText, textLines } from "./compare-answer";
+import { answerToType, compareAnswer, showsAnswer, speechText, textLines } from "./compare-answer";
 import type { StudyOptions } from "./study-options";
 
 const marked = (letters: { text: string; ok: boolean }[]) => letters.map((l) => (l.ok ? l.text : `[${l.text}]`)).join("");
@@ -107,6 +107,12 @@ describe("Anki's type box", () => {
     const cards = await engine.listCards(deck.id);
     expect(answerToType(cards.find((c) => c.front === "to remember (type it)")!, false)?.answer).toBe("huske");
     expect(cards.filter((c) => c.mirrored).map((c) => c.front).sort()).toEqual(["difficult", "to remember"]);
+  });
+
+  it("knows when the back leaves its field out", async () => {
+    const card = (back: string) => imported({ fields: ["Q", "A", "B"], front: "{{Q}}{{type:A}}", back }, ["to remember", "<b>huske</b>", "an example"]);
+    expect(showsAnswer(await card("{{FrontSide}}<hr>{{type:A}}"), "huske")).toBe(true);
+    expect(showsAnswer(await card("{{B}}"), "huske")).toBe(false);
   });
 
   it("takes nc", async () => {

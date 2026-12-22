@@ -520,7 +520,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-cmd-card { justify-content: flex-start; }
 .bk-cmd-front, .bk-cmd-back, .bk-cmd-deck { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-cmd-front { flex: 0 1 auto; max-width: 50%; }
-.bk-cmd-back { flex: 1 1 0; color: var(--text-muted); }
+.bk-cmd-back { flex: 1 1 0; min-width: var(--space-16); color: var(--text-muted); }
 .bk-cmd-deck { flex: 0 1 auto; max-width: 40%; display: flex; }
 .bk-cmd:has(.bk-cmd-empty) .bk-cmd-list { display: none; }
 .bk-cmd-empty { padding: var(--space-4) var(--space-3); color: var(--text-muted); }

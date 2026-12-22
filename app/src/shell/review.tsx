@@ -3,7 +3,7 @@ import { Button as RACButton, ToggleButton } from "react-aria-components";
 import { toast } from "sonner";
 import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
-import { answerToType, canShow, compareAnswer, type Rating } from "../engine";
+import { answerToType, canShow, compareAnswer, showsAnswer, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
 import { CardSides } from "./card-sides";
 import { previewText, soundNames } from "./card-html";
@@ -207,7 +207,7 @@ export function Review({ id }: { id: number }) {
         <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
       ) : answerShown && intervals ? (
         <div className="bk-rates">
-          {result && <Compared result={result} />}
+          {result && <Compared result={result} answer={showsAnswer(card!, toType!.answer) ? undefined : toType!.answer} />}
           <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
         </div>
       ) : toType ? (

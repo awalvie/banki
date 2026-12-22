@@ -56,6 +56,11 @@ export function answerToType(card: Pick<Card, "kind" | "back" | "typed">, typeAn
   return { answer, nc: typed?.nc ?? false };
 }
 
+/** Does the card itself show the answer? A template can ask for a field that its back leaves out. */
+export function showsAnswer(card: Pick<Card, "kind" | "front" | "back">, answer: string): boolean {
+  return card.kind === "cloze" || textLines(`${card.front}\n${card.back}`).join(" ").includes(answer);
+}
+
 /** A run of letters. `ok`: it is in both texts. */
 export type Letters = { text: string; ok: boolean }[];
 /** A run of the typed line: letters that are right or wrong, or a hyphen for each letter that is missing. */

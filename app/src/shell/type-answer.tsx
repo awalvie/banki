@@ -67,9 +67,10 @@ export function comparisonWords(result: Comparison, typed: string, answer: strin
 
 /**
  * What you typed, over the rate buttons: the card above shows the right answer. A wrong letter is struck through and
- * a hyphen stands for a missing one, so colour is not the only sign. banki picks no rating.
+ * a hyphen stands for a missing one, so colour is not the only sign. `answer` is for a card that does not show it.
+ * banki picks no rating.
  */
-export function Compared({ result }: { result: Comparison }) {
+export function Compared({ result, answer }: { result: Comparison; answer?: string }) {
   return (
     <div className="bk-compared" aria-hidden="true">
       {result.right ? (
@@ -81,6 +82,7 @@ export function Compared({ result }: { result: Comparison }) {
           )}
         </p>
       )}
+      {!result.right && answer && <p className="bk-compared-text" data-uicheck-user>{answer}</p>}
     </div>
   );
 }

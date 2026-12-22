@@ -9,7 +9,7 @@ export { AIMS, DAY_START_HOURS, DEFAULT_SETTINGS } from "./settings";
 export type { Aim, Settings } from "./settings";
 export { LONG_DAYS, MIN_REVIEWS, PROGRESS_DAYS } from "./progress";
 export { RATINGS } from "./schedule";
-export { answerToType, compareAnswer, speechText, MAX_TYPED } from "./compare-answer";
+export { answerToType, compareAnswer, showsAnswer, speechText, MAX_TYPED } from "./compare-answer";
 export type { AnswerToType, Comparison, Letters } from "./compare-answer";
 export { NO_STUDY_OPTIONS } from "./study-options";
 export type { StudyOptions } from "./study-options";
