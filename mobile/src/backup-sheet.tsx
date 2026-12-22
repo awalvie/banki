@@ -4,8 +4,9 @@ import { View } from "react-native";
 import { failedLine } from "../../app/src/shell/failed";
 import { backupFileName, backupTimeText } from "../../app/src/shell/format";
 import { noteBackup, useBackupState } from "./backup-state";
+import { Busy, painted } from "./busy";
 import { useEngine } from "./engine-context";
-import { shareFile } from "./files";
+import { saveFile } from "./files";
 import { RestoreConfirm, RestoreErrorLines, useRestore } from "./restore";
 import { Sheet, SheetText } from "./sheet";
 import { useTheme } from "./theme";
@@ -30,9 +31,9 @@ export function BackupSheet({ open, onClose }: { open: boolean; onClose: () => v
     setSaving(true);
     try {
       const now = Date.now();
-      // The buttons show as off before the work starts.
-      await new Promise((done) => setTimeout(done, 0));
-      if (!(await shareFile(backupFileName(now), await engine.backup()))) return;
+      await painted();
+      // Only a saved file counts: a closed dialog changes nothing.
+      if (!(await saveFile(backupFileName(now), await engine.backup()))) return;
       noteBackup(now);
       onClose();
       toast("Backup saved.");
@@ -47,13 +48,15 @@ export function BackupSheet({ open, onClose }: { open: boolean; onClose: () => v
 
   const busy = saving || restore.busy;
   const close = () => {
-    if (restore.busy) return;
+    if (busy) return;
     restore.clear();
     onClose();
   };
   return (
     <Sheet open={open} title={restore.picked ? "Restore from backup?" : "Backup"} onClose={close}>
-      {restore.picked ? (
+      {saving ? (
+        <Busy line="Backing up…" />
+      ) : restore.picked ? (
         <RestoreConfirm restore={restore} />
       ) : (
         <>

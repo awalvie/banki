@@ -27,3 +27,4 @@ shots/
 mobile/android/
 mobile/.expo/
 mobile/.cache/
+mobile/modules/*/android/build/

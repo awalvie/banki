@@ -1,10 +1,11 @@
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
 import { Platform, Share } from "react-native";
+import { OutOfRoom } from "../../app/src/engine/store";
+import { saveAsync } from "../modules/save-file";
 
-// The user's files: take one in with the system picker, give one out with the share sheet.
-// Both pass through the cache, and neither copy stays there.
+// The user's files: take one in with the system picker, give one out with the save dialog (Android) or the share
+// sheet (iOS). Both pass through the cache, and neither copy stays there.
 
 /** The app that got a shared file may still be reading it when the share sheet closes. */
 const KEEP_SHARED_MS = 10 * 60 * 1000;
@@ -50,18 +51,28 @@ export async function pickFile(): Promise<Picked | null> {
 }
 
 /**
- * Opens the share sheet with a file of these bytes. Gives back false when the user closed the sheet and the phone
- * says so. iOS says so; Android never does, so there it is always true.
+ * Gives the user a file of these bytes. true only when banki knows it left the app:
+ * - Android: the system's save dialog, then the file is written and read back (modules/save-file).
+ * - iOS: the share sheet, which says when the user closed it.
+ * false when the user closed either one. Throws when the file could not be written.
  */
-export async function shareFile(name: string, bytes: Uint8Array): Promise<boolean> {
+export async function saveFile(name: string, bytes: Uint8Array): Promise<boolean> {
   const dir = new Directory(shareDir(), String(Date.now()));
   dir.create({ intermediates: true });
   const file = new File(dir, name);
-  await file.write(bytes);
-  let sent = true;
-  if (Platform.OS === "ios") sent = (await Share.share({ url: file.uri })).action !== Share.dismissedAction;
-  else await Sharing.shareAsync(file.uri, { mimeType: "application/octet-stream", dialogTitle: name });
-  if (sent) setTimeout(() => remove(dir), KEEP_SHARED_MS);
-  else remove(dir);
-  return sent;
+  let shared = false;
+  try {
+    await file.write(bytes);
+    if (Platform.OS !== "ios") return await saveAsync(file.uri, name);
+    shared = (await Share.share({ url: file.uri })).action !== Share.dismissedAction;
+    return shared;
+  } catch (e) {
+    // A full disk gets its own line, as in the database.
+    if (e instanceof Error && e.message.includes("ENOSPC")) throw new OutOfRoom();
+    throw e;
+  } finally {
+    // The app that got a shared file may still be reading it. Every other copy can go at once.
+    if (shared) setTimeout(() => remove(dir), KEEP_SHARED_MS);
+    else remove(dir);
+  }
 }

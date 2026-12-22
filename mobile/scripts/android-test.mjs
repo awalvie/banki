@@ -3,6 +3,7 @@
 // Run it inside `nix develop .#android`. PORT picks another emulator port.
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -17,7 +18,8 @@ const serial = `emulator-${port}`;
 if (!existsSync(apk)) throw new Error("No APK. Build it first: just android-release x86_64");
 
 const work = mkdtempSync(join(tmpdir(), "banki-android-"));
-const env = { ...process.env, ANDROID_AVD_HOME: join(work, "avd"), PHONE_DIR: work };
+// An adb server of its own, so the script can stop it and touches nobody else's.
+const env = { ...process.env, ANDROID_AVD_HOME: join(work, "avd"), ANDROID_ADB_SERVER_PORT: String(port + 1000), PHONE_DIR: work };
 mkdirSync(env.ANDROID_AVD_HOME);
 rmSync(shots, { recursive: true, force: true });
 mkdirSync(shots, { recursive: true });
@@ -86,8 +88,8 @@ const push = (from, name) => {
   adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", `file:///sdcard/Download/${name}`);
 };
 
-/** In the system's file picker: find the file in Downloads and take it. */
-function pick(name) {
+/** Go to Downloads in the system's file picker or save dialog. */
+function openDownloads() {
   waitFor(/^(Show roots|Recent|Downloads)$/);
   if (!find("Files in Downloads")) {
     tap("Show roots");
@@ -96,19 +98,47 @@ function pick(name) {
     tap("Downloads");
     sleep(800);
   }
+}
+
+/** In the system's file picker: find the file in Downloads and take it. */
+function pick(name) {
+  openDownloads();
   // The list may be longer than the screen.
-  for (let i = 0; i < 5 && !find(name); i++) {
+  for (let i = 0; i < 6 && !find(name); i++) {
     adb("shell", "input", "swipe", "540", "1800", "540", "700", "300");
     sleep(800);
   }
   tap(name);
 }
 
-/** The newest file of this kind that the app gave to the share sheet. */
-function pullShared(extension, to) {
-  const path = adb("shell", `ls -t ${DATA}/cache/share/*/*.${extension} | head -1`).trim();
-  if (!path) throw new Error(`No shared .${extension} file.`);
-  adb("pull", path, to);
+/** In the system's save dialog: keep the name and save in Downloads. */
+function save() {
+  openDownloads();
+  tap(/^save$/i);
+}
+
+/** Closes the save dialog without saving. Back goes up a folder first, so it may take more than one. */
+function closeDialog() {
+  waitFor(/^save$/i);
+  for (let i = 0; i < 5 && find(/^(Show roots|save)$/i); i++) {
+    back();
+    sleep(1000);
+  }
+}
+
+const downloads = () => adb("shell", "ls -1 /sdcard/Download").split("\n").map((n) => n.trim()).filter(Boolean);
+
+/** Remembers what is in Downloads. The function it gives back names the files that came after. */
+function watchDownloads() {
+  const before = new Set(downloads());
+  return () => downloads().filter((n) => !before.has(n));
+}
+
+/** The one new file, as a path on the phone. */
+function newFile(added, extension) {
+  const names = added();
+  if (names.length !== 1 || !names[0].endsWith(`.${extension}`)) throw new Error(`Expected one new .${extension} file, got: ${names.join(", ") || "none"}`);
+  return `/sdcard/Download/${names[0]}`;
 }
 
 const start = () => adb("shell", "am", "start", "-W", "-n", `${PACKAGE}/.MainActivity`);
@@ -143,6 +173,11 @@ function cleanUp() {
       // Gone already.
     }
   }
+  try {
+    run("adb", ["kill-server"]);
+  } catch {
+    // Not running.
+  }
   rmSync(work, { recursive: true, force: true });
 }
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => (cleanUp(), process.exit(1)));
@@ -151,7 +186,10 @@ try {
   console.log("making fixtures");
   webStep("fixtures");
 
-  if (run("adb", ["devices"]).toString().includes(serial)) throw new Error(`${serial} is in use. Set PORT to another even number.`);
+  await new Promise((free, taken) => {
+    const probe = createServer().once("error", () => taken(new Error(`Port ${port} is in use. Set PORT to another even number.`)));
+    probe.listen(port, "127.0.0.1", () => probe.close(free));
+  });
   run("avdmanager", ["create", "avd", "-n", "banki", "-k", "system-images;android-36;default;x86_64", "-d", "pixel_6"], { input: "no\n" });
   emulator = spawn("emulator", ["-avd", "banki", "-port", String(port), "-no-window", "-no-audio", "-no-snapshot", "-no-boot-anim", "-gpu", "swiftshader_indirect"], { env, stdio: "ignore", detached: true });
   console.log("booting", serial);
@@ -188,7 +226,7 @@ try {
   tap("Try another file");
   pick("big.apkg");
   // The screen is never still while the count runs, so it cannot be read: tap where Cancel is (pixel_6, 1080x2400).
-  sleep(1000);
+  sleep(2500);
   screencap(join(shots, "working-cancel.png"));
   tapAt({ x: 540, y: 1080 });
   waitFor("Add an Anki deck");
@@ -208,6 +246,37 @@ try {
   shot("import-result-big");
   // The dot on Backup shows: there are decks and no backup.
   waitFor("Backup, not saved yet");
+
+  // A big collection: back it up, export it and restore it. Each shows that it works on it, and says how long.
+  const timed = (what, button, done) => {
+    const { x, y } = waitFor(button);
+    const from = Date.now();
+    // Tap and shoot in one command on the phone: the work may be done in a second.
+    adb("shell", `input tap ${Math.round(x)} ${Math.round(y)}; for i in 1 2 3; do screencap -p /sdcard/working-$i.png; done`);
+    for (const i of [1, 2, 3]) adb("pull", `/sdcard/working-${i}.png`, join(shots, `working-${what}-${i}.png`));
+    done();
+    console.log(`big ${what}: ${Math.round((Date.now() - from) / 1000)} s with the dialog and the screen reads`);
+  };
+  const big = watchDownloads();
+  tap(/^Backup/);
+  timed("backup", "Back up everything", () => {
+    waitFor(/^save$/i, 300_000);
+    save();
+    waitFor("Backup saved.", 120_000);
+  });
+  const bigBackup = newFile(big, "banki");
+  tap("Decks");
+  tap("Big deck");
+  tap("Deck menu");
+  timed("export", "Export to Anki", () => {
+    waitFor(/^save$/i, 300_000);
+    save();
+    waitFor("Exported Big deck.", 120_000);
+  });
+  tap("Decks");
+  restoreFile(bigBackup.split("/").pop());
+  timed("restore", "Restore", () => waitFor("Backup restored.", 600_000));
+  for (const n of big()) adb("shell", `rm '/sdcard/Download/${n}'`);
 
   // Start again, so the shots that follow hold the decks of the fixtures.
   stop();
@@ -251,26 +320,48 @@ try {
   tap("Deck menu");
   waitFor("Export to Anki");
   shot("deck-menu");
+  // A closed save dialog saves nothing and says nothing.
+  const exported = watchDownloads();
   tap("Export to Anki");
-  sleep(2500);
-  shot("share-export");
-  back();
+  waitFor(/^save$/i);
+  shot("save-export");
+  closeDialog();
+  waitFor("Export to Anki");
+  sleep(1500);
+  if (find(/^Exported /) || exported().length) throw new Error("A closed dialog must not export.");
+  tap("Export to Anki");
+  save();
   waitFor("Exported Norsk ord.");
   screencap(join(shots, "exported-toast.png"));
-  pullShared("apkg", join(work, "phone.apkg"));
+  adb("pull", newFile(exported, "apkg"), join(work, "phone.apkg"));
   tap("Decks");
 
+  const backedUp = watchDownloads();
   tap(/^Backup/);
   waitFor("Back up everything");
   shot("backup");
   tap("Back up everything");
-  sleep(2500);
-  shot("share-backup");
+  waitFor(/^save$/i);
+  shot("save-backup");
+  closeDialog();
+  waitFor(/^No backup yet\./);
+  sleep(1500);
+  if (find("Backup saved.") || backedUp().length) throw new Error("A closed dialog must not make a backup.");
   back();
+  // The dot stays.
+  waitFor("Backup, not saved yet");
+  shot("backup-cancelled");
+  console.log("a closed dialog saves nothing and says nothing");
+
+  tap(/^Backup/);
+  tap("Back up everything");
+  save();
   waitFor("Backup saved.");
   screencap(join(shots, "saved-toast.png"));
-  pullShared("banki", join(work, "phone.banki"));
-  push(join(work, "phone.banki"), "phone.banki");
+  if (find("Backup, not saved yet")) throw new Error("The dot must be gone after a saved backup.");
+  const saved = newFile(backedUp, "banki");
+  const name = saved.split("/").pop();
+  adb("pull", saved, join(work, "phone.banki"));
   tap(/^Backup/);
   waitFor(/^Last backup: /);
   shot("backup-after");
@@ -279,7 +370,7 @@ try {
   // A deck added after the backup is gone after the restore.
   importFile("media.apkg");
   waitFor(/(is|are) in\.$/);
-  restoreFile("phone.banki");
+  restoreFile(name);
   shot("restore-confirm");
   tap("Restore");
   waitFor("Backup restored.");

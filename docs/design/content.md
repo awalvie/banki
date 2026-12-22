@@ -262,5 +262,6 @@ The phone app uses the words above. It differs only here.
 
 - A fault inside banki during an import: **Something went wrong in banki.** "Your file is fine. Close banki and open it again." _(new)_
 - Import box: always "Add an Anki deck".
-- Android does not say when the share sheet was closed with nothing picked. banki still shows "Backup saved." or "Exported Norsk ord." there. iOS says it, so there banki shows nothing.
-- Not in the phone app yet: **Start a new deck**, **New deck**, the theme button, the card list, and the other deck menu items. The deck menu holds **Export to Anki** only.
+- While a backup, a restore or an export runs, a spinner shows with: "Backing up…" _(new)_, "Restoring…" or "Exporting Norsk ord…" _(new)_
+- A closed save dialog (Android) or share sheet (iOS) says nothing and changes nothing. "Backup saved." shows only after the file is written.
+- Not in the phone app yet: **Start a new deck**, **New deck**, the theme button, the card list, **Paste a list or open a CSV**, and the other deck menu items. The deck menu holds **Export to Anki** only.

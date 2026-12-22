@@ -4,6 +4,7 @@ import { isSqlite, NotABackup } from "../../app/src/engine";
 import { restoreError, type RestoreFailure } from "../../app/src/shell/backup-text";
 import { logUnexpected } from "../../app/src/shell/failed";
 import { noteRestored } from "./backup-state";
+import { Busy, painted } from "./busy";
 import { useEngine } from "./engine-context";
 import { pickFile } from "./files";
 import { SheetText } from "./sheet";
@@ -54,8 +55,7 @@ export function useRestore(onRestored: () => void) {
       if (!picked || busy) return;
       setBusy(true);
       try {
-        // The button shows "Restoring…" before the work starts.
-        await new Promise((done) => setTimeout(done, 0));
+        await painted();
         await restore(picked);
         noteRestored();
         setPicked(null);
@@ -75,12 +75,13 @@ export type Restore = ReturnType<typeof useRestore>;
 
 /** The question before a restore replaces the data, as the body of a sheet. */
 export function RestoreConfirm({ restore }: { restore: Restore }) {
+  if (restore.busy) return <Busy line="Restoring…" />;
   return (
     <>
       <SheetText>This replaces what is here now.</SheetText>
       <ButtonRow>
-        <Pill primary={false} label="Cancel" disabled={restore.busy} onPress={restore.clear} style={{ flex: 1 }} />
-        <Pill label={restore.busy ? "Restoring…" : "Restore"} disabled={restore.busy} onPress={() => void restore.confirm()} style={{ flex: 1 }} />
+        <Pill primary={false} label="Cancel" onPress={restore.clear} style={{ flex: 1 }} />
+        <Pill label="Restore" onPress={() => void restore.confirm()} style={{ flex: 1 }} />
       </ButtonRow>
     </>
   );

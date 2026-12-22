@@ -93,7 +93,7 @@ banki on phones runs the same engine as the web app (see ADR 0001). Android come
 - **The engine is shared, not copied.** It runs on the phone as it is. Only the store under it changes.
 - **Store: expo-sqlite.** A small `ExpoStore` gives the engine `run`, `all`, `batch` (an exclusive transaction) and `close`. Import and backup open a second SQLite in memory, as on the web. The data is one SQLite file in the app's own storage. It stays until the app is removed.
 - **Card faces in one DOM component** (`'use dom'`). Anki cards are HTML and CSS, so they need a web view. The same sanitizing as on the web runs there. The rest of the app is native.
-- **Files:** import with the system file picker; backup with the share sheet. The backup file is the same as on the web, so it moves between phone and browser.
+- **Files:** import with the system file picker; backup and export with the system save dialog (Android) or the share sheet (iOS). The backup file is the same as on the web, so it moves between phone and browser.
 - **Build on Linux with nix.** The flake gives the Android SDK, NDK and JDK. Local Gradle builds, no Expo cloud account.
 - **Ship:** a signed APK on GitHub Releases first. Play and F-Droid later.
 

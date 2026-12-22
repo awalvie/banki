@@ -5,8 +5,9 @@ import { flatDecks, type DeckNode } from "../../../../app/src/engine";
 import { failedLine } from "../../../../app/src/shell/failed";
 import { apkgFileName, deckLine } from "../../../../app/src/shell/format";
 import { BandLine, BandTitle } from "../../../src/band-text";
+import { Busy, painted } from "../../../src/busy";
 import { useEngine } from "../../../src/engine-context";
-import { shareFile } from "../../../src/files";
+import { saveFile } from "../../../src/files";
 import { IconBack, IconDots } from "../../../src/icons";
 import { Band } from "../../../src/scene";
 import { Sheet } from "../../../src/sheet";
@@ -30,10 +31,10 @@ export default function Deck() {
     if (!engine || busy) return;
     setBusy(true);
     try {
-      await new Promise((done) => setTimeout(done, 0));
-      const sent = await shareFile(apkgFileName(deck.name), await engine.exportApkg(deck.id));
+      await painted();
+      if (!(await saveFile(apkgFileName(deck.name), await engine.exportApkg(deck.id)))) return;
       setMenu(false);
-      if (sent) toast(`Exported ${deck.name}.`);
+      toast(`Exported ${deck.name}.`);
     } catch (e) {
       console.error(e);
       setMenu(false);
@@ -70,10 +71,14 @@ export default function Deck() {
       <View style={{ paddingTop: s.space6, paddingHorizontal: s.space4 }}>
         <Pill label="Study" onPress={() => router.push({ pathname: "/review", params: { deck: String(deck.id) } })} />
       </View>
-      <Sheet open={menu} title={deck.name} onClose={() => setMenu(false)}>
-        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void exportDeck(deck)} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent", opacity: busy ? 0.45 : 1 })}>
-          <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>Export to Anki</Text>
-        </Pressable>
+      <Sheet open={menu} title={deck.name} onClose={() => !busy && setMenu(false)}>
+        {busy ? (
+          <Busy line={`Exporting ${deck.name}…`} />
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => void exportDeck(deck)} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent" })}>
+            <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>Export to Anki</Text>
+          </Pressable>
+        )}
       </Sheet>
     </ScrollView>
   );
