@@ -1,4 +1,5 @@
 import { sha1 } from "../crypto";
+import { toStudyTime } from "../day";
 import { zipSync } from "fflate";
 import { fieldAddresses, mediaKeptBy, mediaKeptByFields } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
@@ -117,8 +118,8 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
     // The day clock. Review days count from `crt`. It is set to the rollover hour of the day before the oldest date the cards need,
     // so no day number is negative (`days_elapsed` is at least 0, `rslib/src/scheduler/timing.rs` L69-81).
     const creationOffset = new Date(now).getTimezoneOffset();
-    // An hour of slack: a due date that the reader made with another UTC offset (summer time) is up to an hour early.
-    const localDay = (ms: number) => Math.floor((ms - creationOffset * 60_000 - (ROLLOVER - 1) * HOUR) / DAY);
+    // The study day of a moment, by the clock of that moment (`day.ts`). So summer time needs no slack.
+    const localDay = (ms: number) => Math.floor(toStudyTime(ms) / DAY);
     const dates = cards.flatMap((c) => (c.state === "new" ? [] : [c.due, c.last_review].filter((t): t is number => t !== null)));
     // A loop, not `Math.min(...dates)`: a spread of a big deck's dates overflows the stack.
     let oldest = now;

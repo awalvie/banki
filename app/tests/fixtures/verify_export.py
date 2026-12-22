@@ -7,6 +7,7 @@ the same fields and templates, and render the same question and answer for each 
 An export of cards made in banki (`made.*`) must hold Anki's own "Basic (and reversed card)" for the two-way note, show on
 each card what banki shows, and carry the picture added in banki.
 An export after study ahead (`ahead.*`) must hold the early review as Anki logs one.
+An export of cards due around 4 am (`early.*`) must have each on banki's day.
 An export after moves (`moved.*`) is compared with the deck of each card in banki, and a difference fails the run.
 """
 
@@ -139,6 +140,18 @@ def compare_ahead(col, path):
     print(f"an early review as Anki's own filtered row, due in {days} days: 1 card")
 
 
+def compare_early(col, path):
+    """Cards due around 4 am: Anki has each on the day banki has it."""
+    want = dict(json.loads(Path(path).with_suffix(".json").read_text()))
+    have = {}
+    for cid in col.find_cards(""):
+        card = col.get_card(cid)
+        have[card.note().fields[0]] = card.due - col.sched.today
+    if have != want:
+        sys.exit(f"FAIL: due days differ from banki.\nAnki:  {have}\nbanki: {want}")
+    print(f"each card due on the day banki has it, also around 4 am: {len(want)} cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -152,6 +165,8 @@ def check(path):
             compare_made(col, path)
         if kind == "ahead":
             compare_ahead(col, path)
+        if kind == "early":
+            compare_early(col, path)
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})

@@ -21,7 +21,7 @@ const setup = async (time: Clock = clock) => {
 
 /**
  * Everything a deck holds, without the ids that differ between two banki databases.
- * A review date is a whole Anki day, so the hour is not compared: the file's own summer time offset and the offset of the export day can differ by an hour.
+ * A review date is a whole Anki day, so the hour is not compared.
  */
 const snapshot = async (store: Store) => ({
   decks: await store.all("SELECT d.name, (SELECT p.name FROM deck p WHERE p.id = d.parent_id) AS parent FROM live_deck d ORDER BY d.name"),
@@ -123,6 +123,7 @@ describe("export: a deck as an Anki package", () => {
     await writeMoved(dir);
     await writeMade(dir);
     await writeAhead(dir);
+    await writeEarly(dir);
   });
 });
 
@@ -183,6 +184,30 @@ async function writeAhead(dir: string) {
   const [{ due }] = await store.all<{ due: number }>("SELECT due FROM card WHERE id = ?", [card.id]);
   writeFileSync(`${dir}/ahead.Norsk.apkg`, await engine.exportApkg(deck.id));
   writeFileSync(`${dir}/ahead.Norsk.json`, JSON.stringify({ days: daysAhead(due, now) }));
+}
+
+/**
+ * Cards due at 03:30 and at 04:00, in winter and in summer time: the study day changes at 4. Beside the package
+ * goes how many days ahead banki has each one, for the check in Anki.
+ */
+async function writeEarly(dir: string) {
+  const now = dayStart(Date.now()) + 8 * 3_600_000;
+  const { engine, store } = await setup({ now: () => now });
+  const deck = await engine.createDeck("Norsk ord");
+  const want: [front: string, days: number][] = [];
+  for (const ahead of [20, 110, 200, 290]) {
+    for (const [hour, minute] of [[3, 30], [4, 0]]) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + ahead);
+      date.setHours(hour, minute, 0, 0);
+      const front = `${ahead} days at ${hour}:${minute}`;
+      const card = await engine.addCard(deck.id, { front, back: "x" });
+      await store.run("UPDATE card SET state = 'review', due = ?, stability = 10, difficulty = 5, reps = 3, last_review = ? WHERE id = ?", [date.getTime(), now - 86_400_000, card.id]);
+      want.push([front, daysAhead(date.getTime(), now)]);
+    }
+  }
+  writeFileSync(`${dir}/early.Norsk.apkg`, await engine.exportApkg(deck.id));
+  writeFileSync(`${dir}/early.Norsk.json`, JSON.stringify(want));
 }
 
 describe("export: review rows keep their meaning", () => {
