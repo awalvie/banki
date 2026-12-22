@@ -3,6 +3,7 @@ import { DropZone, FileTrigger, type DropZoneProps } from "react-aria-components
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { Band } from "./Band";
+import { Clamp } from "./clamp";
 import { cardCount, formatCount, pathLabel } from "./format";
 import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL } from "./import-text";
 import { useEngine } from "./engine-context";
@@ -153,7 +154,7 @@ export function ImportedScreen() {
       <h1 className="bk-h1 bk-arrive-name">
         {first && <span className="bk-arrive-emoji" aria-hidden="true">{(study ?? first).emoji}</span>}
         {only ? (
-          <span><span className="bk-clamp" title={pathLabel(only.name)}>{pathLabel(only.name)}</span> {update ? "updated" : "is in"}.</span>
+          <span><Clamp text={pathLabel(only.name)} /> {update ? "updated" : "is in"}.</span>
         ) : (
           <span>{title}</span>
         )}

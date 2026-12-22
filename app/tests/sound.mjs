@@ -237,6 +237,28 @@ export async function soundSteps({ base, step, shots }) {
     await shoot('editor-plain-http');
     step('on plain http the box says why it cannot record');
 
+    // A long file name, saved: the editor stays as wide as the window.
+    const long = path.join(dir, `${'the-word-as-a-friend-from-Bergen-says-it-'.repeat(3)}slowly.wav`);
+    fs.writeFileSync(long, tone(1));
+    await click('[role=dialog] button', 'Choose a file');
+    await (await page.$('[role=dialog] [data-side=front] .bk-rec input[type=file]')).uploadFile(long);
+    await has('[data-side=front] .bk-snd');
+    await page.type('[data-side=front] textarea', 'huske');
+    await page.type('[data-side=back] textarea', 'to remember');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('Enter');
+    await page.keyboard.up('Control');
+    await until('saved', () => !document.querySelector('[role=dialog]'));
+    await click('.bk-cardrow', 'huske');
+    await has('[data-side=front] .bk-snd');
+    await sleep(600);
+    const save = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent === 'Save').getBoundingClientRect();
+      return { left: r.left, right: r.right, window: innerWidth };
+    });
+    assert.ok(save.left >= 0 && save.right <= save.window, `Save stands inside the window: ${JSON.stringify(save)}`);
+    step('a sound with a long name keeps Save inside the window');
+
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

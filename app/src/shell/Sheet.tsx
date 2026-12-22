@@ -27,7 +27,7 @@ function FirstFocus() {
 }
 
 /**
- * A long form keeps its buttons at the bottom of the sheet, and a field with focus stays above them. A row that
+ * A long form keeps its buttons at the bottom of the sheet or dialog, and a field with focus stays above them. A row that
  * would take more than a third of the screen (large text, say) scrolls with the rest.
  */
 function useStuckActions() {
@@ -105,7 +105,7 @@ export function Sheet({ isOpen, onClose, title, alert = false, hideTitle = false
   }
   return (
     <ModalOverlay isOpen={isOpen} onOpenChange={(open) => !open && onClose()} isDismissable className="bk-overlay">
-      <Modal className={`bk-modal${alert ? " is-small" : ""}`}>
+      <Modal ref={sheet} className={`bk-modal${alert ? " is-small" : ""}`}>
         <Dialog role={alert ? "alertdialog" : "dialog"} className="bk-dialog" aria-label={title}>
           <Heading slot="title" className={hideTitle ? "bk-sr" : "bk-dialog-title"}>{title}</Heading>
           {children}

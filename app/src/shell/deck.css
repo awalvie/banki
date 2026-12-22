@@ -4,6 +4,11 @@
   color: var(--text); text-decoration: none; font: 700 var(--text-sm) / 1 var(--font-display); outline: none;
 }
 
+/* A deck's long name takes one line. */
+.bk-back { max-width: 100%; }
+.bk-back svg { flex: none; }
+.bk-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--leading); }
+
 .bk-back + .bk-deck-title { margin-top: var(--space-4); }
 
 .bk-deck-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
@@ -132,7 +137,9 @@
 
 .bk-selbar { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
 
-.bk-selbar-count { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); }
+.bk-selbar-count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); }
+/* With large text, "Select all" goes under the count. Neither breaks in two. */
+.bk-selbar-n, .bk-selbar-count .bk-textaction { white-space: nowrap; }
 
 .bk-selbar-count .bk-search-clear { width: var(--control-h-sm); height: var(--control-h-sm); background: var(--bg-sunk); color: var(--text); }
 

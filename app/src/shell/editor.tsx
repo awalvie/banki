@@ -517,6 +517,8 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
     return (
       <div key={name} className="bk-side" data-side={name}>
         {/* The button is outside the TextField, which would give its value to the file input too. */}
+        {/* About the front: it sits on the line of its label, for both kinds of card. */}
+        {first && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened[name].formatted)} onOpen={openCard} />}
         <div className="bk-input">
           <TextField className="bk-field" value={value} onChange={setText(name)} onBlur={leftField(name)} autoFocus={first} isInvalid={invalid}>
             <Label>{label}</Label>
@@ -540,7 +542,6 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
         )}
         {opened[name].formatted && <AsShown label={label} source={field.cloze ? markedBlanks(value) : value} />}
         {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}
-        {first && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened[name].formatted)} onOpen={openCard} />}
       </div>
     );
   };

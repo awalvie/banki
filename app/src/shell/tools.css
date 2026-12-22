@@ -10,13 +10,13 @@
 .bk-choice-name { font: 700 var(--text-md) / 1.2 var(--font-display); }
 
 /*
- * It hangs under the front field, on the line of the Back label and in the gap above it. So it moves nothing
- * when it comes.
+ * It stands on the line of the Front label, at the right, for both kinds of card. So it moves nothing when it
+ * comes.
  */
 .bk-side:has(> .bk-same) { position: relative; }
-.bk-same { position: absolute; z-index: 1; right: 0; top: 100%; height: var(--hit-min); pointer-events: none; }
+.bk-same { position: absolute; z-index: 1; right: 0; top: calc(-1 * var(--space-3)); height: var(--hit-min); pointer-events: none; }
 /* The words sit on the line of the label. The room to press goes a little into the field under it. */
-.bk-same a { display: flex; align-items: flex-start; height: 100%; padding-top: var(--space-4); color: var(--text-muted); font-size: var(--text-sm); line-height: 1; white-space: nowrap; text-underline-offset: 4px; pointer-events: auto; }
+.bk-same a { display: flex; align-items: flex-start; height: 100%; padding-top: var(--space-3); color: var(--text-muted); font-size: var(--text-sm); line-height: 1; white-space: nowrap; text-underline-offset: 4px; pointer-events: auto; }
 
 .bk-changes { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .bk-changes li { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); overflow-wrap: anywhere; font-size: var(--text-sm); }

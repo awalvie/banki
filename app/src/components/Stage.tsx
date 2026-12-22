@@ -35,20 +35,24 @@ const evenAt = (u: number): [number, number] => {
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const SCENE_DOTS = Array.from({ length: 15 }, (_, i) => evenAt(i / 14));
 
+/** A path dot under the sun is out of sight by day. The crescent would let it show, so at night it is not drawn. */
+const dotOpacity = (base: number, covered: boolean) => (covered ? `calc(${base} * (1 - var(--orb-moon)))` : base);
+
 /** The wide-window scene. `sunDown` lets the sun go down behind the hills. */
 function Scene({ progress, sunDown }: { progress: number; sunDown: boolean }) {
   const [x, y] = evenAt(clamp(progress));
   const done = clamp(progress) * (SCENE_DOTS.length - 1) + 0.001;
+  const sunY = sunDown ? y + 140 : y;
   return (
     <svg className="bk-scene" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
       <g filter="url(#hand)">
         <rect x="-100" y="-100" width="1800" height="1000" style={{ fill: "var(--n-sky)" }} />
         <g style={{ fill: "var(--n-dot)" }}>
           {SCENE_DOTS.map(([cx, cy], i) => (
-            <circle key={i} cx={cx} cy={cy} r={i <= done ? 9 : 7} opacity={i <= done ? 0.95 : 0.3} />
+            <circle key={i} cx={cx} cy={cy} r={i <= done ? 9 : 7} style={{ opacity: dotOpacity(i <= done ? 0.95 : 0.3, Math.hypot(cx - x, cy - sunY) < 55) }} />
           ))}
         </g>
-        <Sun x={x} y={sunDown ? y + 140 : y} r={46} cut={{ dx: 30, dy: -18, r: 44 }} className="bk-scene-sun" />
+        <Sun x={x} y={sunY} r={46} cut={{ dx: 30, dy: -18, r: 44 }} className="bk-scene-sun" />
         <g transform="scale(1.3333 1)">
           <path d="M-90 640C100 560 200 500 300 498c70-2 120 50 190 82 120 56 240 14 340-52 60-40 110-30 160 20 80 80 180 70 290 48v300H-90z" style={{ fill: "var(--n-far)" }} />
           <path d="M520 860c120-130 220-180 300-180 60 0 110 40 180 66 90 34 180 20 260-4v140z" style={{ fill: "var(--n-near)" }} />
@@ -105,7 +109,7 @@ function SunStrip({ progress, sunDown }: { progress: number; sunDown: boolean })
         <svg className="bk-strip-dots" viewBox="0 0 600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
           <g filter="url(#hand-sm)" style={{ fill: "var(--n-dot)" }}>
             {STRIP_PATH.map(([cx, cy], i) => (
-              <circle key={i} cx={cx} cy={cy} r={i <= done ? 6 : 4.5} opacity={i <= done ? 0.95 : 0.55} />
+              <circle key={i} cx={cx} cy={cy} r={i <= done ? 6 : 4.5} style={{ opacity: dotOpacity(i <= done ? 0.95 : 0.55, !sunDown && Math.hypot(cx - x, cy - y) < 30) }} />
             ))}
           </g>
         </svg>

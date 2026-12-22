@@ -16,7 +16,3 @@
 :root[data-theme="dark"] .bk-blank-hint { background: var(--bg-sunk); }
 .bk-blank-hint:focus { box-shadow: inset 0 0 0 2px var(--focus); }
 .bk-blank-list .bk-blank-remove { flex: none; margin-left: auto; }
-
-/* With blanks under the field there is no label on the line of "Already in this deck": it takes its own room. */
-.bk-side:has(.bk-blank-list) .bk-same { position: static; height: auto; }
-.bk-side:has(.bk-blank-list) .bk-same a { height: auto; min-height: var(--hit-min); padding: 0; align-items: center; }

@@ -115,7 +115,7 @@ describe("the card editor", () => {
   it("keeps the source of a field with formatting, and says so once", async () => {
     await show(card({ front: "<b>a</b>", back: '<i>b <img src="hus.png" alt="hus"> c</i>' }));
     expect(areas().map((a) => a.value)).toEqual(["<b>a</b>", '<i>b <img src="hus.png" alt="hus"> c</i>']);
-    expect(document.body.textContent!.split("This card has formatting. Keep the tags to keep it.")).toHaveLength(2);
+    expect(document.body.textContent!.split("Keep the <…> marks to keep the formatting.")).toHaveLength(2);
     // Each formatted side shows as on the card, and follows what you type.
     const shown = (side: string) => document.querySelector(`[aria-label="${side} as the card shows it"]`)!;
     expect(shown("Back").querySelector("img")).not.toBeNull();

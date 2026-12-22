@@ -4,7 +4,7 @@
 .bk-dz {
   position: relative; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; place-content: center; align-items: center;
   column-gap: var(--space-8); row-gap: var(--space-3); min-height: 260px; padding: var(--space-8);
-  background: var(--bg-sunk); border-radius: var(--radius-xl); text-align: center;
+  background: var(--bg-sunk); border-radius: var(--radius-xl); text-align: left;
   transition: background-color var(--dur) var(--ease);
   --control: var(--bg);
 }
@@ -71,8 +71,8 @@
 /* The strip spans the panel: centred items would shrink it to nothing. */
 .bk-arrive > .bk-strip { justify-self: stretch; margin-bottom: var(--space-4); }
 
-.bk-arrive-name { max-width: 100%; font-size: var(--text-2xl); display: flex; align-items: center; justify-content: center; }
-.bk-arrive-name > * { min-width: 0; }
+/* The emoji stands in the line, before the first word, so it stays by a title of two lines. */
+.bk-arrive-name { max-width: 100%; font-size: var(--text-2xl); }
 
 .bk-arrive-emoji { display: inline-block; margin-right: var(--space-3); font-size: 48px; line-height: 1; vertical-align: -0.08em; }
 
@@ -95,7 +95,7 @@
 
 .bk-arrive-note {
   margin: 0; display: flex; align-items: flex-start; justify-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
-  background: var(--bg); color: var(--text-muted); font-size: var(--text-sm); text-align: center;
+  background: var(--bg); color: var(--text-muted); font-size: var(--text-sm); text-align: left;
 }
 
 .bk-arrive-line { display: block; }
@@ -120,8 +120,8 @@
   .bk-dz-sub { align-self: auto; }
   .bk-bignums { gap: var(--space-5); }
   .bk-bignums dd { font-size: var(--text-2xl); }
-  .bk-arrive-emoji { margin: 0 0 var(--space-2); }
-  .bk-arrive-name { flex-direction: column; font-size: var(--text-xl); }
+  .bk-arrive-emoji { display: block; margin: 0 0 var(--space-2); }
+  .bk-arrive-name { font-size: var(--text-xl); }
   .bk-arrive .bk-actions { justify-self: stretch; }
   .bk-arrive .bk-strip-box { aspect-ratio: 5 / 2; }
   /* With a list of decks the drawing is lower, so Study now stays on the first screen. */

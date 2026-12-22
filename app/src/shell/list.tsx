@@ -1,11 +1,14 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { Button as RACButton, FileTrigger, Input, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextArea, TextField } from "react-aria-components";
+import { Button as RACButton, FileTrigger, Input, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { MAX_NAME, parseList, type AddedList, type CoverId, type EmojiId, type ParsedList, type SkipReason } from "../engine";
 import { Band } from "./Band";
 import { CardContent } from "./CardContent";
+import { Clamp } from "./clamp";
+import { DeckPath } from "./deck-path";
+import { MoveSheet } from "./deck-picker";
 import { useEngine } from "./engine-context";
 import { cardCount, formatCount, pathLabel } from "./format";
 import { keepOnDevice } from "./keep-on-device";
@@ -28,6 +31,7 @@ export const LIST_KEYS = defineKeys(
 
 const FILE_TYPES = [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"];
 const SHOWN_CARDS = 4;
+const NEW_DECK = "New deck";
 const SHOWN_SKIPPED = 100;
 const WHY: Record<SkipReason, string> = { "no-front": "no front", "no-back": "no back", header: "column names", comment: "a comment" };
 
@@ -88,13 +92,13 @@ type Done = { added: AddedList; name: string; emoji: EmojiId; cover: CoverId; is
 /** The result, laid out as the result of an Anki import. */
 function Added({ done, onUndo }: { done: Done; onUndo: () => void }) {
   const { added, skipped, deckId } = done.added;
-  const title = added === 0 ? `Nothing new for ${done.name}.` : done.isNew ? `${done.name} is in.` : `${done.name} has more cards.`;
+  const [before, after] = added === 0 ? ["Nothing new for ", "."] : ["", done.isNew ? " is in." : " has more cards."];
   const line = [added > 0 && `${cardCount(added)} added`, skipped > 0 && `${formatCount(skipped)} already there`].filter(Boolean).join(" · ");
   return (
     <Stage cover={done.cover} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
         <span className="bk-arrive-emoji" aria-hidden="true">{done.emoji}</span>
-        {title}
+        {before}<Clamp text={done.name} />{after}
       </h1>
       <p className="bk-kept" role="status">{line}</p>
       <div className="bk-actions is-center">
@@ -119,6 +123,7 @@ export function ListScreen() {
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
 
   const target = flat.find((d) => d.id === draft.deck);
   const name = deckName(draft, list);
@@ -199,21 +204,14 @@ export function ListScreen() {
 
         {!empty && list.cards.length > 0 && (
           <div className="bk-form bk-list-where">
-            <Select className="bk-field" selectedKey={target?.id ?? "new"} onSelectionChange={(key) => setDraft({ deck: key === "new" ? null : Number(key) })}>
-              <Label className="bk-label">Deck</Label>
-              <RACButton className="bk-select">
-                <SelectValue />
+            <div className="bk-field">
+              <span className="bk-label" aria-hidden="true">Deck</span>
+              <RACButton className="bk-select" aria-label={`Deck: ${target ? pathLabel(target.path) : NEW_DECK}`} aria-haspopup="dialog" onPress={() => setPicking(true)}>
+                {target ? <span><span aria-hidden="true">{target.emoji}</span><DeckPath text={pathLabel(target.path)} /></span> : <span>{NEW_DECK}</span>}
                 <IconCaret />
               </RACButton>
-              <Popover className="bk-pop is-select">
-                <ListBox className="bk-menu">
-                  <ListBoxItem id="new" className="bk-item">New deck</ListBoxItem>
-                  {flat.map((d) => (
-                    <ListBoxItem key={d.id} id={d.id} textValue={pathLabel(d.path)} className="bk-item">{d.emoji} {pathLabel(d.path)}</ListBoxItem>
-                  ))}
-                </ListBox>
-              </Popover>
-            </Select>
+            </div>
+            {picking && <MoveSheet title="Deck" decks={flat} top={NEW_DECK} onClose={() => setPicking(false)} onPick={(to) => { setPicking(false); setDraft({ deck: to?.id ?? null }); }} />}
             {!target && (
               <TextField className="bk-field" value={name} onChange={(typed) => setDraft({ name: typed })} maxLength={MAX_NAME} isInvalid={tried && unnamed}>
                 <Label>Name</Label>

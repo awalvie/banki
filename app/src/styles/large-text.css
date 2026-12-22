@@ -41,7 +41,8 @@
 
   /* Import result: nothing is cut, and each count sits under its name. */
   .bk-arrive-decks li { flex-direction: column; align-items: center; gap: 0; text-align: center; }
-  .bk-arrive-decks li > .bk-clamp, .bk-arrive-name .bk-clamp { display: inline; }
+  .bk-arrive-decks li > .bk-clamp { display: inline; }
+  .bk-arrive-name .bk-name { --lines: 0; }
 
   .bk-keys dl div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 }

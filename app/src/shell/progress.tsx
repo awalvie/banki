@@ -3,6 +3,7 @@ import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
 import { MIN_REVIEWS, type Progress } from "../engine";
 import { Band } from "./Band";
+import { DeckPath } from "./deck-path";
 import { MoveSheet } from "./deck-picker";
 import { Decks } from "./decks";
 import { useEngine } from "./engine-context";
@@ -141,14 +142,14 @@ export function ProgressScreen({ id }: { id?: number }) {
         {deck && (
           <a className="bk-back" href={href({ name: "deck", id: deck.id })}>
             <IconBack />
-            Deck
+            <span data-uicheck-user>{deck.name}</span>
           </a>
         )}
         <h1 className="bk-h1">Progress</h1>
         {flat.length > 0 && (
           <div className="bk-scope">
             <RACButton className="bk-select" aria-label={`Deck: ${deck ? pathLabel(deck.path) : ALL}`} aria-haspopup="dialog" onPress={() => setPicking(true)}>
-              {deck ? <span data-uicheck-user>{deck.emoji} {pathLabel(deck.path)}</span> : <span>{ALL}</span>}
+              {deck ? <span><span aria-hidden="true">{deck.emoji}</span><DeckPath text={pathLabel(deck.path)} /></span> : <span>{ALL}</span>}
               <IconCaret />
             </RACButton>
           </div>

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { previewText } from "./card-html";
+import { Clamp } from "./clamp";
 import { useEngine } from "./engine-context";
 import { nextDueLine, undoneText } from "./format";
 import { defineKeys, useKeys } from "./keys";
@@ -86,7 +87,7 @@ export function Done() {
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
       <div className="bk-done-main">
         <div className="bk-done-body">
-          <h1 className="bk-h1">{nothing || run.picked ? title : <><span className="bk-clamp" title={name}>{name}</span> {DONE_AFTER}</>}</h1>
+          <h1 className="bk-h1">{nothing || run.picked ? title : <><Clamp text={name} /> {DONE_AFTER}</>}</h1>
           {line && <p className="bk-sub">{line}</p>}
         </div>
         <div className="bk-actions is-center">

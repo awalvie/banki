@@ -2,8 +2,6 @@
 
 .bk-print-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
 .bk-print-bar a { min-width: 0; min-height: var(--hit-min); }
-.bk-print-bar a svg { flex: none; }
-.bk-print-bar a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--leading); }
 .bk-print-parts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .bk-print-parts p { flex: 1 0 100%; }
 
@@ -18,6 +16,11 @@
 .bk-sheet-table pre { white-space: pre-wrap; }
 .bk-sheet-table table { max-width: 100%; border-collapse: collapse; }
 .bk-sheet-table :is(ul, ol) { margin: 0; padding-left: var(--space-6); }
+
+/* A formula wider than its column, made to fit (print.tsx). */
+@media screen {
+  .bk-sheet-table math { zoom: var(--fit-screen, 1); }
+}
 
 /* A narrow screen: the back of a card stands under its front, not in two thin columns. Paper keeps the columns. */
 @media screen and (max-width: 759px) {

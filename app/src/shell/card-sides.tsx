@@ -75,10 +75,16 @@ export function CardSides({ card, answerShown, playable, Content, tools }: { car
           {answerShown ? <Rule /> : <div className="bk-reserve" aria-hidden="true"><Rule /></div>}
         </>
       ) : (
-        <Content className={`bk-word ${size}${playable ? "" : " bk-nope"}`} html={card.front} />
+        playable && <Content className={`bk-word ${size}`} html={card.front} />
       )}
       {card.kind !== "cloze" && tools?.front}
-      {!playable && <p className="bk-note">{NOT_SHOWN}</p>}
+      {/* A card banki cannot show: why, then its source, small and quiet. */}
+      {!playable && (
+        <>
+          <p className="bk-nope">{NOT_SHOWN}</p>
+          <Content className="bk-maths-source" html={card.front} />
+        </>
+      )}
       {playable && card.kind !== "cloze" && (
         // Before the flip this holds the answer's room, so the front does not move when the answer comes.
         <div className={answerShown ? "bk-shown" : "bk-reserve"} aria-hidden={!answerShown}>

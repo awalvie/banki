@@ -47,6 +47,7 @@
 .bk-ro-back { color: var(--text-muted); }
 
 /* A long deck name takes 2 lines at most. A short one stays in its sentence. */
+.bk-name { overflow-wrap: anywhere; }
 .bk-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%; vertical-align: bottom; overflow-wrap: anywhere; text-wrap: wrap; }
 
 /* A deck name inside a button: the name is cut, the words around it stay. */
@@ -229,15 +230,21 @@
 /* vaul hangs a block under the sheet. This sheet scrolls, so the block lay over its end and took the taps. */
 .bk-drawer.bk-sheet[data-vaul-drawer]::after { display: none; }
 
-/* A long form: its buttons stay at the bottom while the rest scrolls (see `useStuckActions` in Sheet.tsx). */
-.bk-sheet[data-stuck-actions] .bk-dialog-actions {
-  position: sticky; z-index: 2; bottom: calc(-1 * (var(--space-6) + env(safe-area-inset-bottom)));
-  margin: calc(-1 * var(--space-1)) calc(-1 * var(--gutter)) calc(-1 * (var(--space-3) + env(safe-area-inset-bottom)));
-  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--surface);
+/*
+ * A long form: its buttons stay at the bottom while the rest scrolls (see `useStuckActions` in Sheet.tsx). The same
+ * for a dialog and a sheet: --side and --end are the box's padding, --foot is the room under the stuck row.
+ */
+.bk-modal { --side: var(--space-8); --end: var(--space-8); --foot: var(--space-4); }
+.bk-drawer { --side: var(--gutter); --end: calc(var(--space-6) + env(safe-area-inset-bottom)); --foot: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+
+[data-stuck-actions] .bk-dialog-actions {
+  position: sticky; z-index: 2; bottom: calc(-1 * var(--end));
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--side)) calc(-1 * var(--foot));
+  padding: var(--space-3) var(--side) var(--foot); background: var(--surface);
 }
 
 /* What passes under the stuck row fades out. */
-.bk-sheet[data-stuck-actions] .bk-dialog-actions::before {
+[data-stuck-actions] .bk-dialog-actions::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--space-3); background: linear-gradient(transparent, var(--surface)); pointer-events: none;
 }
 
@@ -252,6 +259,10 @@
 /* Two buttons side by side have the same width. On a phone the grid below does it. */
 @media (min-width: 760px) {
   .bk-dialog-actions:not(.is-stack):has(> .btn:first-child:nth-last-child(2)) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; justify-self: end; }
+  /* A stuck row is as wide as the dialog, so that nothing shows beside it: its two buttons stand in two columns at the right. */
+  [data-stuck-actions] .bk-dialog-actions:not(.is-stack):has(> .btn:first-child:nth-last-child(2)) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(10rem, max-content)); width: auto; max-width: none; justify-self: stretch; }
+  [data-stuck-actions] .bk-dialog-actions:not(.is-stack) > .btn:first-child:nth-last-child(2) { grid-column: 2; }
+  [data-stuck-actions] .bk-dialog-actions:not(.is-stack) > .btn:first-child:nth-last-child(2) + .btn { grid-column: 3; }
 }
 
 .bk-grab { width: var(--space-12); height: 5px; border-radius: var(--radius-pill); background: var(--text-muted); opacity: 0.55; margin: 0 auto var(--space-2); }
@@ -271,7 +282,7 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-page { padding-top: var(--space-6); }
 
-.bk-modal { padding: var(--space-6); }
+.bk-modal { --side: var(--space-6); --end: var(--space-6); padding: var(--space-6); }
 
 
 .bk-h1 { font-size: 1.875rem; }
@@ -492,10 +503,8 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-cmd-item[data-selected="true"] { background: var(--bg-sunk); }
 .bk-cmd-item[data-disabled="true"] { color: var(--text-muted); cursor: default; }
 /* A sub-deck is three parts: parents, "›", name. The gap is the same on both sides of the "›". */
-.bk-cmd-label { display: flex; gap: var(--space-2); min-width: 0; }
-.bk-cmd-label > * { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-cmd-label > :first-child { flex: 0 1 auto; min-width: 0; }
-.bk-cmd-label > :last-child:not(:first-child) { max-width: 75%; }
+.bk-cmd-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; min-width: 0; padding-block: var(--space-1); line-height: var(--leading-tight); }
+.bk-cmd-parent { display: inline-block; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .bk-cmd-note { flex: none; font-size: var(--text-sm); color: var(--text-muted); }
 /* A card: the front, the back in quiet text, the deck. */
 .bk-cmd-card { justify-content: flex-start; }

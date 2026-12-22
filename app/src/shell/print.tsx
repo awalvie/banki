@@ -19,12 +19,25 @@ export const PRINT_AT_ONCE = 1000;
 /** The room for a formula in one column on paper, in CSS pixels: half of an A4 or Letter page, less the margins. */
 const COLUMN = 320;
 
+/** The smallest a formula gets on screen, as a share of its size: smaller is not read. Then it scrolls. */
+const SMALLEST = 0.7;
+
+type Formula = HTMLElement | MathMLElement;
+
+/** How wide a formula is at full size. */
+function fullWidth(math: Formula): number {
+  math.style.setProperty("zoom", "1");
+  math.style.width = "max-content";
+  const wide = math.getBoundingClientRect().width;
+  math.style.width = "";
+  math.style.removeProperty("zoom");
+  return wide;
+}
+
 /** A formula wider than its column would be cut on paper. It gets the size that makes it fit, for the print only. */
 function fitFormulas() {
-  for (const math of document.querySelectorAll<HTMLElement | MathMLElement>(".bk-sheet-table math")) {
-    math.style.width = "max-content";
-    const wide = math.getBoundingClientRect().width;
-    math.style.width = "";
+  for (const math of document.querySelectorAll<Formula>(".bk-sheet-table math")) {
+    const wide = fullWidth(math);
     if (wide > COLUMN) math.style.setProperty("--fit", String(COLUMN / wide));
   }
 }
@@ -68,8 +81,8 @@ export function PrintScreen({ id }: { id: number }) {
     return () => { live = false; };
   }, [engine, id]);
 
-  // A formula wider than its column scrolls on screen, as in Review, so the keyboard must reach it. Larger text or a
-  // turned phone can make one wide later.
+  // On screen, a formula wider than its column is made smaller, as on paper. Past the smallest size it scrolls, as in
+  // Review, so the keyboard must reach it. Larger text or a turned phone can make one wide later.
   useEffect(() => {
     const table = document.querySelector(".bk-sheet-table");
     if (!table) return;
@@ -77,7 +90,12 @@ export function PrintScreen({ id }: { id: number }) {
       for (const host of table.querySelectorAll<HTMLElement>(".bk-maths")) {
         const math = host.querySelector("math");
         const room = host.closest(".bk-sheet-table > tbody > tr > td > div")?.clientWidth ?? 0;
-        if (!host.matches(".bk-maths-block")) host.classList.toggle("bk-maths-wide", !!math && math.getBoundingClientRect().width > room + 1);
+        if (math) {
+          const wide = fullWidth(math);
+          const fit = wide > room && room > 0 ? Math.max(SMALLEST, room / wide) : 1;
+          math.style.setProperty("--fit-screen", String(fit));
+          if (!host.matches(".bk-maths-block")) host.classList.toggle("bk-maths-wide", wide * fit > room + 1);
+        }
         if (host.scrollWidth > host.clientWidth) host.tabIndex = 0;
         else host.removeAttribute("tabindex");
       }

@@ -130,7 +130,7 @@ All strings below are new. They were not in the design flow.
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
-- A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Images between its words show under the field. _(new)_
+- A card with formatting shows its tags. Under the field: "Keep the <…> marks to keep the formatting." Images between its words show under the field. _(new)_
 - Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused." / "Card unpaused." with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
 - Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused." ("1 card unpaused.") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused, so it stays out of review." _(new)_
@@ -227,7 +227,7 @@ All strings below are new.
 All strings below are new.
 
 - Import result with more than 3 decks: the first 3, one line each (name, then "3 cards"), then **and 28 more**.
-- Import result when banki can show no card of the file: title, then "2 cards banki can't show yet (kept for export)." and one button, **Back to decks** (main). No **Study now**.
+- Import result when banki can show no card of the file: title, then "2 cards banki can't show yet. An export keeps them." ("1 card banki can't show yet. An export keeps it.") and one button, **Back to decks** (main). No **Study now**.
 - Deck sub-line, when the deck has cards banki cannot show: "… · 2 banki can't show". "All done for today" shows only when the deck has a card that banki can show.
 - Done, for a deck with no card that banki can show: **Nothing to review here.**
 - Counts have a comma: "1,147 left", "1,147 due".
@@ -304,7 +304,7 @@ All strings below are new.
 All strings below are new. Web only.
 
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
-- Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has the back link **Deck**, to that deck.
+- Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has a back link to that deck, with the deck's name.
 - **How well you remember:** "87%", then "remembered, in 240 reviews of known cards in the last 30 days." An answer other than Again counts as remembered. Under 20 reviews: "Not enough reviews yet: 12 of the 20 needed, in the last 30 days."
 - **Coming:** "124 cards due in the next 30 days." Under the chart: "Today includes overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
 - **Where your cards are:** New · Learning · Known, under 21 days · Known, 21 days or more · Paused (only when there are some).
@@ -336,7 +336,7 @@ All strings below are new.
 
 - Deck menu item and dialog title: **Type and read aloud**. Buttons **Cancel** · **Save**
 - Switch: **Type the answer**. Two lists: **Read the front in** · **Read the back in**, with **Off** and the languages of the voices ("Norwegian Bokmål (Norway)", "British English"). Switch: **Play sound automatically** (reads each side, or plays its own sound file)
-- Line under the lists: "Only voices on this device, so card text stays here." With no such voice: "No voice here works offline. Sounds in cards still play." With no such voice and no saved language, the two lists are not there.
+- Line under the lists: "Only voices on this device, so card text stays here." With no such voice: "This device has no offline voice. Sounds in cards still play." With no such voice and no saved language, the two lists are not there.
 - A saved language with no voice here stays in its list as "French (no voice here)". Its side gets no button.
 - A sub-deck that has no options of its own: "Same as the deck above. A change is for this deck and its sub-decks."
 - Review, before the answer: field placeholder **Type the answer** (name for screen readers: "Your answer"), then **Show answer** with the key hint **Enter**. Sample: card "to look forward to", answer "å glede seg til".
@@ -432,4 +432,4 @@ All strings below are new. Sample: "Oslo is the capital of Norway.", hint "count
 - "The card for blank 2 goes when you save." · "The cards for blanks 2 and 3 go when you save." · Save with no blank: "Hide at least one word."
 - Toasts: "2 cards saved." ("1 card saved.") · "Card saved." · "Blank removed, with its card." · "2 blanks removed, with their cards.", both with **Undo**.
 - Edit card of an imported note: its own field names. Anki's "Text" and "Back Extra" are **Front** and **Note on the answer**.
-
+- Lists, search, CSV and print show a hint in brackets: "Oslo is the capital of [country]."

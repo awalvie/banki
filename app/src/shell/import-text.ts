@@ -50,7 +50,7 @@ export function importSummary({ decks, hasScheduling, update }: ImportResult) {
   const only = listed.length === 1 ? listed[0] : undefined;
   // The deck Study now opens: the first with a card to show. None when banki can show no card of the file.
   const study = listed.find((d) => d.cards > d.cannotShow);
-  const hiddenLine = hidden > 0 ? `${cardCount(hidden)} banki can't show yet (kept for export).` : null;
+  const hiddenLine = hidden > 0 ? `${cardCount(hidden)} banki can't show yet. An export keeps ${hidden === 1 ? "it" : "them"}.` : null;
   return {
     first: listed[0],
     study,
