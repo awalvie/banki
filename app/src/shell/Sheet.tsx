@@ -37,7 +37,16 @@ export function Sheet({ isOpen, onClose, title, alert = false, hideTitle = false
       <Drawer.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <Drawer.Portal>
           <Drawer.Overlay className="bk-overlay" />
-          <Drawer.Content tabIndex={-1} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => { e.preventDefault(); if (opener.current instanceof HTMLElement) opener.current.focus(); }} role={alert ? "alertdialog" : "dialog"}>
+          <Drawer.Content tabIndex={-1} className="bk-drawer bk-sheet" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} onEscapeKeyDown={(e) => {
+            // Esc in a list that is open over the sheet closes the list only.
+            if ((e.target as Element).closest(".bk-pop")) e.preventDefault();
+          }} onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            // A sheet that opened from this one (the deck menu) keeps the focus.
+            const now = document.activeElement?.closest('[role="dialog"], [role="alertdialog"]');
+            if (now && now !== e.target) return;
+            if (opener.current instanceof HTMLElement) opener.current.focus();
+          }} role={alert ? "alertdialog" : "dialog"}>
             <div className="bk-grab" />
             <Drawer.Title className={hideTitle ? "bk-sr" : "bk-dialog-title"}>{title}</Drawer.Title>
             {children}
