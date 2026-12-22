@@ -14,23 +14,29 @@ export default function Imported() {
   const router = useRouter();
   const { result } = useImport();
   if (!result) return <Redirect href="/" />;
-  const { first, only, title, deckLines, progressKept, notes } = importSummary(result);
+  const { first, study, only, title, deckLines, progressKept, hiddenLine, notes: allNotes } = importSummary(result);
+  // As on the web: with nothing to study, the note about hidden cards is the main line.
+  const none = hiddenLine !== null && !study;
+  const notes = none ? allNotes.filter((n) => n !== hiddenLine) : allNotes;
+  const shown = study ?? first;
   const { update } = result;
   const line = { fontFamily: font.ui, fontSize: s.textMd, textAlign: "center", color: c.text } as const;
 
-  const study = () => {
+  const studyNow = (id: number) => {
     router.dismissTo("/");
-    if (first) router.push({ pathname: "/review", params: { deck: String(first.id) } });
+    router.push({ pathname: "/review", params: { deck: String(id) } });
   };
 
   return (
     <ScrollView style={{ backgroundColor: c.bgSunk }} contentContainerStyle={{ flexGrow: 1 }}>
-      <Scene cover={first?.cover ?? "sun"} height={164} progress={0.5} fill />
+      <Scene cover={shown?.cover ?? "sun"} height={164} progress={0.5} fill />
       <View style={{ padding: s.space4, paddingTop: s.space6, gap: s.space2, alignItems: "center" }}>
-        {first && <Text style={{ fontSize: s.text3xl }}>{first.emoji}</Text>}
+        {shown && <Text style={{ fontSize: s.text3xl }}>{shown.emoji}</Text>}
         <Text accessibilityRole="header" style={{ fontFamily: font.displayBlack, fontSize: s.textXl, textAlign: "center", color: c.text }}>{title}</Text>
         {!only && deckLines.map((d) => <Text key={d.id} style={[line, { color: c.textMutedStrong }]}>{d.text}</Text>)}
-        {update ? (
+        {none ? (
+          <Text style={line}>{hiddenLine}</Text>
+        ) : update ? (
           <>
             <View style={{ flexDirection: "row", gap: s.space5, marginVertical: s.space2 }}>
               {([["updated", update.updated], ["added", update.added], ["kept", update.kept]] as const).map(([label, n]) => (
@@ -60,8 +66,8 @@ export default function Imported() {
           </View>
         )}
         <View style={{ alignSelf: "stretch", gap: s.space3, marginTop: s.space4 }}>
-          <Pill label="Study now" onPress={study} />
-          <Pill primary={false} label="Back to decks" onPress={() => router.dismissTo("/")} />
+          {study && <Pill label="Study now" onPress={() => studyNow(study.id)} />}
+          <Pill primary={!study} label="Back to decks" onPress={() => router.dismissTo("/")} />
         </View>
       </View>
     </ScrollView>

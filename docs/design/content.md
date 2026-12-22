@@ -276,7 +276,8 @@ The phone app uses the words above. It differs only here.
 - Import box: always "Add an Anki deck".
 - While a backup, a restore or an export runs, a spinner shows with: "Backing up…" _(new)_, "Restoring…" or "Exporting Norsk ord…" _(new)_
 - A closed save dialog (Android) or share sheet (iOS) says nothing and changes nothing. "Backup saved." shows only after the file is written.
-- Not in the phone app yet: **Start a new deck**, **New deck**, the theme button, the card list, **Paste a list or open a CSV**, and the other deck menu items. The deck menu holds **Export to Anki** only.
+- Review and Done for today use the words of the web (section 9). The phone has no keys, so no key hints and no replay key. A failed rating, Skip or Undo has **Try again** on its toast.
+- Not in the phone app yet: **Review tomorrow's cards** on Done (study ahead), the backup dot after 200 ratings, the card editor in Review, **Start a new deck**, **New deck**, the theme button, the card list, **Paste a list or open a CSV**, and the other deck menu items. The deck menu holds **Export to Anki** only.
 
 ## 18. Two-way cards and pictures (new)
 

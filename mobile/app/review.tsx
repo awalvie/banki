@@ -1,119 +1,214 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { canShow, flatDecks, RATINGS, type FlatDeck, type Run } from "../../app/src/engine";
+import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
+import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
 import CardFace from "../src/card-face";
-import { flatDecks, RATINGS, type Card, type DeckNode, type Rating, type Run } from "../../app/src/engine";
-import { doneLine, formatInterval, RATING_LABEL } from "../../app/src/shell/format";
-import { Scene } from "../src/scene";
+import { dataUrl } from "../src/data-url";
 import { useEngine } from "../src/engine-context";
+import { reviewSession, type ReviewSession } from "../src/review-session";
+import { Scene } from "../src/scene";
 import { font, useTheme } from "../src/theme";
+import { useToast } from "../src/toast";
 import { Pill } from "../src/ui";
 
-const MORE = 10;
+// The web's Review and Done at phone width (app/src/shell/review.tsx and done.tsx).
+
+const NONE = () => () => {};
 
 export default function Review() {
-  const { c, s, isDark } = useTheme();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { engine, decks, refresh } = useEngine();
+  const toast = useToast();
+  const { engine, decks, change } = useEngine();
   const { deck: deckParam } = useLocalSearchParams<{ deck: string }>();
-  const deckId = Number(deckParam);
-  const deck = flatDecks(decks).find((d) => d.id === deckId);
-  const [run, setRun] = useState<Run | null>(null);
-  const [card, setCard] = useState<Card | null>(null);
-  const [flipped, setFlipped] = useState(false);
-  const [, bump] = useState(0);
+  // Done can go on with another deck, on this same screen.
+  const [deckId, setDeckId] = useState(Number(deckParam));
+  const [review, setReview] = useState<{ run: Run; session: ReviewSession } | null>(null);
+  const state = useSyncExternalStore(review?.session.subscribe ?? NONE, () => review?.session.state() ?? null);
+  const flat = flatDecks(decks);
+  const deck = flat.find((d) => d.id === deckId);
 
-  const begin = useCallback(async (more?: number) => {
-    if (!engine) return;
-    const r = more ? await engine.studyMore(deckId, more) : await engine.startRun(deckId);
-    setRun(r);
-    setCard(r.current());
-    setFlipped(false);
-  }, [engine, deckId]);
-  useEffect(() => void begin(), [begin]);
+  const begin = useCallback(
+    async (id: number, more?: number) => {
+      if (!engine) return;
+      try {
+        const run = more ? await engine.studyMore(id, more) : await engine.startRun(id);
+        setDeckId(id);
+        setReview({ run, session: reviewSession(run, { write: change, toast }) });
+      } catch (e) {
+        console.error(e);
+        toast(FAILED.start);
+        router.back();
+      }
+    },
+    [engine, change, toast, router],
+  );
+  useEffect(() => void begin(Number(deckParam)), [begin, deckParam]);
 
-  const leave = async () => {
-    await refresh();
-    router.back();
+  // Back in front, maybe on a new study day (it starts at 4 am): the card, its next times and Done are read again.
+  const [woken, setWoken] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (now) => {
+      if (now !== "active") return;
+      void review?.session.refresh();
+      setWoken((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, [review]);
+
+  if (!review || !state || !deck) return <Ground />;
+  if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onStudy={(id, more) => void begin(id, more)} />;
+  return <Card session={review.session} deck={deck} onExit={() => router.back()} />;
+}
+
+function Ground({ children }: { children?: ReactNode }) {
+  const { c } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: c.bgSunk }}>{children}</View>;
+}
+
+function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDeck; onExit: () => void }) {
+  const { c, s, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { engine } = useEngine();
+  const { height } = useWindowDimensions();
+  const { card, flipped, key, left, progress, canUndo, intervals } = useSyncExternalStore(session.subscribe, session.state);
+  // A web view that the system closed cannot draw again: a new one takes its place.
+  const [face, setFace] = useState(0);
+  const replaceFace = () => setFace((n) => n + 1);
+  if (!card) return null;
+  const playable = canShow(card);
+
+  const loadMedia = async (name: string) => {
+    const file = (await engine!.media([name])).get(name);
+    return file ? dataUrl(file) : null;
   };
-  const rate = async (r: Rating) => {
-    if (!run) return;
-    await run.rate(r);
-    setCard(run.current());
-    setFlipped(false);
-    bump((n) => n + 1);
-  };
-  const undo = async () => {
-    if (!run) return;
-    await run.undo();
-    setCard(run.current());
-    setFlipped(false);
-    bump((n) => n + 1);
-  };
 
-  if (!run || !deck) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
-  const left = run.cardsLeft();
-  const { answers, cards, ms } = run.summary();
-  const total = answers + left;
-
-  if (!card) {
-    return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Scene cover={deck.cover} height={insets.top + 200} sunDown />
-        <View style={{ flex: 1, padding: s.space6, gap: s.space3, justifyContent: "center" }}>
-          <Text style={{ fontFamily: font.displayBlack, fontSize: s.text2xl, color: c.text }}>Done for today.</Text>
-          {cards > 0 && <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.textMuted }}>{doneLine(cards, ms)}</Text>}
-        </View>
-        <View style={{ padding: s.space4, paddingBottom: Math.max(insets.bottom, s.space4) + s.space2, gap: s.space3 }}>
-          <Pill label="Back to decks" onPress={leave} />
-          {deck.newAvailable > 0 && <Pill primary={false} label={`Study ${MORE} more`} onPress={() => void begin(MORE)} />}
-        </View>
-      </View>
-    );
-  }
-
-  const intervals = run.intervals();
-  const word = card.front.length > 40 ? 28 : card.front.length > 14 ? 40 : 56;
+  // At least this tall: large text makes a button taller.
+  const big: ViewStyle = { minHeight: s.rateH, paddingVertical: s.space2, borderRadius: s.radiusMd, alignItems: "center", justifyContent: "center" };
+  const label = { fontFamily: font.display, fontSize: s.textLg } as const;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Scene cover={deck.cover} height={insets.top + 90} progress={total === 0 ? 0 : answers / total} />
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: s.space4, paddingVertical: s.space3 }}>
-        <Pressable accessibilityLabel="Exit" onPress={leave} hitSlop={12} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={c.text} strokeWidth={2.2} strokeLinecap="round" /></Svg>
-        </Pressable>
-        <Text style={{ fontFamily: font.uiBold, fontSize: s.textSm, color: c.textMutedStrong }}>{left} left</Text>
-        <Pressable accessibilityLabel="Undo" disabled={!run.canUndo()} onPress={undo} hitSlop={12} style={{ height: 44, paddingHorizontal: s.space3, flexDirection: "row", gap: 6, alignItems: "center", opacity: run.canUndo() ? 1 : 0.4 }}>
-          <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke={c.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
-          <Text style={{ fontFamily: font.uiBold, fontSize: s.textSm, color: c.text }}>Undo</Text>
-        </Pressable>
-      </View>
-      <Pressable onPress={() => setFlipped(true)} style={{ flex: 1, marginHorizontal: s.space4, backgroundColor: c.surface, borderRadius: s.radiusLg, overflow: "hidden", borderWidth: isDark ? 1 : 0, borderColor: c.line }}>
-        <View pointerEvents="none" style={{ flex: 1 }}>
-        <CardFace dom={{ scrollEnabled: false }} front={card.front} back={flipped ? card.back : null} text={c.text} muted={c.textMuted} accent={c.accent} display="Gabarito" ui="Onest" word={word} />
+    <Ground>
+      <Scene cover={deck.cover} height={insets.top + 90} progress={progress} />
+      <View style={{ flex: 1, padding: s.space4, paddingBottom: s.space4 + insets.bottom, gap: s.space4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: s.space3 }}>
+          <View importantForAccessibility="no-hide-descendants" style={{ width: 44, height: 44, borderRadius: s.radiusSm, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
+            <Text style={{ fontSize: s.textXl }}>{deck.emoji}</Text>
+          </View>
+          {/* As on the web at this width: the count under the name, so Undo does not cut the name. */}
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{deck.name}</Text>
+            <Text style={{ fontFamily: font.uiBold, fontSize: s.textSm, color: c.textMutedStrong }}>{formatCount(left)} left</Text>
+          </View>
+          <View style={{ flexDirection: "row", gap: s.space2 }}>
+            {canUndo && (
+              <Round label="Undo" onPress={() => void session.undo()}>
+                <Path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+              </Round>
+            )}
+            {/* The pencil of the card editor goes here (#36). After an edit, call session.refresh(). */}
+            <Round label="Exit" onPress={onExit}>
+              <Path d="M6 6l12 12M18 6L6 18" />
+            </Round>
+          </View>
         </View>
-      </Pressable>
-      <View style={{ padding: s.space4, paddingBottom: Math.max(insets.bottom, s.space4) + s.space2 }}>
-        {flipped && intervals ? (
+
+        <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: s.radiusLg, overflow: "hidden", borderWidth: isDark ? 1 : 0, borderColor: c.line }}>
+          <CardFace
+            key={face}
+            // Expo's own web view. Not react-native-webview: it writes the first props into the page as a JavaScript
+            // template string, so card text with a backtick or ${...} would run as code.
+            dom={{
+              // A sound starts from the play button, and it has to be read from the deck first.
+              mediaPlaybackRequiresUserAction: false,
+              onRenderProcessGone: replaceFace,
+              onContentProcessDidTerminate: replaceFace,
+              overScrollMode: "never",
+              scrollEnabled: false,
+              style: { backgroundColor: "transparent" },
+            }}
+            card={{ kind: card.kind, front: card.front, back: card.back }}
+            cardKey={key}
+            answerShown={flipped}
+            isDark={isDark}
+            imageMax={Math.round(height * 0.4)}
+            onShow={async () => session.show()}
+            loadMedia={loadMedia}
+            onSay={async (line) => toast(line)}
+          />
+        </View>
+
+        {!playable ? (
+          <Pressable accessibilityRole="button" onPress={() => void session.skip()} style={({ pressed }) => [big, { borderWidth: 2, borderColor: c.text }, pressed && { opacity: 0.85 }]}>
+            <Text style={[label, { color: c.text }]}>Skip</Text>
+          </Pressable>
+        ) : flipped && intervals ? (
           <View style={{ flexDirection: "row", gap: s.space3 }}>
             {RATINGS.map((r) => {
               const good = r === "good";
               return (
-                <Pressable key={r} onPress={() => void rate(r)} style={({ pressed }) => ({ flex: 1, height: s.rateH, borderRadius: s.radiusMd, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: good ? c.accent : c.control, borderWidth: !good && isDark ? 1.5 : 0, borderColor: c.line, opacity: pressed ? 0.85 : 1 })}>
-                  <Text style={{ fontFamily: font.display, fontSize: s.textLg, color: good ? c.onAccent : c.text }}>{RATING_LABEL[r]}</Text>
+                <Pressable accessibilityRole="button" key={r} onPress={() => void session.rate(r)} style={({ pressed }) => [big, { flex: 1, gap: s.space1, backgroundColor: good ? c.accent : isDark ? "transparent" : c.bg, borderWidth: !good && isDark ? 1.5 : 0, borderColor: c.line }, pressed && { opacity: 0.85 }]}>
+                  <Text style={[label, { color: good ? c.onAccent : c.text }]}>{RATING_LABEL[r]}</Text>
                   <Text style={{ fontFamily: font.uiBold, fontSize: s.textXs, color: good ? c.onAccent : c.textMutedStrong }}>{formatInterval(intervals[r])}</Text>
                 </Pressable>
               );
             })}
           </View>
         ) : (
-          <Pressable onPress={() => setFlipped(true)} style={{ height: s.rateH, borderRadius: s.radiusMd, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontFamily: font.display, fontSize: s.textLg, color: c.onAccent }}>Show answer</Text>
+          <Pressable accessibilityRole="button" onPress={() => session.show()} style={({ pressed }) => [big, { backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
+            <Text style={[label, { color: c.onAccent }]}>Show answer</Text>
           </Pressable>
         )}
       </View>
-    </View>
+    </Ground>
+  );
+}
+
+/** A round button of the header, with its icon drawn in lines. */
+function Round({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  const { c, isDark } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "transparent" : c.bg, borderWidth: isDark ? 1.5 : 0, borderColor: c.line, opacity: pressed ? 0.85 : 1 })}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">{children}</Svg>
+    </Pressable>
+  );
+}
+
+function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; flat: FlatDeck[]; onBack: () => void; onStudy: (deckId: number, more?: number) => void }) {
+  const { c, s } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { engine } = useEngine();
+  const [nextDue, setNextDue] = useState<string | null>(null);
+
+  // When the next card comes, if one will.
+  useEffect(() => {
+    let live = true;
+    engine?.nextDue(deck.id).then((due) => live && setNextDue(due === null ? null : nextDueLine(due, Date.now())), (e) => console.error(e));
+    return () => {
+      live = false;
+    };
+  }, [engine, deck.id]);
+
+  const { title, line, other, otherName, more } = doneView(flat, deck, run.summary(), nextDue);
+  return (
+    <Ground>
+      {/* The web's strip here is 5 to 2: the sun is seen to set. */}
+      <Scene cover={deck.cover} height={insets.top + (width * 2) / 5} sunDown />
+      <ScrollView contentContainerStyle={{ padding: s.space4, paddingTop: s.space8, paddingBottom: s.space4 + insets.bottom, gap: s.space8 }}>
+        <View accessibilityLiveRegion="polite" style={{ gap: s.space2 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.displayBlack, fontSize: s.text2xl, textAlign: "center", color: c.text }}>{title}</Text>
+          {line !== "" && <Text style={{ fontFamily: font.ui, fontSize: s.textLg, textAlign: "center", color: c.textMuted }}>{line}</Text>}
+        </View>
+        <View style={{ gap: s.space3 }}>
+          {other && <Pill label={`Study ${otherName} next`} onPress={() => onStudy(other.id)} />}
+          <Pill primary={!other} label="Back to decks" onPress={onBack} />
+          {more && <Pill primary={false} label={`Study ${STUDY_MORE} more`} onPress={() => onStudy(deck.id, STUDY_MORE)} />}
+        </View>
+      </ScrollView>
+    </Ground>
   );
 }

@@ -104,7 +104,8 @@ function openDownloads() {
 function pick(name) {
   openDownloads();
   // The list may be longer than the screen.
-  for (let i = 0; i < 6 && !find(name); i++) {
+  // A row behind the system's bottom bar is on the screen, but a tap on it hits the bar.
+  for (let i = 0; i < 6 && !(find(name)?.y < 2200); i++) {
     adb("shell", "input", "swipe", "540", "1800", "540", "700", "300");
     sleep(800);
   }
@@ -154,6 +155,163 @@ const restoreFile = (name) => {
   pick(name);
   waitFor("This replaces what is here now.");
 };
+
+/** "35 left" in the header of Review. */
+const cardsLeft = () => Number(waitFor(/^\d+ left$/).text.split(" ")[0]);
+/** Two taps as fast as a finger: both in one command on the phone. */
+const doubleTap = (want) => {
+  const { x, y } = waitFor(want);
+  const at = `input tap ${Math.round(x)} ${Math.round(y)}`;
+  adb("shell", `${at} & sleep 0.08; ${at}; wait`);
+};
+const expect = (ok, what) => {
+  if (ok) return;
+  screencap(join(shots, "failed.png"));
+  throw new Error(what);
+};
+/** The app's sounds that play now, as Android sees them. */
+const soundsPlaying = () => {
+  const uid = adb("shell", "stat", "-c", "%u", DATA).trim();
+  return adb("shell", "dumpsys", "audio").split("\n").filter((l) => l.includes(`u/pid:${uid}/`) && l.includes("state:started")).length;
+};
+const study = (deck, lands = "Exit") => {
+  tap("Decks");
+  tap(`Study ${deck}`);
+  waitFor(lands);
+  sleep(2000);
+};
+
+/** Review: pictures, sound, long cards, cards banki cannot show, double taps, Back, Done. */
+function reviewSteps() {
+  stop();
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+  push(join(work, "big-media.apkg"), "big-media.apkg");
+  for (const name of ["image-occlusion.apkg", "hard.apkg"]) push(join(fixtures, name), name);
+  for (const name of ["media.apkg", "image-occlusion.apkg", "hard.apkg", "big-media.apkg"]) {
+    importFile(name);
+    waitFor(/(is|are) in\.$/, 120_000);
+    if (name === "image-occlusion.apkg") {
+      expect(!find("Study now"), "A file with no card banki can show has no Study now.");
+      shot("import-result-cannot-show");
+    }
+    tap("Back to decks");
+  }
+
+  // A picture, a sound, and a picture the file did not hold.
+  study("Norsk ord");
+  const all = cardsLeft();
+  shot("review-picture");
+  doubleTap("Show answer");
+  waitFor("Easy");
+  sleep(800);
+  expect(cardsLeft() === all && !find("Undo"), "Two taps on Show answer must not rate.");
+  doubleTap("Easy");
+  waitFor("Show answer");
+  sleep(1500);
+  expect(cardsLeft() === all - 1, `Two taps on a rating must rate one card: ${all} left, then ${cardsLeft()}.`);
+  console.log("a double tap rates one card");
+  shot("review-sound");
+  tap("Show answer");
+  waitFor("Play huske.wav");
+  sleep(600);
+  expect(soundsPlaying() === 0, "A sound must not start by itself.");
+  shot("review-sound-back");
+  tap("Play huske.wav");
+  sleep(300);
+  screencap(join(shots, "sound-played.png"));
+  expect(!find(/^banki (can't|couldn't)/), "The sound did not play.");
+  tap("Easy");
+  waitFor("Show answer");
+  sleep(1500);
+  shot("review-missing-picture");
+  // Android's Back leaves the review, and the deck list has the new counts.
+  back();
+  waitFor("Study Norsk ord");
+  waitFor("1 new");
+  console.log("back leaves the review");
+
+  // Done, with another deck to go on with.
+  study("Norsk ord");
+  tap("Show answer");
+  sleep(600);
+  tap("Easy");
+  waitFor(/is done for today\.$/);
+  shot("done");
+  waitFor(/^Study .+ next$/);
+  back();
+  waitFor("Study Norsk ord");
+
+  // A big picture and a long sound come through.
+  study("Big files");
+  sleep(3000);
+  shot("review-big-picture");
+  tap("Play big.wav");
+  for (let i = 0; i < 20 && soundsPlaying() === 0; i++) sleep(500);
+  expect(soundsPlaying() > 0, "The big sound does not play.");
+  console.log("a big picture shows and a big sound plays");
+  tap("Exit");
+  waitFor("Study Big files");
+  expect(soundsPlaying() === 0, "A sound must end when Review is left.");
+
+  // A deck of cards banki cannot show: none of them comes to review.
+  study("Default", "Nothing to review here.");
+  shot("done-cannot-show");
+  tap("Back to decks");
+
+  // Long cards scroll in the card, wide code and tables sideways.
+  study("Hard cards");
+  const swipe = (x1, y1, x2, y2) => {
+    adb("shell", "input", "swipe", `${x1}`, `${y1}`, `${x2}`, `${y2}`, "300");
+    sleep(1000);
+  };
+  for (let i = 1; i <= 8 && !find(/is done for today\.$/); i++) {
+    sleep(1500);
+    shot(`hard-${i}-front`);
+    tap("Show answer");
+    sleep(1500);
+    shot(`hard-${i}-back`);
+    swipe(540, 1700, 540, 800);
+    screencap(join(shots, `hard-${i}-scrolled.png`));
+    swipe(900, 1300, 150, 1300);
+    screencap(join(shots, `hard-${i}-sideways.png`));
+    tap("Easy");
+    sleep(800);
+  }
+  waitFor(/is done for today\.$/);
+  shot("done-long");
+  tap("Back to decks");
+
+  // The system closes the web view, and the app comes back on a later study day.
+  importFile("big-media.apkg");
+  waitFor("Big files is already here.");
+  tap("Keep both");
+  waitFor("Big files (2) is in.");
+  tap("Back to decks");
+  study("Big files (2)");
+  const renderers = () => adb("shell", "ps -A -o PID,NAME | grep sandboxed_process || true").split("\n").map((l) => Number(l.trim().split(" ")[0])).filter(Boolean);
+  const before = renderers();
+  expect(before.length > 0, "No web view process found.");
+  for (const pid of before) adb("shell", "kill", "-9", `${pid}`);
+  sleep(4000);
+  waitFor("huske");
+  screencap(join(shots, "after-web-view-killed.png"));
+  console.log("a new web view shows the card");
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  sleep(1000);
+  const tomorrow = Number(adb("shell", "date", "+%s").trim()) + 86_400;
+  adb("shell", "settings", "put", "global", "auto_time", "0");
+  adb("shell", "date", `@${tomorrow}`);
+  start();
+  waitFor("huske");
+  tap("Show answer");
+  sleep(600);
+  tap("Easy");
+  waitFor(/is done for today\.$/);
+  screencap(join(shots, "after-a-day.png"));
+  console.log("a rating is saved after a day in the background");
+}
 
 let emulator;
 let stopped = false;
@@ -438,6 +596,7 @@ try {
   tap("Show answer");
   sleep(2000);
   shot("maths-back");
+  reviewSteps();
   console.log("done: shots in", shots);
 } finally {
   cleanUp();

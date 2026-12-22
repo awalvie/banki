@@ -38,7 +38,8 @@ export function previewLine(html: string, max = 40): string {
     const point = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
     return point <= 0x10ffff ? String.fromCodePoint(point) : all;
   });
-  const text = plainMaths(decoded).replace(/\s+/g, " ").trim();
+  // A side with only a picture still has a name, as in `previewText`.
+  const text = plainMaths(decoded).replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 

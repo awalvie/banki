@@ -1,49 +1,120 @@
 "use dom";
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import temml from "temml";
 import "temml/dist/Temml-Local.css";
 // After the Temml sheet: its own font rule names a file that is not in the app.
 import "./card-fonts.generated.css";
-import { ankiMathjax } from "../../app/src/engine/maths";
-import { cleanCardHtml, takeSounds } from "../../app/src/shell/card-html";
+import "../../app/src/styles/tokens.css";
+import "../../app/src/styles/base.css";
+import "../../app/src/shell/card.css";
+import { ankiMathjax, canShow, type Card, type Engine, type MediaFile } from "../../app/src/engine";
+import { CardSides } from "../../app/src/shell/card-sides";
+import { cleanCardHtml, imageNames, takeSounds, withMedia } from "../../app/src/shell/card-html";
+import { IconSound } from "../../app/src/shell/icons";
+import { useImageUrls } from "../../app/src/shell/image-urls";
 import { markMaths } from "../../app/src/shell/maths";
+import { playSound, soundFailedLine, stopSound } from "../../app/src/shell/sound-player";
+import { useCardFit } from "../../app/src/shell/use-card-fit";
+import { fromDataUrl } from "./data-url";
 
-/** Card text on the page, with its maths drawn. It is cleaned first. The web view has Temml in its bundle. */
-function Text({ html, style }: { html: string; style: CSSProperties }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    el.innerHTML = cleanCardHtml(takeSounds(ankiMathjax(html)).html);
-    for (const formula of markMaths(el)) formula.draw(temml);
-  }, [html]);
-  return <div ref={ref} style={style} />;
+/*
+ * The card face loads nothing: fonts and code are in the app, pictures and sounds arrive as data from the app.
+ * Its web view can read the app's files (that cannot be turned off), so the page itself takes that away, with the
+ * network: after this line it can load only data and can run no script of its own, whatever a card holds.
+ * The app's messages are not the page's scripts, so they still run. (The development server needs more.)
+ */
+if (process.env.NODE_ENV === "production") {
+  const policy = document.createElement("meta");
+  policy.httpEquiv = "Content-Security-Policy";
+  policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'";
+  document.head.append(policy);
 }
 
+const Face = createContext<{ media: Engine["media"]; play: (name: string) => void }>(null!);
+
 /**
- * A card face in a web view. Card text is Anki HTML, so it needs one. This is the only place the app turns card text into
- * markup, and `cleanCardHtml` (DOMPurify) runs first. Colours and fonts come from the native theme as props.
+ * The only place the app turns card text into markup, and `cleanCardHtml` (DOMPurify) runs first. It does what
+ * CardContent does on the web: stored pictures, a play button for each sound, and maths.
  */
-export default function CardFace({ front, back, text, muted, accent, display, ui, word }: {
-  dom?: import("expo/dom").DOMProps;
-  front: string;
-  back: string | null;
-  text: string;
-  muted: string;
-  accent: string;
-  display: string;
-  ui: string;
-  word: number;
-}) {
+function Content({ html, className }: { html: string; className?: string }) {
+  const { media, play } = useContext(Face);
+  const { html: text, sounds } = useMemo(() => takeSounds(ankiMathjax(html)), [html]);
+  const clean = useMemo(() => cleanCardHtml(text), [text]);
+  const { urls, loaded } = useImageUrls(useMemo(() => imageNames(clean), [clean]), media);
+  const markup = useMemo(() => withMedia(clean, urls, loaded), [clean, urls, loaded]);
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = body.current!;
+    el.innerHTML = markup;
+    const formulas = markMaths(el);
+    const hosts = el.querySelectorAll(".bk-maths");
+    formulas.forEach((formula, i) => hosts[i]!.classList.toggle("bk-maths-source", !formula.draw(temml)));
+  }, [markup]);
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, width: "100%", minHeight: "100vh", padding: 16, boxSizing: "border-box", textAlign: "center", color: text, overflowWrap: "anywhere" }}>
-      <style>{`html,body{margin:0;width:100%;background:transparent}img{max-width:100%;max-height:160px;border-radius:12px}.bk-maths math{font-family:"STIX Two Math",math}.bk-maths-block{display:block;max-width:100%;overflow-x:auto;padding:4px 0}.bk-maths-block math{display:block math;width:fit-content;margin:0 auto}.cloze{color:${accent}}`}</style>
-      <Text html={front} style={{ maxWidth: "100%", fontFamily: `${display}, sans-serif`, fontWeight: 800, fontSize: word, lineHeight: 1.1 }} />
-      {back !== null && (
-        <>
-          <svg width="64" height="12" viewBox="0 0 64 12"><path d="M2 7c10-6 18 5 30-1s20 4 30-1" fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round" /></svg>
-          <Text html={back} style={{ maxWidth: "100%", fontFamily: `${ui}, sans-serif`, fontSize: 24, lineHeight: 1.3, color: muted }} />
-        </>
+    <div className={className}>
+      <div ref={body} />
+      {sounds.length > 0 && (
+        <div className="bk-sounds" onClick={(e) => e.stopPropagation()}>
+          {sounds.map((name, i) => (
+            <button type="button" key={`${i}-${name}`} className="bk-sound" aria-label={`Play ${name}`} onClick={() => play(name)}><IconSound /></button>
+          ))}
+        </div>
       )}
     </div>
+  );
+}
+
+type Props = {
+  dom?: import("expo/dom").DOMProps;
+  card: Pick<Card, "kind" | "front" | "back">;
+  /** A new value for each card that comes up. */
+  cardKey: string;
+  answerShown: boolean;
+  isDark: boolean;
+  /** The most a picture may be tall: 40% of the window. */
+  imageMax: number;
+  onShow: () => Promise<void>;
+  /** A stored file as a data URL, or null when the deck does not have it. */
+  loadMedia: (name: string) => Promise<string | null>;
+  onSay: (line: string) => Promise<void>;
+};
+
+/** A card face in a web view: card text is Anki HTML, so it needs one. It looks and fits as the web's card face. */
+export default function CardFace({ card, cardKey, answerShown, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
+  // The app's functions are new on each update of the props. The page keeps one of each.
+  const app = useRef({ loadMedia, onSay });
+  app.current = { loadMedia, onSay };
+  const media = useCallback(async (names: string[]) => {
+    const files = await Promise.all(names.map(async (name) => [name, await app.current.loadMedia(name)] as const));
+    return new Map<string, MediaFile>(files.flatMap(([name, url]) => (url ? [[name, fromDataUrl(url)]] : [])));
+  }, []);
+  const play = useCallback((name: string) => void playSound(media, name).catch((e) => app.current.onSay(soundFailedLine(e))), [media]);
+  const value = useMemo(() => ({ media, play }), [media, play]);
+  // As on the web: a sound ends with its card.
+  useEffect(() => stopSound, [cardKey]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  }, [isDark]);
+
+  const playable = canShow(card);
+  const face = useCardFit(cardKey, answerShown && card.kind !== "cloze");
+
+  return (
+    <Face.Provider value={value}>
+      {/* The face fills the web view, which the app has cut to shape. */}
+      <style>{`
+        body { background: var(--surface); overflow: hidden; }
+        .bk-face { flex: 1; min-width: 0; height: 100vh; padding: var(--space-6) var(--space-4); border-radius: 0; user-select: none; -webkit-tap-highlight-color: transparent; --card-img-max: ${imageMax}px; }
+        .bk-rule { margin-top: var(--space-3); }
+        .bk-sound { display: grid; place-items: center; width: var(--hit-min); height: var(--hit-min); padding: 0; border: 0; border-radius: 50%; background: var(--bg); color: var(--text); }
+        :root[data-theme="dark"] .bk-sound { box-shadow: inset 0 0 0 1.5px var(--line); }
+        .bk-maths math { font-family: "STIX Two Math", math; flex-wrap: nowrap; }
+        .bk-maths-block math { display: block math; width: fit-content; margin: 0 auto; }
+      `}</style>
+      <div className="bk-face" ref={face} key={cardKey} onClick={() => void onShow()}>
+        <CardSides card={card} answerShown={answerShown} playable={playable} Content={Content} />
+      </div>
+    </Face.Provider>
   );
 }

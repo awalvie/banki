@@ -42,8 +42,9 @@ android:
     nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug'
 
 # Build a release APK with the JS inside (signed with the debug key, only for tests). `abis` is for example x86_64 for an emulator.
+# Kotlin compiles in the Gradle process, so that process gets more room than the template gives it.
 android-release abis="armeabi-v7a,arm64-v8a,x86,x86_64":
-    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process assembleRelease -PreactNativeArchitectures={{abis}}'
+    nix develop .#android -c bash -c 'cd mobile && npm ci && npx expo prebuild --platform android --no-install && cd android && ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g" assembleRelease -PreactNativeArchitectures={{abis}}'
 
 # Drive the release APK on a headless emulator: files in and out, and every screen in light and dark into shots/android/.
 # Build the APK first: `just android-release x86_64`. The recipe stops its own emulator.

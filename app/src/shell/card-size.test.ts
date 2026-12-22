@@ -47,6 +47,7 @@ describe("card size with maths", () => {
 
 it("previews card text in one short line, with no DOM", () => {
   expect(previewLine("<b>hus</b>ke<br>[sound:huske.wav]<img src=\"hus.png\">")).toBe("huske");
+  expect(previewLine('<img src="hus.png">')).toBe("Picture");
   expect(previewLine("a &lt; b &amp;&nbsp;c &#229;")).toBe("a < b & c å");
   expect(previewLine("Area of a circle with radius \\(r\\)?", 12)).toBe("Area of a c…");
 });
