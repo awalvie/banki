@@ -247,6 +247,8 @@
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */
 .bk-pop.is-select { width: var(--trigger-width); overflow: auto; }
+/* A phone sheet turns pointer events off on the page. A list that opens over it is not in the sheet, so it turns them on. */
+.bk-pop.is-select { pointer-events: auto; }
 
 /* The card editor: a field with its picture button in the corner, and its pictures under it. */
 .bk-side { display: grid; gap: var(--space-2); }
