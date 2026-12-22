@@ -40,15 +40,17 @@ export function StudyDialog({ deck, onSave, onClose }: { deck: DeckNode; onSave:
   const voices = useVoices();
   const set = (change: Partial<StudyOptions>) => setOptions((o) => ({ ...o, ...change }));
   const inherited = deck.parentId !== null && deck.studyFrom !== deck.id;
+  // With no voice and nothing saved, the lists would hold "Off" only.
+  const lists = voices.length > 0 || deck.study.speakFront !== null || deck.study.speakBack !== null;
   return (
     <Sheet isOpen title="Type and read aloud" onClose={onClose}>
       <form className="bk-form" onSubmit={(e) => { e.preventDefault(); onSave(options); }}>
         {inherited && <p className="bk-study-note">Same as the deck above. A change is for this deck and its sub-decks.</p>}
         <Switch isSelected={options.typeAnswer} onChange={(typeAnswer) => set({ typeAnswer })}>Type the answer</Switch>
-        <Language label="Read the front in" value={options.speakFront} onChange={(speakFront) => set({ speakFront })} />
-        <Language label="Read the back in" value={options.speakBack} onChange={(speakBack) => set({ speakBack })} />
-        <p className="bk-study-note">{voices.length > 0 ? "Only voices on this device, so card text stays here." : "No voice here works offline, so nothing is read aloud."}</p>
-        <Switch isSelected={options.speakAuto} onChange={(speakAuto) => set({ speakAuto })}>Read by itself</Switch>
+        {lists && <Language label="Read the front in" value={options.speakFront} onChange={(speakFront) => set({ speakFront })} />}
+        {lists && <Language label="Read the back in" value={options.speakBack} onChange={(speakBack) => set({ speakBack })} />}
+        <p className="bk-study-note">{voices.length > 0 ? "Only voices on this device, so card text stays here." : "No voice here works offline. Sounds in cards still play."}</p>
+        <Switch isSelected={options.speakAuto} onChange={(speakAuto) => set({ speakAuto })}>Play sound by itself</Switch>
         <div className="bk-dialog-actions">
           <Button variant="secondary" onPress={onClose}>Cancel</Button>
           <Button type="submit">Save</Button>

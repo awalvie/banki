@@ -4,7 +4,7 @@ Decided 2026-12-22 (issue #42). Web. The phone app comes in its own ticket (#47)
 
 ## Options of a deck
 
-- **Four values:** type the answer, the language of the front, the language of the back, read by itself. All off at first.
+- **Four values:** type the answer, the language of the front, the language of the back, sound by itself. All off at first.
 - **One column,** `deck.study_options`, as JSON. null means "as the deck above". A top deck with null has them off.
 - **A sub-deck with its own options keeps them.** Options that are equal to those of the deck above are saved as null, so the sub-deck follows again. No switch for this.
 - **A card uses the options of its own deck,** also in a review of the parent. A moved deck takes the options of its new parent, if it has none of its own.
@@ -40,7 +40,8 @@ Alternative: the deck in review decides. Then one card could ask in two ways, an
 - The language of a voice is what you choose, from the voices on the device. **banki suggests none:** no card says its language for sure.
 - A side gets a button when it has a language, a voice for it, words to say, and no sound file of its own. Maths and pictures are not said. A blank is a pause.
 - A card asked back to front (the second card of a two-way note) has the two languages the other way round. A cloze card is one sentence: both its sides use the language of the front.
-- **By itself** (off at first): each side once when it shows. A side with a sound file plays the first one instead.
+- **Play sound by itself** (off at first): each side once when it shows. A side with a sound file plays the first one instead, also with no language or no voice. So the switch is there with no voice.
+- With no voice on the device and no saved language, the dialog has no language lists: they would hold "Off" only.
 - Speech stops on the next card, on leaving Review, for the editor, and when a sound plays.
 - Voices can load late (Chromium): the screen listens for `voiceschanged`.
 

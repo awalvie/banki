@@ -725,6 +725,7 @@ async function walkStudy({ page, base, state }) {
   await load();
   await newDeck('Skrive', 'to look forward to', 'å glede seg til');
   await openOptions();
+  if (await page.$('[role=dialog] .bk-select')) throw new Error('with no voice and no saved language there is no list');
   await state('type and read aloud with no voice');
   await click(page, 'Type the answer', 'label');
   await click(page, 'Save', '[role=dialog] button');
