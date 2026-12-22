@@ -18,6 +18,8 @@ const DAY = 86_400_000;
  */
 export interface Run {
   deckId: number;
+  /** The run holds cards that the person picked (`studyThese`). */
+  picked: boolean;
   /** The card to review now. null when the run is over. */
   current(): Card | null;
   /** Cards still to review, the current one too. */
@@ -80,12 +82,28 @@ const aheadCondition = (now: number): { sql: string; params: SqlValue[] } => {
 };
 
 /**
+ * The card is not one that a normal run would hold now. A review card waits for a later day, a learning card for
+ * more than the look-ahead.
+ */
+const notDue = (s: Schedule, now: number) => s.state !== "new" && s.due !== null && s.due >= (s.state === "review" ? nextDayStart(now) : now + LEARN_AHEAD_MS);
+
+/**
+ * A rating of a card that is not due, and was rated today or has nothing to count the days from, adds only a
+ * history row (ADR 0011). Again is a lapse whenever it comes.
+ */
+const isPractice = (s: Schedule, rating: Rating, now: number) =>
+  rating !== "again" && notDue(s, now) && (s.last_review === null ? s.stability === null : s.last_review >= dayStart(now));
+
+/**
  * The first review of a new card is the day it was introduced. Undo deletes that row, so it gives the card back.
  * Only banki's own answers count (`before` is set): Anki answers from before an import do not use up today's limit.
  */
 const introducedToday = (deck: string) =>
   `(SELECT COUNT(*) FROM review JOIN card introduced ON introduced.id = review.card_id
     WHERE introduced.deck_id = ${deck} AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
+
+/** A card that a run of picked cards can take. */
+const PICKABLE = "card.suspended = 0 AND card.shows = 1";
 
 /** A new card that a run can take. */
 const NEW_CARD = "card.state = 'new' AND card.suspended = 0 AND card.shows = 1";
@@ -107,7 +125,11 @@ export const newToday = (perDay: number, introduced: number, available: number) 
 const KIND: Record<Schedule["state"], string> = { new: "learn", learning: "learn", review: "review", relearning: "relearn" };
 
 /** A review before its day is Anki's "filtered" row (ADR 0008). */
-const kindOf = (s: Schedule, now: number) => (s.state === "review" && s.due !== null && daysAhead(s.due, now) > 0 ? "filtered" : KIND[s.state]);
+const kindOf = (s: Schedule, rating: Rating, now: number) => {
+  // Anki's "cram" row is an answer that does not count for the schedule.
+  if (isPractice(s, rating, now)) return "cram";
+  return s.state === "review" && s.due !== null && daysAhead(s.due, now) > 0 ? "filtered" : KIND[s.state];
+};
 
 /**
  * A card in the run. `guid` and `ord` say which card it is: after a restore the same id can hold another card.
@@ -149,8 +171,23 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     return rows.map((r) => ({ id: r.id, guid: r.guid, ord: r.ord, learnAt: isLearning(r.state) ? r.due : null }));
   };
 
-  /** `ahead`: the run also reviews cards that are due tomorrow. */
-  async function makeRun(deckId: number, queue: Entry[], ahead = false): Promise<Run> {
+  /**
+   * The schedule each rating gives. For a card that is not due, Hard, Good and Easy never make it due sooner
+   * than it was, and practice leaves it as it is (ADR 0011).
+   */
+  const outcomes = (s: Schedule, now: number) => {
+    const out = scheduler.outcomes(s, now);
+    if (notDue(s, now)) {
+      for (const rating of RATINGS.slice(1)) out[rating] = isPractice(s, rating, now) ? s : { ...out[rating], due: Math.max(out[rating].due!, s.due!) };
+    }
+    return out;
+  };
+
+  /**
+   * `ahead`: the run also reviews cards that are due tomorrow. `picked`: it reviews cards that the person
+   * chose, due or not.
+   */
+  async function makeRun(deckId: number, queue: Entry[], { ahead = false, picked = false } = {}): Promise<Run> {
     let shown: Shown | null = null;
     const done: Done[] = [];
     let skipped = 0;
@@ -214,7 +251,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     const readAgain = async (entry: Entry) => {
       remove(entry.id);
       const due = dueCondition(clock.now());
-      const early = ahead ? aheadCondition(clock.now()) : { sql: "0", params: [] };
+      const early = picked ? { sql: PICKABLE, params: [] } : ahead ? aheadCondition(clock.now()) : { sql: "0", params: [] };
       await settleShows(store);
       queue.unshift(...(await entries(`${SAME_CARD} AND (${NEW_CARD} OR (${due.sql}) OR (${early.sql}))`, [...sameCard(entry), ...due.params, ...early.params])));
       await load(null);
@@ -222,13 +259,14 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
 
     return {
       deckId,
+      picked,
       current: () => shown?.card ?? null,
       cardsLeft: () => queue.length,
       intervals() {
         if (!shown || !canShow(shown.card)) return null;
         // Worked out at the clock time of the call, the way `rate` does it, so a label is what gets saved.
         const now = clock.now();
-        const out = scheduler.outcomes(shown.schedule, now);
+        const out = outcomes(shown.schedule, now);
         // A review is due on a day, so its label counts days. A clock change makes a day 23 or 25 hours long.
         const gap = (r: Rating) => (out[r].state === "review" ? daysAhead(out[r].due!, now) * DAY : out[r].due! - now);
         return { again: gap("again"), hard: gap("hard"), good: gap("good"), easy: gap("easy") };
@@ -242,7 +280,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
           const { entry, card, schedule, shownAt } = shown;
           if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
           const now = clock.now();
-          const after = scheduler.outcomes(schedule, now)[rating];
+          const after = outcomes(schedule, now)[rating];
           const ms = Math.min(Math.max(0, now - shownAt), MAX_ANSWER_MS);
           const before = JSON.stringify(schedule);
           // One transaction. No row is written when the card is not the one that was shown.
@@ -250,7 +288,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
             updateSchedule(entry, schedule, after),
             {
               sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0",
-              params: [card.id, now, RATINGS.indexOf(rating) + 1, kindOf(schedule, now), ms, before],
+              params: [card.id, now, RATINGS.indexOf(rating) + 1, kindOf(schedule, rating, now), ms, before],
             },
           ]);
           const saved = unchanged(entry, after);
@@ -369,8 +407,20 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
   return {
     /** Studying a deck studies its sub-decks too. Each deck lets in its own number of new cards. */
     startRun: async (deckId: number) => makeRun(deckId, await todays(deckId)),
-    studyAhead: async (deckId: number) => makeRun(deckId, await aheadCards(deckId), true),
+    studyAhead: async (deckId: number) => makeRun(deckId, await aheadCards(deckId), { ahead: true }),
     countAhead: async (deckId: number) => (await aheadCards(deckId)).length,
+
+    /** A run of these cards of a deck, whatever is due and whatever today's limit is: due ones first, then new ones in line. */
+    async studyThese(deckId: number, ids: number[]) {
+      await tree(deckId);
+      const queue = await entries(`card.id IN (SELECT value FROM json_each(?)) AND ${PICKABLE} ORDER BY card.state = 'new', card.due, card.position IS NULL, card.position, card.id`, [JSON.stringify(ids)]);
+      return makeRun(deckId, queue, { picked: true });
+    },
+    async countThese(ids: number[]) {
+      await settleShows(store);
+      const [{ n }] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card WHERE card.id IN (SELECT value FROM json_each(?)) AND ${PICKABLE}`, [JSON.stringify(ids)]);
+      return n;
+    },
 
     /** A run of the next `count` new cards of the deck and its sub-decks, past today's limit. */
     async studyMore(deckId: number, count: number) {

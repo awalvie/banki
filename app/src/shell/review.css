@@ -19,6 +19,17 @@
 .bk-top .bk-icon svg { flex: none; }
 .bk-edit svg { width: 20px; height: 20px; }
 
+/*
+ * The card: the surface, with its star on the corner, and the face under the star. The face is what scrolls, so
+ * text never goes under the star. The heights of card.css and below are the card's, so the face has them less --star-row.
+ */
+.bk-card { --star-row: var(--space-12); position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-top: var(--star-row); background: var(--surface); border-radius: var(--radius-lg); cursor: pointer; animation: bk-enter var(--dur) var(--ease) both; }
+.bk-card:has(.bk-nope) { cursor: default; }
+.bk-card > .bk-face { flex: 1 1 auto; min-height: 0; height: calc(var(--face-h) - var(--star-row)); padding-top: var(--space-2); background: none; animation: none; }
+.bk-card > .bk-star { position: absolute; top: var(--space-1); right: var(--space-1); background: none; box-shadow: none; color: var(--text-muted); }
+.bk-card > .bk-star[data-hovered] { background: var(--control-hover); }
+.bk-card > .bk-star[data-selected] { color: var(--text); }
+
 .bk-show {
   position: relative; width: 100%; height: var(--rate-h); border: 0; border-radius: var(--radius-md);
   background: var(--accent); color: var(--on-accent); font: 700 var(--text-lg) / 1 var(--font-display); cursor: pointer; outline: none;
@@ -64,9 +75,9 @@
   .bk-stage:has(> .bk-review)::after { min-height: var(--space-8); }
   /* --grow: what code or a table needs, set by use-card-fit.ts. */
   .bk-panel.bk-review { flex: none; width: min(var(--panel-w-max), 100%, var(--panel-w) + var(--grow, 0px)); }
-  .bk-face { height: auto; min-height: var(--face-h); max-height: var(--face-max); }
+  .bk-card > .bk-face { height: auto; min-height: calc(var(--face-h) - var(--star-row)); max-height: calc(var(--face-max) - var(--star-row)); }
   /* Both sides do not fit: full height from the question on, so the buttons stay put. */
-  .bk-face.bk-tall { height: var(--face-max); }
+  .bk-card > .bk-face.bk-tall { height: calc(var(--face-max) - var(--star-row)); }
   /* A cloze sentence: its two sides share one place, so the flip does not change the card's height. */
   .bk-stack { display: grid; justify-items: center; }
   .bk-stack > * { grid-area: 1 / 1; min-width: 0; max-width: 100%; }
@@ -89,7 +100,7 @@
   /* The count goes under the name, so Undo does not cut the name. */
   .bk-top-text { flex-direction: column; gap: 0; }
   .bk-root .bk-top .bk-title { max-width: 100%; }
-  .bk-face { height: auto; min-height: 260px; padding: var(--space-6) var(--space-4); }
+  .bk-card > .bk-face { height: auto; min-height: calc(260px - var(--star-row)); padding: var(--space-2) var(--space-4) var(--space-6); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }
   /* A tall strip so the sun is seen to set; the text and buttons follow right under it. */
@@ -104,7 +115,9 @@
   .bk-panel.bk-review { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: var(--space-2); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); }
   .bk-review > .bk-strip { display: none; }
   .bk-review > * { min-width: 0; }
-  .bk-face { height: auto; min-height: 0; padding: var(--space-3) var(--space-4); }
+  /* Too low to give up a row: the text keeps clear of the star at the sides. */
+  .bk-card { --star-row: 0px; }
+  .bk-card > .bk-face { height: auto; min-height: 0; padding: var(--space-3) var(--space-12); }
 }
 @media (max-width: 759px) and (max-height: 499px) {
   .bk-stage:has(> .bk-review) { padding-block: 0; }

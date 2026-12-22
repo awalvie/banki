@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import {
-  Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader, ToggleButton,
+  Button as RACButton, Cell, Column, GridList, GridListItem, Input, Row, SearchField, Table, TableBody, TableHeader,
 } from "react-aria-components";
 import { Button } from "../components/Button";
-import type { Card, DeckNode } from "../engine";
+import type { Card, CardFilter, DeckFilters, DeckNode } from "../engine";
 import { Band } from "./Band";
+import { FilterChips, stale } from "./card-filters";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
 import { MoveSheet } from "./deck-picker";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
+import { IconStar } from "./icons";
+import { useStar } from "./star";
+import { TagsSheet } from "./tags-sheet";
 import { backPreview, cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
@@ -85,25 +89,39 @@ export const DECK_KEYS = defineKeys(
   "Deck",
   [
     ["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["Ctrl+a", ["Ctrl+A", "Select all cards"]],
-    ["m", ["M / Del", "Move or delete selected"]], ["Delete", null], ["Escape", ["Esc", "Clear, then back"]],
+    ["f", ["F", "Star card"]], ["m", ["M / Del", "Move or delete selected"]], ["Delete", null], ["Escape", ["Esc", "Clear, then back"]],
   ],
   [["Up / Down", "Move"], ["Enter", "Edit card"], ["Space / Shift+↓", "Select cards"]],
 );
 
-/** What the table shows: the cards read so far, how many match in all, and how many of the deck are paused. */
-type Shown = { cards: Card[]; total: number; paused: number };
+/**
+ * What the table shows: the cards read so far, how many match in all, what each filter finds in the deck, and
+ * how many of the matches "Study these" would take.
+ */
+type Shown = { cards: Card[]; total: number; found: DeckFilters; these: number };
+
+/** The search and the filters, kept on the history entry, so Back from "Study these" shows the same cards. */
+type View = { query: string; filter: CardFilter };
+const keptView = (): View | undefined => (history.state as { view?: View } | null)?.view;
+
+const NO_FILTER: CardFilter = {};
+
+const Star = () => <span className="bk-row-star" role="img" aria-label="Starred"><IconStar filled /></span>;
 
 export function DeckScreen({ id, editing }: { id: number; editing?: "new" | number }) {
   const { flat, status, engine, changes, change } = useEngine();
   const study = useStudy();
   const narrow = useNarrow();
   const deck = flat.find((d) => d.id === id);
-  const [query, setQuery] = useState("");
+  const [kept] = useState(keptView);
+  const [query, setQuery] = useState(kept?.query ?? "");
   const needle = useDebounced(query, SEARCH_DELAY_MS);
   const [shown, setShown] = useState<Shown | null>(null);
-  // The id of the deck the Paused filter is on for, so it does not carry over to another deck.
-  const [filtered, setFiltered] = useState<number | null>(null);
-  const paused = filtered === id;
+  // With the id of its deck, so a filter does not carry over to another deck.
+  const [filtered, setFiltered] = useState<{ id: number; filter: CardFilter }>({ id, filter: kept?.filter ?? NO_FILTER });
+  const filter = filtered.id === id ? filtered.filter : NO_FILTER;
+  const setFilter = (next: CardFilter) => setFiltered({ id, filter: next });
+  const filterKey = JSON.stringify(filter);
   const [loadingMore, setLoadingMore] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   // How many cards a reload reads again, so a change does not throw away the pages you scrolled to.
@@ -112,23 +130,31 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   useEffect(() => {
     if (!engine) return;
     let live = true;
-    const key = `${id}|${needle}|${paused}`;
+    const key = `${id}|${needle}|${filterKey}`;
     const limit = read.current.key === key ? Math.max(PAGE, read.current.count) : PAGE;
-    Promise.all([engine.listCards(id, needle, { limit, paused }), engine.countCards(id, needle, { paused }), engine.countCards(id, "", { paused: true })]).then(([cards, total, inPause]) => {
+    const narrowed = needle.trim() !== "" || filterKey !== "{}";
+    Promise.all([
+      engine.listCards(id, needle, { ...filter, limit }),
+      engine.countCards(id, needle, filter),
+      engine.deckFilters(id),
+      narrowed ? engine.countThese(id, needle, filter) : 0,
+    ]).then(([cards, total, found, these]) => {
       if (!live) return;
-      // The last paused card is gone: the chip goes too, so the filter must not stay on.
-      if (paused && inPause === 0) return setFiltered(null);
+      // The last card of a filter is gone: its chip goes too, so the filter must not stay on.
+      const left = stale(filter, found);
+      if (left) return setFilter(left);
       read.current = { key, count: cards.length };
-      setShown({ cards, total, paused: inPause });
+      setShown({ cards, total, found, these });
     }, (e) => console.error(e));
     return () => { live = false; };
-  }, [engine, id, needle, paused, changes]);
+    // `filter` is `filterKey`.
+  }, [engine, id, needle, filterKey, changes]);
 
   async function loadMore() {
     if (!engine || !shown || loadingMore || shown.cards.length >= shown.total) return;
     setLoadingMore(true);
     try {
-      const next = await engine.listCards(id, needle, { after: shown.cards.at(-1)?.id, limit: PAGE, paused });
+      const next = await engine.listCards(id, needle, { ...filter, after: shown.cards.at(-1)?.id, limit: PAGE });
       read.current.count += next.length;
       setShown({ ...shown, cards: [...shown.cards, ...next] });
     } catch (e) {
@@ -164,7 +190,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   const firstRow = () => document.querySelector<HTMLElement>('.bk-table tbody [role="row"], .bk-cardlist [role="row"]');
   // The bar goes after an action, and the focus with it. When the list is read again, the first card has it.
   const refocus = useRef(false);
-  const selection = useSelection(id, needle, { paused }, () => { refocus.current = true; });
+  const selection = useSelection(id, needle, filter, () => { refocus.current = true; });
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
@@ -172,6 +198,24 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     return () => clearTimeout(timer);
   }, [shown]);
   const [moving, setMoving] = useState(false);
+  const [tagging, setTagging] = useState(false);
+  const star = useStar();
+  /** F: the selected cards, else the card of the row in focus. */
+  const starKey = () => {
+    if (selection.active) return void selection.star();
+    const row = document.activeElement?.closest('[role="row"][data-key]');
+    const card = shown?.cards.find((c) => c.id === Number(row?.getAttribute("data-key")));
+    if (!card) return;
+    // With the Starred filter on, the row goes, and the focus with it.
+    if (filter.starred) refocus.current = true;
+    void star([card.id], !card.starred);
+  };
+
+  const studyThese = () => {
+    history.replaceState({ ...(history.state as object | null), view: { query: needle, filter } }, "");
+    void study(id, { these: { query: needle, filter } });
+  };
+
   const toSearch = () => {
     selection.clear();
     // The search field is not there while cards are selected.
@@ -191,6 +235,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
       e.preventDefault();
       void selection.selectAll();
     },
+    f: starKey,
     m: () => { if (selection.active) setMoving(true); },
     Delete: () => void selection.remove(),
     Escape: () => (selection.active ? selection.clear() : query ? setQuery("") : go({ name: "decks" })),
@@ -238,7 +283,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
           <>
             <div className={`bk-bar${selection.active ? " is-selecting" : ""}`}>
               {selection.active ? (
-                <SelectionBar selection={selection} total={shown?.total ?? 0} onMove={() => setMoving(true)} />
+                <SelectionBar selection={selection} total={shown?.total ?? 0} onMove={() => setMoving(true)} onTags={() => setTagging(true)} />
               ) : (
               <>
                 <SearchField className="bk-search" value={query} onChange={setQuery} aria-label="Search cards">
@@ -256,17 +301,18 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                 <Button size="sm" onPress={() => void study(id)}>Study</Button>
               </>
               )}
-              {shown !== null && shown.paused > 0 && (
+              {shown !== null && (shown.these > 0 || shown.found.tags.length > 0 || shown.found.starred + shown.found.forgotten + shown.found.paused > 0) && (
                 <div className="bk-filters">
-                  <ToggleButton className="bk-chip" isSelected={paused} onChange={(on) => setFiltered(on ? id : null)}>Paused · {formatCount(shown.paused)}</ToggleButton>
-                  {paused && <Button size="sm" variant="secondary" onPress={() => void unpauseAll()}>{shown.paused === 1 ? "Unpause 1 card" : `Unpause all ${formatCount(shown.paused)}`}</Button>}
+                  <FilterChips found={shown.found} filter={filter} onChange={setFilter} />
+                  {filterKey === '{"paused":true}' && <Button size="sm" variant="secondary" onPress={() => void unpauseAll()}>{shown.found.paused === 1 ? "Unpause 1 card" : `Unpause all ${formatCount(shown.found.paused)}`}</Button>}
+                  {shown.these > 0 && !selection.active && <span className="bk-these"><Button size="sm" variant="secondary" onPress={studyThese}>Study these · {formatCount(shown.these)}</Button></span>}
                 </div>
               )}
             </div>
 
             {shown === null ? null : shown.cards.length === 0 ? (
               <section className="bk-empty is-plain">
-                <h2 className="bk-h2">No cards match ‘{needle.trim()}’.</h2>
+                <h2 className="bk-h2">{needle.trim() ? `No cards match ‘${needle.trim()}’.` : "No cards match these filters."}</h2>
               </section>
             ) : (
               <>
@@ -278,7 +324,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                     >
                       {shown.cards.map((c) => (
                         <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
-                          <span className="bk-cr-front">{previewText(c.front, 80)}</span>
+                          <span className="bk-cr-front">{previewText(c.front, 80)}{c.starred && <Star />}</span>
                           <span className="bk-cr-back">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</span>
                           {tag(c) && <span className="bk-cr-next">{tag(c)}</span>}
                           <SelectBox />
@@ -301,7 +347,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                           <Row key={c.id} id={c.id} className="bk-tr">
                             {/* The type-ahead of a Table cannot be turned off, so give it a text that no letter matches: S and N are screen keys. */}
                             <Cell textValue=" " className="bk-td bk-td-check"><SelectBox /></Cell>
-                            <Cell textValue=" " className="bk-td bk-td-front">{previewText(c.front, 80)}</Cell>
+                            <Cell textValue=" " className="bk-td bk-td-front">{previewText(c.front, 80)}{c.starred && <Star />}</Cell>
                             <Cell className="bk-td">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</Cell>
                             <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
                           </Row>
@@ -311,13 +357,20 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                   )}
                 </div>
                 <div ref={endRef} aria-hidden="true" />
-                {needle.trim() !== "" && <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>}
+                {(needle.trim() !== "" || filterKey !== "{}") && <p className="bk-count">{formatCount(shown.total)} of {cardCount(deck.cards)}</p>}
               </>
             )}
           </>
         )}
 
         {moving && <MoveSheet title={`Move ${cardCount(selection.ids.size)}`} decks={flat} onClose={() => setMoving(false)} onPick={(to) => { setMoving(false); if (to) void selection.move(to.id); }} />}
+        {tagging && (
+          <TagsSheet
+            cardIds={[...selection.ids]} onClose={() => setTagging(false)}
+            onAdd={(add) => { setTagging(false); void selection.tag({ add }); }}
+            onRemove={(tag) => { setTagging(false); void selection.tag({ remove: [tag] }); }}
+          />
+        )}
         {editing === "new" && <CardEditor deckId={id} onClose={closeEditor} />}
         {typeof editing === "number" && <EditCard key={editing} deckId={id} cardId={editing} />}
       </main>

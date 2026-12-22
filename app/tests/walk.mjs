@@ -719,6 +719,83 @@ async function walkAhead({ page, base, state }) {
   await page.reload({ waitUntil: 'networkidle0' });
 }
 
+// Stars, tags, the filter chips and "Study these", in a deck of their own (content.md, section 20).
+async function walkFilters({ page, base, vp, state }) {
+  const large = async (name) => {
+    if (vp.width >= 760) return;
+    await textSize(page, 32);
+    await state(`large text ${name}`);
+    if (await page.$('.bk-review')) await noOverlap(page, `large text ${name}`);
+    await textSize(page, 16);
+  };
+  const tagsField = async (text) => {
+    await (await page.waitForSelector('[role=dialog] input[placeholder="Spaces between tags"]')).click();
+    await page.keyboard.type(text);
+    await sleep(300);
+  };
+  await page.goto(`${base}#/import/list`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await paste(page, 'huske - to remember\nkanskje - maybe\nvanskelig - difficult');
+  // Focus, not a press: on a phone the field can lie under the tab bar, and the letters would be screen keys.
+  await page.focus('.bk-list-where .react-aria-Input');
+  await page.keyboard.type('Ferie');
+  // The button can lie under the tab bar of a phone.
+  await ctrlEnter(page);
+  await says(page, '3 cards added');
+  await click(page, 'Back to decks');
+  await deckRow(page, 'Ferie');
+  await openRow(page, 'huske');
+  await tagsField('verb norsk::a1');
+  await click(page, 'Star card');
+  await toastsGone(page);
+  await state('card editor tags and star');
+  await click(page, 'Save');
+  await toastsGone(page);
+  // Two rows, one with tags and one without.
+  await page.focus('.bk-table tbody [role=row], .bk-cardlist [role=row]');
+  await pressDown(page, 'Space');
+  await page.keyboard.down('Shift');
+  await pressDown(page, 'ArrowDown');
+  await page.keyboard.up('Shift');
+  await click(page, 'Tags', '.bk-selbar button');
+  await tagsField('norsk::a2');
+  await state('tags for selected cards');
+  await pressDown(page, 'Enter');
+  await toastsGone(page);
+
+  // Eight lapses make "Often forgotten": rate the one card Again and Easy in runs of its own.
+  await page.type('.bk-search input', 'huske');
+  await sleep(600);
+  await click(page, 'Study these');
+  for (let i = 0; i < 9; i++) {
+    for (const key of i === 0 ? ['4'] : ['1', '4']) {
+      await pressDown(page, 'Space');
+      await pressDown(page, key);
+    }
+    await says(page, "That's all of them.");
+    if (i === 0) await state('done after study these');
+    await click(page, 'Back to deck');
+    if (i < 8) await click(page, 'Study these');
+  }
+  await page.click('.bk-search-clear');
+  await sleep(600);
+  await state('deck filters');
+  await large('deck filters');
+  await click(page, 'Tags', '.bk-chip-tag');
+  await state('tag picker');
+  await click(page, 'norsk', '[role=option]');
+  await state('deck tag filter');
+  await click(page, 'Starred', '.bk-chip');
+  await page.type('.bk-search input', 'maybe');
+  await sleep(600);
+  await state('deck filters no match');
+  await click(page, 'Starred', '.bk-chip');
+  await click(page, 'Study these');
+  await state('study these card');
+  await large('study these card');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 const deckRow = async (page, name) => {
   await page.evaluate((n) => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === n).click(), name);
   await sleep(800);
@@ -937,6 +1014,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkFind({ page, base, state });
   await walkAhead({ page, base, state });
   await walkProgress({ page, base, vp, state });
+  await walkFilters({ page, base, vp, state });
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
   const load = async () => {

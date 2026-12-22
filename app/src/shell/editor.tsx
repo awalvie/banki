@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type
 import { Button as RACButton, Checkbox, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import { canEdit, type Card, type MovedCards } from "../engine";
+import { canEdit, parseTags, type Card, type MovedCards } from "../engine";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { FORMATTED_LINE, nextNote } from "./editor-words";
@@ -15,6 +15,8 @@ import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { Sheet } from "./Sheet";
+import { useStar } from "./star";
+import { TagsField } from "./tags-field";
 
 export const EDITOR_KEYS = defineKeys(
   "Card editor",
@@ -78,10 +80,40 @@ function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
   return <RACButton className="bk-textaction" isDisabled={busy} onPress={() => void toggle()}>{paused ? "Unpause card" : "Pause card"}</RACButton>;
 }
 
+/** Star card / Unstar card. It keeps its own `starred`, as `usePause` does: the card may be an older copy. */
+function useStarCard(card: Card | undefined) {
+  const { engine } = useEngine();
+  const [starred, setStarred] = useState(card?.starred ?? false);
+  const star = useStar(async () => {
+    const now = card && (await engine?.getCard(card.id));
+    if (now) setStarred(now.starred);
+  });
+  return { starred, toggle: () => void (card && star([card.id], !starred)) };
+}
+
+function StarButton({ starred, toggle }: ReturnType<typeof useStarCard>) {
+  return <RACButton className="bk-textaction" onPress={toggle}>{starred ? "Unstar card" : "Star card"}</RACButton>;
+}
+
 /** A card banki cannot edit: its text, no fields, no keys, one line why. */
 function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
   const pause = usePause(card, onClose);
+  const star = useStarCard(card);
   const { flat, change } = useEngine();
+  const [savedTags, setSavedTags] = useState(card.tags.join(" "));
+  const [tags, setTags] = useState(savedTags);
+  const tagsChanged = parseTags(tags).join(" ") !== savedTags;
+  const saveTags = async () => {
+    try {
+      const saved = await change((e) => e.editCard(card.id, { tags: parseTags(tags) }));
+      setSavedTags(saved.tags.join(" "));
+      setTags(saved.tags.join(" "));
+      toast("Card saved");
+    } catch (e) {
+      console.error(e);
+      toast.error(failedLine(e, "banki couldn't save the card."));
+    }
+  };
   const [deckId, setDeckId] = useState(card.deckId);
   // There is no Save here, so a new deck moves the card at once.
   const move = async (to: number) => {
@@ -113,8 +145,14 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
           {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
         </div>
         <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
-        <div className="bk-dialog-actions"><Button onPress={onClose}>Close</Button></div>
-        <div className="bk-editor-more"><PauseButton {...pause} /></div>
+        <div onKeyDown={(e) => { if (e.key === "Enter" && tagsChanged) void saveTags(); }}>
+          <TagsField value={tags} onChange={setTags} />
+        </div>
+        <div className="bk-dialog-actions">
+          {tagsChanged && <Button variant="secondary" onPress={() => void saveTags()}>Save tags</Button>}
+          <Button onPress={onClose}>Close</Button>
+        </div>
+        <div className="bk-editor-more"><StarButton {...star} /><PauseButton {...pause} /></div>
       </div>
     </Sheet>
   );
@@ -168,6 +206,11 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const removePicture = (side: Side) => (at: number) => setPictures((p) => ({ ...p, [side]: p[side].filter((_, i) => i !== at) }));
   // Kept for the next card while the editor is open.
   const [reversed, setReversed] = useState(false);
+  // What the tags field holds when it opens. "Save and add another" keeps the tags for the next card.
+  const [openedTags, setOpenedTags] = useState(() => card?.tags.join(" ") ?? "");
+  const [tagText, setTagText] = useState(openedTags);
+  const tagsChanged = parseTags(tagText).join(" ") !== openedTags;
+  const star = useStarCard(card);
   // An empty field is named only after you leave it, or try to save.
   const [passed, setPassed] = useState({ front: false, back: false });
   const [tried, setTried] = useState(false);
@@ -178,8 +221,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const [busy, setBusy] = useState(false);
   const frontField = useRef<HTMLTextAreaElement>(null);
 
-  const tags = (list: EditedPicture[]) => list.map((p) => p.tag).join();
-  const changed = (side: Side, text: string) => text !== opened[side].text || tags(pictures[side]) !== tags(openPictures(opened[side]));
+  const pictureTags = (list: EditedPicture[]) => list.map((p) => p.tag).join();
+  const changed = (side: Side, text: string) => text !== opened[side].text || pictureTags(pictures[side]) !== pictureTags(openPictures(opened[side]));
   const frontChanged = changed("front", front);
   const backChanged = changed("back", back);
   const empty = (side: Side, text: string) => text.trim() === "" && pictures[side].length === 0;
@@ -191,7 +234,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const showBack = backEmpty && (passed.back || tried);
   // Any unsaved change asks before it is thrown away.
   const moving = card !== undefined && target !== home;
-  const dirty = frontChanged || backChanged || moving || adding.busy;
+  const dirty = frontChanged || backChanged || tagsChanged || moving || adding.busy;
   // The line goes under the last field that needs it, once.
   const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
   // A press on a button is not leaving the field: a line that appears then would move the button away.
@@ -221,8 +264,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     try {
       await change((e) =>
         card
-          ? e.editCard(card.id, { ...(frontChanged && { front: stored("front", front) }), ...(backChanged && { back: stored("back", back) }) }, ...(added.length > 0 ? [added] : []))
-          : e.addCard(target, { front: stored("front", front), back: stored("back", back) }, { reversed, pictures: added }),
+          ? e.editCard(card.id, { ...(frontChanged && { front: stored("front", front) }), ...(backChanged && { back: stored("back", back) }), ...(tagsChanged && { tags: parseTags(tagText) }) }, ...(added.length > 0 ? [added] : []))
+          : e.addCard(target, { front: stored("front", front), back: stored("back", back) }, { reversed, pictures: added, tags: parseTags(tagText) }),
       );
       // The text first: a card that leaves the deck closes this editor.
       if (moving) moved = await change((e) => e.moveCards([card.id], target));
@@ -252,6 +295,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
       adding.clear();
       setPassed({ front: false, back: false });
       setTried(false);
+      setOpenedTags(parseTags(tagText).join(" "));
       frontField.current?.focus();
     } else onClose();
   };
@@ -369,6 +413,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             )}
           </Checkbox>
         )}
+        <TagsField value={tagText} onChange={setTagText} />
         {card?.linked && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
@@ -378,6 +423,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
         </div>
         {card && (
           <div className="bk-editor-more">
+            <StarButton {...star} />
             <PauseButton {...pause} />
             <RACButton className="bk-textaction is-danger" isDisabled={busy} onPress={() => void remove()}>Delete card</RACButton>
           </div>

@@ -25,6 +25,9 @@
   border-radius: var(--radius-md); background: var(--bg-sunk); color: var(--text-muted);
 }
 
+/* The clear button has room of its own around its sign. */
+.bk-search:not([data-empty]) { padding-right: var(--space-3); }
+
 .bk-search:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
 
 .bk-search input { flex: 1; align-self: stretch; min-width: 0; border: 0; background: none; outline: none; font: inherit; color: var(--text); }
@@ -191,11 +194,38 @@
 
 .bk-chip[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+.bk-chip-tag { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; }
+
+.bk-chip-tag svg { flex: none; width: var(--space-4); height: var(--space-4); }
+
+.bk-chip-tag.is-on { background: var(--text); color: var(--bg); }
+
+.bk-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--leading); }
+
+.bk-tag-item { display: flex; justify-content: space-between; gap: var(--space-4); }
+
+.bk-tag-count { color: var(--text-muted-strong); font-size: var(--text-sm); }
+
+.bk-these { margin-left: auto; }
+
+.bk-tag-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.bk-tag-list li { min-width: 0; max-width: 100%; }
+
+.bk-row-star { display: inline-block; vertical-align: text-top; margin-left: var(--space-2); line-height: 0; }
+
+.bk-row-star svg { width: var(--space-4); height: var(--space-4); }
+
 @media (max-width: 759px) {
   /* Three buttons on a phone: Save and add another on its own row, then Cancel and Save 50/50. */
   .bk-editor-actions > :nth-child(2):nth-last-child(2) { order: -1; grid-column: 1 / -1; }
 
   .bk-search { flex: 1 0 100%; }
+
+  /* A full touch target, which takes the field's own right inset. */
+  .bk-search:not([data-empty]) { padding-right: 0; }
+
+  .bk-search .bk-search-clear { width: var(--hit-min); height: var(--hit-min); }
 
   .bk-bar > .btn { flex: 1 1 0; }
 
@@ -207,7 +237,12 @@
 
   .bk-selbar-actions { flex: 1 0 100%; }
 
-  .bk-selbar-actions > * { flex: 1 1 0; }
+  .bk-selbar-actions { flex-wrap: wrap; }
+
+  /* Five buttons: two rows. */
+  .bk-selbar-actions > * { flex: 1 1 28%; }
+
+  .bk-these { flex: 1 0 auto; display: grid; }
 }
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */

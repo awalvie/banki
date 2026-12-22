@@ -9,7 +9,7 @@ const change = vi.fn();
 vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], flat: [], engine: {}, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
-  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", cardsChanged: over.linked ? 2 : 1,
+  id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, starred: false, tags: [], kind: "basic", cardsChanged: over.linked ? 2 : 1,
   editable: over.kind === "cloze" || over.kind === "other" ? { front: null, back: null } : { front: over.front ?? "A ___", back: over.back ?? "A cat" }, ...over,
 });
 
@@ -34,7 +34,9 @@ describe("the card editor", () => {
   it("opens a cloze card read-only, with one line why, and Ctrl+Enter saves nothing", async () => {
     await show(card({ kind: "cloze" }));
     expect(document.body.textContent).toContain("banki can't edit cloze cards yet.");
-    expect(document.querySelector("input, textarea")).toBeNull();
+    // No text fields: only its tags can change.
+    expect(document.querySelector("textarea")).toBeNull();
+    expect([...document.querySelectorAll("input")].map((i) => i.placeholder)).toEqual(["Spaces between tags"]);
     await press({ key: "Enter", ctrlKey: true });
     await press({ key: "Enter", ctrlKey: true, shiftKey: true });
     expect(change).not.toHaveBeenCalled();

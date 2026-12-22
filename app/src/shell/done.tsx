@@ -13,9 +13,9 @@ import { useWrite } from "./use-write";
 import "./review.css";
 
 export const DONE_KEYS = defineKeys("Done for today", [
-  ["Enter", ["Enter", "Back to decks"]],
+  ["Enter", ["Enter", "Back"]],
   ["z", ["Z", "Undo"]],
-  ["Escape", ["Esc", "Back to decks"]],
+  ["Escape", ["Esc", "Back"]],
 ]);
 
 export function Done() {
@@ -59,6 +59,8 @@ export function Done() {
   }, [status, deck]);
 
   const toDecks = () => replace({ name: "decks" });
+  // "Study these" started on the deck page, which is the entry before this one.
+  const back = () => (run?.picked ? history.back() : toDecks());
 
   /** Take back the last rating and go to that card. */
   const undo = async () => {
@@ -71,26 +73,31 @@ export function Done() {
   };
 
   useKeys(DONE_KEYS, {
-    Escape: toDecks,
+    Escape: back,
     // A focused button handles its own Enter.
-    Enter: (e) => { if (!(e.target instanceof HTMLButtonElement)) toDecks(); },
+    Enter: (e) => { if (!(e.target instanceof HTMLButtonElement)) back(); },
     z: () => void undo(),
   });
 
   if (!run || !deck) return null;
-  const { nothing, name, title, line, other, otherName, more } = doneView(flat, deck, run.summary(), nextDue);
+  const { nothing, name, title, line, other, otherName, more } = doneView(flat, deck, run.summary(), nextDue, run.picked);
   // Three buttons at most: Back to decks, and the two that are for other cards.
-  const early = !nothing && ahead > 0 && !(other && more);
+  const early = !nothing && !run.picked && ahead > 0 && !(other && more);
 
   return (
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
       <div className="bk-done-main">
         <div className="bk-done-body">
-          <h1 className="bk-h1">{nothing ? title : <><span className="bk-clamp" title={name}>{name}</span> {DONE_AFTER}</>}</h1>
+          <h1 className="bk-h1">{nothing || run.picked ? title : <><span className="bk-clamp" title={name}>{name}</span> {DONE_AFTER}</>}</h1>
           {line && <p className="bk-sub">{line}</p>}
         </div>
         <div className="bk-actions is-center">
-          {other ? (
+          {run.picked ? (
+            <>
+              <Button onPress={back}>Back to deck</Button>
+              <Button variant="secondary" onPress={toDecks}>Back to decks</Button>
+            </>
+          ) : other ? (
             <>
               <Button onPress={() => void study(other.id, { swap: true })}>
                 <span className="bk-btn-label"><span>Study </span><span className="bk-btn-name">{otherName}</span><span> next</span></span>

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { createEngine, flatDecks, type DeckNode, type Engine, type FlatDeck, type Run } from "../engine";
+import { createEngine, flatDecks, type CardFilter, type DeckNode, type Engine, type FlatDeck, type Run } from "../engine";
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
@@ -7,8 +7,8 @@ import { noteChange, noteRatings } from "./backup-state";
 import { download } from "./download";
 import { backupFileName } from "./format";
 
-/** `more`: that many new cards past today's limit. `ahead`: the reviews due tomorrow. */
-export type RunKind = { more?: number; ahead?: boolean };
+/** `more`: that many new cards past today's limit. `ahead`: the reviews due tomorrow. `these`: the cards of a search and its filters. */
+export type RunKind = { more?: number; ahead?: boolean; these?: { query: string; filter: CardFilter } };
 
 type EngineState = {
   /** `locked`: another tab has the decks, from the start or since it took them over. */
@@ -141,10 +141,12 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   });
 
   const [run, setRun] = useState<Run | null>(null);
-  const startRun = useCallback(async (deckId: number, { more, ahead }: RunKind = {}) => {
+  const startRun = useCallback(async (deckId: number, { more, ahead, these }: RunKind = {}) => {
     if (!engine) throw new Error("The decks are not open yet.");
     try {
-      const next = await (more ? engine.studyMore(deckId, more) : ahead ? engine.studyAhead(deckId) : engine.startRun(deckId));
+      const next = await (these
+        ? engine.studyThese(deckId, these.query, these.filter)
+        : more ? engine.studyMore(deckId, more) : ahead ? engine.studyAhead(deckId) : engine.startRun(deckId));
       setRun(next);
       return next;
     } catch (e) {

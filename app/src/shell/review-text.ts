@@ -18,8 +18,8 @@ export const FAILED = {
 
 export const DONE_AFTER = "is done for today.";
 
-/** What Done for today says and offers after a run of `deck`. `nextDue` is the line of the next review, or null. */
-export function doneView(decks: FlatDeck[], deck: FlatDeck, summary: ReturnType<Run["summary"]>, nextDue: string | null) {
+/** What Done for today says and offers after a run of `deck`. `nextDue` is the line of the next review, or null. `picked`: after "Study these". */
+export function doneView(decks: FlatDeck[], deck: FlatDeck, summary: ReturnType<Run["summary"]>, nextDue: string | null, picked = false) {
   const { cards, ms, skipped } = summary;
   // Only Skips, no rating: nothing was reviewed, so there is nothing to boast about or to add more of.
   // Also a deck whose cards banki cannot show: none of them is in a run.
@@ -31,10 +31,11 @@ export function doneView(decks: FlatDeck[], deck: FlatDeck, summary: ReturnType<
   return {
     nothing,
     name,
-    title: nothing ? "Nothing to review here." : `${name} ${DONE_AFTER}`,
-    line: [cards > 0 && doneLine(cards, ms), !nothing && nextDue].filter(Boolean).join(" "),
-    other,
+    title: nothing ? "Nothing to review here." : picked ? "That's all of them." : `${name} ${DONE_AFTER}`,
+    // The next due card of the whole deck says nothing about the picked ones.
+    line: [cards > 0 && doneLine(cards, ms), !nothing && !picked && nextDue].filter(Boolean).join(" "),
+    other: picked ? undefined : other,
     otherName: other ? deckLabel(decks, other) : "",
-    more: !nothing && deck.newAvailable > 0,
+    more: !nothing && !picked && deck.newAvailable > 0,
   };
 }

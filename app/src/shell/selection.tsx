@@ -8,6 +8,7 @@ import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
 import { IconCheck, IconClose } from "./icons";
+import { starredText, STAR_FAILED, taggedText, TAGS_FAILED } from "./organise-words";
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -17,12 +18,13 @@ const NONE: ReadonlySet<number> = new Set();
  */
 export function useSelection(deckId: number, query: string, filter: CardFilter, after: () => void) {
   const { engine, flat, change, changes } = useEngine();
-  const key = `${deckId}|${query}|${filter.paused === true}`;
+  const key = `${deckId}|${query}|${JSON.stringify(filter)}`;
   const [state, setState] = useState<{ key: string; ids: ReadonlySet<number> }>({ key, ids: NONE });
   const ids = state.key === key ? state.ids : NONE;
   const set = (next: ReadonlySet<number>) => setState({ key, ids: next });
   const clear = () => set(NONE);
   const [pausedIds, setPausedIds] = useState<ReadonlySet<number>>(NONE);
+  const [starredIds, setStarredIds] = useState<ReadonlySet<number>>(NONE);
   const [busy, setBusy] = useState(false);
   const active = ids.size > 0;
 
@@ -36,13 +38,14 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     }
   };
 
-  // After a write, a card that is gone or left the deck is not selected. The paused ones say what the Pause button does.
+  // After a write, a card that is gone or left the deck is not selected. The paused and starred ones say what the Pause and Star buttons do.
   useEffect(() => {
     if (!engine || !active) return;
     let live = true;
-    Promise.all([engine.cardIds(deckId, query, filter), engine.cardIds(deckId, query, { paused: true })]).then(([all, paused]) => {
+    Promise.all([engine.cardIds(deckId, query, filter), engine.cardIds(deckId, query, { paused: true }), engine.cardIds(deckId, query, { starred: true })]).then(([all, paused, starred]) => {
       if (!live) return;
       setPausedIds(new Set(paused));
+      setStarredIds(new Set(starred));
       const here = new Set(all);
       setState((s) => ([...s.ids].every((id) => here.has(id)) ? s : { key: s.key, ids: new Set([...s.ids].filter((id) => here.has(id))) }));
     }, (e) => console.error(e));
@@ -51,6 +54,8 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
   }, [engine, key, active, changes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const allPaused = useMemo(() => active && [...ids].every((id) => pausedIds.has(id)), [active, ids, pausedIds]);
+
+  const allStarred = useMemo(() => active && [...ids].every((id) => starredIds.has(id)), [active, ids, starredIds]);
 
   /** One write on the selected cards, then a toast with Undo, and nothing is selected. */
   const act = async (work: (cards: number[]) => Promise<{ text: string; undo?: () => Promise<unknown> }>, failed: string, undoFailed: string) => {
@@ -90,6 +95,20 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     }, `banki couldn't ${to ? "pause" : "unpause"} the cards.`, `banki couldn't ${to ? "unpause" : "pause"} the cards.`);
   };
 
+  const star = () => {
+    const to = !allStarred;
+    return act(async (cards) => {
+      const done = await change((e) => e.setStarred(cards, to));
+      return { text: starredText(done.ids.length, to), undo: done.ids.length > 0 ? () => change(() => done.undo()) : undefined };
+    }, STAR_FAILED, STAR_FAILED);
+  };
+
+  const tag = (tags: { add?: string[]; remove?: string[] }) =>
+    act(async (cards) => {
+      const done = await change((e) => e.changeTags(cards, tags));
+      return { text: taggedText(done.count, !!tags.add), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
+    }, TAGS_FAILED, TAGS_FAILED);
+
   const remove = () =>
     act(async (cards) => {
       const gone = await change((e) => e.deleteCards(cards));
@@ -101,12 +120,15 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     active,
     busy,
     allPaused,
+    allStarred,
     clear,
     selectAll,
     /** What a list says after a click or a key. */
     onChange: (keys: Selection) => (keys === "all" ? void selectAll() : set(new Set([...keys].map(Number)))),
     move,
     pause,
+    star,
+    tag,
     remove,
   };
 }
@@ -114,8 +136,8 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
 export type CardSelection = ReturnType<typeof useSelection>;
 
 /** The one quiet bar for the selected cards. It takes the place of the search row, at the same height. */
-export function SelectionBar({ selection, total, onMove }: { selection: CardSelection; total: number; onMove: () => void }) {
-  const { ids, busy, allPaused } = selection;
+export function SelectionBar({ selection, total, onMove, onTags }: { selection: CardSelection; total: number; onMove: () => void; onTags: () => void }) {
+  const { ids, busy, allPaused, allStarred } = selection;
   return (
     <div className="bk-selbar" role="toolbar" aria-label="Selected cards">
       <div className="bk-selbar-count">
@@ -124,6 +146,8 @@ export function SelectionBar({ selection, total, onMove }: { selection: CardSele
         {ids.size < total && <RACButton className="bk-textaction" onPress={() => void selection.selectAll()}>Select all {formatCount(total)}</RACButton>}
       </div>
       <div className="bk-selbar-actions">
+        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.star()}>{allStarred ? "Unstar" : "Star"}</Button>
+        <Button size="sm" variant="secondary" isDisabled={busy} onPress={onTags}>Tags</Button>
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={onMove}>Move</Button>
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.pause()}>{allPaused ? "Unpause" : "Pause"}</Button>
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.remove()}>Delete</Button>

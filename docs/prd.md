@@ -261,7 +261,7 @@ Rule: banki never drops data without a message. What it cannot show, it keeps an
 | Media | Images and audio, stored on the device | Images in cards, a play button for audio |
 | Deck tree (`Parent::Child`) | Yes | See question 4 |
 | Card templates and styling | Kept, not run | Used only to work out front and back |
-| Tags, flags | Kept | Not shown in v1 |
+| Tags, flags | Kept | Tags in the card editor and as a filter; a flag is a star (ADR 0011) |
 | Suspended cards | Kept, stay out of review | "paused" in the Next review column _(new)_ |
 | Deck options, add-on data | Not imported | Nothing. banki has its own defaults. |
 

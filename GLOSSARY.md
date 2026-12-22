@@ -12,6 +12,22 @@ _Avoid_: Note, fact
 A **Card** kept in banki but out of **Review**. The Deck table shows "paused" in Next review. Anki calls it suspended.
 _Avoid_: Suspended
 
+**Star**:
+A mark on one **Card** that you want to find again. Anki calls it a flag.
+_Avoid_: Flag, bookmark
+
+**Tag**:
+A word on a **Card** to find it by. The **Cards** made from one note share their **Tags**. `::` makes levels, as in Anki.
+_Avoid_: Label
+
+**Often forgotten**:
+A **Card** that was forgotten 8 times or more. Anki calls it a leech.
+_Avoid_: Leech, hard card
+
+**Study these**:
+A **Review** of the **Cards** that the search and the filters show, due or not.
+_Avoid_: Cram, filtered deck
+
 **Deck**:
 A named group of **Cards**. A **Deck** can hold **Sub-decks**; studying a **Deck** studies its **Sub-decks** too.
 _Avoid_: Collection, set

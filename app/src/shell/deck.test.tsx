@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Card } from "../engine";
 import { EditCard } from "./deck";
 
-const card: Card = { id: 1, deckId: 1, front: "a", back: "b", state: "new", due: null, createdAt: 0, linked: false, paused: false, kind: "basic", cardsChanged: 1, editable: { front: "a", back: "b" } };
+const card: Card = { id: 1, deckId: 1, front: "a", back: "b", state: "new", due: null, createdAt: 0, linked: false, paused: false, starred: false, tags: [], kind: "basic", cardsChanged: 1, editable: { front: "a", back: "b" } };
 const leave = vi.fn();
 let stored: Card | null = card;
 const engine = { getCard: async () => stored, deleteCard: async () => ((stored = null), { undo: async () => card }) };

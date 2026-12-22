@@ -10,6 +10,7 @@ import { readSides, shownText, type SideRow } from "./sides";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
 import { readProgress, type Progress } from "./progress";
+import { cardFilter, changeTags, deckFilters, parseTags, setStarred, spellTags, tagsOf, type CardFilter, type DeckFilters, type StarredCards, type TaggedCards } from "./organise";
 import { migrate } from "./schema";
 import { checkShownRules, settleShows } from "./shows";
 import { ancestors, subtree } from "./tree-sql";
@@ -20,6 +21,7 @@ export type Clock = { now(): number };
 export type { Run } from "./review";
 export type { Progress } from "./progress";
 export type { Rating } from "./schedule";
+export type { CardFilter, DeckFilters, StarredCards, TaggedCards } from "./organise";
 export type { MediaFile, NewPicture, PictureExt } from "./media";
 
 export type CoverId = "sun" | "mist" | "peach";
@@ -92,15 +94,19 @@ export type Card = {
   editable: { front: string | null; back: string | null };
   /** The card is paused (Anki: suspended). It stays out of review. */
   paused: boolean;
+  /** The card has one of Anki's flags. */
+  starred: boolean;
+  /** The tags of the card's note, so its partner has them too. */
+  tags: string[];
 };
 
 export type CardText = { front: string; back: string };
 
 /** `reversed`: the card is also asked back to front. `pictures`: the new files that the text names. */
-export type NewCard = { reversed?: boolean; pictures?: NewPicture[] };
+export type NewCard = { reversed?: boolean; pictures?: NewPicture[]; tags?: string[] };
 
-/** Which cards to keep. `paused`: only the paused ones. */
-export type CardFilter = { paused?: boolean };
+/** What `editCard` changes. A part that is left out stays as stored. */
+export type CardEdit = Partial<CardText> & { tags?: string[] };
 
 /** A page of cards: the ones after card `after`, at most `limit`. */
 export type CardPage = CardFilter & { after?: number; limit?: number };
@@ -140,6 +146,18 @@ export interface Engine {
   /** The cards of a list (see `parseList`), all or nothing, in one deck. A card the deck has already is not added. Throws like `addCard` and `createDeck`. */
   addList(input: ListInput): Promise<AddedList>;
   getCard(id: number): Promise<Card | null>;
+  /** Star or unstar these cards (ADR 0011). */
+  setStarred(cardIds: number[], starred: boolean): Promise<StarredCards>;
+  /** The tags of these cards, and how many other cards share their notes. */
+  tagsOf(cardIds: number[]): Promise<{ tags: string[]; others: number }>;
+  /** Add or remove tags on the notes of these cards. */
+  changeTags(cardIds: number[], tags: { add?: string[]; remove?: string[] }): Promise<TaggedCards>;
+  /** How many cards of a deck and its sub-decks each filter finds. */
+  deckFilters(deckId: number): Promise<DeckFilters>;
+  /** Review the cards that `listCards` finds with no page, but not the paused ones and not those banki cannot show (ADR 0011). */
+  studyThese(deckId: number, query: string, filter: CardFilter): Promise<Run>;
+  /** How many cards `studyThese` would show. */
+  countThese(deckId: number, query: string, filter: CardFilter): Promise<number>;
   /** The cards of one deck and its sub-decks, oldest first. `query` keeps cards whose front or back holds that text. */
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
   /** How many cards `listCards` would find with no page. */
@@ -150,9 +168,9 @@ export interface Engine {
   unpauseAll(deckId: number): Promise<number[]>;
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
   nextDue(deckId: number): Promise<number | null>;
-  /** Change the text only. A field that is left out stays as stored. The schedule stays. A linked card (two-way) changes all the cards of its note. */
+  /** Change the text or the tags. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   /** `pictures`: the new files that the text names. */
-  editCard(id: number, text: Partial<CardText>, pictures?: NewPicture[]): Promise<Card>;
+  editCard(id: number, edit: CardEdit, pictures?: NewPicture[]): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
   /** The stored files with these names, as card text names them. A name that is not stored is left out. */
   media(names: string[]): Promise<Map<string, MediaFile>>;
@@ -189,7 +207,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "deleteCard", "importApkg", "restore"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -208,6 +226,7 @@ type CardRow = SideRow & {
   state: CardState;
   due: number | null;
   suspended: number;
+  flags: number;
   created_at: number;
 };
 
@@ -263,11 +282,13 @@ const toCard = (r: CardRow): Card => {
     linked: sides.cardsChanged > 1,
     cardsChanged: sides.cardsChanged,
     paused: r.suspended === 1,
+    starred: (r.flags & 7) !== 0,
+    tags: JSON.parse(r.tags),
   };
 };
 
 /** A card with what its sides are made of. Only cards in a deck that is not deleted. */
-const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, note.kind, note.fields, note.field_names, note.tags,
+const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, card.flags, note.kind, note.fields, note.field_names, note.tags,
     json_extract(note.source, '$.kind', '$.originalStockKind', '$.templates') AS note_type,
     (SELECT group_concat(sibling.ord) FROM card sibling WHERE sibling.note_id = card.note_id) AS ords
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
@@ -275,12 +296,6 @@ const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, 
 
 /** The decks that are `deckId` and the live decks below it, as a subquery. */
 const IN_TREE = `card.deck_id IN (WITH RECURSIVE ${subtree()} SELECT id FROM tree)`;
-
-/** The WHERE for the cards of a deck and its sub-decks. */
-const cardFilter = (deckId: number, { paused }: CardFilter = {}): { where: string; params: SqlValue[] } => ({
-  where: paused ? `${IN_TREE} AND card.suspended = 1` : IN_TREE,
-  params: [deckId],
-});
 
 /** A query as it is compared with the words of a card: "Å" is "å", also when it is written as two signs. */
 const needleOf = (query: string) => query.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
@@ -375,7 +390,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   const search = async (deckId: number, needle: string, after: number, filter: CardFilter): Promise<number[]> => {
     // A write while this reads swaps the map, so what was read before it is not kept.
     const cache = shown;
-    const { where, params } = cardFilter(deckId, filter);
+    const { where, params } = await cardFilter(store, deckId, filter);
     const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} AND card.id > ? ORDER BY card.id`, [...params, after])).map((r) => r.id);
     await readShown(ids, cache);
     return ids.filter((id) => cache.get(id)?.includes(needle));
@@ -392,6 +407,18 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     studyMore: reviews.studyMore,
     studyAhead: reviews.studyAhead,
     countAhead: reviews.countAhead,
+    studyThese: async (deckId, query, filter) => reviews.studyThese(deckId, await engine.cardIds(deckId, query, filter)),
+    countThese: async (deckId, query, filter) => reviews.countThese(await engine.cardIds(deckId, query, filter)),
+    setStarred: async (cardIds, starred) => {
+      const changed = await setStarred(store, cardIds, starred);
+      return { ids: changed.ids, undo: () => changed.undo().then(contentChanged) };
+    },
+    deckFilters: (deckId) => deckFilters(store, deckId),
+    tagsOf: (cardIds) => tagsOf(store, cardIds),
+    changeTags: async (cardIds, tags) => {
+      const changed = await changeTags(store, cardIds, tags, clock.now());
+      return { count: changed.count, undo: () => changed.undo().then(contentChanged) };
+    },
 
     async findCards(query, { limit, signal }) {
       const needle = needleOf(query);
@@ -460,7 +487,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     async cardIds(deckId, query = "", filter = {}) {
       const needle = needleOf(query);
       if (needle) return search(deckId, needle, 0, filter);
-      const { where, params } = cardFilter(deckId, filter);
+      const { where, params } = await cardFilter(store, deckId, filter);
       return (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
     },
 
@@ -511,12 +538,12 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     pictureName: (bytes, ext) => newPictureName(store, bytes, ext),
 
-    async addCard(deckId, rawText, { reversed = false, pictures = [] } = {}) {
+    async addCard(deckId, rawText, { reversed = false, pictures = [], tags = [] } = {}) {
       const { front, back } = cleanText(rawText);
       const guid = uuid();
       const now = clock.now();
       const card = {
-        guid, kind: reversed ? "reversed" : "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: "[]",
+        guid, kind: reversed ? "reversed" : "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: JSON.stringify(await spellTags(store, parseTags(tags.join(" ")))),
         mod: now, source: null, note_id: null, card_id: null, deck_id: deckId, ord: 0, state: "new", due: null, created_at: now,
       };
       // One transaction: the pictures are stored only with the card.
@@ -552,7 +579,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         const page = JSON.stringify(limit < 0 ? found : found.slice(0, limit));
         return (await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?)) ORDER BY card.id`, [page])).map(toCard);
       }
-      const { where, params } = cardFilter(deckId, filter);
+      const { where, params } = await cardFilter(store, deckId, filter);
       const rows = await store.all<CardRow>(`${CARD_SQL} WHERE ${where} AND card.id > ? ORDER BY card.id LIMIT ?`, [...params, after, limit]);
       return rows.map(toCard);
     },
@@ -560,7 +587,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     async countCards(deckId, query = "", filter = {}) {
       const needle = needleOf(query);
       if (needle) return (await search(deckId, needle, 0, filter)).length;
-      const { where, params } = cardFilter(deckId, filter);
+      const { where, params } = await cardFilter(store, deckId, filter);
       const [row] = await store.all<{ n: number }>(`SELECT COUNT(*) AS n FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where}`, params);
       return row.n;
     },
@@ -574,24 +601,31 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       return row?.due ?? null;
     },
 
-    async editCard(id, rawText, pictures = []) {
+    async editCard(id, change, pictures = []) {
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!row) throw new Error(NO_CARD);
       const { edit } = readSides(row);
-      if (edit.front === null && edit.back === null) throw new Error("banki cannot edit this kind of card yet.");
+      // Tags can change also on a card whose text banki cannot edit.
+      if (edit.front === null && edit.back === null && change.tags === undefined) throw new Error("banki cannot edit this kind of card yet.");
       // The note is written, so every card made from it shows the new text.
       const writes = (["front", "back"] as const).flatMap((side) => {
-        const text = rawText[side];
+        const text = change[side];
         if (text === undefined) return [];
         if (edit[side] === null) throw new Error(`banki cannot edit the ${side} of this card yet.`);
         return [{ path: `$[${edit[side]}]`, text: cleanSide(side, text) }];
       });
-      if (writes.length === 0) return toCard(row);
+      const set: { sql: string; params: SqlValue[] }[] = [];
+      if (writes.length > 0) set.push({ sql: `fields = json_set(fields, ${writes.map(() => "?, ?").join(", ")})`, params: writes.flatMap((w) => [w.path, w.text]) });
+      if (change.tags !== undefined) {
+        const tags = JSON.stringify(await spellTags(store, parseTags(change.tags.join(" "))));
+        if (tags !== JSON.stringify(parseTags((JSON.parse(row.tags) as string[]).join(" ")))) set.push({ sql: "tags = ?", params: [tags] });
+      }
+      if (set.length === 0) return toCard(row);
       await store.batch([
         ...pictureStatements(pictures, writes.map((w) => w.text)),
         {
-          sql: `UPDATE note SET fields = json_set(fields, ${writes.map(() => "?, ?").join(", ")}), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?)`,
-          params: [...writes.flatMap((w) => [w.path, w.text]), clock.now(), id],
+          sql: `UPDATE note SET ${set.map((s) => s.sql).join(", ")}, mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?)`,
+          params: [...set.flatMap((s) => s.params), clock.now(), id],
         },
       ]);
       const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);

@@ -23,6 +23,7 @@
 - Sub-decks, and moving cards and decks
 - Shows what is coming and how well you remember
 - Adds and edits basic cards, one way or back to front too (cloze: view only)
+- Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
 - Backs up and restores everything as one file
 - Exports decks back to Anki (2.1.50+)

@@ -330,6 +330,44 @@ try {
   step("Study tomorrow's cards from Done, and edit one through Ctrl+K");
   await page.reload({ waitUntil: 'networkidle0' });
 
+  // Star with F in the list and in Review, then the Starred chip and Study these, all by keyboard.
+  await open();
+  await onDeck();
+  await press('ArrowRight');
+  await at('^#/deck/\\d+$');
+  await until('the cards', () => !!document.querySelector('.bk-table tbody [role=row]'));
+  await press('/');
+  await until('the search field has focus', () => document.activeElement?.tagName === 'INPUT');
+  await press('ArrowDown');
+  await until('the first card row has focus', () => document.activeElement === document.querySelector('.bk-table tbody [role=row]'));
+  await press('f');
+  await sees('Card starred');
+  await sees('Starred · 1');
+  await tabTo('Starred · 1');
+  await press('Enter');
+  await sees('Study these · 1');
+  await tabTo('Study these · 1');
+  await press('Enter');
+  await at('^#/review/');
+  await sees('Show answer');
+  const starred = () => page.$eval('.bk-star', (e) => e.getAttribute('aria-pressed'));
+  assert.equal(await starred(), 'true');
+  await press('f');
+  await sees('Star removed');
+  assert.equal(await starred(), 'false');
+  await press('f');
+  await until('the star is back', () => document.querySelector('.bk-star')?.getAttribute('aria-pressed') === 'true');
+  await press('Space');
+  await until('rate buttons', () => !!document.querySelector('.rate'));
+  await press('3');
+  await at('^#/done$');
+  await sees("That's all of them.");
+  await press('Enter');
+  await at('^#/deck/\\d+$');
+  await sees('Study these · 1');
+  step('F stars in the list and in Review, Study these runs the shown card, Enter goes back to the same filter');
+  await page.reload({ waitUntil: 'networkidle0' });
+
   await open();
   await press('i');
   await sees('Choose a file');

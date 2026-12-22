@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button as RACButton } from "react-aria-components";
+import { Button as RACButton, ToggleButton } from "react-aria-components";
 import { toast } from "sonner";
 import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
@@ -10,11 +10,12 @@ import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { formatCount, undoneText } from "./format";
-import { IconClose, IconPencil, IconUndo } from "./icons";
+import { IconClose, IconPencil, IconStar, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { leave, replace } from "./route";
 import { stopSound, useSound } from "./sound";
 import { CARD_GONE, FAILED } from "./review-text";
+import { useStar } from "./star";
 import { useStudy } from "./study";
 import { useCardFit } from "./use-card-fit";
 import { useWrite } from "./use-write";
@@ -28,6 +29,7 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["4", null],
   ["z", ["Z", "Undo"]],
   ["e", ["E", "Edit card"]],
+  ["f", ["F", "Star card"]],
   ["r", ["R", "Replay sound"]],
   ["Escape", ["Esc", "Leave"]],
 ]);
@@ -106,6 +108,15 @@ export function Review({ id }: { id: number }) {
     if (playable) setEditing(true);
   };
 
+  // Read the card again, so the star shows what is stored.
+  const setStar = useStar(async () => {
+    await run?.refresh();
+    setRead((n) => n + 1);
+  });
+  const star = () => {
+    if (card) void setStar([card.id], !card.starred);
+  };
+
   /** Back from the editor: read the card again. It is the same card on the same side, unless it was deleted. */
   const closeEditor = async () => {
     setEditing(false);
@@ -130,6 +141,7 @@ export function Review({ id }: { id: number }) {
     "4": () => void rate("easy"),
     z: () => void undo(),
     e: edit,
+    f: star,
     r: replay,
     Escape: exit,
   });
@@ -158,8 +170,13 @@ export function Review({ id }: { id: number }) {
         </div>
       </header>
 
-      <div className="bk-face" ref={face} key={`${answers}-${card.id}`} onClick={show} data-uicheck-user>
-        <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} />
+      {/* The key makes each card come in anew. A press on the strip beside the star shows the answer too. */}
+      <div className="bk-card" key={`${answers}-${card.id}`} onClick={(e) => { if (e.target === e.currentTarget) show(); }}>
+        <div className="bk-face" ref={face} onClick={show} data-uicheck-user>
+          <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} />
+        </div>
+        {/* On the card, as Anki's flag: it belongs to the card, and the header is full. */}
+        <ToggleButton className="bk-icon bk-star" aria-label="Star" isSelected={card.starred} onChange={star}><IconStar filled={card.starred} /></ToggleButton>
       </div>
 
       {!playable ? (

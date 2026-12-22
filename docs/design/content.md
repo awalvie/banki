@@ -312,3 +312,20 @@ All strings below are new. Web only.
 - The line over a chart: "Today · 37 cards" · "Tue 23 Dec · 6 min". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
 - No cards: **No cards yet.** With no decks also the button **Import from Anki**. A deck that is gone: **That deck isn't here.** **Back to decks**.
 - Shortcuts dialog, Progress: ← / → Move along a chart · Esc Back
+
+## 20. Stars, tags, filters and Study these (new)
+
+All strings below are new. Sample: deck "Ferie" with the sample cards; "huske" has the tags `verb` and `norsk::a1`.
+
+- Review: a star button on the corner of the card. Screen reader: "Star", on or off. F is its key.
+- Card editor: field **Tags**, placeholder "Spaces between tags". **Star card** / **Unstar card** above Pause card. The read-only sheet has the Tags field too, with **Save tags** after a change.
+- Star toasts, each with **Undo**: "Card starred" · "Star removed" · "3 cards starred" · "Stars removed from 3 cards". Error: "banki couldn't change the star."
+- A starred card row: a small star, read out as "Starred".
+- Selection bar: **Star** (**Unstar** when every selected card is starred) · **Tags**.
+- Tags sheet: title "Tags for 3 cards", field **Add tags**, the tags of the cards with × ("Remove verb"), buttons **Cancel** · **Add**. When other cards share a note: "Cards from the same note change too."
+- Tag toasts, with **Undo**: "Tags added to 3 cards" · "Tag removed from 1 card" · "Nothing to change." (no Undo). Error: "banki couldn't change the tags."
+- Filter chips: "Starred · 3" · "Often forgotten · 2" · "Paused · 12" · **Tags**. Tag list: title **Tags**, "Search tags", each tag with its number of cards. A chosen tag chip reads "norsk › a1" with ×; screen reader: "Clear tag norsk::a1".
+- No match with filters and no search: **No cards match these filters.**
+- Button **Study these · 3**.
+- Done after Study these: **That's all of them.**, the count line only, then **Back to deck** (main) · **Back to decks**.
+- Shortcuts dialog: Deck: F Star card. Review: F Star card. Done for today: Enter Back · Esc Back.
