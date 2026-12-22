@@ -6,7 +6,9 @@ import type { Card } from "../engine";
 import { CardEditor } from "./editor";
 
 const change = vi.fn();
-vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], flat: [], engine: {}, change }) }));
+const note = { fields: [{ at: 0, name: "Text", value: "{{c1::Oslo}} is the capital", cloze: true }, { at: 1, name: "Back Extra", value: "", cloze: false }], numbers: [1], number: 1 };
+const engine = { clozeNote: async () => note, sameFront: async () => null };
+vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], flat: [], engine, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
   id: 1, deckId: 1, front: "A ___", back: "A cat", state: "new", due: null, createdAt: 0, linked: false, paused: false, starred: false, tags: [], kind: "basic", cardsChanged: over.linked ? 2 : 1,
@@ -31,15 +33,28 @@ afterEach(async () => {
 });
 
 describe("the card editor", () => {
-  it("opens a cloze card read-only, with one line why, and Ctrl+Enter saves nothing", async () => {
-    await show(card({ kind: "cloze" }));
-    expect(document.body.textContent).toContain("banki can't edit cloze cards yet.");
+  it("opens a card banki cannot edit read-only, with one line why, and Ctrl+Enter saves nothing", async () => {
+    await show(card({ kind: "other" }));
+    expect(document.body.textContent).toContain("banki can't edit this card type yet.");
     // No text fields: only its tags can change.
     expect(document.querySelector("textarea")).toBeNull();
     expect([...document.querySelectorAll("input")].map((i) => i.placeholder)).toEqual(["Spaces between tags"]);
     await press({ key: "Enter", ctrlKey: true });
     await press({ key: "Enter", ctrlKey: true, shiftKey: true });
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it("opens a cloze card with its text and blanks, and says which card goes", async () => {
+    await show(card({ kind: "cloze" }));
+    const [text] = document.querySelectorAll("textarea");
+    expect(text.value).toBe("{{c1::Oslo}} is the capital");
+    expect(document.body.textContent).toContain("1 card, one for each blank.");
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Remove blank 1: Oslo"]')!.click());
+    expect(text.value).toBe("Oslo is the capital");
+    expect(document.body.textContent).toContain("The card for blank 1 goes when you save.");
+    await press({ key: "Enter", ctrlKey: true });
+    expect(change).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Hide at least one word.");
   });
 
   it("shows a side it cannot edit as text, and writes only the other one", async () => {

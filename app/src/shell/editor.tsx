@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { AlreadyHere } from "./already-here";
 import { go, replace } from "./route";
 import { Button } from "../components/Button";
-import { canEdit, parseTags, type Card, type MovedCards } from "../engine";
+import { blankNumbers, canEdit, clozeSpans, NO_BLANKS, nextBlank, parseTags, type Card, type ClozeNote, type MovedCards } from "../engine";
+import { BLANK_KEYS, Blanks, markedBlanks } from "./blanks";
+import { blankCards, cardCount, goingLine, removedLine } from "./blank-words";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { FORMATTED_LINE, nextNote } from "./editor-words";
@@ -17,6 +19,7 @@ import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
 import { OcclusionEditor, type HideStart } from "./occlusion-editor";
 import { addedPictures, pictureParts } from "./picture-rules";
+import type { HideRef } from "./blanks";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { isSoundFile, SoundButton, Sounds, useSounds } from "./sounds-field";
 import { Sheet } from "./Sheet";
@@ -49,7 +52,25 @@ export function CardEditor(props: EditorProps) {
   // Set when "Add card" turned into "Hide parts of a picture": what was typed goes along.
   const [hiding, setHiding] = useState<HideStart | null>(null);
   if (props.card?.kind === "occlusion" || hiding) return <OcclusionEditor {...props} {...hiding} />;
+  if (props.card?.kind === "cloze") return <ClozeCard {...props} card={props.card} />;
   return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} onHide={setHiding} />;
+}
+
+/** A fill-the-blank card: its note is read first, then it opens in the same form as other cards. */
+function ClozeCard(props: EditorProps & { card: Card }) {
+  const { engine } = useEngine();
+  const [note, setNote] = useState<ClozeNote | null | undefined>(undefined);
+  const id = props.card.id;
+  useEffect(() => {
+    let live = true;
+    void engine?.clozeNote(id).then((found) => live && setNote(found), (e) => {
+      console.error(e);
+      if (live) setNote(null);
+    });
+    return () => void (live = false);
+  }, [engine, id]);
+  if (note === undefined) return null;
+  return note ? <CardForm {...props} note={note} onHide={() => {}} /> : <ReadOnlyCard card={props.card} onClose={props.onClose} />;
 }
 
 /** Delete card, with a toast that brings it back. Also used by the picture editor. */
@@ -180,7 +201,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
           <CardContent className="bk-ro-front" html={card.front} />
           {card.back !== "" && <CardContent className="bk-ro-back" html={card.back} />}
         </div>
-        <p className="bk-note">{card.kind === "cloze" ? "banki can't edit cloze cards yet." : "banki can't edit this card type yet."}</p>
+        <p className="bk-note">banki can't edit this card type yet.</p>
         <div onKeyDown={(e) => { if (e.key === "Enter" && tagsChanged) void saveTags(); }}>
           <TagsField value={tags} onChange={setTags} />
         </div>
@@ -192,6 +213,28 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
       </div>
     </Sheet>
   );
+}
+
+type FormField = { key: Side; label: string; /** null: banki cannot write this side. */ stored: string | null; /** Its words can be hidden. */ cloze: boolean; /** Its place in the note. */ at?: number };
+
+/** Anki's two fields of a Cloze note, as the form calls them when you make one. */
+const CLOZE_LABELS: Record<string, string> = { Text: "Front", "Back Extra": "Note on the answer" };
+
+/** The fields of a fill-the-blank note, or front and back. A new card has two empty ones, and its front can have blanks. */
+function formFields(card: Card | undefined, note: ClozeNote | undefined): FormField[] {
+  if (note) {
+    return note.fields.map(({ at, name, value, cloze }) => {
+      const label = CLOZE_LABELS[name] ?? name;
+      // Anki's field names differ by more than case. The place keeps the two apart when a label is a field's name.
+      const taken = note.fields.some((other) => other.name !== name && other.name.toLowerCase() === label.toLowerCase());
+      return { key: taken ? `${label.toLowerCase()} ${at + 1}` : label.toLowerCase(), label, stored: value, cloze, at };
+    });
+  }
+  const editable = card?.editable ?? { front: "", back: "" };
+  return [
+    { key: "front", label: "Front", stored: editable.front, cloze: !card },
+    { key: "back", label: "Back", stored: editable.back, cloze: false },
+  ];
 }
 
 /** A text area as tall as its text, so every line you type is in view. */
@@ -233,20 +276,21 @@ function AsShown({ label, source }: { label: string; source: string }) {
 
 const isSound = (p: EditedPicture) => p.tag.startsWith("[sound:");
 
-function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (start: HideStart) => void }) {
+function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?: ClozeNote; onHide: (start: HideStart) => void }) {
   const { flat, engine, change } = useEngine();
-  // The stored field of each side. A new card has two empty ones.
-  const editable = card?.editable ?? { front: "", back: "" };
-  const fixed = { front: editable.front === null, back: editable.back === null };
+  // The fields of the form: front and back, or the fields of a fill-the-blank note.
+  const [fields] = useState(() => formFields(card, note));
   // What the card holds when it opens. Only a field you changed is written back.
-  const [opened] = useState(() => ({ front: openField(editable.front ?? ""), back: openField(editable.back ?? "") }));
-  const [front, setFront] = useState(opened.front.text);
-  const [back, setBack] = useState(opened.back.text);
+  const [opened] = useState(() => Object.fromEntries(fields.map((f) => [f.key, openField(f.stored ?? "")])));
+  const [texts, setTexts] = useState(() => Object.fromEntries(fields.map((f) => [f.key, opened[f.key].text])));
+  const setText = (key: Side) => (text: string) => setTexts((t) => ({ ...t, [key]: text }));
   // The pictures of each side, apart from the text.
-  const [pictures, setPictures] = useState<Record<Side, EditedPicture[]>>(() => ({ front: openPictures(opened.front), back: openPictures(opened.back) }));
+  const noPictures = () => Object.fromEntries(fields.map((f) => [f.key, openPictures(opened[f.key])])) as Record<Side, EditedPicture[]>;
+  const [pictures, setPictures] = useState(noPictures);
+  const allPictures = fields.flatMap((f) => pictures[f.key]);
   const addFile = (side: Side, picture: EditedPicture) => setPictures((p) => ({ ...p, [side]: [...p[side], picture] }));
   const adding = usePictures(addFile);
-  const sounds = useSounds(addFile, [...pictures.front, ...pictures.back].flatMap((p) => p.added ?? []));
+  const sounds = useSounds(addFile, allPictures.flatMap((p) => p.added ?? []));
   /** Files that were dropped or pasted: sounds to the sounds, all else to the pictures. */
   const addFiles = (side: Side, files: File[]) => {
     const audio = files.filter(isSoundFile);
@@ -255,6 +299,27 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
     if (rest.length > 0) void adding.take(side, rest);
   };
   const removePicture = (side: Side) => (at: number) => setPictures((p) => ({ ...p, [side]: p[side].filter((_, i) => i !== at) }));
+  // The blanks. A new card is a fill-the-blank card once its front has one.
+  const cloze = fields.filter((f) => f.cloze);
+  const clozeTexts = cloze.map((f) => texts[f.key]);
+  const numbers = blankNumbers(clozeTexts);
+  const openedNumbers = blankNumbers(cloze.map((f) => opened[f.key].text));
+  const blanked = !!note || (!card && cloze.some((f) => clozeSpans(texts[f.key]).spans.length > 0));
+  // The cards of blanks that are gone, and how many cards there are after a save.
+  const going = note ? note.numbers.filter((n) => openedNumbers.includes(n) && !numbers.includes(n)) : [];
+  const cards = note ? new Set([...note.numbers.filter((n) => !going.includes(n)), ...numbers.filter((n) => !openedNumbers.includes(n))]).size : numbers.length;
+  /** A number that no blank has and none had when the card opened: a new blank never takes over a card. */
+  const nextNumber = () => nextBlank([...clozeTexts, ...cloze.map((f) => opened[f.key].text)], note?.numbers);
+  const areas = useRef(new Map<Side, RefObject<HTMLTextAreaElement | null>>());
+  const areaOf = (key: Side) => {
+    if (!areas.current.has(key)) areas.current.set(key, { current: null });
+    return areas.current.get(key)!;
+  };
+  const hiders = useRef(new Map<Side, HideRef>());
+  const hiderOf = (key: Side) => {
+    if (!hiders.current.has(key)) hiders.current.set(key, { current: null });
+    return hiders.current.get(key)!;
+  };
   // Kept for the next card while the editor is open.
   const [reversed, setReversed] = useState(false);
   // What the tags field holds when it opens. "Save and add another" keeps the tags for the next card.
@@ -263,33 +328,30 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
   const tagsChanged = parseTags(tagText).join(" ") !== openedTags;
   const star = useStarCard(card);
   // An empty field is named only after you leave it, or try to save.
-  const [passed, setPassed] = useState({ front: false, back: false });
+  const [passed, setPassed] = useState<Record<Side, boolean>>({});
   const [tried, setTried] = useState(false);
   // The deck of the card. A new card starts in the deck you are on.
   const home = card?.deckId ?? deckId;
   const [target, setTarget] = useState(home);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const frontField = useRef<HTMLTextAreaElement>(null);
 
   const pictureTags = (list: EditedPicture[]) => list.map((p) => p.tag).join();
-  const changed = (side: Side, text: string) => text !== opened[side].text || pictureTags(pictures[side]) !== pictureTags(openPictures(opened[side]));
-  const frontChanged = changed("front", front);
-  const backChanged = changed("back", back);
-  const empty = (side: Side, text: string) => text.trim() === "" && pictures[side].length === 0;
-  // A field of an old card that you did not touch is not checked: it is not written.
-  const frontEmpty = empty("front", front) && (!card || frontChanged);
-  const backEmpty = empty("back", back) && (!card || backChanged);
+  const changed = (key: Side) => texts[key] !== opened[key].text || pictureTags(pictures[key]) !== pictureTags(openPictures(opened[key]));
+  const changedFields = fields.filter((f) => f.stored !== null && changed(f.key));
+  const empty = (key: Side) => texts[key].trim() === "" && pictures[key].length === 0;
+  // A field of an old card that you did not touch is not checked: it is not written. Nor is a note that needs no answer.
+  const isEmpty = (key: Side) => !note && !(blanked && key === "back") && empty(key) && (!card || changed(key));
+  const noBlanks = !!note && numbers.length === 0;
   const canSave = !busy && !asking && !adding.busy && !sounds.busy && !sounds.held && engine !== null;
-  const showFront = frontEmpty && (passed.front || tried);
-  const showBack = backEmpty && (passed.back || tried);
+  const show = (key: Side) => isEmpty(key) && (passed[key] || tried);
   // Any unsaved change asks before it is thrown away.
   const moving = card !== undefined && target !== home;
-  const dirty = frontChanged || backChanged || tagsChanged || moving || adding.busy || sounds.busy || sounds.held;
+  const dirty = changedFields.length > 0 || tagsChanged || moving || adding.busy || sounds.busy || sounds.held;
   // The line goes under the last field that needs it, once.
-  const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
+  const formattedUnder = [...fields].reverse().find((f) => opened[f.key].formatted)?.key ?? null;
   // A press on a button is not leaving the field: a line that appears then would move the button away.
-  const leftField = (side: "front" | "back") => (e: FocusEvent) => {
+  const leftField = (side: Side) => (e: FocusEvent) => {
     if (!(e.relatedTarget instanceof HTMLButtonElement)) setPassed((p) => ({ ...p, [side]: true }));
   };
 
@@ -321,51 +383,60 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
 
   const save = async (another: boolean) => {
     if (!canSave) return;
-    if (frontEmpty || backEmpty) return setTried(true);
+    if (noBlanks || fields.some((f) => isEmpty(f.key))) return setTried(true);
     setBusy(true);
     let moved: MovedCards | undefined;
-    const stored = (side: Side, text: string) =>
-      saveField(text, opened[side].formatted, ...pictureParts(pictures[side]));
-    const added = addedPictures([...pictures.front, ...pictures.back]);
+    const stored = (key: Side) => saveField(texts[key], opened[key].formatted, ...pictureParts(pictures[key]));
+    const added = addedPictures(allPictures);
+    const tags = parseTags(tagText);
+    let saved = "Card saved.";
     try {
-      await change((e) =>
-        card
-          ? e.editCard(card.id, { ...(frontChanged && { front: stored("front", front) }), ...(backChanged && { back: stored("back", back) }), ...(tagsChanged && { tags: parseTags(tagText) }) }, ...(added.length > 0 ? [added] : []))
-          : e.addCard(target, { front: stored("front", front), back: stored("back", back) }, { reversed, pictures: added, tags: parseTags(tagText) }),
-      );
-      // The text first: a card that leaves the deck closes this editor.
-      if (moving) moved = await change((e) => e.moveCards([card.id], target));
+      if (note) {
+        const done = await change((e) => e.editCloze(card!.id, { fields: changedFields.map((f) => ({ at: f.at!, value: stored(f.key) })), ...(tagsChanged && { tags }) }, added));
+        // The deck after the text: a card that leaves the deck closes this editor.
+        if (moving && !going.includes(note.number)) moved = await change((e) => e.moveCards([card!.id], target));
+        if (done.removed > 0) {
+          offer(removedLine(done.removed), done.undo, "banki couldn't bring the card back.");
+          saved = "";
+        }
+      } else if (card) {
+        await change((e) => e.editCard(card.id, { ...Object.fromEntries(changedFields.map((f) => [f.key, stored(f.key)])), ...(tagsChanged && { tags }) }, ...(added.length > 0 ? [added] : [])));
+        if (moving) moved = await change((e) => e.moveCards([card.id], target));
+      } else if (blanked) {
+        const made = await change((e) => e.addCloze(target, { text: stored("front"), extra: stored("back"), tags }, added));
+        saved = `${cardCount(made.length)} saved.`;
+      } else await change((e) => e.addCard(target, { front: stored("front"), back: stored("back") }, { reversed, pictures: added, tags }));
     } catch (e) {
       console.error(e);
       toast.error(failedLine(e, "banki couldn't save the card."));
       setBusy(false);
       return;
     }
-    if (moved) {
-      const undo = moved.undo;
-      toast(movedText(flat, target, moved.ids.length), {
-        action: {
-          label: "Undo",
-          onClick: () => void change(() => undo()).catch((e) => {
-            console.error(e);
-            toast.error(failedLine(e, "banki couldn't move the card back."));
-          }),
-        },
-      });
-    } else toast("Card saved.");
+    if (moved) offer(movedText(flat, target, moved.ids.length), moved.undo, "banki couldn't move the card back.");
+    else if (saved !== "") toast(saved);
     setBusy(false);
     if (another && !card) {
-      setFront("");
-      setBack("");
-      setPictures({ front: [], back: [] });
+      setTexts({ front: "", back: "" });
+      setPictures(noPictures());
       adding.clear();
       sounds.clear();
-      setPassed({ front: false, back: false });
+      setPassed({});
       setTried(false);
       setOpenedTags(parseTags(tagText).join(" "));
-      frontField.current?.focus();
+      areaOf("front").current?.focus();
     } else onClose();
   };
+
+  const offer = (text: string, undo: () => Promise<unknown>, line: string) =>
+    toast(text, {
+      action: {
+        label: "Undo",
+        onClick: () => void change(() => undo()).catch((e) => {
+          console.error(e);
+          toast.error(failedLine(e, line));
+        }),
+      },
+    });
 
   const deleting = useDelete(card, onClose);
 
@@ -373,8 +444,9 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
   // `ImportProvider`, which leaves a drop that is taken alone), so this listens before it does.
   const drop = useRef<(side: Side, files: File[]) => void>(() => {});
   drop.current = (side, files) => {
-    if (asking || busy || fixed[side]) return;
-    addFiles(side, files);
+    const under = fields.find((f) => f.key === side) ?? fields.at(-1)!;
+    if (asking || busy || under.stored === null) return;
+    addFiles(under.key, files);
   };
   useEffect(() => {
     const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
@@ -383,7 +455,7 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
       if (!files(e)) return;
       e.preventDefault();
       const side = (e.target as Element).closest?.<HTMLElement>("[data-side]")?.dataset.side;
-      drop.current(side === "front" ? "front" : "back", [...e.dataTransfer!.files]);
+      drop.current(side ?? "", [...e.dataTransfer!.files]);
     };
     window.addEventListener("dragover", over, true);
     window.addEventListener("drop", dropped, true);
@@ -409,6 +481,20 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
     },
     { inDialog: true },
   );
+  useKeys(
+    BLANK_KEYS,
+    {
+      "Ctrl+c": (e) => {
+        // Without Shift it is Copy.
+        if (!e.shiftKey || cloze.length === 0 || asking) return;
+        e.preventDefault();
+        // The field you are in, else the first.
+        const at = cloze.find((f) => areaOf(f.key).current === e.target) ?? cloze[0];
+        hiderOf(at.key).current?.();
+      },
+    },
+    { inDialog: true },
+  );
 
   if (asking) {
     return (
@@ -422,16 +508,19 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
     );
   }
 
-  /** The field of one side: its text, its pictures and the button that adds one. */
-  const side = (name: Side) => {
-    const [value, set, invalid] = name === "front" ? [front, setFront, showFront] : [back, setBack, showBack];
+  /** One field: its text, its pictures, the button that adds one and its blanks. */
+  const side = (field: FormField, first: boolean) => {
+    const { key: name } = field;
+    const value = texts[name];
+    const invalid = show(name);
+    const label = !note && blanked && name === "back" ? "Note on the answer" : field.label;
     return (
-      <div className="bk-side" data-side={name}>
+      <div key={name} className="bk-side" data-side={name}>
         {/* The button is outside the TextField, which would give its value to the file input too. */}
         <div className="bk-input">
-          <TextField className="bk-field" value={value} onChange={set} onBlur={leftField(name)} autoFocus={name === "front" || fixed.front} isInvalid={invalid}>
-            <Label>{name === "front" ? "Front" : "Back"}</Label>
-            <GrowingArea inputRef={name === "front" ? frontField : undefined} rows={name === "front" ? 1 : 3} onPaste={paste(name)} />
+          <TextField className="bk-field" value={value} onChange={setText(name)} onBlur={leftField(name)} autoFocus={first} isInvalid={invalid}>
+            <Label>{label}</Label>
+            <GrowingArea inputRef={areaOf(name)} rows={name === "back" ? 3 : 1} onPaste={paste(name)} />
           </TextField>
           <SoundButton side={name} adding={sounds} />
           <PictureButton side={name} onFiles={(files) => void adding.take(name, files)} />
@@ -440,9 +529,18 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
         <Pictures side={name} pictures={pictures[name]} onRemove={removePicture(name)} />
         <Sounds side={name} pictures={pictures[name]} adding={sounds} onRemove={removePicture(name)} />
         {adding.refused === name && <p className="bk-err" role="alert">{NOT_A_PICTURE}</p>}
-        {opened[name].formatted && <AsShown label={name === "front" ? "Front" : "Back"} source={value} />}
+        {field.cloze && <Blanks areaRef={areaOf(name)} value={value} onChange={setText(name)} next={nextNumber} hideRef={hiderOf(name)} />}
+        {/* About all the blanks, so it sits under the last field that can have them. */}
+        {name === cloze.at(-1)?.key && (
+          <>
+            {blanked && numbers.length > 0 && <p className="bk-note" role="status">{blankCards(cards, clozeTexts)}</p>}
+            {going.length > 0 && <p className="bk-note">{goingLine(going)}</p>}
+            {noBlanks && tried && <p className="bk-err" role="alert">{NO_BLANKS}</p>}
+          </>
+        )}
+        {opened[name].formatted && <AsShown label={label} source={field.cloze ? markedBlanks(value) : value} />}
         {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}
-        {name === "front" && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened.front.formatted)} onOpen={openCard} />}
+        {first && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened[name].formatted)} onOpen={openCard} />}
       </div>
     );
   };
@@ -451,9 +549,10 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
     <Sheet isOpen title={card ? "Edit card" : "Add card"} onClose={close}>
       <div className="bk-form">
         <DeckSelect decks={flat} value={target} onChange={setTarget} />
-        {fixed.front ? <FixedSide label="Front" html={card!.front} /> : side("front")}
-        {fixed.back ? <FixedSide label="Back" html={card!.back} /> : side("back")}
-        {!card && (
+        {fields.map((f, i) => (f.stored === null
+          ? <FixedSide key={f.key} label={f.label} html={f.key === "front" ? card!.front : card!.back} />
+          : side(f, i === 0 || fields.slice(0, i).every((other) => other.stored === null))))}
+        {!card && !blanked && (
           <Checkbox className="bk-check bk-check-line" isSelected={reversed} onChange={setReversed}>
             {({ isSelected }) => (
               <>
@@ -465,16 +564,16 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
         )}
         <TagsField value={tagText} onChange={setTagText} />
         {/* A choice for the start of a card: with a sound or a recording here, it would be lost. */}
-        {!card && !sounds.busy && !sounds.held && ![...pictures.front, ...pictures.back].some(isSound) && (
+        {!card && !blanked && !sounds.busy && !sounds.held && !allPictures.some(isSound) && (
           <RACButton
             className="bk-textaction bk-hide-parts"
             isDisabled={busy || adding.busy}
-            onPress={() => onHide({ startDeck: target, header: front, extra: back, tags: tagText, picture: [...pictures.front, ...pictures.back].find((p) => p.added)?.added })}
+            onPress={() => onHide({ startDeck: target, header: texts.front, extra: texts.back, tags: tagText, picture: allPictures.find((p) => p.added)?.added })}
           >
             <IconPicture />Hide parts of a picture
           </RACButton>
         )}
-        {card?.linked && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
+        {card?.linked && !note && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>

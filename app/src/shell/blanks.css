@@ -1,0 +1,22 @@
+/* Hide this and the list of blanks, under their field (ADR 0016). */
+
+.bk-blanks { display: grid; gap: var(--space-2); }
+.bk-blank-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.bk-blank-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.bk-blank-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.bk-blank-number {
+  display: grid; place-items: center; min-width: 1.7em; min-height: 1.7em; padding: 0 var(--space-1);
+  border-radius: var(--radius-pill); background: var(--control); font: 700 var(--text-sm) / 1 var(--font-display);
+}
+.bk-blank-words { flex: 1 1 6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.bk-blank-hint {
+  flex: 1 1 8em; min-width: 0; width: 8em; min-height: var(--hit-min); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: var(--text-sm); outline: none;
+}
+:root[data-theme="dark"] .bk-blank-hint { background: var(--bg-sunk); }
+.bk-blank-hint:focus { box-shadow: inset 0 0 0 2px var(--focus); }
+.bk-blank-list .bk-blank-remove { flex: none; margin-left: auto; }
+
+/* With blanks under the field there is no label on the line of "Already in this deck": it takes its own room. */
+.bk-side:has(.bk-blank-list) .bk-same { position: static; height: auto; }
+.bk-side:has(.bk-blank-list) .bk-same a { height: auto; min-height: var(--hit-min); padding: 0; align-items: center; }

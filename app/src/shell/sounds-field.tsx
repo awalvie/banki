@@ -24,7 +24,7 @@ function keepFocus(side: Side) {
   const at = document.activeElement;
   if (at && at !== document.body && !at.closest(".bk-rec, .bk-snd")) return;
   const touch = window.matchMedia?.("(pointer: coarse)").matches;
-  document.querySelector<HTMLElement>(`[data-side=${side}] ${touch ? ".bk-snd-add" : "textarea"}`)?.focus();
+  document.querySelector<HTMLElement>(`[data-side="${side.replace(/["\\]/g, "\\$&")}"] ${touch ? ".bk-snd-add" : "textarea"}`)?.focus();
 }
 
 export const isSoundFile = (file: File) => file.type.startsWith("audio/") || isAudioName(file.name);

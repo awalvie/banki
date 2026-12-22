@@ -5,11 +5,13 @@ import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { IconClose, IconPicture } from "./icons";
 import { preparePicture } from "./picture";
-import { NOT_A_PICTURE, NotAPicture, openPictures, PICTURE_FAILED, type EditedPicture, type Side } from "./picture-rules";
+import { NOT_A_PICTURE, NotAPicture, openPictures, PICTURE_FAILED, type EditedPicture } from "./picture-rules";
 import { objectUrl } from "./sound";
 import { toast } from "sonner";
 
-export { NOT_A_PICTURE, openPictures, type EditedPicture, type Side };
+export { NOT_A_PICTURE, openPictures, type EditedPicture };
+/** The field a file goes to: "front", "back", or the name of a field of a fill-the-blank note. */
+export type Side = string;
 
 /**
  * Takes files for a side and makes them pictures of it. The new files wait in memory, so a closed editor stores

@@ -85,6 +85,9 @@ try {
     await until('the sound button has focus', () => document.activeElement?.getAttribute('aria-label') === 'Add a sound to the front');
     await press('Tab');
     await until('the picture button has focus', () => document.activeElement?.getAttribute('aria-label') === 'Add a picture to the front');
+    // Hide this, then the back.
+    await press('Tab');
+    await focusOn('Hide this');
     await press('Tab');
     await page.keyboard.type(back);
     await press('Enter', 'Control');

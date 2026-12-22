@@ -288,6 +288,39 @@ async function walkPictures({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
+// A fill-the-blank card: hide words in Add card, then take a blank away. The second is left out of the save.
+async function walkCloze({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await openDeck(page, 'Kart');
+  await click(page, 'Add card');
+  await retype(page, 0, 'Oslo is the capital of Norway.');
+  await click(page, 'Hide this', '[role=dialog] button');
+  await state('cloze add nothing selected');
+  await selectWords(page, 'Oslo');
+  await click(page, 'Hide this', '[role=dialog] button');
+  await selectWords(page, 'Norway');
+  await click(page, 'Hide this', '[role=dialog] button');
+  await page.type('[aria-label="Hint for blank 2"]', 'country');
+  await state('cloze add');
+  await ctrlEnter(page);
+  await toastsGone(page);
+  await openRow(page, '•••');
+  await (await page.$('[aria-label^="Remove blank 2"]')).click();
+  await sleep(300);
+  await state('cloze editor blank removed');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
+// Selects words in the first field of the editor, as a drag over them does.
+async function selectWords(page, words) {
+  await page.$eval('[role=dialog] textarea', (area, w) => {
+    area.focus();
+    area.setSelectionRange(area.value.indexOf(w), area.value.indexOf(w) + w.length);
+  }, words);
+  await sleep(200);
+}
+
 // Draws a box on the picture editor, from and to parts of the picture.
 async function drawBox(page, [x0, y0], [x1, y1]) {
   const svg = await page.$('.bk-occ-stage svg');
@@ -382,7 +415,7 @@ async function walkTemplates({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
-// Pause and unpause: from the editor, the deck filter, and the read-only sheet of a cloze card.
+// Pause and unpause: from the editor, the deck filter, and the editor of a cloze card.
 async function walkPause({ page, base, state }) {
   await openRow(page, 'huske');
   await click(page, 'Pause card');
@@ -403,10 +436,10 @@ async function walkPause({ page, base, state }) {
   await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].filter((a) => a.textContent.trim().startsWith('Norsk ord')).at(-1).click());
   await sleep(800);
   await openRow(page, 'Jeg');
-  await state('card read only');
+  await state('cloze editor imported');
   await click(page, 'Pause card');
   await openRow(page, 'Jeg');
-  await state('card read only paused');
+  await state('cloze editor paused');
   await pressDown(page, 'Escape');
 }
 
@@ -1253,6 +1286,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkHardCards({ page, base, vp, state });
   await walkPictures({ page, base, state });
   await walkOcclusion({ page, base, state });
+  await walkCloze({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
 
