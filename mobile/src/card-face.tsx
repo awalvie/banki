@@ -1,10 +1,9 @@
 "use dom";
-import "@fontsource/gabarito/800.css";
-import "@fontsource/onest/400.css";
-import "@fontsource/stix-two-math/400.css";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import temml from "temml";
 import "temml/dist/Temml-Local.css";
+// After the Temml sheet: its own font rule names a file that is not in the app.
+import "./card-fonts.generated.css";
 import { ankiMathjax } from "../../app/src/engine/maths";
 import { cleanCardHtml, takeSounds } from "../../app/src/shell/card-html";
 import { markMaths } from "../../app/src/shell/maths";

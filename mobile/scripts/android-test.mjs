@@ -423,6 +423,21 @@ try {
   sleep(1000);
   screencap(join(shots, "start-in-dark.png"));
   night(false);
+
+  // A card with a formula. The card face is a web page: look at these shots for the app's fonts and the maths font.
+  stop();
+  start();
+  waitFor("Study From the web", 60_000);
+  push(join(fixtures, "maths.apkg"), "maths.apkg");
+  importFile("maths.apkg");
+  waitFor("Study now");
+  tap("Study now");
+  waitFor("Show answer");
+  sleep(3000);
+  shot("maths-front");
+  tap("Show answer");
+  sleep(2000);
+  shot("maths-back");
   console.log("done: shots in", shots);
 } finally {
   cleanUp();
