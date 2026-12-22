@@ -760,7 +760,8 @@ async function walkHistory({ page, base, state }) {
   await scrollTo(page, 'Start this card again', '[role=dialog] button');
   await state('card history');
   await click(page, 'Start this card again', '[role=dialog] button');
-  await state('card started again toast');
+  await toastsGone(page);
+  await state('card started again');
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
