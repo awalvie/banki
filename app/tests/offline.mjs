@@ -122,7 +122,8 @@ try {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 20000 });
   const [files] = Object.values(await caches(page));
-  const script = files.find((url) => url.endsWith('.js'));
+  // The maths scripts are kept too, in any order.
+  const script = files.find((url) => /\/index-[^/]*\.js$/.test(url));
   const code = fs.readFileSync(path.join(one, script.slice(base.length)), 'utf8');
   assert.ok(code.includes('data:application/wasm') && code.includes('new Worker'), 'the worker and wasm are in the kept script');
   assert.ok(files.includes(base), 'the page is kept');

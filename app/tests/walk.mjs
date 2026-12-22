@@ -451,6 +451,7 @@ async function walkPause({ page, base, state }) {
   await openRow(page, 'Jeg');
   await state('cloze editor imported');
   await click(page, 'Pause card');
+  await toastsGone(page);
   await openRow(page, 'Jeg');
   await state('cloze editor paused');
   await pressDown(page, 'Escape');
@@ -1270,6 +1271,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   // Undo takes it back, and the same file comes in again.
   await click(page, 'Undo import');
   await state('import removed toast');
+  await toastsGone(page);
   await importFile(page, fx('basic-new.apkg'));
   await importFile(page, fx('basic-no-scheduling.apkg'), { ask: 'import deck already here', state });
   await state('import result no history');
