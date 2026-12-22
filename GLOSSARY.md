@@ -12,6 +12,10 @@ _Avoid_: Note, fact
 A **Card** that hides a part of a picture; each box of the picture is one **Card**. Anki calls it image occlusion.
 _Avoid_: Mask card, occlusion
 
+**Blank**:
+The hidden words of a fill-the-blank card. Each number of blank is one **Card**. Anki calls it cloze deletion.
+_Avoid_: Cloze (on screen), gap
+
 **Paused**:
 A **Card** kept in banki but out of **Review**. The Deck table shows "paused" in Next review. Anki calls it suspended.
 _Avoid_: Suspended

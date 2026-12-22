@@ -23,7 +23,8 @@
 - Type the answer, and read cards aloud with a voice of your device (web)
 - Sub-decks, and moving cards and decks
 - Shows what is coming and how well you remember
-- Adds and edits basic cards, one way or back to front too (cloze: view only)
+- Adds and edits basic cards, one way or back to front too
+- Makes and edits fill-the-blank (cloze) cards, as Anki's Cloze type (web)
 - Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
 - Sound and video: play and pause, slower speed, record or add sound (web)
@@ -38,7 +39,6 @@
 ## Not yet
 
 - Sync
-- Cloze editing
 - Phone app
 
 ## Run

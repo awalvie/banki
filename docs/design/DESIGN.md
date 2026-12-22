@@ -191,6 +191,15 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Boxes:** covered is sand, the asked one is sun yellow with "?", the opened one has a fjord frame (red is for errors). The same in light and dark: they lie on the picture.
 - **Face:** title, picture, then on the answer the wavy rule and the note. The picture changes in place.
 
+### Fill-the-blank cards (ADR 0016)
+
+- **In:** **Hide this** under the front of Add card. Select words, press it or Ctrl+Shift+C.
+- **The text keeps Anki's marks** (`{{c1::Oslo}}`). The field can then show every card as it is, also an imported one.
+- **Under the field:** one row for each blank: number, words, **Hint**, and a button to remove the blank. Then how many cards come out of it, and which card goes. **Undo** takes back the last **Hide this** or removal.
+- With a blank, the back is **Note on the answer**, and **Also ask back to front** and **Hide parts of a picture** go.
+- The pencil of a cloze card opens the card editor, with the fields that the card shows.
+- **Face:** as imported cloze cards.
+
 ## Phone app
 
 Native screens that copy the web at phone width: top bar, bottom tabs, landscape band, sheets, the same words.

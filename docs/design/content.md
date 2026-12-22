@@ -420,3 +420,17 @@ All strings below are new. Web only.
 - Buttons: **Backup** · **About banki** · **Keyboard shortcuts** (wide windows). Each opens its dialog.
 - A failed save: toast "banki couldn't save that."
 - Shortcuts dialog, Settings: Esc Back to decks.
+
+## 28. Fill-the-blank cards (new)
+
+All strings below are new. Sample: "Oslo is the capital of Norway.", hint "country".
+
+- Under the front of Add card: **Hide this**, then **Undo** after a change. Keys list, Fill-the-blank: Ctrl+Shift+C Hide the selected words.
+- "Select the words to hide first." · "banki can't hide that. Select words outside a blank, or all of it." · "A blank has no end. Check the {{ and }}."
+- One row for each blank: its number, its words, a field **Hint**. Screen reader: "Hint for blank 1" · "Remove blank 1: Oslo".
+- With a blank: the back is **Note on the answer**.
+- "2 cards, one for each blank." ("1 card, one for each blank.") · With one number on two blanks: "2 cards from 3 blanks."
+- "The card for blank 2 goes when you save." · "The cards for blanks 2 and 3 go when you save." · Save with no blank: "Hide at least one word."
+- Toasts: "2 cards saved." ("1 card saved.") · "Card saved." · "Blank removed, with its card." · "2 blanks removed, with their cards.", both with **Undo**.
+- Edit card of an imported note: its own field names. Anki's "Text" and "Back Extra" are **Front** and **Note on the answer**.
+

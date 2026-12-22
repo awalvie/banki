@@ -29,6 +29,7 @@ Decided 2026-12-22 (issue #45). Web only. No migration.
 - In the selected cards. Plain text, no patterns, one choice: **Match capitals**. Code: `engine/replace.ts`.
 - **Only text changes.** Tags and their attributes (so picture and file addresses), sounds, cloze marks and whole formulas stay byte for byte. Not only the commands in a formula: a change inside one can break it. A hit does not reach over a tag, so "hus" is not found in `h<b>us</b>`. An entity is read as its sign, so "&" finds `&amp;`, and "amp" does not.
 - **Only sides that banki can edit** (ADR 0003). The sheet says how many other sides have the text. A side that would have nothing left stays.
+- **Cloze cards** (ADR 0016): the text with the blanks changes, and the one other field of the answer. Words in hints change too. More other fields stay.
 - **A two-way note changes once**, also when both its cards are selected. Its other card changes too when it is not selected, and the count has it.
 - One transaction, which sets the note's `mod`. Undo writes the old text and `mod` back, and leaves a note that was edited since.
 - Tags of the note are not text of the card, so they never change.
