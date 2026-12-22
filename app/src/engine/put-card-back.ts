@@ -1,5 +1,6 @@
 import { uuid } from "./crypto";
 import { insertRows, sql, type Row } from "./rows";
+import { settleShows } from "./shows";
 import type { SqlValue, Statement, Store } from "./store";
 
 type Saved = Record<string, SqlValue>;
@@ -68,7 +69,9 @@ export async function putCardsBack(store: Store, { cards, notes, reviews: log }:
   const reviews: Row[] = log.map((r) => ({ ...r, id: usedReviews.has(r.id) ? null : r.id, card_id: cardIds.get(r.card_id)! }));
   // Rows that keep their id go first, so SQLite cannot give one of those ids to a row with none.
   const nullsLast = (rows: Row[]) => rows.sort((a, b) => Number(a.id === null) - Number(b.id === null));
-  const statements: Statement[] = [...insertRows("note", nullsLast(noteRows)), ...insertRows("card", cardRows), ...insertRows("review", nullsLast(reviews))];
+  // `shows` is worked out again: the note that takes the card can be a newer one than at the delete.
+  const statements: Statement[] = [...insertRows("note", nullsLast(noteRows)), ...insertRows("card", cardRows.map((c) => ({ ...c, shows: -1 }))), ...insertRows("review", nullsLast(reviews))];
   await store.batch(statements);
+  await settleShows(store);
   return cards.map((c) => cardIds.get(c.id)!);
 }

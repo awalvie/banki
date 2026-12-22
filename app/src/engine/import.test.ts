@@ -277,9 +277,8 @@ describe("import: old-format and new-format .apkg", () => {
     // The shapes and the image are not text. The header is.
     expect(cards.map((c) => c.front)).toEqual(["Norge", "Norge"]);
     const [deck] = await engine.listDecks();
-    const run = await engine.startRun(deck.id);
-    expect(run.intervals()).toBeNull();
-    await expect(run.rate("good")).rejects.toThrow(/cannot show/i);
+    expect(deck).toMatchObject({ cards: 2, cannotShow: 2, new: 0 });
+    expect((await engine.startRun(deck.id)).current()).toBeNull();
   });
 
   it("finds the new decks again when the clock moves during the import", async () => {
@@ -652,7 +651,8 @@ describe("import: Undo of a deleted card", () => {
     await engine.importApkg(bytesOf("fsrs-legacy.apkg"));
     const card = byFront(await allCards(engine)).get("huske")!;
     const dump = async () => ({
-      card: await store.all("SELECT * FROM card WHERE id = ?", [card.id]),
+      // `shows` is worked out again after an Undo (`shows.test.ts`).
+      card: (await store.all("SELECT * FROM card WHERE id = ?", [card.id])).map(({ shows: _, ...row }) => row),
       note: await store.all("SELECT * FROM note WHERE id = (SELECT note_id FROM card WHERE id = ?)", [card.id]),
       reviews: await store.all("SELECT * FROM review WHERE card_id = ? ORDER BY id", [card.id]),
     });

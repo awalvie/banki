@@ -230,8 +230,10 @@ describe("a run", () => {
   it("never rates or gives intervals for a card it cannot show", async () => {
     const { engine, store, deck, add } = await setup();
     await add(2);
-    await store.run("UPDATE note SET kind = 'other' WHERE id = (SELECT MIN(id) FROM note)");
     const run = await engine.startRun(deck.id);
+    // The queue leaves such cards out. One that stops being shown in the middle of a run is the safety net.
+    await store.run("UPDATE note SET kind = 'other' WHERE id = (SELECT MIN(id) FROM note)");
+    await run.refresh();
     expect(run.current()?.kind).toBe("other");
     expect(run.intervals()).toBeNull();
     await expect(run.rate("good")).rejects.toThrow(/cannot show/i);

@@ -48,6 +48,22 @@ Decided 2026-12-22 (issue #29). Before, field 0 was always the front. Many share
 
 - **Text on the card:** simpler now, but an import of a two-way note would give two cards with separate text, and editing one would not change the other. We would have to rebuild notes later.
 
+## The stored flag: can banki show the card?
+
+Decided 2026-12-22 (issue #25). A card that banki cannot show stays out of the due and new counts and out of the review. The deck lists it, and export keeps it.
+
+- **The problem.** The counts and the review queue are SQL, and must be fast with 20,000 cards. What a card shows comes from its template, worked out in TypeScript.
+- **`card.shows`** holds the answer: 1 yes, 0 no, below 0 not worked out. It is the only thing about the sides that is stored. It is not `note.kind`.
+- **Not worked out is the start state.** A new row has -1. A trigger on `note` sets -1 on its cards when the fields, field names, tags, kind or note type change. So a write that the engine does not know of cannot leave an old answer.
+- **`settleShows`** (`engine/shows.ts`) works out the rows with no answer. It runs before each query that reads the flag. With nothing to do it is one look in a partial index.
+- **Import** writes the answer with the card, because it has the template in hand. For a note that is here ("Update it") it leaves -1.
+- **Undo of a delete and restore** set -1. A backup can hold answers from other rules.
+- **New rules.** `SHOWN_RULES` is a hash of `sides.ts`, `template.ts`, `cloze.ts` and `maths.ts`. The table `shown_rules` says which hash made the flags. At start, another hash sets every flag to -1. A test fails when the code changes and the hash does not. Thus a change to these files, also to a comment, costs one new pass.
+- **Cost.** The first pass over 20,000 cards takes about 0.25 s in Node, and 0.6 to 2.6 s in Chromium on a desktop computer (three runs, after a restore). After that, the deck list takes about 10 ms, and the start of a run 1 to 12 ms.
+- **The schedule does not change.** The flag is not progress. The Skip state in Review stays as a safety net.
+
+Alternative: a version number that a person raises. It is easy to forget, and then the flags are old and nothing says so.
+
 ## Files named by a field
 
 A template can use a field as the address of a file: `src="{{File}}"`, `[sound:{{Clip}}]`, `src="flag-{{Code}}.png"`. banki cannot show such a card yet, but cleanup and export keep the file (`apkg/media.ts`, `fieldAddresses`).

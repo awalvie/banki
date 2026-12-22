@@ -777,11 +777,12 @@ describe("flat deck names from before sub-decks", () => {
   /** Put a database back one step, so the next start splits the flat names. */
   const flatDatabase = async (names: string[]) => {
     const { store, clock } = await setup();
-    const [{ user_version }] = await store.all<{ user_version: number }>("PRAGMA user_version");
+    // Back to version 13: before the names were split. What came after is taken off.
+    await store.run("DROP TRIGGER note_reshows; DROP INDEX card_shows_unknown; DROP TABLE shown_rules; ALTER TABLE card DROP COLUMN shows");
     for (const [i, name] of names.entries()) {
       await store.run("INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, '📚', 'sun', 10, ?)", [name, clock.now() + i]);
     }
-    await store.run(`PRAGMA user_version = ${user_version - 1}`);
+    await store.run("PRAGMA user_version = 13");
     await migrate(store);
     return createEngine({ store, clock, importer: testImporter(store, clock), backup: testBackup(store), exporter: testExporter(store) });
   };

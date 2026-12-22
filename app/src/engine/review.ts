@@ -1,6 +1,7 @@
 import { canShow } from "./card-kind";
 import type { Card, Clock } from "./engine";
 import { daysAhead, dayStart, nextDayStart } from "./day";
+import { settleShows } from "./shows";
 import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
 import { subtree } from "./tree-sql";
 import type { SqlValue, Statement, Store } from "./store";
@@ -55,9 +56,9 @@ export interface Run {
 const NO_DECK = "There is no deck with that id.";
 export const SCHEDULE_COLUMNS = "state, due, stability, difficulty, reps, lapses, step, last_review, modified_at";
 
-/** The cards that are due now: reviews due before the day ends, learning cards due within the look-ahead. Never a paused card. */
+/** The cards that are due now: reviews due before the day ends, learning cards due within the look-ahead. Never a paused card, never a card banki cannot show. */
 const dueCondition = (now: number): { sql: string; params: SqlValue[] } => ({
-  sql: `card.suspended = 0 AND ((card.state = 'review' AND card.due < ?) OR (card.state IN ('learning', 'relearning') AND card.due < ?))`,
+  sql: `card.suspended = 0 AND card.shows = 1 AND ((card.state = 'review' AND card.due < ?) OR (card.state IN ('learning', 'relearning') AND card.due < ?))`,
   params: [nextDayStart(now), now + LEARN_AHEAD_MS],
 });
 
@@ -69,12 +70,15 @@ const introducedToday = (deck: string) =>
   `(SELECT COUNT(*) FROM review JOIN card introduced ON introduced.id = review.card_id
     WHERE introduced.deck_id = ${deck} AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
 
-/** The count columns for a deck row: `due_count`, `new_available` and `introduced`. */
+/** A new card that a run can take. */
+const NEW_CARD = "card.state = 'new' AND card.suspended = 0 AND card.shows = 1";
+
+/** The count columns for a deck row: `due_count`, `new_available` and `introduced`. Settle the flags first (`settleShows`). */
 export const deckCounts = (now: number): { sql: string; params: SqlValue[] } => {
   const due = dueCondition(now);
   return {
     sql: `(SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id AND ${due.sql}) AS due_count,
-          (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id AND card.suspended = 0 AND card.state = 'new') AS new_available,
+          (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id AND ${NEW_CARD}) AS new_available,
           ${introducedToday("deck.id")} AS introduced`,
     params: [...due.params, dayStart(now)],
   };
@@ -174,7 +178,8 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     const readAgain = async (entry: Entry) => {
       remove(entry.id);
       const due = dueCondition(clock.now());
-      queue.unshift(...(await entries(`${SAME_CARD} AND (card.state = 'new' AND card.suspended = 0 OR ${due.sql})`, [...sameCard(entry), ...due.params])));
+      await settleShows(store);
+      queue.unshift(...(await entries(`${SAME_CARD} AND (${NEW_CARD} OR ${due.sql})`, [...sameCard(entry), ...due.params])));
       await load(null);
     };
 
@@ -272,6 +277,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
 
   /** The deck and its sub-decks, all the way down, parents first. Throws when the deck is not there. */
   const tree = async (deckId: number) => {
+    await settleShows(store);
     const decks = await store.all<{ id: number; new_per_day: number }>(
       `WITH RECURSIVE ${subtree()}
        SELECT deck.id, deck.new_per_day FROM live_deck deck JOIN tree ON tree.id = deck.id ORDER BY deck.id`,
@@ -281,9 +287,9 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     return decks;
   };
 
-  /** New cards of a deck that are not paused, in the order they were made (imports: Anki's order). */
+  /** New cards of a deck that are not paused and that banki can show, in the order they were made (imports: Anki's order). */
   const newCards = (deckId: number, limit: number) =>
-    entries("card.deck_id = ? AND card.suspended = 0 AND card.state = 'new' ORDER BY card.position IS NULL, card.position, card.id LIMIT ?", [deckId, limit]);
+    entries(`card.deck_id = ? AND ${NEW_CARD} ORDER BY card.position IS NULL, card.position, card.id LIMIT ?`, [deckId, limit]);
 
   return {
     /** Studying a deck studies its sub-decks too. Each deck lets in its own number of new cards. */

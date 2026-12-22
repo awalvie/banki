@@ -182,6 +182,8 @@ export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context
         { sql: "DELETE FROM note" },
         { sql: "DELETE FROM media" },
         ...rows.flatMap(({ table, rows, maxRows }) => insertRows(table, rows, maxRows)),
+        // The file's flags can come from other rules: work them all out here (`shows.ts`).
+        { sql: "UPDATE card SET shows = -1" },
       ]);
     },
   };

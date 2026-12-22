@@ -18,10 +18,11 @@ const setup = async () => {
 };
 
 /** Every row of every data table, in a fixed order, so two stores can be compared. */
+/** `card.shows` is worked out again after a restore (`shows.test.ts`), so it is not compared. */
 const dump = async (store: Store) =>
   Object.fromEntries(
     await Promise.all(
-      [["deck", "id"], ["note", "id"], ["card", "id"], ["review", "id"], ["media", "name"]].map(async ([table, key]) => [table, await store.all(`SELECT * FROM ${table} ORDER BY ${key}`)] as const),
+      [["deck", "id"], ["note", "id"], ["card", "id"], ["review", "id"], ["media", "name"]].map(async ([table, key]) => [table, (await store.all(`SELECT * FROM ${table} ORDER BY ${key}`)).map(({ shows: _, ...row }) => row)] as const),
     ),
   );
 

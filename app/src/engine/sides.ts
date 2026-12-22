@@ -405,6 +405,10 @@ function typeOf(noteType: string, fieldNames: string): SideType {
   return type;
 }
 
+/** Can banki show this card? The stored answer is `card.shows` (`shows.ts`). */
+export const canShowRow = (r: Omit<SideRow, "ords">): boolean =>
+  r.note_type === null ? r.kind !== "other" : cardSides(typeOf(r.note_type, r.field_names), r.ord, JSON.parse(r.fields), r.tags !== "[]").shown;
+
 /** The sides of a stored card, what it can do, and whether an edit of it changes another card. */
 export function readSides(r: SideRow): Sides & { cardKind: CardKind; cardsChanged: number } {
   const values: string[] = JSON.parse(r.fields);

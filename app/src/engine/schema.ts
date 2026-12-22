@@ -113,6 +113,16 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
    CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
   // Decks imported before sub-decks have the whole name, "Norsk::Verb". Make them a tree.
   splitFlatDecks,
+  // Can banki show the card? Stored, so the counts and the review queue can leave such cards out (ADR 0003, `shows.ts`).
+  // 1 yes, 0 no, below 0 not worked out. The cards that are here start at -1 and are worked out at the first read.
+  // Anything that changes what a note holds sets its cards back to -1. `shown_rules` says which code set the flags.
+  `ALTER TABLE card ADD COLUMN shows INTEGER NOT NULL DEFAULT -1;
+   CREATE INDEX card_shows_unknown ON card (id) WHERE shows < 0;
+   CREATE TABLE shown_rules (id INTEGER PRIMARY KEY CHECK (id = 1), rules TEXT NOT NULL);
+   CREATE TRIGGER note_reshows AFTER UPDATE OF kind, fields, field_names, tags, source ON note
+   BEGIN
+     UPDATE card SET shows = -1 WHERE note_id = NEW.id;
+   END`,
 ];
 
 /**

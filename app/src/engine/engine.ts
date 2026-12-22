@@ -10,6 +10,7 @@ import { readSides, shownText, type SideRow } from "./sides";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
 import { migrate } from "./schema";
+import { checkShownRules, settleShows } from "./shows";
 import { ancestors, subtree } from "./tree-sql";
 import type { SqlValue, Store } from "./store";
 
@@ -33,8 +34,10 @@ export type Deck = {
   cover: CoverId;
   newPerDay: number;
   createdAt: number;
-  /** All cards in the deck. A parent counts its sub-decks too, in this and the three counts below. */
+  /** All cards in the deck. A parent counts its sub-decks too, in this and the counts below. */
   cards: number;
+  /** Cards banki keeps but cannot show (see `canShow`). They are in `cards`, and in no count below. */
+  cannotShow: number;
   /** Cards due today: reviews due before the day ends (4 am), learning cards due soon. Paused cards are left out. */
   due: number;
   /** New cards to study today: up to `newPerDay`, less the ones already introduced today. Each sub-deck keeps its own limit. */
@@ -176,7 +179,7 @@ export const MAX_NAME = 100;
 export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
-type DeckCountRow = DeckRow & { card_count: number; due_count: number; new_available: number; introduced: number };
+type DeckCountRow = DeckRow & { card_count: number; hidden_count: number; due_count: number; new_available: number; introduced: number };
 type CardRow = SideRow & {
   id: number;
   deck_id: number;
@@ -195,6 +198,7 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   newPerDay: r.new_per_day,
   createdAt: r.created_at,
   cards: r.card_count ?? 0,
+  cannotShow: r.hidden_count ?? 0,
   due: r.due_count ?? 0,
   new: newToday(r.new_per_day, r.introduced ?? 0, r.new_available ?? 0),
   newAvailable: r.new_available ?? 0,
@@ -209,6 +213,7 @@ const toTree = (rows: DeckCountRow[]): DeckNode[] => {
     for (const child of deck.children) {
       add(child);
       deck.cards += child.cards;
+      deck.cannotShow += child.cannotShow;
       deck.due += child.due;
       deck.new += child.new;
       deck.newAvailable += child.newAvailable;
@@ -288,6 +293,7 @@ const one = (rows: DeckRow[]): Deck => {
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
 export async function createEngine({ store, clock, importer, backup, exporter }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer; /** Runs `backup` and `restore`. The same Web Worker. */ backup: Backup; /** Runs `exportApkg`. The same Web Worker. */ exporter: Exporter }): Promise<Engine> {
   await migrate(store);
+  await checkShownRules(store);
   await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
   /** Write a note and a card in one statement (see `card_in` in the schema). */
@@ -418,9 +424,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async listDecks() {
+      await settleShows(store);
       const counts = deckCounts(clock.now());
       return toTree(await store.all<DeckCountRow>(
-        `SELECT deck.*, (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id) AS card_count, ${counts.sql}
+        `SELECT deck.*, (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id) AS card_count,
+           (SELECT COUNT(*) FROM card WHERE card.deck_id = deck.id AND card.shows = 0) AS hidden_count, ${counts.sql}
          FROM live_deck AS deck ORDER BY created_at, id`,
         counts.params,
       ));
@@ -479,8 +487,9 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async nextDue(deckId) {
+      await settleShows(store);
       const [row] = await store.all<{ due: number | null }>(
-        `SELECT MIN(card.due) AS due FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${IN_TREE} AND card.suspended = 0 AND card.state != 'new' AND card.due > ?`,
+        `SELECT MIN(card.due) AS due FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${IN_TREE} AND card.suspended = 0 AND card.shows = 1 AND card.state != 'new' AND card.due > ?`,
         [deckId, clock.now()],
       );
       return row?.due ?? null;

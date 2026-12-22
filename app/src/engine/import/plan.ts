@@ -2,7 +2,7 @@ import { sha1, uuid } from "../crypto";
 import { BrokenFile } from "../apkg/errors";
 import { mediaNamesIn, mediaRefs, renameMediaIn, safeMediaName } from "../apkg/media";
 import type { ReadCard, ReadCollection, ReadDeck, ReadNote, ReadNoteType, ReadReview } from "../apkg/types";
-import { COVERS, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY } from "../engine";
+import { COVERS, DEFAULT_NEW_PER_DAY, EMOJI } from "../engine";
 import { SCHEDULE_COLUMNS } from "../review";
 import { insertRows, sql, updateRows, type Row, type RowUpdate } from "../rows";
 import type { MediaFile } from "../media";
@@ -238,13 +238,14 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
 
   // An update puts a deck of the file in the deck that is here for it, if there is one.
   const { known, gone } = existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : { known: flat.map(() => undefined), gone: new Map<number, undefined>() };
-  // Only the decks that are not here yet are made. They take the covers in order.
+  // Only the decks that are not here yet are made. They take the covers and the emoji in order.
   const made = flat.filter((_, i) => !known[i] && !gone.has(i));
   const decks = flat.map((d, i) => {
     const deck = known[i] ?? gone.get(i);
     // Keep both renames the top deck only, so its sub-decks go under "Norsk (2)".
     const path = deck?.path ?? pathOf(d.path);
-    return { ...d, path, name: deck?.name ?? (d.parent === null ? path : d.name), known: deck, skip: gone.has(i) && !deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
+    const turn = ctx.existingDecks + made.indexOf(d);
+    return { ...d, path, name: deck?.name ?? (d.parent === null ? path : d.name), known: deck, skip: gone.has(i) && !deck, cover: deck?.cover ?? COVERS[turn % COVERS.length], emoji: deck?.emoji ?? EMOJI[turn % EMOJI.length] };
   });
   const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missingImages: new Set<string>(), missingSounds: new Set<string>() }));
 
@@ -326,7 +327,11 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const memory = card.state === "new" ? null
       : (card.memory ?? ctx.replay(log) ?? (card.interval > 0 ? memoryFromInterval(card.interval, card.ease || START_EASE) : null));
     const deckId = decks[at].known?.id ?? sql("(SELECT id FROM deck WHERE import_key = ?)", deckKey(ctx.importKey, at));
-    const row = cardRow(card, guid, deckId, memory, log);
+    let sideType = sideTypes.get(type.id);
+    if (!sideType) sideTypes.set(type.id, (sideType = { cloze: type.kind === "cloze", fields: type.fields, templates: type.templates, originalStockKind: type.source.originalStockKind }));
+    const { shown } = cardSides(sideType, card.template, note.fields, note.tags.length > 0);
+    // For a note that is here, its stored text can differ from the file's, so that flag is worked out later (`shows.ts`).
+    const row: Row = { ...cardRow(card, guid, deckId, memory, log), shows: existing?.notes.has(note.guid) ? -1 : Number(shown) };
     const banki = existing?.cards.get(cardKey(note.guid, card.template));
     // Reviews the card does not have yet: all of them for a new card, the newer ones when the file's progress is taken.
     let fresh = log;
@@ -351,9 +356,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const s = stats[at];
     s.cards++;
     if (card.state !== "new" || log.length > 0) s.withHistory++;
-    let sideType = sideTypes.get(type.id);
-    if (!sideType) sideTypes.set(type.id, (sideType = { cloze: type.kind === "cloze", fields: type.fields, templates: type.templates, originalStockKind: type.source.originalStockKind }));
-    if (!cardSides(sideType, card.template, note.fields, note.tags.length > 0).shown) s.cannotShow++;
+    if (!shown) s.cannotShow++;
     for (const field of note.fields) {
       const { images, sounds } = mediaRefs(field);
       for (const name of [...images, ...sounds]) if (media.has(name)) s.media.add(name);
@@ -363,7 +366,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const statements = [
-    ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now, import_key: deckKey(ctx.importKey, i) }]))),
+    ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: d.emoji, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now, import_key: deckKey(ctx.importKey, i) }]))),
     // A new deck goes under its parent: a deck that was here, or one made just above, found by its key.
     ...decks.flatMap((d, i) => {
       if (d.known || d.skip || d.parent === null) return [];
@@ -387,7 +390,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     update: existing && counts,
     // The result names the decks that hold the file's cards. A deck that is gone gives its place to the deck with its cards, once.
     decks: decks.flatMap((d, i) => (d.skip || (gone.has(i) && decks.some((o, j) => j !== i && o.known?.id === d.known!.id && (j < i || !gone.has(j)))) ? [] : [{
-      id: d.known?.id, key: deckKey(ctx.importKey, i), name: d.path, emoji: d.known?.emoji ?? DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
+      id: d.known?.id, key: deckKey(ctx.importKey, i), name: d.path, emoji: d.emoji, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
       media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
     }])),
   };
