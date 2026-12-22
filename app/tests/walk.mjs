@@ -132,6 +132,9 @@ async function installStates(page, base, state) {
 async function openRow(page, front) {
   for (const row of await page.$$('.bk-tr, .bk-cardrow')) {
     if (!(await row.evaluate((e, t) => e.textContent.trim().startsWith(t), front))) continue;
+    // Far down a list, a phone's tab bar lies over the row.
+    await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await sleep(300);
     await row.click();
     await page.waitForSelector('[role=dialog]', { timeout: 5000 });
     await sleep(800);
