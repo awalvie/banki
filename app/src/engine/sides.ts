@@ -7,7 +7,7 @@
  */
 import { decodeEntities, stripSounds } from "./apkg/media";
 import type { CardKind } from "./card-kind";
-import { clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
+import { clozeAnswer, clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
 import type { NoteKind } from "./import/note-kind";
 import { ankiMathjax, latexCannotShow, plainMaths } from "./maths";
 import { fieldIsEmpty, parseTemplate, templateIsEmpty, type TemplateNode } from "./template";
@@ -27,13 +27,18 @@ export interface Sides {
   back: string;
   /** The field an edit of each side changes (an index into the note's fields). null: the side is read-only. */
   edit: { front: number | null; back: number | null };
+  /** What a typed answer is compared with, for a card with a type box or a cloze (see `compare-answer.ts`). */
+  typed?: TypedAnswer;
 }
+
+/** `answer` is card text. `asked`: the front has a type box. `nc`: accents do not count. */
+export type TypedAnswer = { answer: string; asked: boolean; nc: boolean };
 
 const IMAGE_OCCLUSION = 6;
 /** Fields Anki fills in itself (`notetype/render.rs`, `add_special_fields`). A note field with the same name wins. banki does not show them. */
 const SPECIAL = new Set(["Tags", "Type", "Deck", "Subdeck", "CardFlag", "Card", "CardID"]);
 const CLOZE_NUMBER = /^c\d+$/;
-/** Options of the typed comparison. banki has no typing, so they change nothing. */
+/** Options of the typed comparison. They change nothing on the sides (`compare-answer.ts` reads `nc`). */
 const TYPE_OPTIONS = new Set(["cloze", "nc", "ci"]);
 const TYPE_FILTERS = new Set(["type", "type-nc", "type-cloze"]);
 const PLAIN_FILTERS = new Set(["", "text", "furigana", "kanji", "kana", "hint"]);
@@ -344,6 +349,28 @@ function editable(lines: Line[], named: number[], values: string[]): number | nu
   return shown.length === 0 && named.length === 1 && fieldIsEmpty(values[named[0]] ?? "") ? named[0] : null;
 }
 
+type FieldNode = Extract<TemplateNode, { type: "field" }>;
+
+/** The first type box that the front shows. Anki takes that one (`reviewer.py`, `typeAnsQuestionFilter`, L707-L756). */
+function typeBox(nodes: TemplateNode[], has: (name: string) => boolean): FieldNode | undefined {
+  for (const node of nodes) {
+    if (node.type === "field" && isType(node.filters)) return node;
+    const inside = node.type === "if" && has(node.name) !== node.negated ? typeBox(node.children, has) : undefined;
+    if (inside) return inside;
+  }
+}
+
+/** The field of the type box, or the words of the blank of a cloze card. */
+function typedAnswer(context: Context, front: TemplateNode[], asks: Piece[]): TypedAnswer | undefined {
+  const { type, ord, values } = context;
+  const box = typeBox(front, nonEmpty(context));
+  const at = box ? type.fields.indexOf(box.name) : (asks.find((p) => type.cloze && p.cloze)?.field ?? -1);
+  if (at < 0) return undefined;
+  const cloze = !box || box.filters.some((f) => f === "cloze" || f === "type-cloze");
+  const value = values[at] ?? "";
+  return { answer: cloze ? clozeAnswer(value, ord + 1) : value, asked: !!box, nc: !!box?.filters.some((f) => f === "nc" || f === "type-nc") };
+}
+
 /** The sides of card `ord` of a note with these field values. */
 export function cardSides(type: SideType, ord: number, values: string[], hasTags: boolean): Sides {
   const template = type.originalStockKind === IMAGE_OCCLUSION ? null : templateOf(type, ord);
@@ -374,7 +401,8 @@ export function cardSides(type: SideType, ord: number, values: string[], hasTags
     edit.back = editable(back, [...template.names.back].filter((at) => !template.names.front.has(at)), values);
     if (edit.front === edit.back) edit.front = edit.back = null;
   }
-  const sides = { shown: true, front: join(front), back: join(back), edit };
+  const typed = typedAnswer(context, template.front, asks);
+  const sides = { shown: true, front: join(front), back: join(back), edit, ...(typed && { typed }) };
   return needsLatex(sides.front, sides.back) ? cannotShow(values) : sides;
 }
 

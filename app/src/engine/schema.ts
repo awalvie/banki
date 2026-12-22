@@ -123,6 +123,11 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
    BEGIN
      UPDATE card SET shows = -1 WHERE note_id = NEW.id;
    END`,
+  // Type the answer and read aloud, per deck, as JSON (`study-options.ts`). null: as the deck above (ADR 0012).
+  // The view is made again, because it copied the old column list.
+  `DROP VIEW live_deck;
+   ALTER TABLE deck ADD COLUMN study_options TEXT;
+   CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
 ];
 
 /**

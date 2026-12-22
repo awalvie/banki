@@ -6,7 +6,8 @@ import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import { newPictureName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
-import { readSides, shownText, type SideRow } from "./sides";
+import { readSides, shownText, type SideRow, type TypedAnswer } from "./sides";
+import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
 import { readProgress, type Progress } from "./progress";
@@ -38,6 +39,10 @@ export type Deck = {
   cover: CoverId;
   newPerDay: number;
   createdAt: number;
+  /** Type the answer and read aloud. A deck with none saved uses those of the deck above. */
+  study: StudyOptions;
+  /** The deck whose saved options `study` are: this one or one above it. null: none saved. */
+  studyFrom: number | null;
   /** All cards in the deck. A parent counts its sub-decks too, in this and the counts below. */
   cards: number;
   /** Cards banki keeps but cannot show (see `canShow`). They are in `cards`, and in no count below. */
@@ -98,6 +103,10 @@ export type Card = {
   starred: boolean;
   /** The tags of the card's note, so its partner has them too. */
   tags: string[];
+  /** The second card of a two-way note: it asks what the first one answers. */
+  mirrored?: boolean;
+  /** The answer to type, when the card's template says (see `answerToType`). */
+  typed?: TypedAnswer;
 };
 
 export type CardText = { front: string; back: string };
@@ -136,6 +145,8 @@ export interface Engine {
   setCover(id: number, cover: { cover: CoverId; emoji: EmojiId }): Promise<Deck>;
   /** A whole number, 0 or more. */
   setNewPerDay(id: number, count: number): Promise<Deck>;
+  /** Save the options of a deck for itself and the sub-decks that have none. Options equal to those above are not saved, so the deck follows that one. */
+  setStudyOptions(id: number, options: StudyOptions): Promise<void>;
   /** Hides the deck and its sub-decks. `undeleteDeck` brings them back as they were. A deleted deck goes for good when the engine starts an hour or more after the delete. */
   deleteDeck(id: number): Promise<Deck>;
   undeleteDeck(id: number): Promise<Deck>;
@@ -207,7 +218,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -218,7 +229,7 @@ export const DEFAULT_EMOJI: EmojiId = "📚";
 export const MAX_NAME = 100;
 export const DEFAULT_NEW_PER_DAY = 10;
 
-type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number };
+type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number; study_options: string | null };
 type DeckCountRow = DeckRow & { card_count: number; hidden_count: number; due_count: number; new_available: number; introduced: number };
 type CardRow = SideRow & {
   id: number;
@@ -238,6 +249,8 @@ const toDeck = (r: DeckRow & Partial<DeckCountRow>): Deck => ({
   cover: r.cover,
   newPerDay: r.new_per_day,
   createdAt: r.created_at,
+  study: readStudyOptions(r.study_options) ?? NO_STUDY_OPTIONS,
+  studyFrom: readStudyOptions(r.study_options) ? r.id : null,
   cards: r.card_count ?? 0,
   cannotShow: r.hidden_count ?? 0,
   due: r.due_count ?? 0,
@@ -261,6 +274,14 @@ const toTree = (rows: DeckCountRow[]): DeckNode[] => {
     }
   };
   top.forEach(add);
+  // Parents first: a deck with no options of its own takes those of the deck above.
+  const inherit = (deck: DeckNode) => {
+    for (const child of deck.children) {
+      if (child.studyFrom === null) Object.assign(child, { study: deck.study, studyFrom: deck.studyFrom });
+      inherit(child);
+    }
+  };
+  top.forEach(inherit);
   return top;
 };
 
@@ -284,6 +305,8 @@ const toCard = (r: CardRow): Card => {
     paused: r.suspended === 1,
     starred: (r.flags & 7) !== 0,
     tags: JSON.parse(r.tags),
+    ...(sides.cardKind === "reversed" && r.ord > 0 && { mirrored: true }),
+    ...(sides.typed && { typed: sides.typed }),
   };
 };
 
@@ -477,6 +500,14 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     async moveCards(cardIds, deckId) {
       const moved = await move.moveCards(store, cardIds, deckId);
       return { ids: moved.ids, undo: () => moved.undo().then(contentChanged) };
+    },
+
+    async setStudyOptions(id, options) {
+      const decks = flatDecks(await engine.listDecks());
+      const deck = decks.find((d) => d.id === id);
+      if (!deck) throw new Error(NO_DECK);
+      const above = decks.find((d) => d.id === deck.parentId)?.study ?? NO_STUDY_OPTIONS;
+      await updateDeck(id, "study_options = ?", [sameStudyOptions(options, above) ? null : JSON.stringify(options)]);
     },
 
     async deleteCards(cardIds) {

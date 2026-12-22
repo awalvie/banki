@@ -779,6 +779,7 @@ describe("flat deck names from before sub-decks", () => {
     const { store, clock } = await setup();
     // Back to version 13: before the names were split. What came after is taken off.
     await store.run("DROP TRIGGER note_reshows; DROP INDEX card_shows_unknown; DROP TABLE shown_rules; ALTER TABLE card DROP COLUMN shows");
+    await store.run("ALTER TABLE deck DROP COLUMN study_options");
     for (const [i, name] of names.entries()) {
       await store.run("INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, '📚', 'sun', 10, ?)", [name, clock.now() + i]);
     }

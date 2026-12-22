@@ -13,7 +13,7 @@ import type { Store } from "./store";
  * A hash of the code that decides (`sides.ts`, `template.ts`, `cloze.ts`, `maths.ts`). A database with flags from other code
  * works them all out again at the next start. `shows.test.ts` fails when the code changes and this does not.
  */
-export const SHOWN_RULES = "c055b024897c";
+export const SHOWN_RULES = "7bf910b04fa7";
 
 /** Cards worked out in one write. */
 const BATCH = 2000;

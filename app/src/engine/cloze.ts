@@ -112,6 +112,22 @@ export function revealCloze(text: string, number: number, question: boolean): st
   return parts.some((p) => p.active) ? parts.map((p) => p.html).join("") : "";
 }
 
+/**
+ * What you type for card `number` of a cloze field, like Anki's `extract_cloze_for_typing` (`cloze.rs` L468-L481):
+ * the text of each cloze with the number, ", " between them, and one only when all are the same.
+ */
+export function clozeAnswer(text: string, number: number): string {
+  const found: string[] = [];
+  const walk = (nodes: Node[]) =>
+    nodes.forEach((n) => {
+      if (typeof n === "string") return;
+      if (n.numbers.includes(number)) found.push(n.nodes.map((inner) => (typeof inner === "string" ? inner : render(inner, number, false).html)).join(""));
+      walk(n.nodes);
+    });
+  walk(parse(text));
+  return new Set(found).size === 1 ? found[0] : found.join(", ");
+}
+
 /** The card numbers a field makes, like Anki's `cloze_numbers_in_string`. */
 export function clozeNumbers(text: string): Set<number> {
   const numbers = new Set<number>();
