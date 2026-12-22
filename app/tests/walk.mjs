@@ -664,8 +664,10 @@ const commandMenu = async (page, text) => {
 // Ctrl+K finds cards in every deck: a few hits under the deck rows, and a word that no card has.
 async function walkFind({ page, base, state }) {
   await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  // A fresh page: the states before this leave a toast that stays.
+  await page.reload({ waitUntil: 'networkidle0' });
   await sleep(600);
-  for (const [name, text] of [['command menu card hits', 'hus'], ['command menu deck and card hits', 'norsk']]) {
+  for (const [name, text] of [['command menu card hits', 'huske'], ['command menu deck and card hits', 'hus']]) {
     await commandMenu(page, text);
     await page.waitForSelector('.bk-cmd-card');
     await sleep(400);
