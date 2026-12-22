@@ -16,8 +16,8 @@ const TOP = 0;
 
 type Choices = {
   decks: FlatDeck[];
-  /** A first row, "Top level": no parent deck. */
-  top?: boolean;
+  /** The words of a first row that is no deck: "Top level" or "All decks". */
+  top?: string;
   onPick?: (id: number) => void;
 };
 
@@ -27,10 +27,10 @@ function DeckChoices({ decks, top, onPick }: Choices) {
   const list = (
     <ListBox className="bk-menu bk-decks" aria-label="Decks" autoFocus={decks.length <= SEARCH_FROM ? "first" : false} onAction={onPick && ((key) => onPick(Number(key)))} renderEmptyState={() => <p className="bk-cmd-empty">Nothing found.</p>}>
       {top && (
-        <ListBoxItem id={TOP} textValue="Top level" className="bk-item">
+        <ListBoxItem id={TOP} textValue={top} className="bk-item">
           {/* The room of an emoji, so the names line up. */}
           <span className="bk-no-emoji" aria-hidden="true">📚</span>
-          Top level
+          {top}
         </ListBoxItem>
       )}
       {decks.map((d) => (
@@ -70,8 +70,8 @@ export function DeckSelect({ decks, value, onChange, isDisabled }: { decks: Flat
   );
 }
 
-/** Where to move cards or a deck to: one press picks. `onPick` gets null for "Top level". */
-export function MoveSheet({ title, decks, top, onPick, onClose }: { title: string; decks: FlatDeck[]; top?: boolean; onPick: (deck: FlatDeck | null) => void; onClose: () => void }) {
+/** A sheet to pick a deck in, for a move and for Progress: one press picks. `onPick` gets null for the `top` row. */
+export function MoveSheet({ title, decks, top, onPick, onClose }: { title: string; decks: FlatDeck[]; top?: string; onPick: (deck: FlatDeck | null) => void; onClose: () => void }) {
   return (
     <Sheet isOpen title={title} onClose={onClose}>
       <div className="bk-form bk-pick-sheet">

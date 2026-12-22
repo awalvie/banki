@@ -410,13 +410,14 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 .bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { display: none; }
 
 .bk-nav-main {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0;
     padding: var(--space-2) var(--space-3) max(var(--space-4), calc(var(--space-2) + env(safe-area-inset-bottom))); background: var(--side-bg); color: var(--side-text);
   }
 
 :root[data-theme="dark"] .bk-nav-main { box-shadow: inset 0 1.5px 0 var(--line); }
 
-.bk-nav-main .bk-nav-item { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 52px; padding: 0 var(--space-2); font-size: var(--text-xs); line-height: 1; }
+/* Four tabs: with large text the labels stop growing where "Progress" still fits its quarter of the window. */
+.bk-nav-main .bk-nav-item { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 52px; padding: 0 var(--space-1); font-size: min(var(--text-xs), 4.4vw); line-height: 1; }
 
 .bk-content { padding-bottom: var(--tabbar-h); }
 

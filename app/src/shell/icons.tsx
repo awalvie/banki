@@ -6,6 +6,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
 
 export const IconDecks = () => <Icon><rect x="4" y="7" width="16" height="12" rx="3" /><path d="M7 4h10" /></Icon>;
 export const IconImport = () => <Icon><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></Icon>;
+export const IconProgress = () => <Icon><path d="M5 20v-7M12 20V5M19 20v-11" /></Icon>;
 export const IconBackup = () => <Icon><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 0 9.5z" /></Icon>;
 export const IconSun = () => <Icon><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></Icon>;
 export const IconMoon = () => <Icon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Icon>;

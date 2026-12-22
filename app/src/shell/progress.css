@@ -1,0 +1,50 @@
+/* One idea per block. The blocks share the title's left edge. */
+.bk-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-6); background: var(--bg-sunk); border-radius: var(--radius-md); }
+
+.bk-prog-big { margin: 0; font: 800 var(--text-3xl) / var(--leading-tight) var(--font-display); }
+
+.bk-prog-line { margin: 0; }
+
+.bk-prog-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+
+.bk-prog-sub { margin: var(--space-3) 0 0; font: 700 var(--text-md) / var(--leading-tight) var(--font-display); }
+
+.bk-band-in .bk-back + .bk-h1 { margin-top: var(--space-4); }
+
+.bk-scope { margin-top: var(--space-3); max-width: 20rem; }
+
+.bk-scope .bk-select { background: var(--surface); gap: var(--space-3); }
+
+.bk-chart { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+
+.bk-chart-read { margin: 0; font: 700 var(--text-md) / var(--leading) var(--font-display); }
+
+/* A finger can drag along the bars, and still scroll the page up and down. */
+.bk-bars { border-radius: var(--space-1); cursor: pointer; touch-action: pan-y; outline: none; }
+
+.bk-bars svg { display: block; }
+
+.bk-bars:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+
+.bk-col-base { fill: var(--text-muted); }
+
+.bk-col-fill { fill: var(--accent); }
+
+/* The picked day: another colour, and a mark under the line. */
+.bk-bars .is-picked rect, .bk-col-mark { fill: var(--text); }
+
+.bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+
+.bk-stages { display: grid; gap: var(--space-3); margin: 0; }
+
+.bk-stages > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: baseline; }
+
+.bk-stages dd { margin: 0; font: 700 var(--text-md) / var(--leading) var(--font-display); }
+
+.bk-stages .bk-stage-track { grid-column: 1 / -1; height: var(--space-2); border-radius: var(--radius-pill); background: var(--bg); }
+
+.bk-stage-track span { display: block; height: 100%; min-width: var(--space-2); border-radius: var(--radius-pill); background: var(--accent); }
+
+@media (max-width: 759px) {
+  .bk-prog { padding: var(--space-4); }
+}

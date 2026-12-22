@@ -21,6 +21,7 @@
 - Makes a deck from a pasted list, a CSV or a text export
 - Reviews with FSRS
 - Sub-decks, and moving cards and decks
+- Shows what is coming and how well you remember
 - Adds and edits basic cards, one way or back to front too (cloze: view only)
 - Pictures in cards: paste, drop or choose
 - Backs up and restores everything as one file

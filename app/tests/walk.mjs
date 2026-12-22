@@ -724,6 +724,77 @@ const deckRow = async (page, name) => {
   await sleep(800);
 };
 
+// Progress: with too few reviews, then with a share to show, for all decks and for one.
+async function walkProgress({ page, base, vp, state }) {
+  await deckByName(page, base, 'Hard cards');
+  await openDeckMenu(page);
+  await click(page, 'Progress', '[role=menuitem]');
+  await state('progress of a deck with too few reviews');
+  await page.goto(`${base}#/import/list`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  const words = ['huske - to remember', 'kanskje - maybe', 'selvfølgelig - of course', 'vanskelig - difficult', 'å glede seg til - to look forward to', 'lett - easy', 'tung - heavy', 'ny - new', 'gammel - old', 'stor - big'];
+  // Ten words, both ways round: twenty cards, enough to say a percentage.
+  await paste(page, [...words, ...words.map((w) => w.split(' - ').reverse().join(' - '))].join('\n'));
+  // On a phone the name field can lie under the tab bar.
+  const name = await page.waitForSelector('.bk-list-where input');
+  await name.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await name.click({ clickCount: 3 });
+  await page.keyboard.type('Uke');
+  await ctrlEnter(page);
+  await says(page, 'Uke is in.');
+  await click(page, 'Back to decks');
+  await deckRow(page, 'Uke');
+  // Twenty new cards on one day, and their reviews two weeks later. One is forgotten.
+  const rateRun = async (keys) => {
+    await click(page, 'Study');
+    for (let i = 0; i < 60; i++) {
+      const show = await byText(page, 'Show answer');
+      if (!show) break;
+      await page.keyboard.press('Space');
+      await sleep(150);
+      await page.keyboard.press(keys(i));
+      await sleep(250);
+    }
+  };
+  await openDeckMenu(page);
+  await click(page, 'New cards a day', '[role=menuitem]');
+  await page.keyboard.down('Control');
+  await pressDown(page, 'a');
+  await page.keyboard.up('Control');
+  await page.keyboard.type('20');
+  await pressDown(page, 'Enter');
+  await rateRun(() => '4');
+  await page.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 14 * 86_400_000;
+  });
+  await click(page, 'Back to decks');
+  await deckRow(page, 'Uke');
+  await rateRun((i) => (i === 3 ? '1' : '3'));
+  await toastsGone(page);
+  await click(page, 'Back to decks');
+  await click(page, 'Progress', 'nav a, a');
+  await state('progress');
+  await page.focus('.bk-bars');
+  await pressDown(page, 'ArrowRight');
+  await pressDown(page, 'ArrowRight');
+  await state('progress chart with a picked day');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await sleep(300);
+  await state('progress end');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if (vp.isMobile) {
+    await textSize(page, 32);
+    await state('large text progress');
+    await textSize(page, 16);
+  }
+  await page.click('.bk-scope .bk-select');
+  await sleep(800);
+  await state('progress deck picker');
+  await pressDown(page, 'Escape');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // The database worker dies as it starts: the decks do not open.
 async function walkStoreError({ page, base, state }) {
   await page.evaluateOnNewDocument(() => {
@@ -751,10 +822,14 @@ export default async function walk({ page, base, mode, vp, state }) {
     await state('import result');
     await click(page, 'Back to decks');
     await state('decks');
+    await click(page, 'Progress', 'nav a, a');
+    await state('progress');
     return;
   }
 
   await state('decks empty');
+  await click(page, 'Progress', 'nav a, a');
+  await state('progress with no decks');
 
   await click(page, 'Import');
   await state('import');
@@ -861,6 +936,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await installStates(page, base, state);
   await walkFind({ page, base, state });
   await walkAhead({ page, base, state });
+  await walkProgress({ page, base, vp, state });
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
   const load = async () => {

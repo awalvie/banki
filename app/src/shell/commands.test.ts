@@ -24,6 +24,14 @@ describe("buildCommands", () => {
     expect(find("import")?.action).toEqual({ kind: "go", route: { name: "import" } });
   });
 
+  it("opens Progress, for all decks and for the current one", () => {
+    expect(find("progress")?.action).toEqual({ kind: "go", route: { name: "progress" } });
+    expect(find("deck-progress")).toBeUndefined();
+    const row = find("deck-progress", build({ targetId: 3 }));
+    expect(row?.label).toBe("Progress of Norsk ord › Verb");
+    expect(row?.action).toEqual({ kind: "go", route: { name: "progress", id: 3 } });
+  });
+
   it("adds a card to the current deck", () => {
     const add = find("add-card", build({ targetId: 2 }));
     expect(add?.label).toBe("Add card to World capitals");
@@ -58,6 +66,8 @@ describe("currentDeckId", () => {
   it("is the deck on screen in Deck and Review", () => {
     expect(currentDeckId({ name: "deck", id: 4 }, 9)).toBe(4);
     expect(currentDeckId({ name: "review", id: 5 }, 9)).toBe(5);
+    expect(currentDeckId({ name: "progress", id: 6 }, 9)).toBe(6);
+    expect(currentDeckId({ name: "progress" }, 9)).toBeNull();
   });
 
   it("is the deck with focus on Decks, and nothing on other screens, so an old focus cannot leak", () => {

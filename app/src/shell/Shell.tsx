@@ -15,6 +15,7 @@ import { ImportedScreen, ImportScreen } from "./import";
 import { ImportProvider } from "./import-context";
 import { useKeys } from "./keys";
 import { ListScreen } from "./list";
+import { ProgressScreen } from "./progress";
 import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
 import { useNarrow } from "./media";
 import { usePwa, useUpdateToast } from "./pwa";
@@ -29,6 +30,7 @@ function Screen({ route }: { route: Route }) {
     case "import": return <ImportScreen />;
     case "imported": return <ImportedScreen />;
     case "list": return <ListScreen />;
+    case "progress": return <ProgressScreen id={route.id} />;
     case "deck": return <DeckScreen id={route.id} editing={route.card} />;
     case "review": return <Review id={route.id} />;
     case "done": return <Done />;

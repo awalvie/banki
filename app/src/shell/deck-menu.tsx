@@ -20,6 +20,8 @@ const items = (canMove: boolean) =>
   DECK_MENU.map((group, i) => (
     <MenuSection key={i}>
       {i > 0 && <Separator className="bk-sep" />}
+      {/* Only the web has Progress, so it is not in the menu that the phone app shares. */}
+      {group.some((it) => it.id === "export") && <MenuItem id="progress" textValue="Progress" className="bk-item">Progress</MenuItem>}
       {group.filter((it) => canMove || it.id !== "move").map((it) => (
         <MenuItem key={it.id} id={it.id} textValue={it.label} className={`bk-item${it.danger ? " is-danger" : ""}`}>
           {it.label}
@@ -60,6 +62,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
 
   const pick = (key: Key) => {
     setSheetOpen(false);
+    if (key === "progress") return go({ name: "progress", id: deck.id });
     if (key === "export") return void (engine && exportDeck(engine, deck));
     setDialog(key as DeckDialog);
   };
@@ -148,7 +151,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
       {dialog === "cover" && <CoverDialog deck={deck} onClose={close} onSave={(c) => save(() => change((e) => e.setCover(deck.id, c)))} />}
       {dialog === "perDay" && <PerDayDialog deck={deck} onClose={close} onSave={(n) => save(() => change((e) => e.setNewPerDay(deck.id, n)))} />}
       {dialog === "subDeck" && <NameDialog title="New sub-deck" cta="Create" onClose={close} onSave={(name) => void addSubDeck(name)} />}
-      {dialog === "move" && <MoveSheet title={`Move ${deck.name}`} decks={targets} top={!atTop} onClose={close} onPick={(to) => void move(to)} />}
+      {dialog === "move" && <MoveSheet title={`Move ${deck.name}`} decks={targets} top={atTop ? undefined : "Top level"} onClose={close} onPick={(to) => void move(to)} />}
       {dialog === "delete" && <DeleteDialog deck={deck} onClose={close} onConfirm={remove} />}
     </>
   );

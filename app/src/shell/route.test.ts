@@ -17,6 +17,15 @@ describe("parseRoute", () => {
     expect(parseRoute("#/done")).toEqual({ name: "done" });
   });
 
+  it("reads Progress, for all decks or one", () => {
+    expect(parseRoute("#/progress")).toEqual({ name: "progress" });
+    expect(parseRoute("#/progress/3")).toEqual({ name: "progress", id: 3 });
+    expect(parseRoute("#/progress/x")).toEqual({ name: "progress" });
+    expect(href({ name: "progress" })).toBe("#/progress");
+    expect(href({ name: "progress", id: 3 })).toBe("#/progress/3");
+    expect(hidesNav(parseRoute("#/progress"))).toBe(false);
+  });
+
   it("falls back to Decks when the deck id is missing or not a number", () => {
     expect(parseRoute("#/deck")).toEqual({ name: "decks" });
     expect(parseRoute("#/deck/abc")).toEqual({ name: "decks" });

@@ -42,6 +42,7 @@ export function matchScore(search: string, words: string[]): number {
 /** The deck the command menu works on: the one on screen, or on Decks the one with focus. Nowhere else has one. */
 export function currentDeckId(route: Route, focused: number | null): number | null {
   if (route.name === "deck" || route.name === "review") return route.id;
+  if (route.name === "progress") return route.id ?? null;
   return route.name === "decks" ? focused : null;
 }
 
@@ -60,6 +61,10 @@ export function buildCommands({ decks, targetId, theme, canInstall = false }: { 
   const addTo = decks.find((d) => d.id === targetId) ?? decks[0];
   const todo: MenuCommand[] = [
     { id: "import", label: "Import from Anki", group: "do", action: { kind: "go", route: { name: "import" } } },
+    { id: "progress", label: "Progress", group: "do", keywords: ["stats", "statistics"], action: { kind: "go", route: { name: "progress" } } },
+    ...(current
+      ? [{ id: "deck-progress", label: `Progress of ${pathLabel(current.path)}`, group: "do", keywords: ["stats", "statistics"], action: { kind: "go", route: { name: "progress", id: current.id } } } satisfies MenuCommand]
+      : []),
     ...(addTo
       ? [{ id: "add-card", label: `Add card to ${pathLabel(addTo.path)}`, group: "do", keywords: ["new", "card"], action: { kind: "go", route: { name: "deck", id: addTo.id, card: "new" } } } satisfies MenuCommand]
       : []),

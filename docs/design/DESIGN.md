@@ -52,6 +52,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **Gabarito** (700–800): the word on a card, titles, button labels.
 - **Onest** (400–600): everything else.
 - Sizes: 13 · 15 · 17 (body) · 20 · 24 · 34 · 48, and the card word at 56–88. These are px at the usual 16px. The tokens are in rem, so text follows the browser's text size setting. Emoji in tiles are icons and keep their size.
+- **Tab labels** stop at 4.4% of the window width, so four tabs fit with large text.
 - **Large text** (`max-width: 22em`, so a phone at about 125% text and up): buttons wrap their label, dialog buttons stack, the rate buttons sit 2 by 2, and rows let their counts wrap. Nothing changes at the usual size.
 - Fonts are bundled, never loaded from Google.
 
@@ -108,13 +109,14 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 The clickable flow prototype shows every screen and state (branch `prototype/flow`, open `app/dist/index.html?flow`). Behaviour and copy are in `docs/prd.md`.
 
-- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Decks, Import, Backup, and theme and shortcuts at the foot. Narrow: a 56px top bar with the mark and the theme button, and a bottom tab bar (Decks, Import, Backup, icon and label) with the active tab as one pill. Review and Done hide the nav.
-- **Page header band.** Decks, Deck and Import open with a drawn landscape band; the title sits on plain sky, never on the hills. The band is as tall as its text: equal space above and below the title block, the hills right under it. The hills grow with window width.
+- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Decks, Progress, Import, Backup, and theme and shortcuts at the foot. Narrow: a 56px top bar with the mark and the theme button, and a bottom tab bar (Decks, Progress, Import, Backup, icon and label) with the active tab as one pill. Review and Done hide the nav.
+- **Page header band.** Decks, Deck, Progress and Import open with a drawn landscape band; the title sits on plain sky, never on the hills. The band is as tall as its text: equal space above and below the title block, the hills right under it. The hills grow with window width.
 - **Decks.** Title and "18 due today" on the band. A plain list: emoji tile · name and counts · **Study**. Tapping a row opens the deck. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. Empty state: "No decks yet." with **Import from Anki**.
 - **Deck.** Back link, emoji and name, "1,240 cards · 37 due". Toolbar row: search, **Add card**, **Study**, ⋯ (new sub-deck, move, rename, cover, new cards a day, export, delete). Table: Front · Back · Next review (right-aligned), rows open the card editor. A **Paused · 12** chip shows under the toolbar when there are paused cards. It filters the table, and then **Unpause all** sits beside it.
 - **Paused cards.** Pausing never changes the schedule, so an overdue card is due at once when unpaused. It pauses one card, not its partner. A card paused in a review leaves the run. **Update it** leaves banki's paused state alone.
 - **Selecting cards.** Nothing shows until you want it. A row shows a checkbox on hover or keyboard focus, on the left of the Deck table and on the corner of a phone row. On touch, a long press starts. Space selects, Shift+arrows extend, Ctrl+A takes every card that the search and the filter match, also the ones not read yet. With cards selected a press on a row selects it; Enter still opens it. Esc clears the selection first. A new search or filter starts with nothing selected.
 - **Selection bar.** It takes the place of the search row, at the same height, so nothing jumps, and it stays in view when you scroll: ×, the count, Select all, Move, Pause, Delete. Delete asks nothing, because Undo gives the cards back.
+- **Progress** (ADR 0010). Also in the deck's ⋯ menu and in Ctrl+K. The band holds the title and the choice of deck. Then four panels, one idea each: **How well you remember**, **Coming**, **Where your cards are**, **What you did**. Bars are accent on sand; the picked bar is in the text colour with a mark under it. No red, no streak, no goal. A day with nothing is just the base line.
 - **Choosing a deck.** One list for a card and for a deck (`shell/deck-picker.tsx`). A full name is one line, and the names of the parents are cut first. More than 8 decks: a search field. A move sheet moves on one press.
 - **Moving decks.** **New sub-deck** and **Move deck** are in the deck's ⋯ menu. There is no drag and drop. Ctrl+K has no move command: you do it seldom, and it starts on the deck.
 - **Card editor.** An overlay (bottom sheet on phones): Front, Back, last seen and next review, **Save** and **Cancel**, and **Delete card** set apart, with an Undo toast.
