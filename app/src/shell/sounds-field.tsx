@@ -15,6 +15,18 @@ import "./sounds-field.css";
 /** The largest sound file that banki takes, in bytes. */
 export const MAX_SOUND_BYTES = 10 * 1024 * 1024;
 
+/**
+ * The focus is in the box that is about to go, or nowhere: it goes to the field of the side. Else the sheet would put
+ * it on its first control, the deck list. That list and each button take Ctrl+Enter for themselves, so only a field
+ * can save. With touch it goes to the sound button instead: a field would bring up the keyboard.
+ */
+function keepFocus(side: Side) {
+  const at = document.activeElement;
+  if (at && at !== document.body && !at.closest(".bk-rec, .bk-snd")) return;
+  const touch = window.matchMedia?.("(pointer: coarse)").matches;
+  document.querySelector<HTMLElement>(`[data-side=${side}] ${touch ? ".bk-snd-add" : "textarea"}`)?.focus();
+}
+
 export const isSoundFile = (file: File) => file.type.startsWith("audio/") || isAudioName(file.name);
 
 const PressButton: MediaButton = ({ className, label, onPress, children }) => (
@@ -70,9 +82,13 @@ export function useSounds(add: (side: Side, sound: EditedPicture) => void, files
     }
     setBusy((n) => n - 1);
   };
+  const shut = () => {
+    if (panel) keepFocus(panel);
+    setPanel(null);
+  };
   const close = () => {
     recorder?.cancel();
-    setPanel(null);
+    shut();
   };
 
   return {
@@ -100,6 +116,7 @@ export function useSounds(add: (side: Side, sound: EditedPicture) => void, files
           else if (file.size > MAX_SOUND_BYTES) setRefused({ side, line: "That sound is over 10 MB. banki takes smaller ones." });
           else {
             await put(side, file.name, new Uint8Array(await file.arrayBuffer()));
+            keepFocus(side);
             setPanel(null);
           }
         }
@@ -143,7 +160,8 @@ function Panel({ side, adding }: { side: Side; adding: SoundsAdding }) {
         {recording.step === "recording" && <p className="bk-rec-time">{time(recording.seconds)} of {time(MAX_SECONDS)}</p>}
         <div className="bk-rec-row">
           {recording.step === "recording" && <Button variant="secondary" size="sm" autoFocus onPress={adding.stop}>Stop</Button>}
-          <Button variant="secondary" size="sm" onPress={adding.throwAway}>Cancel</Button>
+          {/* The key keeps it apart from Stop, so that Stop takes the focus when the recording starts. */}
+          <Button key="cancel" variant="secondary" size="sm" autoFocus={recording.step === "asking"} onPress={adding.throwAway}>Cancel</Button>
         </div>
       </div>
     );
@@ -190,7 +208,7 @@ export function Sounds({ side, pictures, adding, onRemove }: { side: Side; pictu
             <li key={`${at}-${name}`} className="bk-snd">
               <Player name={name} added={added} />
               <span className="bk-snd-name" title={name}>{name}</span>
-              <RACButton className="bk-icon bk-snd-remove" aria-label={`Remove ${name} from the ${side}`} onPress={() => onRemove(at)}><IconClose /></RACButton>
+              <RACButton className="bk-icon bk-snd-remove" aria-label={`Remove ${name} from the ${side}`} onPress={() => (keepFocus(side), onRemove(at))}><IconClose /></RACButton>
             </li>
           ))}
         </ul>

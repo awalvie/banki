@@ -76,6 +76,8 @@ export async function soundSteps({ base, step, shots }) {
       await sleep(400);
       await (await page.evaluateHandle(find, selector, text)).click();
     };
+    /** The focus must not fall to the sheet's first control, which takes Ctrl+Enter for itself. */
+    const focused = (side) => until(`focus in the ${side} field`, (s) => document.activeElement === document.querySelector(`[data-side=${s}] textarea`), side);
     const has = (selector) => until(selector, (s) => !!document.querySelector(s), selector);
     const shoot = async (name) => {
       if (!shots) return;
@@ -121,6 +123,7 @@ export async function soundSteps({ base, step, shots }) {
     assert.deepEqual(await page.evaluate(() => window.tracks.map((t) => t.readyState)), ['ended']);
     await shoot('editor-take');
     await click('[role=dialog] button', 'Keep');
+    await focused('front');
     await until('the recording in the field', () => /^rec\d+\.m4a$/.test(document.querySelector('[data-side=front] .bk-snd-name')?.textContent ?? ''));
 
     // Close while it records: the microphone stops at once.
@@ -132,12 +135,37 @@ export async function soundSteps({ base, step, shots }) {
     assert.deepEqual(await page.evaluate(() => window.tracks.map((t) => t.readyState)), ['ended', 'ended']);
     await click('[role=dialog] button', 'Keep editing');
     await click('[role=dialog] button', 'Throw away');
+    await until('focus stays in the box', () => document.activeElement?.textContent === 'Record');
+    // Cancel while it records, then a file: the focus stays where the keys work.
+    await click('[role=dialog] button', 'Record');
+    await has('.bk-rec-time');
+    await click('[role=dialog] button', 'Cancel');
+    await until('focus stays in the box', () => document.activeElement?.textContent === 'Record');
 
     // Two files on the back.
     for (const name of ['en.wav', 'to.wav']) fs.writeFileSync(path.join(dir, name), tone(1));
     await click('[role=dialog] button', 'Choose a file');
     await (await page.$('[role=dialog] [data-side=back] .bk-rec input[type=file]')).uploadFile(path.join(dir, 'en.wav'), path.join(dir, 'to.wav'));
     await until('two sounds', () => document.querySelectorAll('[data-side=back] .bk-snd').length === 2);
+    await focused('back');
+    await click('[aria-label="Remove to.wav from the back"]');
+    await focused('back');
+    // A paste keeps the field, and a drop keeps the focus.
+    const give = (how) =>
+      page.evaluate((type, bytes) => {
+        const area = document.querySelector('[data-side=back] textarea');
+        area.focus();
+        const data = new DataTransfer();
+        data.items.add(new File([new Uint8Array(bytes)], 'to.wav', { type: 'audio/wav' }));
+        const event = type === 'paste' ? new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }) : new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true });
+        area.dispatchEvent(event);
+      }, how, [...tone(1)]);
+    for (const how of ['paste', 'drop']) {
+      await give(how);
+      await until(`a ${how}ed sound`, () => document.querySelectorAll('[data-side=back] .bk-snd').length === 2);
+      assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA');
+      if (how === 'paste') await click('[aria-label="Remove to.wav from the back"]');
+    }
     await shoot('editor-sounds');
     await page.keyboard.down('Control');
     await page.keyboard.press('Enter');

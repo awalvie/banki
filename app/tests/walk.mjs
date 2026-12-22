@@ -175,7 +175,8 @@ async function walkEditor({ page, base, state }) {
   await openRow(page, 'hus');
   await state('card editor formatted');
   await pressDown(page, 'Escape');
-  await openRow(page, 'huske');
+  // Not "huske": its back has a sound, so a back with no text is not empty.
+  await openRow(page, 'bok');
   await retype(page, 1, '');
   await page.keyboard.down('Control');
   await pressDown(page, 'Enter');
