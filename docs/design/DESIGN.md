@@ -64,6 +64,10 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - One content column (840px max), centred in the main area. Titles, back links, lists, tables and drop zones all share its left edge.
 - Heading block: back link, 16, title, 8, sub-line (regular weight, muted).
 - Control heights: 48 (primary, fields, dialogs) and `--control-h-sm` for inline controls (toolbar, row actions, icon buttons): 40 on desktop, 44 on phone, so every inline control is a touch target. Fields match their button row. Paired buttons are equal width. Action buttons are full width on phones and natural width side by side on wider screens.
+- **Sheets:** 16 from the title to what is under it. Search fields look like the other fields of a sheet. Two buttons side by side in a dialog have the same width. The emoji of a cover are four in a row under 760px, so each is large enough to touch. The filter chips are tighter under 760px, so that the usual set fits one row at 390px.
+- **Placeholders** are `--text-muted` at full strength.
+- **Toasts** end with a full stop.
+- The word on a card balances its lines at every size.
 - Cards and dialogs have equal padding on all sides: 32 desktop, 24 phone, 16 list rows. On phone a full-screen panel (review, done) uses the gutter, and a sheet uses the gutter at the sides.
 - Mixed text sizes in one row share a baseline. Drawings never clip their own shapes and keep 24 clear of text.
 - Hit areas at least 44px.
@@ -87,7 +91,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
   - On a device with a mouse the field has the focus when a card comes. Then plain keys are text: Z is **Ctrl+Z** in an empty field, and E and S are their buttons.
   - With a phone's keyboard open, the screen is as tall as what is left over it: no drawing, and the card scrolls between the header and the field.
   - Read aloud is a small button under each side, as a sound's play button, and the key S. A side with no voice or with its own sound has no button. The deck options say why there is no voice. With no voice on the device and no saved language they have no lists, only that line.
-  - **Play sound by itself** reads each side, or plays the card's own sound. So it stays with no voice.
+  - **Play sound automatically** reads each side, or plays the card's own sound. So it stays with no voice.
 - **Sound and video** (ADR 0014). A sound is a round play and pause button under its side. A video is a box the size of a picture, with the same button on its corner. After the buttons stands the speed (1×, 0.75×, 0.5×), quiet, one for a card. A file that cannot play is one short line in place of the button.
 - **Cards always fit.** The start of a card can always be reached.
   - Front size follows the length of its plain text: up to 20 characters the card word (56–88), 21–60 at 34–48, over 60 at 24 with line height 1.3. A short question over a picture uses 34–48; one word stays big. A long cloze sentence also drops to 24. The rule is `app/src/shell/card-size.ts`, shared with the phone app.
@@ -127,7 +131,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Filters** (ADR 0011). **Starred**, **Often forgotten**, **Paused** and **Tags** in one row under the toolbar. A chip shows only when it finds something. **Tags** opens one list, with a search field over 8 tags; the chosen tag stands in the chip, and a press takes it off. **Study these · 12** is at the end of the row while a search or a filter shows cards that can be studied.
 - **Done after Study these** says "That's all of them." **Back to deck** shows the same search and filters.
 - **Selecting cards.** Nothing shows until you want it. A row shows a checkbox on hover or keyboard focus, on the left of the Deck table and on the corner of a phone row. On touch, a long press starts. Space selects, Shift+arrows extend, Ctrl+A takes every card that the search and the filter match, also the ones not read yet. With cards selected a press on a row selects it; Enter still opens it. Esc clears the selection first. A new search or filter starts with nothing selected.
-- **Selection bar.** It takes the place of the search row, at the same height, so nothing jumps, and it stays in view when you scroll: ×, the count, Select all, Star, Tags, Move, Pause, Delete (on a phone in two rows). Delete asks nothing, because Undo gives the cards back. **Replace** is last (ADR 0013).
+- **Selection bar.** It takes the place of the search row, at the same height, so nothing jumps, and it stays in view when you scroll: ×, the count, Select all, Star, Tags, Move, Pause, Replace, Delete (on a phone in two rows). The actions are quiet buttons: six outlines weighed more than the cards. Delete is last, in the danger text colour. It asks nothing, because Undo gives the cards back.
 - **Progress** (ADR 0010). Also in the deck's ⋯ menu and in Ctrl+K. The band holds the title and the choice of deck. Then four panels, one idea each: **How well you remember**, **Coming**, **Where your cards are**, **What you did**. Bars are accent on sand; the picked bar is in the text colour with a mark under it. No red, no streak, no goal. A day with nothing is just the base line.
 - **Choosing a deck.** One list for a card and for a deck (`shell/deck-picker.tsx`). A full name is one line, and the names of the parents are cut first. More than 8 decks: a search field. A move sheet moves on one press.
 - **Moving decks.** **New sub-deck** and **Move deck** are in the deck's ⋯ menu. There is no drag and drop. Ctrl+K has no move command: you do it seldom, and it starts on the deck.
@@ -204,7 +208,7 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
 - A tap on a deck opens its Deck screen: search, **Add card**, **Study**, the **Paused** chip and the card rows of the web at phone width. The list is virtual and reads 100 cards at a time. The play button on a deck row studies at once.
 - The card editor and the deck dialogs are bottom sheets. A sheet stands on the keyboard, and a toast shows over it. Android back closes the keyboard, then the sheet (which asks before it drops typed text), then the screen.
 - The keyboard comes up for a new card, a new deck, a new name and new cards a day. An old card opens without it, so the whole card is in view.
-- The emoji of a cover are four in a row, not eight, so each is large enough to touch.
+- The emoji of a cover are four in a row, as on the web at phone width.
 - A field of the card editor shows its pictures small under it, and they stay on the card. The phone cannot add or take off a picture yet.
 - Backup is a sheet over the screen you are on, as on the web.
 

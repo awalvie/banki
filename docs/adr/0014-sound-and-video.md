@@ -13,7 +13,7 @@ A sound name can hold entities (`&amp;`). Anki decodes them (`rslib/src/card_ren
 ## Play
 
 - The play button is play and pause. One thing plays at a time.
-- **Play sound by itself** (ADR 0012) and R play all sounds and videos of a side, one after the other. Each still has its own button. No new switch. A video never plays by itself with the switch off.
+- **Play sound automatically** (ADR 0012) and R play all sounds and videos of a side, one after the other. Each still has its own button. No new switch. A video never plays by itself with the switch off.
 - One speed control (1, 0.75, 0.5) beside the buttons of a card with sound or video. The pitch is kept. It is stored on the device (`localStorage`), not in the backup.
 - A video is a box with the size limit of a picture and one play and pause button. No browser controls, so it never goes to full screen. It shows under the text of its side, not at the place of its mark.
 - A stored file is read only when its card shows.

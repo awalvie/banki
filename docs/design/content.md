@@ -131,8 +131,8 @@ All strings below are new. They were not in the design flow.
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
 - A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Images between its words show under the field. _(new)_
-- Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused" / "Card unpaused" with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
-- Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused" ("1 card unpaused") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
+- Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused." / "Card unpaused." with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
+- Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused." ("1 card unpaused.") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
 - Close with unsaved changes: **Discard this card?** (add) · **Discard your changes?** (edit). Buttons **Keep editing** (main) · **Discard** (danger)
 - A side with formatting shows under its source as the card shows it. No words on screen; for screen readers "Front as the card shows it" · "Back as the card shows it". _(new)_
@@ -143,7 +143,7 @@ All strings below are new. They were not in the design flow.
 - A card side shows the words of the deck's own card template around the fields, as plain text ("Capital of Norway?"). The words are the deck's, not banki's. _(new)_
 - Card editor, a side with words and one field: the text box holds the field only.
 - Card editor, a side that is not one plain field (two fields, or a field its template changes): no text box for that side, the text the card shows, and "banki can't edit this side yet." under it. The other side stays editable. _(new)_
-- Toasts: "Card saved" · "Card deleted" with **Undo**
+- Toasts: "Card saved." · "Card deleted." with **Undo**
 - Toast errors: "banki couldn't save the card." · "banki couldn't delete the card." · "banki couldn't bring the card back."
 - Shortcuts dialog, Deck: / Search cards · N Add card · S Study · Ctrl+A Select all cards · M / Del Move or delete selected · Esc Clear, then back · Space / Shift+↓ Select cards. Decks, also: N Add card to the deck in focus. Card editor: Ctrl+Enter Save · Ctrl+Shift+Enter Save and add another · Esc Close
 
@@ -154,7 +154,7 @@ All strings below are new. They were not in the design flow.
 - Interval under a rate button: `1m` · `10m` · `3h` · `4d` · `2mo` · `1.5y`. Under a minute shows `1m`.
 - Muted count after the deck name: "35 left" (this run, the current card too)
 - Key hints on desktop only: **Space** on Show answer and Skip, **1** to **4** on the rate buttons
-- Toast after Undo: "Undid Good on huske" (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
+- Toast after Undo: "Undid Good on huske." (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
 - On a phone, Review shows toasts at the top, so they never cover the rate buttons
 - Done after only Skips (no card rated): title **Nothing to review here.** _(new)_, no line, no Study 10 more. **Back to decks** stays.
 - Done for today: the title names the deck ("Verb is done for today."), then one line: the count line and, after it on the same line, "Next card due tomorrow." · "Next card due at 14:30." · "Next card due in 3 days." (none when no card will come).
@@ -253,7 +253,7 @@ All strings below are new.
 - Deck: field **Deck** (first choice **New deck**), field **Name**, "A deck needs a name." An Anki file with several decks: "The file names 3 decks. All cards go in this one."
 - Button **Add 42 cards** ("Add 1 card"), **Adding…** while it saves. Error toast "banki couldn't add the list."
 - Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
-- Toasts after Undo: "List taken back" · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
+- Toasts after Undo: "List taken back." · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
 - Shortcuts dialog, Paste a list: Ctrl+Enter Add the cards · Z Undo, after you add · Esc Back · Enter Study now, after you add
 
 ## 16. Move cards and decks (new)
@@ -262,9 +262,9 @@ All strings below are new.
 
 - Card editor: the **Deck** field is on Edit card and on the read-only sheet too, above Front. On Edit card, **Save** moves the card. On the read-only sheet, a new deck moves it at once.
 - Deck list in the field and in the sheets: emoji and full name ("Norsk › Verb"), parents cut first. With more than 8 decks, a search field "Search decks". No match: "Nothing found."
-- Selection bar (it takes the place of the search row): **Clear selection** (×) · "2 selected" · **Select all 1,240** (only when not all are selected) · **Move** · **Pause** (**Unpause** when every selected card is paused) · **Delete**. Checkbox of the header, for screen readers: "Select all cards".
+- Selection bar (it takes the place of the search row): **Clear selection** (×) · "2 selected" · **Select all 1,240** (only when not all are selected) · **Move** · **Pause** (**Unpause** when every selected card is paused) · **Replace** · **Delete** (danger text). Checkbox of the header, for screen readers: "Select all cards".
 - Move sheet: title "Move 2 cards" ("Move 1 card"), then the deck list. One press moves.
-- Toasts, each with **Undo**: "2 cards moved to Verb." ("Card moved to Verb.") · "2 cards paused" · "2 cards unpaused" · "2 cards deleted". No card to move: "Already in Verb." (no Undo).
+- Toasts, each with **Undo**: "2 cards moved to Verb." ("Card moved to Verb.") · "2 cards paused." · "2 cards unpaused." · "2 cards deleted.". No card to move: "Already in Verb." (no Undo).
 - Deck menu: **New sub-deck** opens a sheet with title **New sub-deck**, field **Name**, buttons **Cancel** · **Create**. **Move deck** (only when there is a place to go) opens a sheet "Move Verb" with **Top level** (only for a sub-deck) and the decks.
 - Toasts for decks, with **Undo**: "Made Verb in Norsk." · "Moved Verb to Norsk." · "Moved Verb to the top." · with a taken name: "Moved Verb to Norsk as Verb (2)."
 - Errors: "banki couldn't move the card." · "banki couldn't move the card back." · "banki couldn't move the cards." · "banki couldn't move the cards back." · "banki couldn't delete the cards." · "banki couldn't bring the cards back." · "banki couldn't move the deck." · "banki couldn't move the deck back." · "banki couldn't undo that."
@@ -321,11 +321,11 @@ All strings below are new. Sample: deck "Ferie" with the sample cards; "huske" h
 
 - Review: a star button on the corner of the card. Screen reader: "Star", on or off. F is its key.
 - Card editor: field **Tags**, placeholder "Spaces between tags". **Star card** / **Unstar card** above Pause card. The read-only sheet has the Tags field too, with **Save tags** after a change.
-- Star toasts, each with **Undo**: "Card starred" · "Star removed" · "3 cards starred" · "Stars removed from 3 cards". Error: "banki couldn't change the star."
+- Star toasts, each with **Undo**: "Card starred." · "Star removed." · "3 cards starred." · "Stars removed from 3 cards.". Error: "banki couldn't change the star."
 - A starred card row: a small star, read out as "Starred".
 - Selection bar: **Star** (**Unstar** when every selected card is starred) · **Tags**.
 - Tags sheet: title "Tags for 3 cards", field **Add tags**, the tags of the cards with × ("Remove verb"), buttons **Cancel** · **Add**. When other cards share a note: "Cards from the same note change too."
-- Tag toasts, with **Undo**: "Tags added to 3 cards" · "Tag removed from 1 card" · "Nothing to change." (no Undo). Error: "banki couldn't change the tags."
+- Tag toasts, with **Undo**: "Tags added to 3 cards." · "Tag removed from 1 card." · "Nothing to change." (no Undo). Error: "banki couldn't change the tags."
 - Filter chips: "Starred · 3" · "Often forgotten · 2" · "Paused · 12" · **Tags**. Tag list: title **Tags**, "Search tags", each tag with its number of cards. A chosen tag chip reads "norsk › a1" with ×; screen reader: "Clear tag norsk::a1".
 - No match with filters and no search: **No cards match these filters.**
 - Button **Study these · 3**.
@@ -337,7 +337,7 @@ All strings below are new. Sample: deck "Ferie" with the sample cards; "huske" h
 All strings below are new.
 
 - Deck menu item and dialog title: **Type and read aloud**. Buttons **Cancel** · **Save**
-- Switch: **Type the answer**. Two lists: **Read the front in** · **Read the back in**, with **Off** and the languages of the voices ("Norwegian Bokmål (Norway)", "British English"). Switch: **Play sound by itself** (reads each side, or plays its own sound file)
+- Switch: **Type the answer**. Two lists: **Read the front in** · **Read the back in**, with **Off** and the languages of the voices ("Norwegian Bokmål (Norway)", "British English"). Switch: **Play sound automatically** (reads each side, or plays its own sound file)
 - Line under the lists: "Only voices on this device, so card text stays here." With no such voice: "No voice here works offline. Sounds in cards still play." With no such voice and no saved language, the two lists are not there.
 - A saved language with no voice here stays in its list as "French (no voice here)". Its side gets no button.
 - A sub-deck that has no options of its own: "Same as the deck above. A change is for this deck and its sub-decks."
@@ -385,3 +385,7 @@ All strings below are new.
 - Refused: "banki may not use the microphone. Allow it in your browser, then try again." No microphone: "No microphone found." Other: "banki couldn't record."
 - Plain http: "Recording needs https. You can still choose a file." A browser that cannot record: "This browser can't record sound."
 - A file that is no sound: "banki can't use that file as a sound." Too big: "That sound is over 10 MB. banki takes smaller ones." Error toast: "banki couldn't add the sound."
+
+## Toasts _(new)_
+
+Every toast ends with a full stop, also before its **Undo**: web and phone app.
