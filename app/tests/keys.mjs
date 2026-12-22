@@ -78,6 +78,9 @@ try {
     await press('n');
     await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
     await page.keyboard.type(front);
+    // The front's picture button, then the back.
+    await press('Tab');
+    await until('the picture button has focus', () => document.activeElement?.getAttribute('aria-label') === 'Add a picture to the front');
     await press('Tab');
     await page.keyboard.type(back);
     await press('Enter', 'Control');

@@ -14,7 +14,7 @@ const card = (over: Partial<Card>): Card => ({
 });
 
 let root: Root | null = null;
-const show = async (c: Card, onClose: () => void = () => {}) => {
+const show = async (c: Card | undefined, onClose: () => void = () => {}) => {
   root = createRoot(document.body.appendChild(document.createElement("div")));
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   await act(async () => root!.render(<CardEditor deckId={1} card={c} onClose={onClose} />));
@@ -95,10 +95,57 @@ describe("the card editor", () => {
   });
 
   it("keeps the source of a field with formatting, and says so once", async () => {
-    await show(card({ front: "<b>a</b>", back: '<i>b</i><img src="hus.png" alt="hus">' }));
-    expect(areas().map((a) => a.value)).toEqual(["<b>a</b>", '<i>b</i><img src="hus.png" alt="hus">']);
+    await show(card({ front: "<b>a</b>", back: '<i>b <img src="hus.png" alt="hus"> c</i>' }));
+    expect(areas().map((a) => a.value)).toEqual(["<b>a</b>", '<i>b <img src="hus.png" alt="hus"> c</i>']);
     expect(document.body.textContent!.split("This card has formatting. Keep the tags to keep it.")).toHaveLength(2);
     expect(document.querySelector(".bk-field-images")).not.toBeNull();
+  });
+
+  const remove = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  it("shows a picture apart from the text, and keeps it when the text changes", async () => {
+    const editCard = vi.fn();
+    change.mockImplementation(async (run) => run({ editCard }));
+    await show(card({ back: 'house [sound:hus.mp3]<br><img src="hus.png">' }));
+    expect(areas()[1].value).toBe("house [sound:hus.mp3]");
+    expect(document.querySelectorAll(".bk-pic")).toHaveLength(1);
+    await type(areas()[1], "a house [sound:hus.mp3]");
+    await press({ key: "Enter", ctrlKey: true });
+    expect(editCard).toHaveBeenCalledWith(1, { back: 'a house [sound:hus.mp3]<br><img src="hus.png">' });
+  });
+
+  it("removes a picture, and a side left with nothing is empty", async () => {
+    const editCard = vi.fn();
+    change.mockImplementation(async (run) => run({ editCard }));
+    await show(card({ front: '<img src="hus.png">' }));
+    expect(areas()[0].value).toBe("");
+    await act(async () => remove("Remove picture 1 from the front").click());
+    await press({ key: "Enter", ctrlKey: true });
+    expect(document.body.textContent).toContain("Write something on the front.");
+    expect(editCard).not.toHaveBeenCalled();
+  });
+
+  it("asks back to front only when the box is on, and keeps the box for the next card", async () => {
+    const addCard = vi.fn();
+    change.mockImplementation(async (run) => run({ addCard }));
+    await show(undefined);
+    const box = () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const add = async () => {
+      await type(areas()[0], "huske");
+      await type(areas()[1], "to remember");
+      await press({ key: "Enter", ctrlKey: true, shiftKey: true });
+    };
+    await add();
+    await act(async () => box().click());
+    await add();
+    expect(box().checked).toBe(true);
+    await add();
+    expect(addCard.mock.calls.map((c) => c[2].reversed)).toEqual([false, true, true]);
+  });
+
+  it("has no back to front box on a card that is there", async () => {
+    await show(card({}));
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
   });
 
   it("names an empty field only after you leave it or try to save", async () => {

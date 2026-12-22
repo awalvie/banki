@@ -130,7 +130,103 @@ const rows = (page) => page.evaluate(() => document.querySelectorAll('.bk-row').
 /** Writes a deck through the store, as the engine would. */
 const write = (name) => ({ op: 'run', sql: "INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES (?, '', 'sun', 20, 0)", params: [name] });
 
+/** A new deck, and its Add card sheet. */
+async function newCard(page) {
+  await page.evaluate(() => { location.hash = '#/decks'; });
+  await settled(page);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).click());
+  await page.waitForSelector('[role=dialog] input');
+  await page.keyboard.type('Huset');
+  await page.keyboard.press('Enter');
+  await waitText(page, /Add card/);
+  await press(page, 'Add card');
+  await page.waitForSelector('[role=dialog] textarea');
+}
+
+/**
+ * Gives the editor a picture that the page draws itself, by `how`: a paste, a drop on the side, or a drop beside the
+ * fields. Gives the size of its file.
+ */
+const give = (page, how, { type, width, height, clear = false }) => page.evaluate(async (how, type, width, height, clear) => {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const context = canvas.getContext('2d');
+  // Noise, so the file is as heavy as a photo.
+  const image = context.createImageData(width, height);
+  for (let i = 0; i < image.data.length; i++) image.data[i] = i % 4 === 3 ? 255 : (i * 2654435761) >>> 13;
+  context.putImageData(image, 0, 0);
+  if (clear) context.clearRect(0, 0, width / 2, height);
+  const blob = await new Promise((done) => canvas.toBlob(done, type, 0.95));
+  const data = new DataTransfer();
+  data.items.add(new File([blob], 'photo', { type }));
+  if (how === 'paste') document.querySelector('[data-side=front] textarea').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+  else {
+    const target = document.querySelector(how === 'drop' ? '[data-side=back] textarea' : '.bk-overlay');
+    target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  }
+  return blob.size;
+}, how, type, width, height, clear);
+
+/** Each picture under `selector`, once all have loaded: its size, its kind and the alpha of its first pixel. */
+const pictures = async (page, selector, count) => {
+  await page.waitForFunction((s, n) => document.querySelectorAll(s).length === n && [...document.querySelectorAll(s)].every((i) => i.complete && i.naturalWidth), { polling: 100, timeout: 15_000 }, selector, count);
+  return page.$$eval(selector, (all) => Promise.all(all.map(async (img) => {
+    const blob = await (await fetch(img.src)).blob();
+    const context = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight }).getContext('2d');
+    context.drawImage(img, 0, 0);
+    return { width: img.naturalWidth, height: img.naturalHeight, type: blob.type, bytes: blob.size, alpha: context.getImageData(0, 0, 1, 1).data[3] };
+  })));
+};
+
+/** Pastes a big photo, drops a small see-through PNG and a GIF, saves, and looks at what was stored. */
+async function addsPictures(context, options, { reload = true } = {}) {
+  const page = await open(context, options);
+  await newCard(page);
+  const photo = await give(page, 'paste', { type: 'image/jpeg', width: 3000, height: 2000 });
+  await page.waitForSelector('.bk-pic', { timeout: 15_000 });
+  await give(page, 'drop', { type: 'image/png', width: 300, height: 200, clear: true });
+  await page.waitForSelector('[data-side=back] .bk-pic', { timeout: 15_000 });
+  await give(page, 'beside', { type: 'image/png', width: 2000, height: 100, clear: true });
+  await page.waitForFunction(() => document.querySelectorAll('[data-side=back] .bk-pic').length === 2, { polling: 100, timeout: 15_000 });
+  await press(page, 'Save');
+  await waitText(page, /Card saved/);
+  expect(!/Imported|isn't an Anki deck|Reading/.test(await text(page)), 'a drop on the editor started an import');
+  if (reload) {
+    await page.reload();
+    await settled(page).catch(() => undefined);
+  }
+  await page.evaluate(() => { location.hash = '#/decks'; });
+  await settled(page);
+  await page.evaluate(() => document.querySelector('.bk-row-actions button[aria-label="Study Huset"]').click());
+  await waitText(page, /Show answer/);
+  const [front] = await pictures(page, '.bk-face .bk-word img', 1);
+  expect(front.width === 1600 && front.height === 1067 && front.type === 'image/jpeg' && front.bytes < photo, `the photo of ${photo} bytes is ${JSON.stringify(front)}`);
+  await page.keyboard.press(' ');
+  const [small, wide] = await pictures(page, '.bk-face .bk-answer img', 2);
+  expect(small.width === 300 && small.type === 'image/png' && small.alpha === 0, `the small PNG is ${JSON.stringify(small)}`);
+  expect(wide.width === 1600 && wide.height === 80 && wide.type === 'image/png' && wide.alpha === 0, `the wide PNG is ${JSON.stringify(wide)}`);
+  expect(page.problems.length === 0, page.problems.join(' | '));
+}
+
 const tests = {
+  'pictures: pasted and dropped, made smaller and kept (OPFS)': (context) => addsPictures(context),
+  'pictures: pasted and dropped, made smaller and kept (plain http, IndexedDB)': (context) => addsPictures(context, { url: plain }),
+  'pictures: pasted and dropped, made smaller and shown (plain http, memory)': (context) => addsPictures(context, { url: plain, script: NO_IDB }, { reload: false }),
+
+  async 'pictures: a cancelled editor stores nothing'(context) {
+    const page = await open(context, { script: HOOK });
+    await newCard(page);
+    await give(page, 'paste', { type: 'image/png', width: 100, height: 100 });
+    await page.waitForSelector('.bk-pic', { timeout: 15_000 });
+    await press(page, 'Cancel');
+    await press(page, 'Discard');
+    await sleep(300);
+    const stored = await page.evaluate(() => new Promise((done) => {
+      window.__store.addEventListener('message', (e) => e.data.id === 3e9 && done(e.data.value[0].n));
+      window.__store.postMessage({ id: 3e9, op: 'all', sql: 'SELECT COUNT(*) AS n FROM media' });
+    }));
+    expect(stored === 0, `${stored} files are stored`);
+  },
+
   async 'plain http: of two tabs that start at once, one has the decks'(context) {
     const pages = await Promise.all([open(context, { url: plain }), open(context, { url: plain })]);
     const seen = await Promise.all(pages.map(text));

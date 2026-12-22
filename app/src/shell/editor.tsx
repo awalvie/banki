@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent, type RefObject } from "react";
-import { Button as RACButton, Label, TextArea, TextField } from "react-aria-components";
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type ComponentProps, type FocusEvent, type RefObject } from "react";
+import { Button as RACButton, Checkbox, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { canEdit, type Card, type MovedCards } from "../engine";
@@ -8,9 +8,11 @@ import { failedLine } from "./failed";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
 import { nextReview } from "./format";
+import { IconCheck } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
+import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { Sheet } from "./Sheet";
 
 export const EDITOR_KEYS = defineKeys(
@@ -172,6 +174,12 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const [opened] = useState(() => ({ front: openField(editable.front ?? ""), back: openField(editable.back ?? "") }));
   const [front, setFront] = useState(opened.front.text);
   const [back, setBack] = useState(opened.back.text);
+  // The pictures of each side, apart from the text.
+  const [pictures, setPictures] = useState<Record<Side, EditedPicture[]>>(() => ({ front: openPictures(opened.front), back: openPictures(opened.back) }));
+  const adding = usePictures((side, picture) => setPictures((p) => ({ ...p, [side]: [...p[side], picture] })));
+  const removePicture = (side: Side) => (at: number) => setPictures((p) => ({ ...p, [side]: p[side].filter((_, i) => i !== at) }));
+  // Kept for the next card while the editor is open.
+  const [reversed, setReversed] = useState(false);
   // An empty field is named only after you leave it, or try to save.
   const [passed, setPassed] = useState({ front: false, back: false });
   const [tried, setTried] = useState(false);
@@ -182,17 +190,20 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const [busy, setBusy] = useState(false);
   const frontField = useRef<HTMLTextAreaElement>(null);
 
-  const frontChanged = front !== opened.front.text;
-  const backChanged = back !== opened.back.text;
+  const tags = (list: EditedPicture[]) => list.map((p) => p.tag).join();
+  const changed = (side: Side, text: string) => text !== opened[side].text || tags(pictures[side]) !== tags(openPictures(opened[side]));
+  const frontChanged = changed("front", front);
+  const backChanged = changed("back", back);
+  const empty = (side: Side, text: string) => text.trim() === "" && pictures[side].length === 0;
   // A field of an old card that you did not touch is not checked: it is not written.
-  const frontEmpty = front.trim() === "" && (!card || frontChanged);
-  const backEmpty = back.trim() === "" && (!card || backChanged);
-  const canSave = !busy && !asking && engine !== null;
+  const frontEmpty = empty("front", front) && (!card || frontChanged);
+  const backEmpty = empty("back", back) && (!card || backChanged);
+  const canSave = !busy && !asking && !adding.busy && engine !== null;
   const showFront = frontEmpty && (passed.front || tried);
   const showBack = backEmpty && (passed.back || tried);
   // Any unsaved change asks before it is thrown away.
   const moving = card !== undefined && target !== home;
-  const dirty = frontChanged || backChanged || moving;
+  const dirty = frontChanged || backChanged || moving || adding.busy;
   // The line goes under the last field that needs it, once.
   const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
   // A press on a button is not leaving the field: a line that appears then would move the button away.
@@ -216,14 +227,14 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     if (frontEmpty || backEmpty) return setTried(true);
     setBusy(true);
     let moved: MovedCards | undefined;
+    const stored = (side: Side, text: string) =>
+      saveField(text, opened[side].formatted, ...([true, false].map((before) => pictures[side].filter((p) => p.before === before).map((p) => p.tag)) as [string[], string[]]));
+    const added = [...pictures.front, ...pictures.back].flatMap((p) => (p.added ? [{ name: p.added.name, bytes: p.added.bytes }] : []));
     try {
       await change((e) =>
         card
-          ? e.editCard(card.id, {
-              ...(frontChanged && { front: saveField(front, opened.front.formatted) }),
-              ...(backChanged && { back: saveField(back, opened.back.formatted) }),
-            })
-          : e.addCard(target, { front: saveField(front, false), back: saveField(back, false) }),
+          ? e.editCard(card.id, { ...(frontChanged && { front: stored("front", front) }), ...(backChanged && { back: stored("back", back) }) }, ...(added.length > 0 ? [added] : []))
+          : e.addCard(target, { front: stored("front", front), back: stored("back", back) }, { reversed, pictures: added }),
       );
       // The text first: a card that leaves the deck closes this editor.
       if (moving) moved = await change((e) => e.moveCards([card.id], target));
@@ -249,6 +260,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     if (another && !card) {
       setFront("");
       setBack("");
+      setPictures({ front: [], back: [] });
+      adding.clear();
       setPassed({ front: false, back: false });
       setTried(false);
       frontField.current?.focus();
@@ -277,6 +290,38 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     }
   };
 
+  // A file dropped on the editor is a picture: for the side under it, else for the back. Never an import (see
+  // `ImportProvider`, which leaves a drop that is taken alone), so this listens before it does.
+  const drop = useRef<(side: Side, files: File[]) => void>(() => {});
+  drop.current = (side, files) => {
+    if (asking || busy || fixed[side]) return;
+    void adding.take(side, files);
+  };
+  useEffect(() => {
+    const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
+    const over = (e: DragEvent) => files(e) && e.preventDefault();
+    const dropped = (e: DragEvent) => {
+      if (!files(e)) return;
+      e.preventDefault();
+      const side = (e.target as Element).closest?.<HTMLElement>("[data-side]")?.dataset.side;
+      drop.current(side === "front" ? "front" : "back", [...e.dataTransfer!.files]);
+    };
+    window.addEventListener("dragover", over, true);
+    window.addEventListener("drop", dropped, true);
+    return () => {
+      window.removeEventListener("dragover", over, true);
+      window.removeEventListener("drop", dropped, true);
+    };
+  }, []);
+
+  // A picture on the clipboard, with no text beside it, goes on the card. Text pastes as always.
+  const paste = (side: Side) => (e: ClipboardEvent) => {
+    const files = [...e.clipboardData.files];
+    if (files.length === 0 || e.clipboardData.getData("text/plain") !== "") return;
+    e.preventDefault();
+    void adding.take(side, files);
+  };
+
   useKeys(
     EDITOR_KEYS,
     {
@@ -298,24 +343,44 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     );
   }
 
+  /** The field of one side: its text, its pictures and the button that adds one. */
+  const side = (name: Side) => {
+    const [value, set, invalid] = name === "front" ? [front, setFront, showFront] : [back, setBack, showBack];
+    return (
+      <div className="bk-side" data-side={name}>
+        {/* The button is outside the TextField, which would give its value to the file input too. */}
+        <div className="bk-input">
+          <TextField className="bk-field" value={value} onChange={set} onBlur={leftField(name)} autoFocus={name === "front" || fixed.front} isInvalid={invalid}>
+            <Label>{name === "front" ? "Front" : "Back"}</Label>
+            <GrowingArea inputRef={name === "front" ? frontField : undefined} rows={name === "front" ? 1 : 3} onPaste={paste(name)} />
+          </TextField>
+          <PictureButton side={name} onFiles={(files) => void adding.take(name, files)} />
+        </div>
+        {invalid && <span className="bk-err">Write something on the {name}.</span>}
+        <Pictures side={name} pictures={pictures[name]} onRemove={removePicture(name)} />
+        {adding.refused === name && <p className="bk-err" role="alert">{NOT_A_PICTURE}</p>}
+        {opened[name].formatted && <FieldImages source={name === "front" ? front : back} />}
+        {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}
+      </div>
+    );
+  };
+
   return (
     <Sheet isOpen title={card ? "Edit card" : "Add card"} onClose={close}>
       <div className="bk-form">
         <DeckSelect decks={flat} value={target} onChange={setTarget} />
-        {fixed.front ? <FixedSide label="Front" html={card!.front} /> : <TextField className="bk-field" value={front} onChange={setFront} onBlur={leftField("front")} autoFocus isInvalid={showFront}>
-          <Label>Front</Label>
-          <GrowingArea inputRef={frontField} rows={1} />
-          {showFront && <span className="bk-err">Write something on the front.</span>}
-          {opened.front.formatted && <FieldImages source={front} />}
-          {formattedUnder === "front" && <p className="bk-note">{FORMATTED_LINE}</p>}
-        </TextField>}
-        {fixed.back ? <FixedSide label="Back" html={card!.back} /> : <TextField className="bk-field" value={back} onChange={setBack} onBlur={leftField("back")} autoFocus={fixed.front} isInvalid={showBack}>
-          <Label>Back</Label>
-          <GrowingArea rows={3} />
-          {showBack && <span className="bk-err">Write something on the back.</span>}
-          {opened.back.formatted && <FieldImages source={back} />}
-          {formattedUnder === "back" && <p className="bk-note">{FORMATTED_LINE}</p>}
-        </TextField>}
+        {fixed.front ? <FixedSide label="Front" html={card!.front} /> : side("front")}
+        {fixed.back ? <FixedSide label="Back" html={card!.back} /> : side("back")}
+        {!card && (
+          <Checkbox className="bk-check bk-check-line" isSelected={reversed} onChange={setReversed}>
+            {({ isSelected }) => (
+              <>
+                <span className="bk-check-box">{isSelected && <IconCheck />}</span>
+                Also ask back to front
+              </>
+            )}
+          </Checkbox>
+        )}
         {card?.linked && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">

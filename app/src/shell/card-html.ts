@@ -96,6 +96,7 @@ export function previewText(html: string, max = 40): string {
   // A line break or a new block is a space between words.
   const spaced = stripSounds(ankiMathjax(html)).replace(/<\/?(br|div|p|li|tr|hr|ul|ol)\b[^>]*>/gi, " $&");
   const root = purify.sanitize(spaced, { ALLOWED_TAGS: [], RETURN_DOM: true });
-  const text = plainMaths(root?.textContent ?? "").replace(/\s+/g, " ").trim();
+  // A side with only a picture still has a name.
+  const text = plainMaths(root?.textContent ?? "").replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

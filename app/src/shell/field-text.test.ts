@@ -2,7 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { openField, saveField } from "./field-text";
 
-const open = (stored: string) => openField(stored);
+const open = (stored: string) => {
+  const { text, formatted } = openField(stored);
+  return { text, formatted };
+};
 const save = (text: string) => saveField(text, false);
 
 describe("openField", () => {
@@ -21,7 +24,7 @@ describe("openField", () => {
     expect(open(stored)).toEqual({ text, formatted: false });
   });
 
-  it.each(["<b>x</b>", "List<String>", '<div style="color:red">x</div>', '<img src="a.png">', "<!-- n -->x", "<ul><li>x</li></ul>"])("keeps %s as source", (stored) => {
+  it.each(["<b>x</b>", "List<String>", '<div style="color:red">x</div>', 'a <img src="a.png"> b', "<!-- n -->x", "<ul><li>x</li></ul>"])("keeps %s as source", (stored) => {
     expect(open(stored)).toEqual({ text: stored, formatted: true });
   });
 });
@@ -59,4 +62,50 @@ describe("saveField", () => {
     expect(save(opened.text)).toBe(stored);
     expect(opened.text.replaceAll("\u00a0", " ")).toBe(text.replaceAll("\u00a0", " "));
   });
+});
+
+const HUS = '<img src="hus.png" alt="hus">';
+
+describe("pictures at the start and end of a field", () => {
+  it.each([
+    ["alone", HUS, "", [], [HUS]],
+    ["after the text", `house<br>${HUS}`, "house", [], [HUS]],
+    ["before the text", `${HUS}<br>house`, "house", [HUS], []],
+    ["in a div, as Anki writes it", `<div>house</div><div>${HUS}</div>`, "house", [], [HUS]],
+    ["two of them", `house ${HUS}<br><img src=b.jpg>`, "house", [], [HUS, "<img src=b.jpg>"]],
+    ["with a > in an attribute", '<img alt="a > b" src="c.png">', "", [], ['<img alt="a > b" src="c.png">']],
+  ])("are taken out of the text: %s", (_name, stored, text, before, after) => {
+    expect(openField(stored)).toEqual({ text, formatted: false, before, after });
+  });
+
+  it("are taken out of a field with formatting too, and the source keeps its tags", () => {
+    expect(openField(`<b>house</b><br>${HUS}`)).toEqual({ text: "<b>house</b>", formatted: true, before: [], after: [HUS] });
+    expect(openField(`<div><b>a</b></div><div>${HUS}</div>`)).toMatchObject({ text: "<div><b>a</b></div>", after: [HUS] });
+    expect(openField(`<b>a<br>${HUS}</b>`)).toMatchObject({ text: `<b>a<br>${HUS}</b>`, after: [] });
+    expect(openField(`<div class="x">a<br>${HUS}</div>`)).toMatchObject({ text: `<div class="x">a<br>${HUS}</div>`, after: [] });
+  });
+
+  it("stay in the source when one is between words", () => {
+    const stored = `${HUS}a ${HUS} b<br>${HUS}`;
+    expect(openField(stored)).toEqual({ text: stored, formatted: true, before: [], after: [] });
+  });
+
+  it("are written back around the text, each on its own line", () => {
+    expect(saveField("a & b", false, ["<img src=a.png>"], ["<img src=b.png>"])).toBe("<img src=a.png><br>a &amp; b<br><img src=b.png>");
+    expect(saveField("", false, [], [HUS])).toBe(HUS);
+    expect(saveField("<b>x</b>", true, [], [HUS])).toBe(`<b>x</b><br>${HUS}`);
+  });
+});
+
+describe("a sound in a field", () => {
+  it.each(["huske [sound:huske.mp3]", "huske<br>[sound:huske.mp3]", '[sound:huske.mp3]<br><img src="hus.png">', '<div>huske [sound:huske.mp3]</div><div><img src="hus.png"></div>'])(
+    "stays when the text of %s is edited",
+    (stored) => {
+      const { text, formatted, before, after } = openField(stored);
+      expect(formatted).toBe(false);
+      const saved = saveField(`${text} and more`, formatted, before, after);
+      expect(saved).toContain("[sound:huske.mp3]");
+      if (stored.includes("<img")) expect(saved).toContain('<img src="hus.png">');
+    },
+  );
 });

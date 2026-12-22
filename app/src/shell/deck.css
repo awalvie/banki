@@ -212,3 +212,33 @@
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */
 .bk-pop.is-select { width: var(--trigger-width); overflow: auto; }
+
+/* The card editor: a field with its picture button in the corner, and its pictures under it. */
+.bk-side { display: grid; gap: var(--space-2); }
+
+.bk-side .bk-err { margin: 0; }
+
+.bk-input { position: relative; display: grid; }
+
+.bk-form .bk-input textarea { padding-right: calc(var(--hit-min) + var(--space-2)); }
+
+.bk-pic-add { position: absolute; right: var(--space-1); bottom: calc((var(--control-h) - var(--hit-min)) / 2); color: var(--text-muted); }
+
+.bk-pics { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+
+.bk-pic { position: relative; min-width: var(--space-16); min-height: var(--space-16); padding-right: var(--space-3); }
+
+.bk-pic img { display: block; height: var(--space-16); max-width: calc(var(--space-16) * 3); object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-sunk); }
+
+/* A small round mark on the corner, in a target big enough to hit. */
+.bk-pic-remove {
+  position: absolute; top: calc(-1 * var(--space-3)); right: calc(-1 * var(--space-2)); display: grid; place-items: center;
+  width: var(--hit-min); height: var(--hit-min); padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; outline: none;
+}
+
+.bk-pic-remove span { display: grid; place-items: center; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+
+.bk-pic-remove[data-focus-visible] span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The one checkbox with its words, not in a table. */
+.bk-check.bk-check-line { display: flex; justify-content: flex-start; gap: var(--space-3); width: fit-content; min-height: var(--hit-min); }

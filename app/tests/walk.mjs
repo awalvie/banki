@@ -184,6 +184,47 @@ async function walkEditor({ page, base, state }) {
   await click(page, 'Discard');
 }
 
+// Picture files go to the field's own file input, as the small button's chooser would give them.
+const choose = async (page, side, file) => {
+  await (await page.$(`[role=dialog] [data-side=${side}] input[type=file]`)).uploadFile(file);
+  await sleep(800);
+};
+
+// A two-way card and pictures in the editor, in a deck of their own.
+async function walkPictures({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await click(page, 'New deck');
+  await page.keyboard.type('Huset');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  await click(page, 'Add card');
+  await retype(page, 0, 'huske');
+  await retype(page, 1, 'to remember');
+  await click(page, 'Also ask back to front', 'label');
+  await state('add card two-way');
+  await choose(page, 'front', PICTURE);
+  await state('add card picture in front');
+  await retype(page, 0, '');
+  await retype(page, 1, 'house');
+  await state('add card picture only side');
+  await choose(page, 'back', WORDS_CSV);
+  await says(page, "banki can't use that file as a picture.");
+  await state('add card refused file');
+  await ctrlEnter(page);
+  await toastsGone(page);
+  await state('deck with picture cards');
+  await openRow(page, 'Picture');
+  await state('card editor with picture');
+  await pressDown(page, 'Escape');
+  await click(page, 'Study');
+  await sleep(600);
+  await state('picture card front');
+  await click(page, 'Show answer');
+  await state('picture card back');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // A toast covers part of the page for a few seconds. Waits until it has gone.
 const toastsGone = (page) => page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), { timeout: 15000 });
 
@@ -715,6 +756,7 @@ export default async function walk({ page, base, mode, vp, state }) {
 
   // Cards that are hard to fit: the start of each must be in reach.
   await walkHardCards({ page, base, vp, state });
+  await walkPictures({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
 
