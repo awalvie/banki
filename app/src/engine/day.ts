@@ -10,11 +10,19 @@ export function dayStart(ms: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), DAY_STARTS_AT).getTime();
 }
 
+/** When the study day `days` after the one that holds `ms` begins. Negative is before. */
+export function dayStartAfter(ms: number, days: number): number {
+  const d = new Date(dayStart(ms));
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, DAY_STARTS_AT).getTime();
+}
+
 /** When the study day after the one that holds `ms` begins. */
 export function nextDayStart(ms: number): number {
-  const d = new Date(dayStart(ms));
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, DAY_STARTS_AT).getTime();
+  return dayStartAfter(ms, 1);
 }
+
+/** SQL for the study day of a time column (UTC ms), as a julian day number: the difference of two is a count of days. */
+export const studyDaySql = (column: string) => `julianday(date(${column} / 1000, 'unixepoch', 'localtime', '-${DAY_STARTS_AT} hours'))`;
 
 /** How many study days from the day of `now` to the day of `ms`. 0 is today, negative is the past. */
 export function daysAhead(ms: number, now: number): number {

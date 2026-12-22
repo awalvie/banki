@@ -9,6 +9,7 @@ import { newPictureName, pictureStatements, purgeStatements, readMedia, type Med
 import { readSides, shownText, type SideRow } from "./sides";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
+import { readProgress, type Progress } from "./progress";
 import { migrate } from "./schema";
 import { checkShownRules, settleShows } from "./shows";
 import { ancestors, subtree } from "./tree-sql";
@@ -17,6 +18,7 @@ import type { SqlValue, Store } from "./store";
 export type Clock = { now(): number };
 
 export type { Run } from "./review";
+export type { Progress } from "./progress";
 export type { Rating } from "./schedule";
 export type { MediaFile, NewPicture, PictureExt } from "./media";
 
@@ -167,6 +169,8 @@ export interface Engine {
    * Stops and gives nothing when `signal` aborts.
    */
   findCards(query: string, options: { limit: number; signal?: AbortSignal }): Promise<Card[]>;
+  /** What is coming, how well you remember, where the cards stand and what you did. For one deck and its sub-decks, or for all decks. See ADR 0010. */
+  progress(deckId?: number): Promise<Progress>;
   /** How many ratings given in banki after `time` (ms) are kept. Undo takes one away. */
   ratingsSince(time: number): Promise<number>;
   /**
@@ -406,6 +410,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       const rows = await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(best)]);
       return signal?.aborted ? [] : best.flatMap((id) => rows.filter((r) => r.id === id).map(toCard));
     },
+
+    progress: (deckId) => readProgress(store, clock.now(), deckId),
 
     async ratingsSince(time) {
       const [row] = await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM review WHERE reviewed_at > ? AND before IS NOT NULL", [time]);

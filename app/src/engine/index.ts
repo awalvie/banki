@@ -4,8 +4,9 @@ export { ankiMathjax, findMaths, formulaOf, plainMaths, MAX_FORMULA } from "./ma
 export type { Formula, MathsMark } from "./maths";
 export type { CardKind } from "./card-kind";
 export { daysAhead, dayStart } from "./day";
+export { LONG_DAYS, MIN_REVIEWS, PROGRESS_DAYS } from "./progress";
 export { RATINGS } from "./schedule";
-export type { Card, CardFilter, CardPage, CardState, CardText, NewCard, NewPicture, PictureExt, Clock, CoverId, Deck, DeckNode, DeletedCard, DeletedCards, EmojiId, Engine, FlatDeck, MediaFile, MovedCards, MovedDeck, Rating, Run } from "./engine";
+export type { Card, CardFilter, CardPage, CardState, CardText, NewCard, NewPicture, PictureExt, Clock, CoverId, Deck, DeckNode, DeletedCard, DeletedCards, EmojiId, Engine, FlatDeck, MediaFile, MovedCards, MovedDeck, Progress, Rating, Run } from "./engine";
 export { AlreadyHere } from "./import/errors";
 export { OutOfRoom, StorageBlocked } from "./store";
 export { makeImporter } from "./import/import-apkg";
