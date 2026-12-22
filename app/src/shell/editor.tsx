@@ -533,7 +533,7 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
         {/* About all the blanks, so it sits under the last field that can have them. */}
         {name === cloze.at(-1)?.key && (
           <>
-            {blanked && numbers.length > 0 && <p className="bk-note" role="status">{blankCards(cards, clozeTexts)}</p>}
+            {blanked && cards > 1 && going.length === 0 && <p className="bk-note" role="status">{blankCards(cards, clozeTexts)}</p>}
             {going.length > 0 && <p className="bk-note">{goingLine(going)}</p>}
             {noBlanks && tried && <p className="bk-err" role="alert">{NO_BLANKS}</p>}
           </>

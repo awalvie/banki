@@ -28,21 +28,12 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-/** The choices that hold for the whole app. Each one is saved as soon as it is picked. */
-function Study({ saved, save }: { saved: Settings; save: (change: Partial<Settings>) => void }) {
+type Choices = { saved: Settings; save: (change: Partial<Settings>) => void };
+
+/** The choices that hold for every deck. Each one is saved as soon as it is picked. */
+function Study({ saved, save }: Choices) {
   return (
     <Panel id="set-study" title="Study">
-      <NumberField
-        className="bk-field is-narrow"
-        value={saved.newPerDay}
-        onChange={(n) => { if (!Number.isNaN(n)) save({ newPerDay: n }); }}
-        minValue={0}
-        formatOptions={{ maximumFractionDigits: 0 }}
-      >
-        <Label>New cards a day</Label>
-        <Input />
-        <Text slot="description" className="bk-set-note">For new decks. A deck keeps its own number.</Text>
-      </NumberField>
       <RadioGroup className="bk-field" value={String(saved.aim)} onChange={(v) => save({ aim: AIMS.find((a) => String(a) === v) })} orientation="horizontal">
         <Label className="bk-field-label">How well to remember</Label>
         <div className="bk-set-choices">
@@ -62,10 +53,25 @@ function Study({ saved, save }: { saved: Settings; save: (change: Partial<Settin
           </ListBox>
         </Popover>
       </Select>
-      <div className="bk-field bk-set-sound">
-        <Switch isSelected={saved.speakAuto} onChange={(speakAuto) => save({ speakAuto })} aria-describedby="set-sound-note">Play sound automatically</Switch>
-        <span id="set-sound-note" className="bk-set-note">For new decks.</span>
-      </div>
+    </Panel>
+  );
+}
+
+/** How a new deck starts. A deck that is there keeps its own choices. */
+function NewDecks({ saved, save }: Choices) {
+  return (
+    <Panel id="set-new-decks" title="New decks">
+      <NumberField
+        className="bk-field is-narrow"
+        value={saved.newPerDay}
+        onChange={(n) => { if (!Number.isNaN(n)) save({ newPerDay: n }); }}
+        minValue={0}
+        formatOptions={{ maximumFractionDigits: 0 }}
+      >
+        <Label>New cards a day</Label>
+        <Input />
+      </NumberField>
+      <Switch isSelected={saved.speakAuto} onChange={(speakAuto) => save({ speakAuto })}>Play sound automatically</Switch>
     </Panel>
   );
 }
@@ -109,7 +115,7 @@ export function SettingsScreen({ theme, onDialog }: { theme: Theme; onDialog: (d
           </RadioGroup>
         </Panel>
         {/* With no store (another tab has the decks, or an error) theme and About still work. Decks says why. */}
-        {status === "ready" && saved && <Study saved={saved} save={save} />}
+        {status === "ready" && saved && <><Study saved={saved} save={save} /><NewDecks saved={saved} save={save} /></>}
         <div className="bk-actions">
           <Button variant="secondary" onPress={() => onDialog("backup")}>Backup</Button>
           <Button variant="secondary" onPress={() => onDialog("about")}>About banki</Button>

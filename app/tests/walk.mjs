@@ -44,7 +44,8 @@ export const modes = [
 ];
 
 // The first visible, uncovered control whose text is `text` (or starts with it).
-async function byText(page, text, sel = 'a, button, [role=button], [role=tab]') {
+const CONTROLS = 'a, button, [role=button], [role=tab]';
+async function byText(page, text, sel = CONTROLS) {
   for (const el of await page.$$(sel)) {
     const t = await el.evaluate((e) => (e.textContent || '').replace(/\s+/g, ' ').trim());
     if (!(t === text || t.startsWith(text))) continue;
@@ -59,9 +60,18 @@ async function byText(page, text, sel = 'a, button, [role=button], [role=tab]') 
   return null;
 }
 
+// As a person does: a control that is not in view is scrolled to. It must then lie free, or the click fails.
+const scrollTo = (page, text, sel = CONTROLS) => page.evaluate((text, sel) => {
+  [...document.querySelectorAll(sel)].find((e) => (e.textContent || '').replace(/\s+/g, ' ').trim().startsWith(text) && e.getClientRects().length)?.scrollIntoView({ block: 'center' });
+}, text, sel);
+
 async function click(page, text, sel) {
   let el = null;
-  for (let i = 0; i < 20 && !el; i++) { el = await byText(page, text, sel); if (!el) await sleep(100); }
+  for (let i = 0; i < 20 && !el; i++) {
+    el = await byText(page, text, sel);
+    if (!el && i === 8) await scrollTo(page, text, sel);
+    if (!el) await sleep(100);
+  }
   if (!el) throw new Error(`no "${text}" to click`);
   await el.click();
   await sleep(600);

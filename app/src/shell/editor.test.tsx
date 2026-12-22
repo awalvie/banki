@@ -48,7 +48,8 @@ describe("the card editor", () => {
     await show(card({ kind: "cloze" }));
     const [text] = document.querySelectorAll("textarea");
     expect(text.value).toBe("{{c1::Oslo}} is the capital");
-    expect(document.body.textContent).toContain("1 card, one for each blank.");
+    // One blank is one card: that needs no words.
+    expect(document.body.textContent).not.toContain("for each blank.");
     await act(async () => document.querySelector<HTMLElement>('[aria-label="Remove blank 1: Oslo"]')!.click());
     expect(text.value).toBe("Oslo is the capital");
     expect(document.body.textContent).toContain("The card for blank 1 goes when you save.");
