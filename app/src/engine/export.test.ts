@@ -120,6 +120,7 @@ describe("export: a deck as an Anki package", () => {
       for (const deck of await engine.listDecks()) writeFileSync(`${dir}/${file.replace(/\.[a-z]+$/, "")}.${deck.name}.apkg`, await engine.exportApkg(deck.id));
     }
     await writeMoved(dir);
+    await writeMade(dir);
   });
 });
 
@@ -147,6 +148,22 @@ async function writeMoved(dir: string) {
   }
   writeFileSync(`${dir}/moved.Languages.apkg`, await engine.exportApkg(languages.id));
   writeFileSync(`${dir}/moved.Languages.json`, JSON.stringify(decks));
+}
+
+/**
+ * Cards made in banki: a two-way note with a picture added in the editor, and a one-way card. Beside the package
+ * goes what each card shows, for the check in Anki.
+ */
+async function writeMade(dir: string) {
+  const { engine } = await setup();
+  const deck = await engine.createDeck("Norsk ord");
+  const bytes = new Uint8Array(readFileSync(new URL("../../public/icon-192.png", import.meta.url)));
+  const name = await engine.pictureName(bytes, "png");
+  await engine.addCard(deck.id, { front: "hus", back: `house<br><img src="${name}">` }, { reversed: true, pictures: [{ name, bytes }] });
+  await engine.addCard(deck.id, { front: "huske", back: "to remember" });
+  const shown = (await engine.listCards(deck.id)).map((c) => [c.front, c.back]);
+  writeFileSync(`${dir}/made.Norsk.apkg`, await engine.exportApkg(deck.id));
+  writeFileSync(`${dir}/made.Norsk.json`, JSON.stringify({ shown, picture: name, bytes: bytes.length }));
 }
 
 describe("export: review rows keep their meaning", () => {

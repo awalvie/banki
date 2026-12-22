@@ -4,6 +4,8 @@ Run it with `just verify-export` (needs nix). It exports every fixture through b
 Usage: verify_export.py FILE.apkg ...
 An export of `templates.apkg` or `maths.apkg` is also compared with that fixture, and a difference fails the run: Anki must see
 the same fields and templates, and render the same question and answer for each card.
+An export of cards made in banki (`made.*`) must hold Anki's own "Basic (and reversed card)" for the two-way note, show on
+each card what banki shows, and carry the picture added in banki.
 An export after moves (`moved.*`) is compared with the deck of each card in banki, and a difference fails the run.
 """
 
@@ -84,6 +86,46 @@ def compare_decks(col, path):
     print(f"each card in the deck banki had it in: {len(want)} cards")
 
 
+def words(html):
+    """What a side says and shows: its text and its pictures, without styles and tags."""
+    pictures = re.findall(r'<img src="([^"]*)"', html)
+    text = re.sub(r"<style>.*?</style>|<br>|<hr[^>]*>|<img[^>]*>", " ", html, flags=re.S)
+    return (" ".join(text.split()), pictures)
+
+
+def compare_made(col, path):
+    """The cards made in banki: Anki's stock two-way type, the same sides, the picture."""
+    want = json.loads(Path(path).with_suffix(".json").read_text())
+    have = []
+    for cid in col.find_cards(""):
+        card = col.get_card(cid)
+        render = card.render_output()
+        question = words(render.question_text)
+        # Anki's answer repeats the question above the line; banki shows the two apart.
+        answer = words(re.split(r"<hr id=answer>", render.answer_text)[1])
+        have.append((question, answer))
+    expected = [(words(front), words(back)) for front, back in want["shown"]]
+    if sorted(have) != sorted(expected):
+        sys.exit(f"FAIL: sides differ from banki.\nAnki:  {have}\nbanki: {expected}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Collection(f"{tmp}/collection.anki2")
+        stock = fresh.models.by_name("Basic (and reversed card)")
+        shape = lambda t: (t["originalStockKind"], [f["name"] for f in t["flds"]], [(x["qfmt"], x["afmt"]) for x in t["tmpls"]])
+        two_way = [n for n in (col.get_note(i) for i in col.find_notes("")) if len(n.cards()) == 2]
+        if len(two_way) != 1 or shape(two_way[0].note_type()) != shape(stock):
+            sys.exit(f"FAIL: the two-way note is not Anki's Basic (and reversed card): {[shape(n.note_type()) for n in two_way]}")
+        fresh.close()
+
+    picture = Path(col.media.dir()) / want["picture"]
+    if not picture.is_file() or picture.stat().st_size != want["bytes"]:
+        sys.exit(f"FAIL: the picture {want['picture']} is not in Anki's media")
+    empty = col.get_empty_cards()
+    if empty.notes:
+        sys.exit(f"FAIL: Anki finds empty cards: {empty.report}")
+    print(f"two-way note as Anki's own type, the same sides, and the picture: {len(have)} cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -93,6 +135,8 @@ def check(path):
             compare_with_source(col, f"{kind}.apkg")
         if kind == "moved":
             compare_decks(col, path)
+        if kind == "made":
+            compare_made(col, path)
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})

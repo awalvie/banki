@@ -5,17 +5,25 @@ import { message, messageField, textField, uintField } from "./protobuf-write";
 const STOCK_ID = 1_700_000_000_001;
 const STOCK_CSS = ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n";
 
-/** A note that banki made itself has no kept type. It gets a plain one with the note's own field names. */
-export function stockNoteType(fieldNames: string[]): KeptNoteType {
+const STOCK_REVERSED_ID = 1_700_000_000_002;
+
+const side = (name: string, question: string, answer: string) => ({ name, front: `{{${question}}}`, back: `{{FrontSide}}\n\n<hr id=answer>\n\n{{${answer}}}` });
+
+/**
+ * A note that banki made itself has no kept type. It gets a plain one with the note's own field names:
+ * Anki's stock "Basic", or "Basic (and reversed card)" (`rslib/src/notetype/stock.rs`) for a two-way note.
+ */
+export function stockNoteType(fieldNames: string[], reversed = false): KeptNoteType {
   const [first, second = first] = fieldNames;
   return {
-    id: STOCK_ID,
-    name: "Basic",
+    id: reversed ? STOCK_REVERSED_ID : STOCK_ID,
+    name: reversed ? "Basic (and reversed card)" : "Basic",
     kind: "normal",
     fields: fieldNames,
-    templates: [{ name: "Card 1", front: `{{${first}}}`, back: `{{FrontSide}}\n\n<hr id=answer>\n\n{{${second}}}` }],
+    templates: [side("Card 1", first, second), ...(reversed ? [side("Card 2", second, first)] : [])],
     css: STOCK_CSS,
-    originalStockKind: 0,
+    // `OriginalStockKind` (`proto/anki/notetypes.proto`): 2 is Basic (and reversed card).
+    originalStockKind: reversed ? 2 : 0,
     config: new Uint8Array(),
   };
 }

@@ -52,14 +52,14 @@ type CardRow = {
   stability: number | null; difficulty: number | null; reps: number; lapses: number; last_review: number | null; suspended: number; flags: number;
   modified_at: number | null; anki_id: number | null;
 };
-type NoteRow = { id: number; guid: string; fields: string; field_names: string; tags: string; mod: number; source: string | null };
+type NoteRow = { id: number; guid: string; kind: string; fields: string; field_names: string; tags: string; mod: number; source: string | null };
 type ReviewRow = { card_id: number; reviewed_at: number; rating: number; kind: string; duration_ms: number };
 
 /** The kept note type of a note, or a plain one for a note banki made. Each distinct source is parsed once. */
 function noteTypeReader() {
   const parsed = new Map<string, KeptNoteType>();
   return (note: NoteRow): KeptNoteType => {
-    if (!note.source) return stockNoteType(JSON.parse(note.field_names));
+    if (!note.source) return stockNoteType(JSON.parse(note.field_names), note.kind === "reversed");
     let type = parsed.get(note.source);
     if (!type) parsed.set(note.source, (type = decodeKeptNoteType(note.source)));
     return type;

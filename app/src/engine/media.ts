@@ -1,4 +1,5 @@
-import { fieldAddresses, mediaKeptBy, mediaKeptByFields, safeMediaName } from "./apkg/media";
+import { fieldAddresses, mediaKeptBy, mediaKeptByFields, mediaNamesIn, safeMediaName } from "./apkg/media";
+import { sha1 } from "./crypto";
 import { noteTypeTexts } from "./kept-note-type";
 import type { Statement, Store } from "./store";
 
@@ -15,6 +16,34 @@ const TYPES: Record<string, string> = {
 };
 
 const typeOf = (name: string) => TYPES[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+
+/** The kinds of picture banki takes in, by file ending. */
+export type PictureExt = "png" | "jpg" | "gif" | "webp" | "avif" | "svg";
+
+/** A picture to store, under the name that card text will use for it. */
+export type NewPicture = { name: string; bytes: Uint8Array };
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * `paste-<SHA-1 of the bytes>.png`, as Anki names a pasted picture (`aqt/editor.py`, `_pasted_image_filename`).
+ * So one picture is stored once. A file here with that name and other bytes keeps it, and the new one gets a number.
+ */
+export async function newPictureName(store: Store, bytes: Uint8Array, ext: PictureExt): Promise<string> {
+  const hash = Array.from(await sha1(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+  for (let n = 1; ; n++) {
+    const name = `paste-${hash}${n === 1 ? "" : `-${n}`}.${ext}`;
+    const [here] = await store.all<{ bytes: Uint8Array }>("SELECT bytes FROM media WHERE name = ?", [name]);
+    if (!here || sameBytes(here.bytes, bytes)) return name;
+  }
+}
+
+/** Writes the new pictures that `fields` name. A picture that no field names is not stored. */
+export function pictureStatements(pictures: NewPicture[], fields: string[]): Statement[] {
+  const named = new Set(fields.flatMap(mediaNamesIn));
+  if (pictures.some(({ name }) => safeMediaName(name) !== name || !typeOf(name).startsWith("image/"))) throw new Error("That is not a picture name.");
+  return pictures.filter((p) => named.has(p.name)).map(({ name, bytes }) => ({ sql: "INSERT OR IGNORE INTO media (name, bytes) VALUES (?, ?)", params: [name, bytes] }));
+}
 
 /** Reads stored files by name. A name that is not stored is left out. One statement: a card names a few files. */
 export async function readMedia(store: Store, names: string[]): Promise<Map<string, MediaFile>> {

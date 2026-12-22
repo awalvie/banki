@@ -5,7 +5,7 @@ import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
-import { purgeStatements, readMedia, type MediaFile } from "./media";
+import { newPictureName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
 import { readSides, shownText, type SideRow } from "./sides";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
@@ -18,7 +18,7 @@ export type Clock = { now(): number };
 
 export type { Run } from "./review";
 export type { Rating } from "./schedule";
-export type { MediaFile } from "./media";
+export type { MediaFile, NewPicture, PictureExt } from "./media";
 
 export type CoverId = "sun" | "mist" | "peach";
 
@@ -94,6 +94,9 @@ export type Card = {
 
 export type CardText = { front: string; back: string };
 
+/** `reversed`: the card is also asked back to front. `pictures`: the new files that the text names. */
+export type NewCard = { reversed?: boolean; pictures?: NewPicture[] };
+
 /** Which cards to keep. `paused`: only the paused ones. */
 export type CardFilter = { paused?: boolean };
 
@@ -128,7 +131,10 @@ export interface Engine {
   /** Hides the deck and its sub-decks. `undeleteDeck` brings them back as they were. A deleted deck goes for good when the engine starts an hour or more after the delete. */
   deleteDeck(id: number): Promise<Deck>;
   undeleteDeck(id: number): Promise<Deck>;
-  addCard(deckId: number, text: CardText): Promise<Card>;
+  /** With `reversed`, one note with two cards. Gives the front-to-back one. */
+  addCard(deckId: number, text: CardText, more?: NewCard): Promise<Card>;
+  /** The name to give a new picture in card text: by its content, and not the name of another file here. Stores nothing. */
+  pictureName(bytes: Uint8Array, ext: PictureExt): Promise<string>;
   /** The cards of a list (see `parseList`), all or nothing, in one deck. A card the deck has already is not added. Throws like `addCard` and `createDeck`. */
   addList(input: ListInput): Promise<AddedList>;
   getCard(id: number): Promise<Card | null>;
@@ -143,7 +149,8 @@ export interface Engine {
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
   nextDue(deckId: number): Promise<number | null>;
   /** Change the text only. A field that is left out stays as stored. The schedule stays. A linked card (two-way) changes all the cards of its note. */
-  editCard(id: number, text: Partial<CardText>): Promise<Card>;
+  /** `pictures`: the new files that the text names. */
+  editCard(id: number, text: Partial<CardText>, pictures?: NewPicture[]): Promise<Card>;
   deleteCard(id: number): Promise<DeletedCard>;
   /** The stored files with these names, as card text names them. A name that is not stored is left out. */
   media(names: string[]): Promise<Map<string, MediaFile>>;
@@ -296,9 +303,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   await checkShownRules(store);
   await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
-  /** Write a note and a card in one statement (see `card_in` in the schema). */
-  const insertCard = (v: Record<string, SqlValue>) =>
-    store.run(`INSERT INTO card_in (${Object.keys(v).join(", ")}) VALUES (${Object.keys(v).map(() => "?").join(", ")})`, Object.values(v));
+  /** Writes a note and a card in one statement (see `card_in` in the schema). A note that is there gets one more card. */
+  const insertCard = (v: Record<string, SqlValue>) => ({
+    sql: `INSERT INTO card_in (${Object.keys(v).join(", ")}) VALUES (${Object.keys(v).map(() => "?").join(", ")})`,
+    params: Object.values(v),
+  });
 
   /** Change a live deck and give it back. `set` is the SQL after SET, with `?` for each of `params`. */
   const updateDeck = async (id: number, set: string, params: SqlValue[]) =>
@@ -434,15 +443,19 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       ));
     },
 
-    async addCard(deckId, rawText) {
+    pictureName: (bytes, ext) => newPictureName(store, bytes, ext),
+
+    async addCard(deckId, rawText, { reversed = false, pictures = [] } = {}) {
       const { front, back } = cleanText(rawText);
       const guid = uuid();
       const now = clock.now();
-      await insertCard({
-        guid, kind: "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: "[]",
+      const card = {
+        guid, kind: reversed ? "reversed" : "basic", fields: JSON.stringify([front, back]), field_names: JSON.stringify(["Front", "Back"]), tags: "[]",
         mod: now, source: null, note_id: null, card_id: null, deck_id: deckId, ord: 0, state: "new", due: null, created_at: now,
-      });
-      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?)`, [guid]);
+      };
+      // One transaction: the pictures are stored only with the card.
+      await store.batch([...pictureStatements(pictures, [front, back]), insertCard(card), ...(reversed ? [insertCard({ ...card, ord: 1 })] : [])]);
+      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid]);
       if (!row) throw new Error("The card was not saved.");
       return toCard(row);
     },
@@ -495,7 +508,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       return row?.due ?? null;
     },
 
-    async editCard(id, rawText) {
+    async editCard(id, rawText, pictures = []) {
       const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!row) throw new Error(NO_CARD);
       const { edit } = readSides(row);
@@ -508,12 +521,15 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         return [{ path: `$[${edit[side]}]`, text: cleanSide(side, text) }];
       });
       if (writes.length === 0) return toCard(row);
-      const changed = await store.all<{ id: number }>(
-        `UPDATE note SET fields = json_set(fields, ${writes.map(() => "?, ?").join(", ")}), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?) RETURNING id`,
-        [...writes.flatMap((w) => [w.path, w.text]), clock.now(), id],
-      );
-      if (!changed[0]) throw new Error(NO_CARD);
+      await store.batch([
+        ...pictureStatements(pictures, writes.map((w) => w.text)),
+        {
+          sql: `UPDATE note SET fields = json_set(fields, ${writes.map(() => "?, ?").join(", ")}), mod = ? WHERE id = (SELECT note_id FROM card WHERE id = ?)`,
+          params: [...writes.flatMap((w) => [w.path, w.text]), clock.now(), id],
+        },
+      ]);
       const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
+      if (!fresh) throw new Error(NO_CARD);
       return toCard(fresh);
     },
 
