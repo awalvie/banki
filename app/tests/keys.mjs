@@ -80,7 +80,9 @@ try {
     await press('n');
     await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
     await page.keyboard.type(front);
-    // The front's picture button, then the back.
+    // The front's sound button and picture button, then the back.
+    await press('Tab');
+    await until('the sound button has focus', () => document.activeElement?.getAttribute('aria-label') === 'Add a sound to the front');
     await press('Tab');
     await until('the picture button has focus', () => document.activeElement?.getAttribute('aria-label') === 'Add a picture to the front');
     await press('Tab');
@@ -461,9 +463,7 @@ try {
   await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
   await page.keyboard.type('sol');
   await sees('Already in this deck');
-  await press('Tab');
-  await press('Tab');
-  await focusOn('Already in this deck');
+  await tabTo('Already in this deck');
   await press('Enter');
   await sees('Discard this card?');
   await new Promise((r) => setTimeout(r, 400));

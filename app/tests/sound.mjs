@@ -101,7 +101,7 @@ export async function soundSteps({ base, step, shots }) {
     });
 
     await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
-    await click('button', 'New deck');
+    await click('button', 'new deck');
     await page.keyboard.type('Norsk ord');
     await page.keyboard.press('Enter');
     await click('button', 'Add card');
@@ -126,7 +126,7 @@ export async function soundSteps({ base, step, shots }) {
     // Close while it records: the microphone stops at once.
     await click('[aria-label="Add a sound to the back"]');
     await click('[role=dialog] button', 'Record');
-    await has('.bk-rec-time');
+    await until('recording again', () => document.querySelector('.bk-rec-time')?.textContent.startsWith('0:01'));
     await page.keyboard.press('Escape');
     await until('the question', () => document.body.innerText.includes('Discard this card?'));
     assert.deepEqual(await page.evaluate(() => window.tracks.map((t) => t.readyState)), ['ended', 'ended']);
@@ -139,7 +139,9 @@ export async function soundSteps({ base, step, shots }) {
     await (await page.$('[role=dialog] [data-side=back] .bk-rec input[type=file]')).uploadFile(path.join(dir, 'en.wav'), path.join(dir, 'to.wav'));
     await until('two sounds', () => document.querySelectorAll('[data-side=back] .bk-snd').length === 2);
     await shoot('editor-sounds');
-    await click('[role=dialog] button', 'Save');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('Enter');
+    await page.keyboard.up('Control');
     await until('saved', () => !document.querySelector('[role=dialog]'));
 
     await click('button', 'Study');
@@ -149,7 +151,8 @@ export async function soundSteps({ base, step, shots }) {
     await click('.bk-speed');
     await click('.bk-speed');
     assert.equal(await page.$eval('.bk-speed', (e) => e.textContent), '0.5×');
-    await page.keyboard.press('Space');
+    // The speed button has focus, so Space would press it.
+    await click('.bk-show', 'Show answer');
     await has('.rate');
     await page.keyboard.press('r');
     await until('both sounds of the back play, one after the other', () => window.plays.length === 3);
@@ -196,7 +199,7 @@ export async function soundSteps({ base, step, shots }) {
 
     // Plain http has no microphone.
     await page.goto(`http://banki.test:${port}/#/decks`, { waitUntil: 'networkidle0' });
-    await click('button', 'New deck');
+    await click('button', 'new deck');
     await page.keyboard.type('Norsk ord');
     await page.keyboard.press('Enter');
     await click('button', 'Add card');
