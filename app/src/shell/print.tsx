@@ -6,6 +6,7 @@ import { CardSides } from "./card-sides";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
+import { IconBack } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { go, href } from "./route";
 import "./print.css";
@@ -99,7 +100,10 @@ export function PrintScreen({ id }: { id: number }) {
   return (
     <main className="bk-page bk-print">
       <div className="bk-print-bar">
-        <a className="bk-textlink" href={href(deck ? { name: "deck", id } : { name: "decks" })}>Back</a>
+        <a className="bk-back" href={href(deck ? { name: "deck", id } : { name: "decks" })}>
+          <IconBack />
+          <span data-uicheck-user>{deck?.name ?? "Decks"}</span>
+        </a>
         {rows.length > 0 && <Button size="sm" autoFocus isDisabled={busy} onPress={() => void print()}>Print</Button>}
       </div>
       <h1 className="bk-h2">{deck?.name ?? "That deck isn't here."}</h1>

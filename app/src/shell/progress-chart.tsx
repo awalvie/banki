@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 
+/** The px of the lowest bar that is not zero: one card must show over the base line. */
+const LOWEST = 8;
 /** The px of the tallest bar, and the room under it for the base line and the mark. */
 const HEIGHT = 86;
 const BELOW = 8;
@@ -41,7 +43,7 @@ export function Bars({ label, unit, bars, start, from, to }: { label: string; /*
           {bars.map((b, i) => {
             const x = `${i * step}%`;
             const width = `${step * 0.82}%`;
-            const height = b.value > 0 ? Math.max(3, (b.value / max) * HEIGHT) : 0;
+            const height = b.value > 0 ? Math.max(LOWEST, (b.value / max) * HEIGHT) : 0;
             return (
               <g key={i} className={i === at ? "is-picked" : undefined}>
                 {height > 0 && <rect className="bk-col-fill" x={x} y={HEIGHT - height} width={width} height={height} rx="2" />}

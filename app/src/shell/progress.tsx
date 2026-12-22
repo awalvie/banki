@@ -36,7 +36,7 @@ function Recall({ recall }: { recall: Progress["recall"] }) {
       ) : (
         <>
           <p className="bk-prog-big">{percent}%</p>
-          <p className="bk-prog-line">remembered, in {reviewCount(recall.reviews)} of cards you know. Last 30 days.</p>
+          <p className="bk-prog-line">remembered, in {reviewCount(recall.reviews)} of known cards in the last 30 days.</p>
         </>
       )}
     </Block>
@@ -54,7 +54,7 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
             label="Cards due, by day" unit="Cards" start={0} from="Today" to={dayName(coming.at(-1)!.day)}
             bars={coming.map((d, i) => ({ value: d.cards, name: i === 0 ? "Today" : dayName(d.day), text: cardCount(d.cards) }))}
           />
-          <p className="bk-note">Today holds the overdue cards. New cards are not counted.</p>
+          <p className="bk-note">Today includes overdue cards. New cards are not counted.</p>
         </>
       )}
     </Block>
@@ -93,7 +93,7 @@ function Done({ done }: { done: Progress["done"] }) {
     <Block id="prog-done" title="What you did">
       {!any ? <p className="bk-prog-line">No reviews in the last 30 days.</p> : (
         <>
-          <p className="bk-prog-line">{timeText(ms)} in the last 30 days.</p>
+          <p className="bk-prog-line">{timeText(ms)} of study in the last 30 days.</p>
           {chart("Cards a day", "Cards", (d) => d.cards, (d) => cardCount(d.cards))}
           {chart("Time a day", "Time", (d) => d.ms, (d) => timeText(d.ms))}
         </>
@@ -127,7 +127,7 @@ export function ProgressScreen({ id }: { id?: number }) {
       <main className="bk-page">
         <section className="bk-empty">
           <h1 className="bk-h2">That deck isn't here.</h1>
-          <p><a className="bk-textlink" href={href({ name: "decks" })}>Back to decks</a></p>
+          <div className="bk-actions"><Button onPress={() => go({ name: "decks" })}>Back to decks</Button></div>
         </section>
       </main>
     );
@@ -164,7 +164,7 @@ export function ProgressScreen({ id }: { id?: number }) {
         {cards === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No cards yet.</h2>
-            {flat.length === 0 && <Button onPress={() => go({ name: "import" })}>Import from Anki</Button>}
+            {flat.length === 0 && <div className="bk-actions"><Button onPress={() => go({ name: "import" })}>Import from Anki</Button></div>}
           </section>
         ) : progress && (
           <>

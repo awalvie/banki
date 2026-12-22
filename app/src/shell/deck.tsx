@@ -247,7 +247,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
       <main className="bk-page">
         <section className="bk-empty">
           <h1 className="bk-h2">That deck isn't here.</h1>
-          <p><a className="bk-textlink" href={href({ name: "decks" })}>Back to decks</a></p>
+          <div className="bk-actions"><Button onPress={() => go({ name: "decks" })}>Back to decks</Button></div>
         </section>
       </main>
     );
@@ -277,7 +277,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         {deck.cards === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No cards yet.</h2>
-            <Button onPress={add}>Add card</Button>
+            <div className="bk-actions"><Button onPress={add}>Add card</Button></div>
           </section>
         ) : (
           <>
