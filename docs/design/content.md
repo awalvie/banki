@@ -160,6 +160,7 @@ All strings below are new. They were not in the design flow.
 - Done for today line: "47 cards in 14 minutes." · "1 card in 1 minute." Each card counts once, even when it came back in the run. The time is the sum of the answer times, each capped at 60 seconds, and at least 1 minute. No line when no card was rated.
 - "35 left" counts the answers still to give, so a card that comes back (Again, or a learning step) counts again.
 - New cards a day counts only banki's own answers. Anki answers from before an import do not use up today's limit.
+- Study ahead: a secondary button **Review tomorrow's cards** ("Review tomorrow's card" for one). It shows when the deck has reviews due tomorrow and nothing for today. Done has 3 buttons at most. _(new)_
 - Another deck has cards: a **Study World capitals next** button (primary; **Back to decks** moves to second place)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
@@ -174,8 +175,9 @@ All strings below are new. They were not in the design flow.
 
 All strings below are new.
 
-- Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Go to a deck or do something". Empty result: "Nothing found."
-- Groups: **Go to a deck** (one row per deck, emoji and name) · **Do**
+- Ctrl+K opens the command menu. A centre dialog on wide windows, a sheet on phones. Name for screen readers: **Command menu**. Field placeholder: "Find a card or a deck". Empty result: "Nothing found."
+- Groups: **Go to a deck** (one row per deck, emoji and name) · **Do** · **Cards** _(new)_
+- Cards rows, from 2 characters, 5 at most: front, back (quiet), deck name. Sample: "huske" · "to remember" · "Norsk ord". _(new)_
 - Do rows: **Import from Anki** · **Back up** (opens the Backup sheet) _(new)_ · **Export Norsk ord to Anki** (the deck you are on, or the deck with focus on Decks; none otherwise) _(new)_ · **Add card to Norsk ord** (the deck you are on, or the deck with focus on Decks, else the first deck; none with no decks) · **Change theme** (note: the current one, System, Light or Dark) · **Keyboard shortcuts**
 - Shortcuts dialog adds: Everywhere: Ctrl+K Command menu. Deck: Up / Down Move · Enter Edit card. Card editor: Tab Next field. Import: Enter Study now, after an import · Esc Stop, or back to decks.
 - Each screen names its keys next to its handlers, and the list is built from them.
@@ -185,7 +187,7 @@ All strings below are new.
 
 All strings below are new.
 
-- Backup state line, under the drawing: "No backup yet. A backup is one file with all your decks." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it. After a change: "Changes since your last backup." under it.
+- Backup state line, under the drawing: "No backup yet. A backup is one file with all your decks." or "Last backup: 18 Dec, 14:02." (local time) _(new)_. A restore does not change it. After a change, or 200 ratings: "Changes since your last backup." under it.
 - **About banki** moved out of the Backup dialog to the nav foot (an info icon on phones), next to theme and keys.
 - After a backup: toast "Backup saved." After a restore: toast "Backup restored." and Decks opens.
 - Failed backup: toast "banki couldn't make the backup." with **Try again** (a full or blocked disk shows its storage line instead).
@@ -199,7 +201,7 @@ All strings below are new.
 - Export (new): **Export to Anki** in the deck menu, and **Export Norsk ord to Anki** in Ctrl+K. It downloads `<deck name>.apkg` (the deck with its sub-decks) at once, then the toast "Exported Norsk ord."
   - Failed: toast "banki couldn't export that deck." with **Try again**. Deck gone: "This deck is gone. Nothing was exported."
 - Decks, after the first import and until the first backup (browser storage only): "Your decks live in this browser. Keep a backup." (a notice box, same as the memory notice)
-- Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, or data changed since). Screen reader: "Backup, not saved yet"; the dot itself says "Changes not backed up".
+- Nav: a small dot on **Backup** when there are decks and no backup holds them (none yet, data changed since, or 200 ratings since). Screen reader: "Backup, not saved yet"; the dot itself says "Changes not backed up".
 
 ## 12. Review fixes (new)
 

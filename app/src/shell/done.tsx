@@ -22,13 +22,25 @@ export const DONE_KEYS = defineKeys("Done for today", [
 const MORE = 10;
 
 export function Done() {
-  const { run, flat, status, engine } = useEngine();
+  const { run, flat, status, engine, refreshDecks } = useEngine();
   const study = useStudy();
   const write = useWrite();
   const deck = run ? flat.find((d) => d.id === run.deckId) : undefined;
   const [sunDown, setSunDown] = useState(false);
   const [nextDue, setNextDue] = useState<string | null>(null);
+  const [ahead, setAhead] = useState(0);
   const deckId = deck?.id;
+
+  // The deck counts are from before the run.
+  useEffect(() => { void refreshDecks(); }, [refreshDecks]);
+
+  // Reviews of tomorrow that can be done now.
+  useEffect(() => {
+    if (!engine || deckId === undefined) return;
+    let live = true;
+    engine.countAhead(deckId).then((n) => live && setAhead(n), (e) => console.error(e));
+    return () => { live = false; };
+  }, [engine, deckId]);
 
   // When the next card comes, if one will.
   useEffect(() => {
@@ -77,6 +89,9 @@ export function Done() {
   // Not the deck, its parents or its sub-decks: their due counts hold the deck's own.
   const related = relatives(flat, deck.id);
   const other = flat.find((d) => d.id !== deck.id && !related.has(d.id) && (d.due > 0 || d.new > 0));
+  const moreNew = !nothing && deck.newAvailable > 0;
+  // Three buttons at most: Back to decks, and the two that are for other cards.
+  const early = !nothing && ahead > 0 && !(other && moreNew);
 
   return (
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
@@ -96,7 +111,8 @@ export function Done() {
           ) : (
             <Button onPress={toDecks}>Back to decks</Button>
           )}
-          {!nothing && deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
+          {moreNew && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
+          {early && <Button variant="secondary" onPress={() => void study(deck.id, { ahead: true, swap: true })}>Review tomorrow's {ahead === 1 ? "card" : "cards"}</Button>}
         </div>
       </div>
     </Stage>

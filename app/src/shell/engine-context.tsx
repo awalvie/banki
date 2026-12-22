@@ -3,9 +3,12 @@ import { createEngine, flatDecks, type DeckNode, type Engine, type FlatDeck, typ
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
 import { toast } from "sonner";
-import { noteChange } from "./backup-state";
+import { noteChange, noteRatings } from "./backup-state";
 import { download } from "./download";
 import { backupFileName } from "./format";
+
+/** `more`: that many new cards past today's limit. `ahead`: the reviews due tomorrow. */
+export type RunKind = { more?: number; ahead?: boolean };
 
 type EngineState = {
   /** `locked`: another tab has the decks, from the start or since it took them over. */
@@ -34,10 +37,10 @@ type EngineState = {
   /** The review run that Review and Done show. Kept here so Done can undo the last rating. */
   run: Run | null;
   /**
-   * Start a run of a deck, or of `more` new cards past today's limit, and keep it as `run`.
+   * Start a run of a deck (or what `kind` asks for) and keep it as `run`.
    * Gives the run back, or null after a toast when it cannot start. The screen decides where to go (see `useStudy`).
    */
-  startRun: (deckId: number, more?: number) => Promise<Run | null>;
+  startRun: (deckId: number, kind?: RunKind) => Promise<Run | null>;
 };
 
 const EngineContext = createContext<EngineState | null>(null);
@@ -106,6 +109,10 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   const engine = open.status === "ready" ? open.engine : null;
   // The nav dot and the Decks line watch decks and cards, not ratings.
   useEffect(() => engine?.onContentChange(noteChange), [engine]);
+  // A rating changes no card. Many of them are still progress to lose, so they are counted when the deck counts are read.
+  useEffect(() => {
+    if (engine) void noteRatings(engine.ratingsSince).catch((e) => console.error(e));
+  }, [engine, decks]);
   const [changes, setChanges] = useState(0);
   const change = useCallback(async <T,>(run: (engine: Engine) => Promise<T>) => {
     if (!engine) throw new Error("The decks are not open yet.");
@@ -134,10 +141,10 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   });
 
   const [run, setRun] = useState<Run | null>(null);
-  const startRun = useCallback(async (deckId: number, more?: number) => {
+  const startRun = useCallback(async (deckId: number, { more, ahead }: RunKind = {}) => {
     if (!engine) throw new Error("The decks are not open yet.");
     try {
-      const next = more ? await engine.studyMore(deckId, more) : await engine.startRun(deckId);
+      const next = await (more ? engine.studyMore(deckId, more) : ahead ? engine.studyAhead(deckId) : engine.startRun(deckId));
       setRun(next);
       return next;
     } catch (e) {

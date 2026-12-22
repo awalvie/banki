@@ -257,6 +257,79 @@ try {
   await noDialog();
   step('Ctrl+K: start of a word or part of one, not scattered letters');
 
+  // A card of any deck, by its words. Enter opens its editor, and Esc goes back to where you were.
+  const find = async (text) => {
+    await press('k', 'Control');
+    await until('the command field has focus', () => document.activeElement?.hasAttribute('cmdk-input'));
+    await page.keyboard.type(text);
+    await until('the card', (t) => document.querySelector('[cmdk-item][data-selected=true] .bk-cmd-front')?.textContent === t, 'kanskje');
+    await press('Enter');
+    await at('^#/deck/\\d+/card/\\d+$');
+    await sees('Edit card');
+    await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+    await press('Escape');
+    await noDialog();
+  };
+  await open();
+  await find('kansk');
+  await at('^(#/decks)?$');
+  await press('i');
+  await at('^#/import$');
+  await find('KANSKJE');
+  await at('^#/import$');
+  step('Ctrl+K finds a card, Enter opens it, Esc goes back');
+
+  // Tomorrow's reviews from Done. Two cards rated Easy come back in 8 days, so the page's clock goes 7 days on.
+  await open();
+  await newDeck('New deck', 'Reise', [['billett', 'ticket'], ['koffert', 'suitcase']]);
+  const onDeck = async () => {
+    await until('Decks', () => !!document.querySelector('.bk-row-name'));
+    await press('ArrowDown');
+    await until('a row has focus', () => document.activeElement?.getAttribute('role') === 'row');
+    for (let i = 0; i < 12 && !(await page.evaluate(() => document.activeElement.textContent.includes('Reise'))); i++) await press('ArrowDown');
+    await onRow('Reise');
+  };
+  const rateEasy = async () => {
+    await press('Space');
+    await until('rate buttons', () => !!document.querySelector('.rate'));
+    await press('4');
+  };
+  await onDeck();
+  await press('s');
+  await at('^#/review/');
+  await rateEasy();
+  await until('the second card', () => !document.querySelector('.rate'));
+  await rateEasy();
+  await at('^#/done$');
+  await press('Enter');
+  await at('^#/decks$');
+  await page.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 7 * 86_400_000;
+  });
+  await onDeck();
+  await press('s');
+  await sees("Review tomorrow's cards");
+  await tabTo("Review tomorrow's cards");
+  await press('Enter');
+  await at('^#/review/');
+  // Ctrl+K works in a review too: the editor, and back to the same card with its new words.
+  await sees('Show answer');
+  await press('k', 'Control');
+  await until('the command field has focus', () => document.activeElement?.hasAttribute('cmdk-input'));
+  await page.keyboard.type('billett');
+  await until('the card', () => !!document.querySelector('[cmdk-item][data-selected=true] .bk-cmd-front'));
+  await press('Enter');
+  await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await press('a', 'Control');
+  await page.keyboard.type('billett til toget');
+  await press('Enter', 'Control');
+  await noDialog();
+  await at('^#/review/');
+  await until('the new words', () => document.querySelector('.bk-face')?.textContent.includes('billett til toget'));
+  step("Study tomorrow's cards from Done, and edit one through Ctrl+K");
+  await page.reload({ waitUntil: 'networkidle0' });
+
   await open();
   await press('i');
   await sees('Choose a file');

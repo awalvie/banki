@@ -15,6 +15,7 @@ import { go, href } from "./route";
 import { formatCount, todayLine } from "./format";
 import { useFreshCounts } from "./fresh";
 import { useStudy } from "./study";
+import { keepOnDevice } from "./keep-on-device";
 
 export const DECKS_KEYS = defineKeys(
   "Decks",
@@ -121,6 +122,8 @@ export function Decks() {
 
         {naming && (
           <NameDialog title="New deck" cta="Create" onClose={() => setNaming(false)} onSave={async (name) => {
+            // The first deck of your own: before the write, while this is still your action.
+            if (flat.length === 0) keepOnDevice();
             const deck = await change((e) => e.createDeck(name));
             setNaming(false);
             go({ name: "deck", id: deck.id });

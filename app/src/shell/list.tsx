@@ -8,6 +8,7 @@ import { Band } from "./Band";
 import { CardContent } from "./CardContent";
 import { useEngine } from "./engine-context";
 import { cardCount, formatCount, pathLabel } from "./format";
+import { keepOnDevice } from "./keep-on-device";
 import { defineKeys, useKeys } from "./keys";
 import { clearDraft, openListFile, setDraft, useDraft, type ListDraft } from "./list-draft";
 import { useNoDrop } from "./media";
@@ -133,8 +134,7 @@ export function ListScreen() {
       return nameField.current?.focus();
     }
     setBusy(true);
-    // As at a first import: ask the browser not to clear the decks when space runs low.
-    void navigator.storage?.persist?.().catch(() => undefined);
+    keepOnDevice();
     const added = await write(() => engine.addList({ cards: now.cards, deck: target ? { id: target.id } : { name: called } }), "banki couldn't add the list.");
     if (added) {
       const deck = target ?? (await engine.listDecks()).find((d) => d.id === added.deckId)!;

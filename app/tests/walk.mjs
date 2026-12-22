@@ -652,6 +652,76 @@ async function walkBigCollection({ page, base, vp, state }) {
   await pressDown(page, 'Escape');
 }
 
+const commandMenu = async (page, text) => {
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await page.waitForSelector('[cmdk-input]');
+  await sleep(300);
+  await page.keyboard.type(text);
+};
+
+// Ctrl+K finds cards in every deck: a few hits under the deck rows, and a word that no card has.
+async function walkFind({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  for (const [name, text] of [['command menu card hits', 'hus'], ['command menu deck and card hits', 'norsk']]) {
+    await commandMenu(page, text);
+    await page.waitForSelector('.bk-cmd-card');
+    await sleep(400);
+    await state(name);
+    await pressDown(page, 'Escape');
+    await page.waitForSelector('[role=dialog]', { hidden: true });
+  }
+  await commandMenu(page, 'qqqq');
+  await says(page, 'Nothing found.');
+  await state('command menu no hits');
+  await pressDown(page, 'Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+}
+
+// Done offers tomorrow's reviews. Two cards rated Easy come back in 8 days, so the page's clock goes 7 days on.
+async function walkAhead({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  await click(page, 'New deck');
+  await page.keyboard.type('Reise');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  for (const [front, back] of [['vanskelig', 'difficult'], ['å glede seg til', 'to look forward to']]) {
+    await click(page, 'Add card');
+    await retype(page, 0, front);
+    await retype(page, 1, back);
+    await ctrlEnter(page);
+  }
+  await click(page, 'Study');
+  for (let i = 0; i < 2; i++) {
+    await click(page, 'Show answer');
+    await click(page, 'Easy');
+  }
+  await page.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 7 * 86_400_000;
+  });
+  await toastsGone(page);
+  await click(page, 'Back to decks');
+  await deckRow(page, 'Reise');
+  await click(page, 'Study');
+  await says(page, "Review tomorrow's cards");
+  await state('done with study ahead');
+  await click(page, "Review tomorrow's cards");
+  await state('study ahead card');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await page.reload({ waitUntil: 'networkidle0' });
+}
+
+const deckRow = async (page, name) => {
+  await page.evaluate((n) => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === n).click(), name);
+  await sleep(800);
+};
+
 // The database worker dies as it starts: the decks do not open.
 async function walkStoreError({ page, base, state }) {
   await page.evaluateOnNewDocument(() => {
@@ -787,6 +857,8 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkList({ page, base, state });
 
   await installStates(page, base, state);
+  await walkFind({ page, base, state });
+  await walkAhead({ page, base, state });
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
   const load = async () => {

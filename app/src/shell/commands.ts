@@ -6,10 +6,10 @@ import type { ThemePref } from "./theme";
 /** What a command does. */
 export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "install" } | { kind: "export"; deck: { id: number; name: string } };
 
-export type CommandGroup = "decks" | "do";
+export type CommandGroup = "decks" | "do" | "cards";
 
 /** The heading of each group in the command menu, in order. */
-export const GROUP_HEADINGS: Record<CommandGroup, string> = { decks: "Go to a deck", do: "Do" };
+export const GROUP_HEADINGS: Record<CommandGroup, string> = { decks: "Go to a deck", do: "Do", cards: "Cards" };
 
 export type MenuCommand = {
   id: string;

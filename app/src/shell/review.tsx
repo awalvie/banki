@@ -59,6 +59,12 @@ export function Review({ id }: { id: number }) {
     else if (!card) replace({ name: "done" });
   }, [status, deck, runIsHere, card, id, study]);
 
+  // The card may have changed since the run read it: Ctrl+K opens a card's editor, and Back comes here again.
+  const [, setRead] = useState(0);
+  useEffect(() => {
+    if (runIsHere) void run.refresh().then(() => setRead((n) => n + 1), (e) => console.error(e));
+  }, []);
+
   // A sound ends with its card: on the next card, after a rating, and on leaving Review.
   const answered = run?.summary().answers;
   useEffect(() => stopSound, [answered, card?.id]);

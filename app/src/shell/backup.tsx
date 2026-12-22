@@ -14,7 +14,7 @@ import { Sheet } from "./Sheet";
 
 /**
  * The two quiet hints, from one rule. The nav dot shows while there are decks and no backup holds their latest
- * decks and cards (none yet, or an add, edit or delete since; a rating does not count). The Decks line shows only until
+ * decks and cards (none yet, an add, edit or delete since, or many ratings since). The Decks line shows only until
  * the first backup, and only where the browser keeps the data: the memory fallback has its own line.
  */
 export function useBackupHint() {

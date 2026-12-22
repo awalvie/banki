@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AlreadyHere, type ImportOptions, type ImportProgress, type ImportResult } from "../engine";
 import { useEngine } from "./engine-context";
 import { logUnexpected } from "./failed";
+import { keepOnDevice } from "./keep-on-device";
 import { isListFile, openListFile } from "./list-draft";
 import { go, replace } from "./route";
 
@@ -30,9 +31,6 @@ export const useImport = () => {
   if (!value) throw new Error("useImport needs an ImportProvider");
   return value;
 };
-
-/** The browser may clear a site's data when space runs low. A first import is the moment to ask it not to. */
-const keepOnDevice = () => void navigator.storage?.persist?.().catch(() => undefined);
 
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
 

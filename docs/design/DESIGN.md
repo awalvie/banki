@@ -99,6 +99,10 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **A dialog or sheet opens with focus on its first control.** The sheet itself never has a ring. Rings show for keyboard use only.
 - **Toasts** on Review and Done are at the top: the bottom of the scene is dark water, where a dark toast does not show.
 - **Command menu.** Each word you type must be a part of a row's words; scattered letters do not count. A row is one line. A sub-deck keeps its own name, and its parents' names are cut first.
+- **Cards in the command menu.** From 2 characters, a **Cards** group shows under the decks and commands: front, back in quiet text, deck name, 5 rows at most. The search uses the words the sides show, in every deck, also paused cards and cards banki cannot show. A card whose front is the query comes first, then one that starts with it, then other fronts, then backs. Enter opens the card editor; Esc goes back to where you were. The search waits 150 ms after a key, reads the cards in parts so the field stays quick, and drops the answer to an old query.
+- **Study ahead.** Done offers **Review tomorrow's cards**, a secondary button. The rules are in ADR 0008.
+- **Backup dot after ratings.** It comes back after 200 ratings since the last backup (ADR 0008).
+- **Lasting storage.** banki asks the browser for it at an import, at a list, and at the first deck you make.
 
 ## Screens (v1)
 
