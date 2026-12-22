@@ -290,6 +290,8 @@ try {
     await onRow('Reise');
   };
   const rateEasy = async () => {
+    // The address changes before the card is on screen.
+    await until('the card is up', () => !!document.querySelector('.bk-show'));
     await press('Space');
     await until('rate buttons', () => !!document.querySelector('.rate'));
     await press('4');

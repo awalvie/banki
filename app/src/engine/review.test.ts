@@ -206,6 +206,26 @@ describe("a run", () => {
     expect(run.summary()).toMatchObject({ cards: 1, answers: 3 });
   });
 
+  // Review reads the card again when it opens. A key pressed in that moment was lost.
+  it("saves a rating that comes while the card is read again", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await Promise.all([run.refresh(), run.rate("easy"), run.rate("easy")]);
+    expect(run.summary().answers).toBe(1);
+    expect(run.current()?.front).toBe("f1");
+  });
+
+  it("does not rate a card that the reading took away", async () => {
+    const { engine, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    await engine.setPaused([run.current()!.id], true);
+    await Promise.all([run.refresh(), run.rate("easy")]);
+    expect(run.summary().answers).toBe(0);
+    expect(run.current()?.front).toBe("f1");
+  });
+
   it("does nothing when a rating comes while another is saving", async () => {
     const { engine, deck, add } = await setup();
     await add(3);

@@ -194,10 +194,13 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
     const dropped: Entry[] = [];
     // One write at a time. A call that comes while one runs does nothing: a double key press must not rate two cards.
     let working = false;
+    // `refresh` only reads, so a write does not get lost behind it: the write waits for the read.
+    let reading: Promise<unknown> = Promise.resolve();
     const exclusive = async <T>(work: () => Promise<T>, whenBusy: T): Promise<T> => {
       if (working) return whenBusy;
       working = true;
       try {
+        await reading;
         return await work();
       } finally {
         working = false;
@@ -274,8 +277,11 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
       summary: () => ({ cards: new Set(done.map((d) => d.entry.id)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
       canUndo: () => done.length > 0,
 
-      rate: (rating) =>
-        exclusive(async () => {
+      rate(rating) {
+        const asked = shown;
+        return exclusive(async () => {
+          // The card that was on screen at the press is gone: a read took it away.
+          if (asked && shown?.entry !== asked.entry) return;
           if (!shown) throw new Error("There is no card to rate.");
           const { entry, card, schedule, shownAt } = shown;
           if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
@@ -307,7 +313,8 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
             queue.push({ ...entry, learnAt });
           }
           await load(null);
-        }, undefined),
+        }, undefined);
+      },
 
       undo: () =>
         exclusive(async () => {
@@ -346,7 +353,12 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
           await load();
         }, undefined),
 
-      refresh: () => exclusive(() => load(), undefined),
+      refresh() {
+        if (working) return Promise.resolve();
+        const read = reading.then(() => load());
+        reading = read.catch(() => {});
+        return read;
+      },
 
       putBack: () =>
         exclusive(async () => {
