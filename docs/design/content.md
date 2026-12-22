@@ -109,7 +109,7 @@ All strings below are new. They were not in the design flow.
 
 All strings below are new.
 
-- Deck button: **Deck menu**. Items: **New sub-deck** · **Move deck** _(new, see section 16)_ · **Rename** · **Change cover** · **New cards a day** · **Export to Anki** _(new)_ · **Delete deck**
+- Deck button: **Deck menu**. Items: **New sub-deck** · **Move deck** _(new, see section 16)_ · **Rename** · **Change cover** · **New cards a day** · **Type and read aloud** _(new, see section 19)_ · **Export to Anki** _(new)_ · **Delete deck**
 - Rename dialog: title **Rename deck**, field **Name**, buttons **Cancel** · **Save**
 - Cover dialog: title **Change cover**, groups **Drawing** (Sun · Mist · Peach) and **Emoji** (Norway · World · Hamster · Books · Brain · Guitar · Noodles · Telescope), buttons **Cancel** · **Save**
 - New cards a day dialog: title is the deck name, field **New cards a day**, buttons **Cancel** · **Save**
@@ -329,3 +329,19 @@ All strings below are new. Sample: deck "Ferie" with the sample cards; "huske" h
 - Button **Study these · 3**.
 - Done after Study these: **That's all of them.**, the count line only, then **Back to deck** (main) · **Back to decks**.
 - Shortcuts dialog: Deck: F Star card. Review: F Star card. Done for today: Enter Back · Esc Back.
+
+
+## 21. Type the answer, read aloud (web)
+
+All strings below are new.
+
+- Deck menu item and dialog title: **Type and read aloud**. Buttons **Cancel** · **Save**
+- Switch: **Type the answer**. Two lists: **Read the front in** · **Read the back in**, with **Off** and the languages of the voices ("Norwegian Bokmål (Norway)", "British English"). Switch: **Read by itself**
+- Line under the lists: "Only voices on this device, so card text stays here." With no such voice: "No voice here works offline, so nothing is read aloud."
+- A saved language with no voice here stays in its list as "French (no voice here)". Its side gets no button.
+- A sub-deck that has no options of its own: "Same as the deck above. A change is for this deck and its sub-decks."
+- Review, before the answer: field placeholder **Type the answer** (name for screen readers: "Your answer"), then **Show answer** with the key hint **Enter**. Sample: card "to look forward to", answer "å glede seg til".
+- Review, after the answer, when something was typed: "✓ Right" and the answer, or two lines, **You typed** and **Answer**. Wrong letters are struck through, missed letters are underlined.
+- A screen reader hears "Right: huske." or "Not the same. You typed kansje. The answer is kanskje. Missed: k." ("Wrong: e." for letters too many; "a space" for a space).
+- Read aloud buttons (screen readers): **Read the front aloud** · **Read the back aloud** · on a cloze card **Read aloud**.
+- Shortcuts dialog, Review: S Read aloud · Ctrl+Z Undo, while typing

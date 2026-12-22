@@ -81,6 +81,12 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 ## Key pieces
 
 - **Review screen ("Horizon").** One sand panel holds everything. On wide windows the deck's drawing fills the whole window behind the panel; on narrow ones it is a strip on top. The sun walks a dotted path (dots evenly spaced, filling as cards are done) and sets when you're done. Panel header: deck emoji, deck name, "35 left" in muted text, an Edit pencil (E) and a round × to exit (Esc). Then the card face. Below it, one wide teal "Show answer" button (Space); once shown, it becomes four rate buttons (1–4): Again · Hard · Good · Easy, each with the next interval. Good is the accent. After a rating a small Undo button shows (Z); its toast names what it undid.
+- **Type the answer and read aloud** (ADR 0012). Both are per deck, in one dialog from the deck's ⋯ menu: **Type and read aloud**.
+  - The field sits over **Show answer**, outside the card, so it stays when the card scrolls. Enter shows the answer, and 1 to 4 work at once. An empty field is allowed.
+  - The comparison takes the field's place, over the rate buttons. The card and the buttons do not move. Wrong letters are struck through and missed ones underlined, so colour is not the only sign. A screen reader hears the same in words. banki picks no rating.
+  - On a device with a mouse the field has the focus when a card comes. Then plain keys are text: Z is **Ctrl+Z** in an empty field, and E and S are their buttons.
+  - With a phone's keyboard open, the screen is as tall as what is left over it: no drawing, and the card scrolls between the header and the field.
+  - Read aloud is a small button under each side, as a sound's play button, and the key S. A side with no voice or with its own sound has no button. The deck options say why there is no voice.
 - **Cards always fit.** The start of a card can always be reached.
   - Front size follows the length of its plain text: up to 20 characters the card word (56–88), 21–60 at 34–48, over 60 at 24 with line height 1.3. A short question over a picture uses 34–48; one word stays big. A long cloze sentence also drops to 24. The rule is `app/src/shell/card-size.ts`, shared with the phone app.
   - Short content sits in the middle. The hidden answer holds its room only when question and answer both fit. If not, the card starts at the top, and the flip scrolls the wavy rule up (no smooth scroll under reduced motion).

@@ -20,6 +20,7 @@
 - Imports Anki decks (`.apkg`, `.colpkg`) with media and review history
 - Makes a deck from a pasted list, a CSV or a text export
 - Reviews with FSRS
+- Type the answer, and read cards aloud with a voice of your device (web)
 - Sub-decks, and moving cards and decks
 - Shows what is coming and how well you remember
 - Adds and edits basic cards, one way or back to front too (cloze: view only)

@@ -235,7 +235,7 @@ Pinned commit `fd8bcb46cefe`, manual `src/templates/fields.md` and `generation.m
 | `text:` | Removes tags, comments, `style` and `script`, then reads entities (`text.rs` `strip_html`) | Removes the same. Entities stay as they are, so no new tag can appear. |
 | `furigana:`, `kanji:`, `kana:` | ` ?([^ >]+?)\[(.+?)\]`, with `&nbsp;` as a space; `[sound:]` is left | The same |
 | `hint:` | A link that shows the field | On the front: left out, and shown with the answer. A front that has only hints shows them. |
-| `type:`, `type:cloze:`, `type:nc:`, `type:ci:` | A box to type in; the answer side compares | No box. Front: nothing. Back: the field (with `cloze`, the cloze answer). `nc` and `ci` only change the comparison. |
+| `type:`, `type:cloze:`, `type:nc:`, `type:ci:` | A box to type in; the answer side compares | The sides have no box. Front: nothing. Back: the field (with `cloze`, the cloze answer). The web review shows a field and compares (ADR 0012). |
 | `cloze:` | The cloze text | The same, on a cloze type (`cloze.ts`) |
 | empty (`::`) | Ignored | Ignored |
 | `cloze-only:`, `tts`, any other filter, another filter with `type:` | Special text, speech, or an add-on | Cannot show |
