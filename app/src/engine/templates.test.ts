@@ -68,12 +68,12 @@ describe("sides from the template", () => {
     expect(cloze.back).toBe('<div>Verb</div><div>Jeg <span class="cloze">leser</span> en bok.</div><div class="cloze-extra">to read</div>');
   });
 
-  it("cannot show scripts, maths, LaTeX or a blank front, and keeps their text", async () => {
+  it("cannot show scripts, a LaTeX document or a blank front, and keeps their text", async () => {
     const { cards, result } = await load();
     const hidden = cards.filter((c) => !canShow(c));
-    expect(hidden.map((c) => c.front).sort()).toEqual([String.raw`\(x^2\)`, "bil", "pi", "skrift"].sort());
+    expect(hidden.map((c) => c.front).sort()).toEqual(["bil", "pi", "skrift"]);
     expect(hidden.every((c) => c.kind === "other" && c.back === "" && !canEdit(c))).toBe(true);
-    expect(result.decks[0]).toMatchObject({ cards: 12, cannotShow: 4 });
+    expect(result.decks[0]).toMatchObject({ cards: 12, cannotShow: 3 });
   });
 
   it.each([
@@ -86,12 +86,21 @@ describe("sides from the template", () => {
     ["a conditional that is not closed", "{{#A}}{{A}}", "{{B}}"],
     ["a field as the address of a picture", '{{A}}<img src="{{B}}">', "{{B}}"],
     ["a field as the name of a sound", "{{A}}", "[sound:{{B}}]"],
-    ["maths around a field", String.raw`\({{A}}\)`, "{{B}}"],
     ["a script on the back", "{{A}}", "{{B}}<SCRIPT src=x></SCRIPT>"],
     ["only a type-in box on the front", "{{type:B}}", "{{B}}"],
   ])("cannot show a template with %s", async (_, front, back) => {
     const { card } = await one(front, back, { A: "a", B: "b" });
     expect(card).toMatchObject({ kind: "other", front: "a", back: "" });
+  });
+
+  it("shows maths that the template puts around a field", async () => {
+    const { card } = await one(String.raw`\({{A}}\)`, "{{B}}", { A: "a", B: "b" });
+    expect(card).toMatchObject({ kind: "basic", front: String.raw`\(a\)`, back: "b" });
+  });
+
+  it("shows the Anki element in a template as its marks", async () => {
+    const { card } = await one('<anki-mathjax block="true">{{A}}</anki-mathjax>', "{{B}}", { A: "a", B: "b" });
+    expect(card.front).toBe(String.raw`\[a\]`);
   });
 
   it("follows conditionals, also on tags, and leaves comments out", async () => {

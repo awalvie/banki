@@ -1,0 +1,53 @@
+# Maths on cards
+
+Decided 2026-12-22 (issue #37).
+
+banki draws maths with **Temml**, which makes MathML, and with the **STIX Two Math** font. Both load only when a card with maths shows. How Anki reads maths, and the `[latex]` rule, are in research section 13.1.
+
+## The renderer
+
+| | Temml 0.14.1 (MIT) | KaTeX 0.19.1 (MIT) |
+|---|---|---|
+| Script, gzip | 50 KB | 76 KB |
+| Fonts | one maths font | about 20 font files |
+| Output | MathML, which the browser lays out | HTML with many inline styles |
+| Accessibility | MathML is read as it is | a second MathML copy |
+
+**The cost of Temml:** the browser does the layout, so it is not the same in each browser. The maths font is 403 KB (`@fontsource/stix-two-math`, OFL). Without a font that has a maths table, Chromium draws large signs badly, and Android has no such font.
+
+What we know:
+
+- **Chromium and Firefox:** checked on Linux with the fixture cards. They look the same.
+- **Safari:** not checked. Temml's documentation says: short brackets from `\left` and `\right` are not aligned well, and some arrows and root degrees are poor.
+- **Android WebView:** not checked. It is Chromium, so the font above is necessary.
+
+## How it loads
+
+The web app is one classic script, so that it opens from `file://`. A dynamic `import` would be a second module chunk, which `file://` can refuse.
+
+- Temml ships as a classic script (`temml.min.js`). Vite copies it as a file of its own (`?url`), and also the style (`shell/maths.css`) and the two fonts.
+- When a card has maths, `shell/load-maths.ts` adds a `<script>` and a `<link>`. This obeys the content security policy (`'self' file:`) with `base: './'`.
+- The build puts all files in the list of the service worker (ADR 0005). So maths works offline from the first visit. The download of the first visit is about 600 KB larger. The first page load is 4 KB (gzip) larger.
+
+## Safety
+
+Card text is not trusted.
+
+- The source of a formula is the text of the cleaned HTML. The cleaner still removes all MathML from a card. Only the renderer makes MathML.
+- A source with a command that makes macros (`\def`, `\newcommand`, `\let` and others) is not drawn. A source longer than 5000 characters is not drawn. Temml stops at 1000 macro expansions, and sizes have a limit.
+- Temml trusts no command. So `\href`, `\url`, `\includegraphics`, `\id`, `\style` and `\data` do not work. The one exception is `\class` with the two cloze classes of banki.
+- The output must hold only MathML layout elements and layout attributes (`shell/maths-render.ts`). Else the card shows the source.
+
+## Cloze
+
+The engine makes the same HTML for a cloze as for other text. When a blank or a shown cloze is inside a formula, the shell turns it into `\class{cloze...}{...}` for the renderer. The front does not hold the answer at any step.
+
+## The phone app
+
+The card face of the phone app draws maths with the same code. Temml and the font are in its bundle. This is not checked on a device.
+
+## Alternatives
+
+- **KaTeX:** the same layout in all browsers, but a larger script, more files, and HTML that only looks like maths.
+- **MathJax:** what Anki uses, but much larger.
+- **No bundled font:** 400 KB less, but poor maths on Android and on computers with no maths font.

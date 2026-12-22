@@ -489,3 +489,12 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
   .bk-row-counts { column-gap: var(--space-2); font-size: var(--text-xs); }
   .bk-row-counts > * + *::before { margin-right: var(--space-2); }
 }
+
+/* Maths on cards. The formula's own style is in maths.css, which loads with the maths code. */
+.bk-maths-wait { visibility: hidden; }
+.bk-maths-joined { white-space: nowrap; }
+.bk-maths-block, .bk-maths-wide { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-block: var(--space-2); }
+/* What cannot be drawn: the source, small and quiet. */
+.bk-maths-source { color: var(--text-muted); font: 400 var(--text-md) / var(--leading) var(--font-ui); letter-spacing: 0; overflow-wrap: anywhere; }
+/* A blank in a formula: the box of the blank, without the layout of the one in a sentence. */
+math .cloze-blank { display: revert; min-width: 0; padding-block: 0.2em; letter-spacing: 0; }

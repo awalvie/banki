@@ -1,0 +1,12 @@
+/* Loaded with Temml, when a card has maths (load-maths.ts). Temml-Local has Temml's own rules and its small font. */
+@import "temml/dist/Temml-Local.css";
+
+@font-face {
+  font-family: "banki maths";
+  src: url("@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+.bk-maths math { font-family: "banki maths", math; flex-wrap: nowrap; }
+/* A formula on its own line: a block in the middle, which its holder can scroll. */
+.bk-maths-block math { display: block math; width: fit-content; margin: 0 auto; }

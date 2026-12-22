@@ -9,8 +9,9 @@
  * - L302-L382 `reveal_cloze`: on the front the active cloze is its hint (or "..." with none) and all inside
  *   it is hidden. On the back it shows its text. A cloze with other numbers is plain text on both sides.
  * - L437-L458 `reveal_cloze_text`: no active cloze in the field gives an empty text.
- * Differences: the blank is "•••" and not "[...]". The hint shows in the blank without brackets. Anki's MathJax
- * rule (L131-L185: a `}}` inside `\( \)` or `\[ \]` does not close a cloze) is not here: banki does not show maths yet.
+ * - L119-L185 `MathJaxState`: a `}}` inside `\( \)` or `\[ \]` closes only a cloze that was opened in the same
+ *   formula. An opening mark with no end after it is text.
+ * Differences: the blank is "•••" and not "[...]". The hint shows in the blank without brackets.
  * The wrapper spans are banki's own classes. Anki's `cloze-inactive` span is not needed.
  *
  * Which field holds the cloze, and which fields show with it, come from the note type's templates: see `sides.ts`.
@@ -42,18 +43,41 @@ function parse(text: string): Node[] {
     }
     cloze.nodes.push(chunk);
   };
-  // Opening marks and `}}`, in order. `lastIndex` is where the next search starts.
-  const marks = /\{\{c([\d,]*)::|\}\}/g;
+  // Opening marks, `}}` and maths marks, in order. `lastIndex` is where the next search starts.
+  const marks = /\{\{c([\d,]*)::|\}\}|\\[()[\]]/g;
   let from = 0;
+  // The formula that is open, and for each open cloze the formula it was opened in (0: none).
+  let formula: { close: string; id: number } | null = null;
+  let formulas = 0;
+  const openedIn: number[] = [];
+  const ends: Record<string, [string, number]> = { "\\(": ["\\)", text.lastIndexOf("\\)")], "\\[": ["\\]", text.lastIndexOf("\\]")] };
   for (let mark = marks.exec(text); mark; mark = marks.exec(text)) {
+    if (mark[0][0] === "\\") {
+      if (formula) {
+        if (mark[0] === formula.close) formula = null;
+      } else if (mark[0] in ends) {
+        const [close, lastEnd] = ends[mark[0]];
+        if (lastEnd >= marks.lastIndex) formula = { close, id: ++formulas };
+      }
+      continue;
+    }
+    if (mark[0] === "}}" && formula && openedIn.length > 0 && openedIn[openedIn.length - 1] !== formula.id) {
+      // The second brace can start the next `}}`.
+      marks.lastIndex = mark.index + 1;
+      continue;
+    }
     const numbers = mark[0] === "}}" ? [] : parseNumbers(mark[1]);
     if (mark[0] !== "}}" && numbers.length === 0) continue;
     addText(text.slice(from, mark.index));
     from = marks.lastIndex;
     if (mark[0] !== "}}") {
-      if (open.length < MAX_OPEN) open.push({ numbers, nodes: [], hint: null });
+      if (open.length < MAX_OPEN) {
+        open.push({ numbers, nodes: [], hint: null });
+        openedIn.push(formula?.id ?? 0);
+      }
       continue;
     }
+    openedIn.pop();
     const done = open.pop();
     if (!done) out.push("}}");
     else (open[open.length - 1]?.nodes ?? out).push(done);

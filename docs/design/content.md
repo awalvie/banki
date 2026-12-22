@@ -20,6 +20,15 @@ Sample cards (Norsk ord):
 | å glede seg til | to look forward to |
 | vanskelig | difficult |
 
+Sample cards with maths (deck "Maths", `maths.apkg`):
+
+| Front | Back |
+|---|---|
+| Area of a circle with radius \(r\)? | \(A = \pi r^2\) |
+| Expand \((a+b)^6\) | \[(a+b)^6 = a^6 + 6a^5b + ... + b^6\] |
+| Euler: \(e^{i\pi} + {{c1::1}} = {{c2::0}}\) (cloze) | Five constants |
+| Water from hydrogen and oxygen? | \(\ce{2H2 + O2 -> 2H2O}\) (banki cannot draw `\ce`) |
+
 ## 1. Decks (home)
 - Title: **Decks**
 - Line: **49 due today** (with new cards: "49 due today · 10 new"). Nothing due but new cards: "10 new cards ready". Nothing at all: "Nothing to study today." New counts are what Study gives today (the daily limit applies).

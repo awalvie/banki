@@ -1,5 +1,7 @@
 export { COVERS, EMOJI, MAX_NAME, createEngine, flatDecks, relatives } from "./engine";
 export { canEdit, canShow } from "./card-kind";
+export { ankiMathjax, findMaths, formulaOf, plainMaths, MAX_FORMULA } from "./maths";
+export type { Formula, MathsMark } from "./maths";
 export type { CardKind } from "./card-kind";
 export { daysAhead, dayStart } from "./day";
 export { RATINGS } from "./schedule";

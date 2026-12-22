@@ -348,6 +348,40 @@ async function fitsOtherWindows(page, vp, where) {
   await sleep(300);
 }
 
+// Cards with maths, in the order Review shows them. `drawn`: the side holds MathML; else it shows its source.
+const MATHS_CARDS = [
+  { name: 'maths inline', drawn: true },
+  { name: 'maths wide', drawn: true },
+  { name: 'maths cloze', drawn: true },
+  { name: 'maths cloze two', drawn: true, skip: true },
+  { name: 'maths not drawn', drawn: false },
+  { name: 'maths latex block', drawn: true },
+];
+
+async function walkMaths({ page, base, state }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await importFile(page, fx('maths.apkg'));
+  await click(page, 'Back to decks');
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === 'Maths').click());
+  await sleep(600);
+  await state('deck with maths');
+  await click(page, 'Study');
+  for (const { name, drawn, skip } of MATHS_CARDS) {
+    for (const side of ['front', 'back']) {
+      if (side === 'back') await click(page, 'Show answer');
+      if (drawn) await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
+      // The not-drawn formula is on the back.
+      else if (side === 'back') await page.waitForSelector('.bk-answer .bk-maths-source', { timeout: 10000 });
+      await page.evaluate(() => document.fonts.ready);
+      await sleep(300);
+      if (!skip) await state(`${name} ${side}`);
+      await startInReach(page, `${name} ${side}`);
+    }
+    await click(page, 'Good');
+  }
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // The cards of hard.apkg, in the order Review shows them.
 const HARD_CARDS = ['long front', 'very long front', 'wide image', 'code', 'list', 'table', 'long word', 'long cloze'];
 
@@ -504,6 +538,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkEditor({ page, base, state });
   await walkPause({ page, base, state });
   await walkTemplates({ page, base, state });
+  await walkMaths({ page, base, state });
 
   await walkCannotShow({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });

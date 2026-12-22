@@ -633,6 +633,48 @@ def build_templates():
     w.close()
 
 
+def build_maths():
+    """Maths as decks write it (issue #37). Anki keeps the source; MathJax draws it at review time, so the
+    manifest keeps the question and answer Anki renders, with the source still in them.
+    """
+    w = Work("maths")
+    m = w.col.models.new("Formula")
+    for field in ("Name", "Formula"):
+        w.col.models.add_field(m, w.col.models.new_field(field))
+    t = w.col.models.new_template("Card 1")
+    t["qfmt"], t["afmt"] = "{{Name}}", "{{FrontSide}}\n\n<hr id=answer>\n\n\\[{{Formula}}\\]"
+    w.col.models.add_template(m, t)
+    w.col.models.add_dict(m)
+
+    def basic(front, back):
+        w.note("Basic", [front, back], "Maths")
+
+    # The order is the order of review; app/tests/walk.mjs counts on it.
+    basic(r"Area of a circle with radius \(r\)?", r"\(A = \pi r^2\)")
+    basic(
+        r"Expand \((a+b)^6\)",
+        r"\[(a+b)^6 = a^6 + 6a^5b + 15a^4b^2 + 20a^3b^3 + 15a^2b^4 + 6ab^5 + b^6\]",
+    )
+    w.note("Cloze", [r"Euler: \(e^{i\pi} + {{c1::1}} = {{c2::0}}\)", "Five constants"], "Maths")
+    basic("Water from hydrogen and oxygen?", r"\(\ce{2H2 + O2 -> 2H2O}\)")
+    basic(r"Sum of 1 to \(n\)?", r"[latex]\begin{displaymath}\sum_{k=1}^{n} k = \frac{n(n+1)}{2}\end{displaymath}[/latex]")
+    basic("Roots of [$]ax^2 + bx + c = 0[/$]?", r"[$$]x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}[/$$]")
+    basic(
+        "When are there two real roots?",
+        '<anki-mathjax block="true">b^2 - 4ac &gt; 0<br></anki-mathjax>',
+    )
+    w.note("Formula", ["Pythagoras", "a^2 + b^2 = c^2"], "Maths")
+    basic("A drawing in LaTeX", r"[latex]\begin{tikzpicture}\draw (0,0) circle (1);\end{tikzpicture}[/latex]")
+    rendered = []
+    for cid in sorted(w.col.find_cards("")):
+        c = w.col.get_card(cid)
+        render = c.render_output()
+        rendered.append({"type": c.note_type()["name"], "ord": c.ord, "question": render.question_text, "answer": render.answer_text})
+    w.export("maths.apkg")
+    manifest["maths.apkg"]["rendered"] = rendered
+    w.close()
+
+
 def build_bad_files():
     (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
     data = (OUT / "basic-new.apkg").read_bytes()
@@ -666,6 +708,7 @@ def main():
         build_same_guid,
         build_hard,
         build_templates,
+        build_maths,
         build_bad_files,
     )
     for build in builders:

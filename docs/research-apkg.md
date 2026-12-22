@@ -240,13 +240,39 @@ Pinned commit `fd8bcb46cefe`, manual `src/templates/fields.md` and `generation.m
 | empty (`::`) | Ignored | Ignored |
 | `cloze-only:`, `tts`, any other filter, another filter with `type:` | Special text, speech, or an add-on | Cannot show |
 
-**Also "cannot show":** a `<script` in the template; `[latex]`, `[$]`, `[$$]` (`latex.rs`), `\(`, `\[` or `<anki-mathjax` in the template or in a field the card shows; a field used as the address of a file (`src=`, `data=`, `[sound:{{F}}]`); a template that Anki cannot read either.
+**Also "cannot show":** a `<script` or `[anki:` in the template; a `[latex]` block that needs more than maths (13.1); a field used as the address of a file (`src=`, `data=`, `[sound:{{F}}]`); a template that Anki cannot read either.
 
 **What shows:** the field values, and the template's visible words as text (entities stay, `<` and `>` are escaped). **Left out on purpose:** all template markup, attributes and comments, the text of `style`, `title` and `template` elements, static `[sound:]` marks, fields in other attributes (a link's `href`), and special fields. banki does not read CSS, so a field or a word that a template hides with CSS is shown.
 
 **Media.** Anki does not see a file that only a bare field names (`src="{{F}}"`), so its own export can leave it out. banki keeps such a file when it has it.
-||||||| parent of 4b4aa10 (feat(engine): make cards from a list or a text file, and take them back)
 
+### 13.1 Maths
+
+Anki sources at `fd8bcb46cefe` and the manual `src/math.md` (read 2026-12-22). Code: `app/src/engine/maths.ts`, `cloze.ts`, `app/src/shell/maths.ts`. The fixture `maths.apkg` is made with real Anki; its output is in `manifest.json`.
+
+**MathJax** (manual `math.md`, `ts/mathjax/index.ts`)
+
+- Inline maths is `\( \)`. Display maths is `\[ \]`. A `$` is not a mark. MathJax draws these at review time; the field keeps the source.
+- The manual says that a normal line in the editor stops MathJax, and Shift+Enter (a `br`) does not. MathJax reads `br` as a new line and skips comments; other tags part the formula. It does not look in `pre` or `code`. Entities arrive as letters, because MathJax reads the text of the page.
+- `<anki-mathjax>` is the element of Anki's editor. The editor stores it as `\( \)`, or `\[ \]` with `block="true"`, and turns `br` at its ends into nothing (`ts/lib/editable/mathjax-element.svelte.ts`, `toStored`).
+
+**Cloze in maths** (`rslib/src/cloze.rs`)
+
+- A `}}` inside a formula closes only a cloze that was opened in the same formula (`MathJaxState`). A mark with no end after it is text.
+- The `cloze` filter takes the tags out of each formula (`strip_html_inside_mathjax`). So on the front, the blank in a formula is the text `[...]` or the hint, as TeX.
+
+**LaTeX** (`rslib/src/latex.rs`)
+
+- The marks are `[latex]..[/latex]`, `[$]..[/$]` and `[$$]..[/$$]`, in any case. `[$]` is `$..$` and `[$$]` is a `displaymath` environment.
+- Anki reads a block as text: `br` and `div` are new lines, other tags go, entities are letters (`strip_html_for_latex`).
+- Anki does not draw a block at review time. It puts in a picture that desktop Anki made with a LaTeX program (`latex-<sha1>.png` or `.svg`). A `[latex]` block is a part of a LaTeX document, in text mode.
+
+**What banki does**
+
+- It draws `\( \)`, `\[ \]`, `<anki-mathjax>`, `[$]` and `[$$]` from the source.
+- **The `[latex]` rule:** a block is shown only when the whole of it is one formula: `$..$`, `$$..$$`, `\(..\)`, `\[..\]`, or one of the environments `math`, `displaymath`, `equation`, `align`, `gather` (with or without `*`). `align` and `gather` are drawn with no numbers. All other blocks (text, two formulas, a drawing, a document) make the card "cannot show". The picture that Anki made is not used.
+- A formula that Temml cannot read shows as its source. `\ce` (mhchem) is one: Anki has it, banki does not load it.
+- MathJax macros that a template sets with a script are not read: such a template is "cannot show".
 
 ## 14. Text files (`.txt`, `.csv`, `.tsv`)
 
@@ -266,4 +292,3 @@ Date: 2026-12-22. Code: `app/src/engine/import/list.ts`. Sources: `rslib/src/imp
 - `#deck` and the deck column only give the name of a new deck, when they name one deck.
 - Anki guesses `html` from the content when there is no line. banki takes it as text.
 - The old `tags:` first line is not read.
-

@@ -273,7 +273,8 @@ Rule: banki never drops data without a message. What it cannot show, it keeps an
 | Basic and reversed | Show both cards; an edit changes both, with one line that says so |
 | Cloze | Question 1 |
 | Type in the answer | Show as a normal card (no typing) |
-| Image occlusion, cards with scripts, LaTeX, text-to-speech | Kept, counted, not shown. Scripts never run. |
+| Maths (MathJax, and LaTeX that is only maths) | Show (`docs/adr/0007-maths.md`) |
+| Image occlusion, cards with scripts, LaTeX documents, text-to-speech | Kept, counted, not shown. Scripts never run. |
 
 **Checked 2026-12-18: see `docs/research-apkg.md` for the facts and sources.** Technical calls from it (lead): read both `anki21b` (zstd) and older files; keep FSRS stability and difficulty when the file has them, else replay the review log with ts-fsrs; pin FSRS-6; use default weights unless the file has deck presets.
 

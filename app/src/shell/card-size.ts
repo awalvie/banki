@@ -1,4 +1,4 @@
-import { stripSounds } from "../engine";
+import { ankiMathjax, findMaths, plainMaths, stripSounds } from "../engine";
 
 /**
  * How big the front of a card is, by the length of its plain text: a word, a line, or a long text.
@@ -11,7 +11,7 @@ const LINE_MAX = 60;
 
 /** The text a person reads in card text, on one line. Tags, pictures and sounds do not count. */
 function plainText(html: string): string {
-  return stripSounds(html)
+  const text = stripSounds(ankiMathjax(html))
     .replace(/<!--[\s\S]*?-->/g, "")
     // Not shown, or small text above other text.
     .replace(/<(style|script|rt|rp)\b[\s\S]*?<\/\1>/gi, "")
@@ -19,9 +19,26 @@ function plainText(html: string): string {
     .replace(/<\/?(br|hr|p|div|ul|ol|li|table|tr|td|th|pre|blockquote|h[1-6])\b[^>]*>/gi, " ")
     .replace(/<[a-z/!][^>]*>/gi, "")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, "x")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, "x");
+  return shortMaths(text).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Each formula as about as many characters as it shows: a command is one sign, braces and script marks are none,
+ * and the words of `\text` count.
+ */
+function shortMaths(text: string): string {
+  let out = "";
+  let at = 0;
+  for (const mark of findMaths(text)) {
+    const signs = plainMaths(text.slice(mark.from, mark.to))
+      .replace(/\\(?:begin|end)\{[^{}]*\}|\\(?:d|t|c)?frac|\\(?:sqrt|text|math[a-z]+|operatorname|left|right|quad|qquad)(?![a-z])/gi, "")
+      .replace(/\\(?:[a-z]+|.)/gi, "x")
+      .replace(/[{}^_&\s]/g, "");
+    out += text.slice(at, mark.from) + signs;
+    at = mark.to;
+  }
+  return out + text.slice(at);
 }
 
 /** The number of characters a person reads in card text. */
@@ -32,5 +49,7 @@ export function cardSize(html: string): CardSize {
   if (length > LINE_MAX) return "text";
   // A question over a picture leaves the picture its room. One word over a picture stays big.
   const question = /<img\b/i.test(html) && plainText(html).includes(" ");
-  return length > WORD_MAX || question ? "line" : "word";
+  // A formula on its own line is as big as a line of text, however few signs it has.
+  const display = findMaths(ankiMathjax(html)).some((mark) => mark.kind === "display" || mark.kind === "dollars");
+  return length > WORD_MAX || question || display ? "line" : "word";
 }

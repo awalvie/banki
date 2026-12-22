@@ -11,7 +11,11 @@ function clearTop(face: HTMLElement, question: Element, top: number, max: number
   const range = document.createRange();
   const nodes = document.createTreeWalker(question, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
-    if (node instanceof Text && node.data.trim()) {
+    // A formula is one box, as a picture is: a cut between its rows would cut it.
+    if (node instanceof Element && node.localName === "math") {
+      const r = node.getBoundingClientRect();
+      boxes.push([r.top - origin, r.bottom - origin]);
+    } else if (node instanceof Text && node.data.trim() && !node.parentElement!.closest("math")) {
       // A line is as tall as its line height, not as the rectangle of its letters.
       const line = parseFloat(getComputedStyle(node.parentElement!).lineHeight);
       range.selectNodeContents(node);
@@ -31,7 +35,7 @@ function clearTop(face: HTMLElement, question: Element, top: number, max: number
 }
 
 /**
- * Keeps the card face in step with its content. On a wide window, code or a table that does not fit widens the panel.
+ * Keeps the card face in step with its content. On a wide window, code, a table or a formula that does not fit widens the panel.
  * The answer's room is held only when question and answer both fit; if not, the face gets `bk-tall` and starts at the top.
  * On the flip of a tall card the wavy rule scrolls into view. On a wide window that scroll cuts no line of the question.
  * `card` names the card on screen. `flipped` is true when its answer shows under the question.
@@ -43,16 +47,22 @@ export function useCardFit(card: string, flipped: boolean) {
   const fit = useCallback((el: HTMLElement) => {
     // Measure with the answer's room in place.
     el.classList.remove("bk-tall");
+    // A formula in a line that is wider than the card gets a line of its own, which scrolls.
+    for (const host of el.querySelectorAll<HTMLElement>(".bk-maths:not(.bk-maths-block)")) {
+      const math = host.querySelector("math");
+      const room = host.closest<HTMLElement>(".bk-word, .bk-answer")?.clientWidth ?? 0;
+      host.classList.toggle("bk-maths-wide", !!math && math.getBoundingClientRect().width > room + 1);
+    }
     // Width first: it changes how tall the text is.
     const panel = el.closest<HTMLElement>(".bk-panel");
     panel?.style.removeProperty("--grow");
-    const over = Math.max(0, ...Array.from(el.querySelectorAll("pre, table"), (box) => box.scrollWidth - box.clientWidth));
+    const over = Math.max(0, ...Array.from(el.querySelectorAll("pre, table, .bk-maths-block, .bk-maths-wide"), (box) => box.scrollWidth - box.clientWidth));
     if (over > 0) panel?.style.setProperty("--grow", `${over + 1}px`);
     // The room that the flip added under the answer (below) is not content.
     const tall = el.scrollHeight - Number(el.dataset.room ?? 0) > el.clientHeight + 1;
     el.classList.toggle("bk-tall", tall);
     // What scrolls must be in reach of the keyboard too.
-    for (const box of [el, ...el.querySelectorAll<HTMLElement>("pre, table")]) {
+    for (const box of [el, ...el.querySelectorAll<HTMLElement>("pre, table, .bk-maths-block, .bk-maths-wide")]) {
       if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) box.tabIndex = 0;
       else box.removeAttribute("tabindex");
     }

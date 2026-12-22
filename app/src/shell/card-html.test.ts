@@ -158,3 +158,9 @@ describe("images from stored media", () => {
     expect(withMedia(html, new Map())).toContain("data:image/png;base64,AAAA");
   });
 });
+
+describe("previewText with maths", () => {
+  it("is the source with no marks", () => {
+    expect(previewText(String.raw`Area \(\pi r^2\) <anki-mathjax>x</anki-mathjax>`)).toBe(String.raw`Area \pi r^2 x`);
+  });
+});

@@ -100,3 +100,31 @@ describe("unwrapClozes with nesting", () => {
     expect(unwrapClozes("{{c1::a {{c2::b::inner hint}}::outer hint}}")).toBe("a b");
   });
 });
+
+describe("cloze and MathJax", () => {
+  // The cases are Anki's own (`cloze.rs`, `cloze_with_mathjax_braces` and on).
+  const back = (t: string) => text(revealCloze(t, 1, false));
+
+  it("does not end a cloze at a }} of a formula inside it", () => {
+    expect(text(revealCloze(String.raw`{{c1:: \(\frac{1}{\sqrt{\pi}} \) }}`, 1, true))).toBe("•••");
+    expect(back(String.raw`{{c1:: \[ \frac{1}{\sqrt{\pi}} \] }}`)).toBe(String.raw` \[ \frac{1}{\sqrt{\pi}} \] `);
+  });
+
+  it("treats a mark with no end as text", () => {
+    expect(back(String.raw`{{c1::foo \( bar}} baz`)).toBe(String.raw`foo \( bar baz`);
+  });
+
+  it("closes a cloze that was opened inside the formula", () => {
+    expect(back(String.raw`\(x = {{c1::a}} + {{c2::\frac{1}{2} }}\)`)).toBe(String.raw`\(x = a + \frac{1}{2} \)`);
+  });
+
+  it("keeps a }} outside every cloze as text", () => {
+    expect(back(String.raw`\(\sqrt{\pi}}\) {{c1::a}}`)).toBe(String.raw`\(\sqrt{\pi}}\) a`);
+  });
+
+  it("finds the cloze after a nested one in a formula", () => {
+    const t = String.raw`{{c1::\( a {{c2::b}} \frac{1}{\sqrt{2}} \)}} c`;
+    expect(back(t)).toBe(String.raw`\( a b \frac{1}{\sqrt{2}} \) c`);
+    expect([...clozeNumbers(t)].sort()).toEqual([1, 2]);
+  });
+});

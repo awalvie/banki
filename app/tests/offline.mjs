@@ -15,6 +15,7 @@ const APP = path.resolve(import.meta.dirname, '..');
 const FIXTURE = path.join(APP, 'tests/fixtures/apkg/basic-new.apkg');
 const BASE = '/banki/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json' };
+const MATHS = path.join(APP, 'tests/fixtures/apkg/maths.apkg');
 const step = (text) => console.log(`ok  ${text}`);
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-offline-'));
@@ -68,6 +69,23 @@ const caches = (page) => page.evaluate(async () => {
   for (const name of await self.caches.keys()) all[name] = (await (await self.caches.open(name)).keys()).map((r) => r.url);
   return all;
 });
+/** Imports the maths deck and studies it: the formula is drawn, with the maths font. Ends on the deck list. */
+const drawsMaths = async (page) => {
+  await click(page, 'Import');
+  await (await page.waitForSelector('input[type=file]')).uploadFile(MATHS);
+  await sees(page, 'is in.');
+  await click(page, 'Back to decks');
+  await click(page, 'Maths');
+  await page.waitForSelector('[aria-label="Deck menu"]');
+  await click(page, 'Study');
+  await page.waitForSelector('.bk-face math', { timeout: 20000 });
+  await page.waitForFunction(() => [...document.fonts].some((f) => f.family.includes('banki maths') && f.status === 'loaded'), { timeout: 20000 });
+  await page.keyboard.press('Escape');
+  // Escape goes back in history, which takes a moment. A new address before that would be lost.
+  await page.waitForSelector('[aria-label="Deck menu"]');
+  await page.evaluate(() => { location.hash = '#/decks'; });
+  await page.waitForSelector('.bk-row-name');
+};
 /** Reload, and wait for the new page. */
 const pressReload = (page) => Promise.all([page.waitForNavigation({ waitUntil: 'load' }), click(page, 'Reload')]);
 const until = async (check, what) => {
@@ -119,7 +137,7 @@ try {
   await click(page, 'Back to decks');
   await page.waitForSelector('.bk-row-name');
   const deckNames = () => page.$$eval('.bk-row-name', (rows) => rows.map((r) => r.textContent.trim()));
-  const decks = await deckNames();
+  let decks = await deckNames();
   step(`imported ${decks.join(', ')}`);
 
   await stop();
@@ -129,6 +147,11 @@ try {
   assert.equal(await version(page), '1.0.0');
   await page.evaluate(() => document.fonts.ready);
   step('server off, reload: the app opens and the deck is still there');
+
+  // The first card with maths, with the server off: its code and font came with the first visit.
+  await drawsMaths(page);
+  decks = await deckNames();
+  step('server off: a formula is drawn');
 
   root = broken;
   await start();
@@ -202,9 +225,10 @@ try {
     await sees(tab, 'No decks yet.');
     assert.equal(await tab.$('link[rel=manifest]'), null);
     assert.equal(await tab.evaluate(async () => (location.protocol === 'file:' || !navigator.serviceWorker ? 0 : (await navigator.serviceWorker.getRegistrations()).length)), 0);
+    await drawsMaths(tab);
     assert.deepEqual(errors, []);
     await context.close();
-    step(`${name}: opens with no errors, no worker`);
+    step(`${name}: opens and draws a formula with no errors, no worker`);
   }
 } finally {
   await browser?.close();

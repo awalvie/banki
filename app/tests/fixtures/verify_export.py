@@ -2,7 +2,7 @@
 
 Run it with `just verify-export` (needs nix). It exports every fixture through banki's engine first.
 Usage: verify_export.py FILE.apkg ...
-An export of `templates.apkg` is also compared with that fixture, and a difference fails the run: Anki must see
+An export of `templates.apkg` or `maths.apkg` is also compared with that fixture, and a difference fails the run: Anki must see
 the same fields and templates, and render the same question and answer for each card.
 """
 
@@ -23,7 +23,8 @@ def day(col, due):
     return time.strftime("%Y-%m-%d", time.localtime(time.time() + (due - col.sched.today) * 86400))
 
 
-SOURCE = Path(__file__).resolve().parent / "apkg" / "templates.apkg"
+SOURCES = Path(__file__).resolve().parent / "apkg"
+COMPARED = ("templates", "maths")
 
 
 def load(col, path):
@@ -54,24 +55,25 @@ def templated(col):
     return out
 
 
-def compare_with_source(col):
+def compare_with_source(col, name):
     with tempfile.TemporaryDirectory() as tmp:
         source = Collection(f"{tmp}/collection.anki2")
-        load(source, SOURCE)
+        load(source, SOURCES / name)
         want, have = templated(source), templated(col)
         source.close()
     different = [key for key in want if have.get(key) != want[key]]
     if different:
-        sys.exit(f"FAIL: {len(different)} of {len(want)} cards differ from {SOURCE.name}: {different}")
-    print(f"same fields, templates and rendered sides as {SOURCE.name}: {len(want)} cards")
+        sys.exit(f"FAIL: {len(different)} of {len(want)} cards differ from {name}: {different}")
+    print(f"same fields, templates and rendered sides as {name}: {len(want)} cards")
 
 
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
         load(col, path)
-        if Path(path).name.startswith("templates."):
-            compare_with_source(col)
+        kind = Path(path).name.split(".")[0]
+        if kind in COMPARED:
+            compare_with_source(col, f"{kind}.apkg")
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})

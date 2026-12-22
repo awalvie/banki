@@ -9,6 +9,7 @@ import { decodeEntities, stripSounds } from "./apkg/media";
 import type { CardKind } from "./card-kind";
 import { clozeNumbers, revealCloze, unwrapClozes } from "./cloze";
 import type { NoteKind } from "./import/note-kind";
+import { ankiMathjax, latexCannotShow, plainMaths } from "./maths";
 import { fieldIsEmpty, parseTemplate, templateIsEmpty, type TemplateNode } from "./template";
 
 /** What banki needs of a note type to make the sides of its cards. */
@@ -36,19 +37,14 @@ const CLOZE_NUMBER = /^c\d+$/;
 const TYPE_OPTIONS = new Set(["cloze", "nc", "ci"]);
 const TYPE_FILTERS = new Set(["type", "type-nc", "type-cloze"]);
 const PLAIN_FILTERS = new Set(["", "text", "furigana", "kanji", "kana", "hint"]);
-/** Scripts, and the marks of LaTeX and MathJax. */
-const TEMPLATE_NEEDS_MORE = /<script|<anki-mathjax|\[latex\]|\[\$|\[anki:|\\\(|\\\[/i;
+/** Scripts, and Anki's marks for text to speech. */
+const TEMPLATE_NEEDS_MORE = /<script|\[anki:/i;
 
-const MATHS: [string, string][] = [["[latex]", "[/latex]"], ["[$]", "[/$]"], ["[$$]", "[/$$]"], ["\\(", "\\)"], ["\\[", "\\]"], ["<anki-mathjax", ">"]];
-
-/** Maths that banki cannot draw yet. */
-const hasMaths = (field: string) => {
-  const text = field.toLowerCase();
-  return MATHS.some(([open, close]) => {
-    const at = text.indexOf(open);
-    return at >= 0 && text.indexOf(close, at + open.length) >= 0;
-  });
-};
+/**
+ * The maths rule of "cannot show" (research section 13.1): a `[latex]` block that needs more than maths. All other
+ * maths shows, drawn or as its source. A change here changes which cards banki can show.
+ */
+const needsLatex = (...sides: string[]) => sides.some(latexCannotShow);
 
 const stripHtml = (html: string) => html.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>|<[^<>]*>/gi, "");
 
@@ -78,8 +74,8 @@ type Template = { front: TemplateNode[]; back: TemplateNode[]; /** The fields ea
 /** The template of one card, or null when banki cannot read it. */
 function readTemplate(type: SideType, template: { front: string; back: string } | undefined): Template | null {
   if (!template || TEMPLATE_NEEDS_MORE.test(template.front) || TEMPLATE_NEEDS_MORE.test(template.back)) return null;
-  const front = parseTemplate(template.front);
-  const back = parseTemplate(template.back);
+  const front = parseTemplate(ankiMathjax(template.front));
+  const back = parseTemplate(ankiMathjax(template.back));
   if (!front || !back) return null;
   const names = { front: new Set<number>(), back: new Set<number>() };
   // Anki shows an error for a field it does not know, also inside a conditional that is off.
@@ -371,7 +367,6 @@ export function cardSides(type: SideType, ord: number, values: string[], hasTags
   // Anything else shows under its front, so what the front says is not said again.
   const said = type.cloze ? undefined : { lines: new Set(front.filter(hasWords).map(render)), pieces: [...asks] };
   const back = unique(lines, said);
-  if ([...asks, ...piecesOf(back)].some((p) => hasMaths(values[p.field] ?? ""))) return cannotShow(values);
 
   const edit = { front: null as number | null, back: null as number | null };
   if (!type.cloze) {
@@ -379,7 +374,8 @@ export function cardSides(type: SideType, ord: number, values: string[], hasTags
     edit.back = editable(back, [...template.names.back].filter((at) => !template.names.front.has(at)), values);
     if (edit.front === edit.back) edit.front = edit.back = null;
   }
-  return { shown: true, front: join(front), back: join(back), edit };
+  const sides = { shown: true, front: join(front), back: join(back), edit };
+  return needsLatex(sides.front, sides.back) ? cannotShow(values) : sides;
 }
 
 /** What the store gives for one card, to make its sides. */
@@ -439,11 +435,13 @@ export function readSides(r: SideRow): Sides & { cardKind: CardKind; cardsChange
 
 /** The words a side shows, in lower case, for search: no tags, no sound marks, entities as their letters. */
 export const shownText = (html: string): string =>
-  decodeEntities(
-    stripSounds(html)
-      .replace(/<\/?(?:br|div|p|li|tr|hr|ul|ol)\b[^<>]*>/gi, " ")
-      .replace(/<[a-z/!](?:"[^"<]*"|[^<>"])*>/gi, "")
-      .replace(/&nbsp;/g, " "),
+  plainMaths(
+    decodeEntities(
+      stripSounds(ankiMathjax(html))
+        .replace(/<\/?(?:br|div|p|li|tr|hr|ul|ol)\b[^<>]*>/gi, " ")
+        .replace(/<[a-z/!](?:"[^"<]*"|[^<>"])*>/gi, "")
+        .replace(/&nbsp;/g, " "),
+    ),
   )
     .replace(/\s+/g, " ")
     .toLowerCase();

@@ -32,3 +32,15 @@ describe("cardSize", () => {
     expect(cardSize('Which organ is this?<br><img src="a.png">')).toBe("line");
   });
 });
+
+describe("card size with maths", () => {
+  it("counts a formula as the signs it shows, not as its source", () => {
+    expect(cardSize(String.raw`\(\frac{\alpha}{\beta} + \sqrt{\gamma}\)`)).toBe("word");
+    expect(plainLength(String.raw`Area \(\pi r^{2}\)`)).toBe("Area xr2".length);
+  });
+
+  it("gives a formula on its own line at least the size of a line", () => {
+    expect(cardSize(String.raw`\[x\]`)).toBe("line");
+    expect(cardSize('<anki-mathjax block="true">x</anki-mathjax>')).toBe("line");
+  });
+});

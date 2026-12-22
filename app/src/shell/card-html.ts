@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { mediaName, mediaRefs, safeMediaName, stripSounds } from "../engine";
+import { ankiMathjax, mediaName, mediaRefs, plainMaths, safeMediaName, stripSounds } from "../engine";
 
 /** An inline image. An `<img>` never runs the scripts of an SVG, and a data: address has no access to banki. */
 const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
@@ -94,8 +94,8 @@ export function withMedia(clean: string, urls: Map<string, string>, loaded = tru
 /** The plain text of card text, on one line, cut to `max` characters with an ellipsis. For toasts and labels. */
 export function previewText(html: string, max = 40): string {
   // A line break or a new block is a space between words.
-  const spaced = stripSounds(html).replace(/<\/?(br|div|p|li|tr|hr|ul|ol)\b[^>]*>/gi, " $&");
+  const spaced = stripSounds(ankiMathjax(html)).replace(/<\/?(br|div|p|li|tr|hr|ul|ol)\b[^>]*>/gi, " $&");
   const root = purify.sanitize(spaced, { ALLOWED_TAGS: [], RETURN_DOM: true });
-  const text = (root?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const text = plainMaths(root?.textContent ?? "").replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

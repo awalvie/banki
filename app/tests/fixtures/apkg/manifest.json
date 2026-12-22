@@ -1546,5 +1546,185 @@
     "newPosition": 3
    }
   ]
+ },
+ "maths.apkg": {
+  "format": "new (anki21b)",
+  "withScheduling": true,
+  "exportedAt": "2026-12-01T10:00:00+00:00",
+  "collectionCreated": "2026-09-01T08:00:00+00:00",
+  "cards": [
+   {
+    "front": "A drawing in LaTeX",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 9
+   },
+   {
+    "front": "Area of a circle with radius \\(r\\)?",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 1
+   },
+   {
+    "front": "Euler: \\(e^{i\\pi} + {{c1::1}} = {{c2::0}}\\)",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "Euler: \\(e^{i\\pi} + {{c1::1}} = {{c2::0}}\\)",
+    "deck": "Maths",
+    "ord": 1,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 3
+   },
+   {
+    "front": "Expand \\((a+b)^6\\)",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 2
+   },
+   {
+    "front": "Pythagoras",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 8
+   },
+   {
+    "front": "Roots of [$]ax^2 + bx + c = 0[/$]?",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 6
+   },
+   {
+    "front": "Sum of 1 to \\(n\\)?",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 5
+   },
+   {
+    "front": "Water from hydrogen and oxygen?",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 4
+   },
+   {
+    "front": "When are there two real roots?",
+    "deck": "Maths",
+    "ord": 0,
+    "type": 0,
+    "queue": 0,
+    "ivl": 0,
+    "reps": 0,
+    "lapses": 0,
+    "newPosition": 7
+   }
+  ],
+  "rendered": [
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "Area of a circle with radius \\(r\\)?",
+    "answer": "Area of a circle with radius \\(r\\)?\n\n<hr id=answer>\n\n\\(A = \\pi r^2\\)"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "Expand \\((a+b)^6\\)",
+    "answer": "Expand \\((a+b)^6\\)\n\n<hr id=answer>\n\n\\[(a+b)^6 = a^6 + 6a^5b + 15a^4b^2 + 20a^3b^3 + 15a^2b^4 + 6ab^5 + b^6\\]"
+   },
+   {
+    "type": "Cloze",
+    "ord": 1,
+    "question": "Euler: \\(e^{i\\pi} + 1 = [...]\\)",
+    "answer": "Euler: \\(e^{i\\pi} + 1 = 0\\)<br>\nFive constants"
+   },
+   {
+    "type": "Cloze",
+    "ord": 0,
+    "question": "Euler: \\(e^{i\\pi} + [...] = 0\\)",
+    "answer": "Euler: \\(e^{i\\pi} + 1 = 0\\)<br>\nFive constants"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "Water from hydrogen and oxygen?",
+    "answer": "Water from hydrogen and oxygen?\n\n<hr id=answer>\n\n\\(\\ce{2H2 + O2 -> 2H2O}\\)"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "Sum of 1 to \\(n\\)?",
+    "answer": "Sum of 1 to \\(n\\)?\n\n<hr id=answer>\n\n<img class=latex alt=\"&#x5C;begin&#x7B;displaymath&#x7D;&#x5C;sum&#x5F;&#x7B;k&#x3D;1&#x7D;&#x5E;&#x7B;n&#x7D;&#x20;k&#x20;&#x3D;&#x20;&#x5C;frac&#x7B;n&#x28;n&#x2B;1&#x29;&#x7D;&#x7B;2&#x7D;&#x5C;end&#x7B;displaymath&#x7D;\" src=\"latex-26e844479fa2618e586d4e1e0d06aeb858bd0d5a.png\">LaTeX image generation is disabled in the preferences."
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "Roots of <img class=latex alt=\"&#x24;ax&#x5E;2&#x20;&#x2B;&#x20;bx&#x20;&#x2B;&#x20;c&#x20;&#x3D;&#x20;0&#x24;\" src=\"latex-0561d206b22c2c257323a06ef53126f4e994d486.png\">?LaTeX image generation is disabled in the preferences.",
+    "answer": "Roots of <img class=latex alt=\"&#x24;ax&#x5E;2&#x20;&#x2B;&#x20;bx&#x20;&#x2B;&#x20;c&#x20;&#x3D;&#x20;0&#x24;\" src=\"latex-0561d206b22c2c257323a06ef53126f4e994d486.png\">?\n\n<hr id=answer>\n\n<img class=latex alt=\"&#x5C;begin&#x7B;displaymath&#x7D;x&#x20;&#x3D;&#x20;&#x5C;frac&#x7B;&#x2D;b&#x20;&#x5C;pm&#x20;&#x5C;sqrt&#x7B;b&#x5E;2&#x20;&#x2D;&#x20;4ac&#x7D;&#x7D;&#x7B;2a&#x7D;&#x5C;end&#x7B;displaymath&#x7D;\" src=\"latex-82d9395b088131ce584b9d59ad98d2d894c3aeb1.png\">LaTeX image generation is disabled in the preferences."
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "When are there two real roots?",
+    "answer": "When are there two real roots?\n\n<hr id=answer>\n\n<anki-mathjax block=\"true\">b^2 - 4ac &gt; 0<br></anki-mathjax>"
+   },
+   {
+    "type": "Formula",
+    "ord": 0,
+    "question": "Pythagoras",
+    "answer": "Pythagoras\n\n<hr id=answer>\n\n\\[a^2 + b^2 = c^2\\]"
+   },
+   {
+    "type": "Basic",
+    "ord": 0,
+    "question": "A drawing in LaTeX",
+    "answer": "A drawing in LaTeX\n\n<hr id=answer>\n\n<img class=latex alt=\"&#x5C;begin&#x7B;tikzpicture&#x7D;&#x5C;draw&#x20;&#x28;0&#x2C;0&#x29;&#x20;circle&#x20;&#x28;1&#x29;&#x3B;&#x5C;end&#x7B;tikzpicture&#x7D;\" src=\"latex-cb61d53c40d9ab5ef5d0ef7da7e7a01be71e4fc3.png\">LaTeX image generation is disabled in the preferences."
+   }
+  ]
  }
 }

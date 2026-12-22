@@ -24,7 +24,7 @@
   animation: bk-enter var(--dur) var(--ease) both;
 }
 .bk-face > *, :is(.bk-shown, .bk-reserve) > * { flex: none; max-width: 100%; min-width: 0; }
-.bk-face:focus-visible, .bk-face pre:focus-visible, .bk-face table:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-face:focus-visible, .bk-face pre:focus-visible, .bk-face table:focus-visible, .bk-face .bk-maths:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Question and answer do not both fit: start at the top and hold no room. */
 .bk-face.bk-tall { justify-content: flex-start; }
 .bk-tall > .bk-reserve { display: none; }
