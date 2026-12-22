@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { DropZone, FileTrigger, type DropZoneProps } from "react-aria-components";
+import { useEffect, useRef, useState } from "react";
+import { Button as RACButton, DropZone, FileTrigger, type DropZoneProps } from "react-aria-components";
+import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { Band } from "./Band";
@@ -8,6 +9,8 @@ import { cardCount, formatCount, pathLabel } from "./format";
 import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL } from "./import-text";
 import { useEngine } from "./engine-context";
 import { useImport, type ImportPhase } from "./import-context";
+import { failedLine } from "./failed";
+import type { ImportMade } from "../engine";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
 import { go, href, replace } from "./route";
@@ -129,6 +132,36 @@ export function ImportScreen() {
   );
 }
 
+/** "Undo import", while no card of the import was reviewed. The decks page follows. */
+function UndoImport({ made }: { made: ImportMade }) {
+  const { engine, change, changes } = useEngine();
+  const { forget } = useImport();
+  const [can, setCan] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!engine) return;
+    let live = true;
+    engine.canUndoImport(made).then((yes) => live && setCan(yes), (e) => console.error(e));
+    return () => { live = false; };
+  }, [engine, made, changes]);
+  if (!can) return null;
+  const undo = async () => {
+    setBusy(true);
+    try {
+      if (await change((e) => e.undoImport(made))) {
+        toast("Import removed.");
+        go({ name: "decks" });
+        forget();
+      } else toast("You reviewed a card of this import, so it stays.");
+    } catch (e) {
+      console.error(e);
+      toast.error(failedLine(e, "banki couldn't undo the import."));
+    }
+    setBusy(false);
+  };
+  return <RACButton className="bk-textaction bk-undo-import" isDisabled={busy} onPress={() => void undo()}>{busy ? "Removing…" : "Undo import"}</RACButton>;
+}
+
 /** How many decks the result names. The others are one line: "and 28 more". */
 const LISTED = 3;
 
@@ -201,6 +234,7 @@ export function ImportedScreen() {
         {study && <Button autoFocus onPress={() => go({ name: "review", id: study.id })}>Study now</Button>}
         <Button autoFocus={!study} variant={study ? "secondary" : "primary"} onPress={() => go({ name: "decks" })}>Back to decks</Button>
       </div>
+      {result.made && <UndoImport made={result.made} />}
     </Stage>
   );
 }

@@ -25,6 +25,8 @@ export interface Plan {
   decks: (Omit<ImportedDeck, "id"> & { id?: number; key: string })[];
   /** Each note's guid with the name of the deck of its first card, to tell the user what is already here. */
   noteDecks: [guid: string, deck: string][];
+  /** The names of the files it adds. */
+  media: string[];
   /** Set for an update. */
   update?: UpdateCounts;
 }
@@ -370,6 +372,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     }
   }
 
+  const written = [...mediaWrite].filter(([name]) => !renamed.has(name) || used.has(name));
   const statements = [
     ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: d.emoji, cover: d.cover, new_per_day: d.newPerDay ?? ctx.settings.newPerDay, new_mixed: d.newMixed ? 1 : 0, created_at: ctx.now, import_key: deckKey(ctx.importKey, i), study_options: d.parent === null ? newDeckOptions(ctx.settings) : null }]))),
     // A new deck goes under its parent: a deck that was here, or one made just above, found by its key.
@@ -386,11 +389,12 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     ...insertRows("card", cardRows),
     ...updateRows("card", cardUpdates),
     ...insertRows("review", reviewRows),
-    ...insertRows("media", [...mediaWrite].filter(([name]) => !renamed.has(name) || used.has(name)).map(([name, bytes]) => ({ name, bytes })), 20),
+    ...insertRows("media", written.map(([name, bytes]) => ({ name, bytes })), 20),
   ];
 
   return {
     statements,
+    media: written.map(([name]) => name),
     noteDecks,
     update: existing && counts,
     // The result names the decks that hold the file's cards. A deck that is gone gives its place to the deck with its cards, once.

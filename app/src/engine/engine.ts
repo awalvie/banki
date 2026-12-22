@@ -7,7 +7,7 @@ import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import { loadSettings, newDeckOptions, saveSettings, type Settings } from "./settings";
-import type { ImportOptions, ImportResult, Importer } from "./import/types";
+import type { ImportMade, ImportOptions, ImportResult, Importer } from "./import/types";
 import * as occlusion from "./occlusion-notes";
 import * as cloze from "./cloze-notes";
 import { unwrapClozes } from "./cloze";
@@ -16,6 +16,7 @@ import { readSides, shownText, type CardPicture, type SideRow, type TypedAnswer 
 import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
+import { canUndoImport, undoImport } from "./undo-import";
 import { cardHistory, type HistoryEntry } from "./card-history";
 import { startAgain, type RestartedCards } from "./start-again";
 import { readProgress, type Progress } from "./progress";
@@ -244,6 +245,10 @@ export interface Engine {
    * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere` (unless `ifHere` says what to do), `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
    */
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
+  /** A new import that no card of was reviewed yet can be taken back. */
+  canUndoImport(made: ImportMade): Promise<boolean>;
+  /** Takes a new import back (see `undoImport`). false: a card was reviewed, and nothing changed. */
+  undoImport(made: ImportMade): Promise<boolean>;
   /** One file with every deck, card, review row and file of media. See `Backup`. */
   backup(): Promise<Uint8Array>;
   /** A deck with its sub-decks, cards, progress, review rows and media as an Anki package (.apkg, new format). Throws `DeckNotFound`. */
@@ -267,7 +272,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "startAgain", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "startAgain", "setStarred", "changeTags", "deleteCard", "importApkg", "undoImport", "restore", "replaceText", "setSettings"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -803,6 +808,10 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     // An import and a restore can change any card.
     importApkg: (bytes, options = {}) => importer(bytes, options).finally(() => forget()),
+
+    canUndoImport: (made) => canUndoImport(store, made),
+    // A new card can take the id of a deleted one.
+    undoImport: (made) => undoImport(store, made).finally(() => forget()),
 
     backup: () => backup.create(),
     async restore(bytes) {

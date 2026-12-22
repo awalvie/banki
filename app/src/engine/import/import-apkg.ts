@@ -8,7 +8,7 @@ import { readMedia } from "../media";
 import { loadSettings } from "../settings";
 import { loadExisting, renameDeleted, setAside } from "./existing";
 import { planImport, type Plan } from "./plan";
-import type { ImportedDeck, Importer } from "./types";
+import type { ImportedDeck, ImportMade, Importer } from "./types";
 import type { ReadNote } from "../apkg/types";
 
 type Context = {
@@ -70,12 +70,17 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     await onProgress?.({ step: "writing", done: 0, total: statements.length });
     await store.batch(statements);
 
-    return {
-      hasScheduling: collection.hasScheduling,
-      decks: await decksWritten(store, plan.decks),
-      update: plan.update,
-    };
+    const decks = await decksWritten(store, plan.decks);
+    // An update changed rows that were there, so it cannot be taken back (ADR 0017).
+    const added = plan.update ? undefined : await madeBy(store, decks.map((d) => d.id), plan.media);
+    return { hasScheduling: collection.hasScheduling, decks, made: added, update: plan.update };
   };
+}
+
+/** What a new import added: its decks are new, so their cards are its cards. */
+async function madeBy(store: Store, decks: number[], media: string[]): Promise<ImportMade> {
+  const cards = await store.all<{ id: number }>("SELECT id FROM card WHERE deck_id IN (SELECT value FROM json_each(?))", [JSON.stringify(decks)]);
+  return { decks, cards: cards.map((c) => c.id), media };
 }
 
 /**

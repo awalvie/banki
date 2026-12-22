@@ -48,8 +48,17 @@ export interface ImportResult {
   decks: ImportedDeck[];
   /** false when the file was exported without scheduling: all cards are new. */
   hasScheduling: boolean;
+  /** What a new import added, so it can be taken back (`undoImport`). Not set after `ifHere: "update"`. */
+  made?: ImportMade;
   /** Set after `ifHere: "update"`: what the update did, in cards. */
   update?: UpdateCounts;
+}
+
+/** The rows and files an import added. */
+export interface ImportMade {
+  decks: number[];
+  cards: number[];
+  media: string[];
 }
 
 export interface UpdateCounts {

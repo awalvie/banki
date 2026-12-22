@@ -100,6 +100,36 @@ export async function readMedia(store: Store, names: string[]): Promise<Map<stri
   return new Map(rows.map(({ name, bytes }) => [name, { bytes, type: mediaType(name) }]));
 }
 
+/** The names of the files that the notes which `stays` picks use, in their fields, templates and CSS. */
+async function namesInUse(store: Store, stays: string, params: number[]): Promise<Set<string>> {
+  const notes = await store.all<{ fields: string }>(`SELECT fields FROM note WHERE ${stays}`, params);
+  // Each note type once: many notes share one.
+  const types = await store.all<{ source: string }>(`SELECT DISTINCT source FROM note WHERE source IS NOT NULL AND ${stays}`, params);
+  const used = new Set<string>();
+  const use = (text: string) => { for (const name of mediaKeptBy(text)) used.add(name); };
+  for (const { fields } of notes) (JSON.parse(fields) as string[]).forEach(use);
+  for (const { source } of types) {
+    const type = JSON.parse(source);
+    noteTypeTexts(type).forEach(use);
+    // A template that names a file from a field: read the fields of its notes again. Few note types do this.
+    const addresses = fieldAddresses(noteTypeTexts(type));
+    if (addresses.length === 0) continue;
+    for (const { fields } of await store.all<{ fields: string }>(`SELECT fields FROM note WHERE source = ? AND ${stays}`, [source, ...params])) {
+      for (const name of mediaKeptByFields(addresses, type.fields, JSON.parse(fields))) used.add(name);
+    }
+  }
+  return used;
+}
+
+/** Deletes those of these files that no note uses, by the rules of `purgeStatements`. */
+export async function removeUnused(store: Store, names: string[]): Promise<void> {
+  if (names.length === 0) return;
+  // Every note counts, also one in a deck that Undo can still bring back.
+  const used = await namesInUse(store, "1", []);
+  const unused = names.filter((name) => !name.startsWith("_") && !used.has(name));
+  await store.run("DELETE FROM media WHERE name IN (SELECT value FROM json_each(?))", [JSON.stringify(unused)]);
+}
+
 /**
  * The statements that drop the decks deleted before `cutoff`, and then the files no note uses.
  * Media has no owner: one file can serve notes in many decks, so a file goes only when no note
@@ -112,25 +142,13 @@ export async function purgeStatements(store: Store, cutoff: number): Promise<Sta
   const [expired] = await store.all("SELECT 1 FROM deck WHERE deleted_at < ? LIMIT 1", [cutoff]);
   const [pending] = await store.all("SELECT 1 FROM pending_cleanup");
   if (!expired && !pending) return [];
-  const stays = `EXISTS (
+  const used = await namesInUse(
+    store,
+    `EXISTS (
        SELECT 1 FROM card JOIN deck ON deck.id = card.deck_id
-       WHERE card.note_id = note.id AND (deck.deleted_at IS NULL OR deck.deleted_at >= ?))`;
-  const notes = await store.all<{ fields: string }>(`SELECT fields FROM note WHERE ${stays}`, [cutoff]);
-  // Each note type once: many notes share one.
-  const types = await store.all<{ source: string }>(`SELECT DISTINCT source FROM note WHERE source IS NOT NULL AND ${stays}`, [cutoff]);
-  const used = new Set<string>();
-  const use = (text: string) => { for (const name of mediaKeptBy(text)) used.add(name); };
-  for (const { fields } of notes) (JSON.parse(fields) as string[]).forEach(use);
-  for (const { source } of types) {
-    const type = JSON.parse(source);
-    noteTypeTexts(type).forEach(use);
-    // A template that names a file from a field: read the fields of its notes again. Few note types do this.
-    const addresses = fieldAddresses(noteTypeTexts(type));
-    if (addresses.length === 0) continue;
-    for (const { fields } of await store.all<{ fields: string }>(`SELECT fields FROM note WHERE source = ? AND ${stays}`, [source, cutoff])) {
-      for (const name of mediaKeptByFields(addresses, type.fields, JSON.parse(fields))) used.add(name);
-    }
-  }
+       WHERE card.note_id = note.id AND (deck.deleted_at IS NULL OR deck.deleted_at >= ?))`,
+    [cutoff],
+  );
   const unused = (await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name).filter((name) => !name.startsWith("_") && !used.has(name));
   return [
     { sql: "DELETE FROM deck WHERE deleted_at < ?", params: [cutoff] },

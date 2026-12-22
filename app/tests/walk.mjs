@@ -1259,6 +1259,10 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('import result several decks');
   await importFile(page, fx('basic-new.apkg'));
   await state('import result one deck');
+  // Undo takes it back, and the same file comes in again.
+  await click(page, 'Undo import');
+  await state('import removed toast');
+  await importFile(page, fx('basic-new.apkg'));
   await importFile(page, fx('basic-no-scheduling.apkg'), { ask: 'import deck already here', state });
   await state('import result no history');
   await importFile(page, fx('reimport-v1.apkg'));

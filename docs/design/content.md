@@ -440,6 +440,11 @@ All strings below are new. Sample: "Oslo is the capital of Norway.", hint "count
 Order of new cards, in the deck's **New cards a day** dialog:
 - Field **Order of new cards**: chips **As added** · **Mixed**
 
+Undo an import, on the result of a new import:
+- Text button **Undo import**, under **Study now** and **Back to decks**; **Removing…** while it works. Not after an update, and not once a card of the import was reviewed.
+- Toast **Import removed.** Decks opens.
+- "You reviewed a card of this import, so it stays." · "banki couldn't undo the import."
+
 History of a card, in the card editor:
 - Quiet button **History**, closed at first. A card with no history has none.
 - One line for each entry, newest first: the date (**18 Dec**, with the year when it is not this one) and **Good, next in 5 days** (also **next in 10 min**, **next in 2 hours**). A row from Anki has the rating only. **Started again**. **Due date set by hand**.

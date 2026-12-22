@@ -22,6 +22,8 @@ type ImportState = {
   cancel: () => void;
   /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog. */
   reset: () => void;
+  /** Lets go of the result, when its import was taken back. */
+  forget: () => void;
 };
 
 const ImportContext = createContext<ImportState | null>(null);
@@ -117,6 +119,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       if (!writing.current) running.current?.abort();
     },
     reset,
+    forget: useCallback(() => setResult(null), []),
   };
   return <ImportContext.Provider value={value}>{children}</ImportContext.Provider>;
 }

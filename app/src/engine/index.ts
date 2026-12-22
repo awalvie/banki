@@ -17,7 +17,7 @@ export type { Card, CardEdit, CardFilter, DeckFilters, StarredCards, TaggedCards
 export { AlreadyHere } from "./import/errors";
 export { OutOfRoom, StorageBlocked } from "./store";
 export { makeImporter } from "./import/import-apkg";
-export type { ImportedDeck, ImportOptions, ImportProgress, ImportResult, Importer, UpdateCounts } from "./import/types";
+export type { ImportedDeck, ImportMade, ImportOptions, ImportProgress, ImportResult, Importer, UpdateCounts } from "./import/types";
 export type { SqlValue, Statement, Store } from "./store";
 export { BrokenFile, NotAnAnkiDeck, TooLarge, TooOld } from "./apkg/errors";
 export { readApkg } from "./apkg/read-apkg";
