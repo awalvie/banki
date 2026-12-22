@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { RATINGS_PER_HINT } from "./backup-rules";
+
+export { RATINGS_PER_HINT };
 
 /**
  * What banki knows about backups, kept in this browser: `saved` (a backup, and no change since), `changed`
@@ -12,8 +15,6 @@ const KEY = "banki.backup";
 const AT_KEY = "banki.backup.at";
 /** Since when the ratings are in no backup file (ms): the last backup or restore. */
 const SINCE_KEY = "banki.backup.since";
-/** This many ratings after that, the hint comes back (ADR 0008). */
-export const RATINGS_PER_HINT = 200;
 const listeners = new Set<() => void>();
 
 const read = (): State => {

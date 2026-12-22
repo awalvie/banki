@@ -3,7 +3,7 @@ import { Button as RACButton, Checkbox, type Selection } from "react-aria-compon
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import type { CardFilter, Replacement } from "../engine";
-import { movedText } from "./card-actions";
+import { deleteAction, moveAction, pauseAction, type CardAction } from "./card-actions";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
@@ -59,11 +59,11 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
   const allStarred = useMemo(() => active && [...ids].every((id) => starredIds.has(id)), [active, ids, starredIds]);
 
   /** One write on the selected cards, then a toast with Undo, and nothing is selected. */
-  const act = async (work: (cards: number[]) => Promise<{ text: string; undo?: () => Promise<unknown> }>, failed: string, undoFailed: string) => {
+  const act = async ({ run, failed, undoFailed }: CardAction) => {
     if (!active || busy) return;
     setBusy(true);
     try {
-      const { text, undo } = await work([...ids]);
+      const { text, undo } = await run([...ids]);
       clear();
       toast(text, undo && {
         action: {
@@ -82,45 +82,42 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     setBusy(false);
   };
 
-  const move = (to: number) =>
-    act(async (cards) => {
-      const moved = await change((e) => e.moveCards(cards, to));
-      return { text: movedText(flat, to, moved.ids.length), undo: moved.ids.length > 0 ? () => change(() => moved.undo()) : undefined };
-    }, "banki couldn't move the cards.", "banki couldn't move the cards back.");
-
-  const pause = () => {
-    const to = !allPaused;
-    return act(async (cards) => {
-      const changed = await change((e) => e.setPaused(cards, to));
-      return { text: `${cardCount(changed.length)} ${to ? "paused" : "unpaused"}.`, undo: () => change((e) => e.setPaused(changed, !to)) };
-    }, `banki couldn't ${to ? "pause" : "unpause"} the cards.`, `banki couldn't ${to ? "unpause" : "pause"} the cards.`);
-  };
+  const move = (to: number) => act(moveAction(change, flat, to));
+  const pause = () => act(pauseAction(change, !allPaused));
 
   const star = () => {
     const to = !allStarred;
-    return act(async (cards) => {
-      const done = await change((e) => e.setStarred(cards, to));
-      return { text: starredText(done.ids.length, to), undo: done.ids.length > 0 ? () => change(() => done.undo()) : undefined };
-    }, STAR_FAILED, STAR_FAILED);
+    return act({
+      async run(cards) {
+        const done = await change((e) => e.setStarred(cards, to));
+        return { text: starredText(done.ids.length, to), undo: done.ids.length > 0 ? () => change(() => done.undo()) : undefined };
+      },
+      failed: STAR_FAILED,
+      undoFailed: STAR_FAILED,
+    });
   };
 
   const tag = (tags: { add?: string[]; remove?: string[] }) =>
-    act(async (cards) => {
-      const done = await change((e) => e.changeTags(cards, tags));
-      return { text: taggedText(done.count, !!tags.add), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
-    }, TAGS_FAILED, TAGS_FAILED);
+    act({
+      async run(cards) {
+        const done = await change((e) => e.changeTags(cards, tags));
+        return { text: taggedText(done.count, !!tags.add), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
+      },
+      failed: TAGS_FAILED,
+      undoFailed: TAGS_FAILED,
+    });
 
-  const remove = () =>
-    act(async (cards) => {
-      const gone = await change((e) => e.deleteCards(cards));
-      return { text: `${cardCount(gone.count)} deleted.`, undo: () => change(() => gone.undo()) };
-    }, "banki couldn't delete the cards.", "banki couldn't bring the cards back.");
+  const remove = () => act(deleteAction(change));
 
   const replace = (replacement: Replacement) =>
-    act(async (cards) => {
-      const done = await change((e) => e.replaceText(cards, replacement));
-      return { text: `Changed ${cardCount(done.cards)}.`, undo: () => change(() => done.undo()) };
-    }, "banki couldn't change the cards.", "banki couldn't change the cards back.");
+    act({
+      async run(cards) {
+        const done = await change((e) => e.replaceText(cards, replacement));
+        return { text: `Changed ${cardCount(done.cards)}.`, undo: () => change(() => done.undo()) };
+      },
+      failed: "banki couldn't change the cards.",
+      undoFailed: "banki couldn't change the cards back.",
+    });
 
   return {
     ids,

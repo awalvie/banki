@@ -1,28 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button as RACButton, FileTrigger } from "react-aria-components";
-import type { NewPicture } from "../engine";
 import { CardContent } from "./CardContent";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { IconClose, IconPicture } from "./icons";
-import { NotAPicture, preparePicture } from "./picture";
+import { preparePicture } from "./picture";
+import { NOT_A_PICTURE, NotAPicture, openPictures, PICTURE_FAILED, type EditedPicture, type Side } from "./picture-rules";
 import { objectUrl } from "./sound";
 import { toast } from "sonner";
 
-export type Side = "front" | "back";
-
-/**
- * A picture of one side of the card being written: its `<img>` tag, and whether it goes before or after the text.
- * A picture added now also has its file, which is stored only when the card is saved.
- */
-export type EditedPicture = { tag: string; before: boolean; added?: NewPicture & { url: string } };
-
-export const openPictures = ({ before, after }: { before: string[]; after: string[] }): EditedPicture[] => [
-  ...before.map((tag) => ({ tag, before: true })),
-  ...after.map((tag) => ({ tag, before: false })),
-];
-
-export const NOT_A_PICTURE = "banki can't use that file as a picture.";
+export { NOT_A_PICTURE, openPictures, type EditedPicture, type Side };
 
 /**
  * Takes files for a side and makes them pictures of it. The new files wait in memory, so a closed editor stores
@@ -48,7 +35,7 @@ export function usePictures(add: (side: Side, picture: EditedPicture) => void) {
         if (e instanceof NotAPicture) setRefused(side);
         else {
           console.error(e);
-          toast.error(failedLine(e, "banki couldn't add the picture."));
+          toast.error(failedLine(e, PICTURE_FAILED));
         }
       }
     }

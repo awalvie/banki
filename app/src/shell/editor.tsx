@@ -16,6 +16,7 @@ import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
 import { OcclusionEditor, type HideStart } from "./occlusion-editor";
+import { addedPictures, pictureParts } from "./picture-rules";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { isSoundFile, SoundButton, Sounds, useSounds } from "./sounds-field";
 import { Sheet } from "./Sheet";
@@ -324,8 +325,8 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
     setBusy(true);
     let moved: MovedCards | undefined;
     const stored = (side: Side, text: string) =>
-      saveField(text, opened[side].formatted, ...([true, false].map((before) => pictures[side].filter((p) => p.before === before).map((p) => p.tag)) as [string[], string[]]));
-    const added = [...pictures.front, ...pictures.back].flatMap((p) => (p.added ? [{ name: p.added.name, bytes: p.added.bytes }] : []));
+      saveField(text, opened[side].formatted, ...pictureParts(pictures[side]));
+    const added = addedPictures([...pictures.front, ...pictures.back]);
     try {
       await change((e) =>
         card

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Key } from "react";
 import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { toast } from "sonner";
 import { relatives, type DeckNode, type FlatDeck } from "../engine";
+import { deckPlaces, madeSubDeckText, movedDeckText } from "./card-actions";
 import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-dialogs";
 import { MoveSheet } from "./deck-picker";
 import { DECK_MENU, type DeckDialog, type DeckMenuItem } from "./deck-words";
@@ -9,7 +10,6 @@ import { NameDialog } from "./dialogs";
 import { StudyDialog } from "./study-dialog";
 import { ExportSheet } from "./export-menu";
 import { failedLine } from "./failed";
-import { deckLabel } from "./format";
 import { useEngine } from "./engine-context";
 import { IconDots } from "./icons";
 import { useNarrow } from "./media";
@@ -34,13 +34,6 @@ const items = (canMove: boolean) =>
     </MenuSection>
   ));
 
-/** The decks that `deck` can go into: not itself, not below it, and not where it is now. */
-const places = (flat: FlatDeck[], deck: DeckNode) => {
-  const below = (d: DeckNode): number[] => [d.id, ...d.children.flatMap(below)];
-  const inside = new Set(below(deck));
-  return flat.filter((d) => !inside.has(d.id) && d.id !== deck.parentId);
-};
-
 /** The ⋯ button of a deck. A popover on wide windows, a sheet from the bottom on phones. */
 export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () => void }) {
   const { change, flat } = useEngine();
@@ -48,7 +41,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialog, setDialog] = useState<DeckDialog | "export" | null>(null);
   const close = () => setDialog(null);
-  const targets = places(flat, deck);
+  const targets = deckPlaces(flat, deck);
   const atTop = deck.parentId === null;
   const canMove = targets.length > 0 || !atTop;
 
@@ -113,9 +106,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
     close();
     try {
       const moved = await change((e) => e.moveDeck(deck.id, to?.id ?? null));
-      const name = deckLabel(flat, flat.find((d) => d.id === deck.id)!);
-      const as = moved.deck.name === deck.name ? "" : ` as ${moved.deck.name}`;
-      undoToast(`Moved ${name} to ${to ? deckLabel(flat, to) : "the top"}${as}.`, () => change(() => moved.undo()), "banki couldn't move the deck back.");
+      undoToast(movedDeckText(flat, deck, to, moved.deck.name), () => change(() => moved.undo()), "banki couldn't move the deck back.");
     } catch (e) {
       console.error(e);
       toast.error(failedLine(e, "banki couldn't move the deck."));
@@ -126,7 +117,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
     save(async () => {
       const sub = await change((e) => e.createDeck(name, deck.id));
       go({ name: "deck", id: sub.id });
-      undoToast(`Made ${sub.name} in ${deck.name}.`, async () => {
+      undoToast(madeSubDeckText(sub.name, deck.name), async () => {
         await change((e) => e.deleteDeck(sub.id));
         go({ name: "deck", id: deck.id });
       }, "banki couldn't undo that.");

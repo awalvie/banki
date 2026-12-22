@@ -80,9 +80,7 @@ export function Done() {
   });
 
   if (!run || !deck) return null;
-  const { nothing, name, title, line, other, otherName, more } = doneView(flat, deck, run.summary(), nextDue, run.picked);
-  // Three buttons at most: Back to decks, and the two that are for other cards.
-  const early = !nothing && !run.picked && ahead > 0 && !(other && more);
+  const { nothing, name, title, line, other, otherName, more, ahead: early } = doneView(flat, deck, run.summary(), nextDue, run.picked, ahead);
 
   return (
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
@@ -108,7 +106,7 @@ export function Done() {
             <Button onPress={toDecks}>Back to decks</Button>
           )}
           {more && <Button variant="secondary" onPress={() => void study(deck.id, { more: STUDY_MORE, swap: true })}>Study {STUDY_MORE} more</Button>}
-          {early && <Button variant="secondary" onPress={() => void study(deck.id, { ahead: true, swap: true })}>Review tomorrow's {ahead === 1 ? "card" : "cards"}</Button>}
+          {early && <Button variant="secondary" onPress={() => void study(deck.id, { ahead: true, swap: true })}>{early}</Button>}
         </div>
       </div>
     </Stage>
