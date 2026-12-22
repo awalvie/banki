@@ -26,6 +26,19 @@ describe("compareAnswer", () => {
     expect(compare("huske", "huskee")).toEqual([false, "huske[e]", "huske"]);
   });
 
+  it("makes one line of what you typed, with a hyphen for each missing letter", () => {
+    const line = (expected: string, typed: string) =>
+      compareAnswer(expected, typed)!.line.map((m) => (m.kind === "right" ? m.text : m.kind === "wrong" ? `[${m.text}]` : `{${m.text}}`)).join("");
+    expect(line("å glede seg til", "a glede seg")).toBe("[a] glede seg{----}");
+    expect(line("kanskje", "kansje")).toBe("kans{-}je");
+    expect(line("huske", "huskee")).toBe("huske[e]");
+    expect(line("på", "pa")).toBe("p[a]");
+    expect(line("huske", "uske")).toBe("{-}uske");
+    expect(line("abc", "axyc")).toBe("a[xy]c");
+    expect(line("abcde", "axe")).toBe("a[x]{--}e");
+    expect(line("hus", "xyz")).toBe("[xyz]");
+  });
+
   it("counts letters as the reader sees them, not code units", () => {
     // Two code points each, with no composed form.
     expect(compare("q\u0301a", "qa")).toEqual([false, "[q]a", "[q\u0301]a"]);

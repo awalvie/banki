@@ -207,7 +207,7 @@ export function Review({ id }: { id: number }) {
         <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
       ) : answerShown && intervals ? (
         <div className="bk-rates">
-          {result && <Compared result={result} answer={toType!.answer} />}
+          {result && <Compared result={result} />}
           <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
         </div>
       ) : toType ? (

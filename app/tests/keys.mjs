@@ -432,7 +432,7 @@ try {
   assert.equal(await page.$eval('.bk-type input', (e) => e.value), '1 sez');
   await press('Enter');
   await until('rate buttons', () => !!document.querySelector('.rate'));
-  await sees('You typed');
+  await until('the typed line', () => document.querySelector('.bk-compared del, .bk-compared ins'));
   await until('the words for a screen reader', () => document.querySelector('.bk-said').textContent.startsWith('Not the same. You typed 1 sez.'));
   await press('3');
   await until('the next card', () => !document.querySelector('.rate'));
@@ -440,7 +440,7 @@ try {
   await until('the answer field is empty, with focus', () => document.activeElement?.matches('.bk-type input') && document.activeElement.value === '');
   await press('z', 'Control');
   await until('the rating is taken back', () => !!document.querySelector('.rate'));
-  assert.ok(!(await page.evaluate(() => document.body.innerText.includes('You typed'))), 'what was typed is not kept');
+  assert.ok(!(await page.$('.bk-compared')), 'what was typed is not kept');
   step('type the answer: Enter, 3, Ctrl+Z, with the keyboard only');
 
   // Find and replace, the export choices and the page to print, on the deck of that list.

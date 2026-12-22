@@ -4,11 +4,11 @@
 .bk-rates { display: grid; gap: var(--space-3); }
 
 .bk-compared { display: grid; gap: var(--space-1); max-height: 30dvh; overflow-y: auto; text-align: center; overflow-wrap: anywhere; }
-.bk-compared p { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--space-2); }
-.bk-compared-label { font: 700 var(--text-sm) / var(--leading) var(--font-display); color: var(--text-muted-strong); }
+.bk-compared p { margin: 0; }
+.bk-compared-label { font: 700 var(--text-md) / var(--leading) var(--font-display); color: var(--text-muted-strong); }
 .bk-compared-text { font-size: var(--text-lg); line-height: var(--leading); white-space: pre-wrap; }
 .bk-compared del { color: var(--danger-text); text-decoration: line-through 2px; }
-.bk-compared ins { font-weight: 800; text-decoration: underline 3px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+.bk-compared ins { font-weight: 800; text-decoration: underline 3px; text-underline-offset: 3px; text-decoration-color: var(--accent); letter-spacing: 0.1em; }
 
 /* The field and the gap make the panel taller, before the flip and after it. */
 @media (min-width: 760px) and (min-height: 500px) {

@@ -58,7 +58,9 @@ export function answerToType(card: Pick<Card, "kind" | "back" | "typed">, typeAn
 
 /** A run of letters. `ok`: it is in both texts. */
 export type Letters = { text: string; ok: boolean }[];
-export type Comparison = { right: boolean; typed: Letters; expected: Letters };
+/** A run of the typed line: letters that are right or wrong, or a hyphen for each letter that is missing. */
+export type Marks = { text: string; kind: "right" | "wrong" | "missing" }[];
+export type Comparison = { right: boolean; typed: Letters; expected: Letters; line: Marks };
 
 const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
@@ -73,6 +75,29 @@ function runs(letters: string[], ok: boolean[]): Letters {
     if (last && last.ok === ok[i]) last.text += letter;
     else out.push({ text: letter, ok: ok[i] });
   });
+  return out;
+}
+
+/**
+ * What you typed, with its mistakes: the one line that shows. As Anki, a hyphen stands where a letter is missing
+ * (`to_tokens` in `typeanswer.rs`). Where wrong letters stand for missed ones, only the extra ones get a hyphen.
+ */
+function typedLine(a: string[], okA: boolean[], okB: boolean[]): Marks {
+  const out: Marks = [];
+  const add = (text: string, kind: Marks[number]["kind"]) => {
+    const last = out[out.length - 1];
+    if (last?.kind === kind) last.text += text;
+    else out.push({ text, kind });
+  };
+  // The right letters pair up in order. Before each pair, and at the end, is one gap.
+  for (let i = 0, j = 0; i < a.length || j < okB.length; i++, j++) {
+    let wrong = 0;
+    for (; i < a.length && !okA[i]; i++, wrong++) add(a[i], "wrong");
+    let missed = 0;
+    for (; j < okB.length && !okB[j]; j++) missed++;
+    if (missed > wrong) add("-".repeat(missed - wrong), "missing");
+    if (i < a.length) add(a[i], "right");
+  }
   return out;
 }
 
@@ -100,5 +125,5 @@ export function compareAnswer(expected: string, typed: string, { nc = false } = 
     } else if (common[i + 1][j] >= common[i][j + 1]) i++;
     else j++;
   }
-  return { right: okA.every(Boolean) && okB.every(Boolean), typed: runs(a, okA), expected: runs(b, okB) };
+  return { right: okA.every(Boolean) && okB.every(Boolean), typed: runs(a, okA), expected: runs(b, okB), line: typedLine(a, okA, okB) };
 }

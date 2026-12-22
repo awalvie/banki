@@ -55,15 +55,6 @@ export function TypeAnswer({ value, onChange, onShow, lang }: { value: string; o
   );
 }
 
-/** Wrong letters are struck through, missed ones underlined: not by colour alone. */
-function Marked({ letters, as: Wrong }: { letters: Letters; as: "del" | "ins" }) {
-  return (
-    <>
-      {letters.map((run, i) => (run.ok ? <span key={i}>{run.text}</span> : <Wrong key={i}>{run.text}</Wrong>))}
-    </>
-  );
-}
-
 const wrongParts = (letters: Letters) => letters.filter((run) => !run.ok).map((run) => (run.text === " " ? "a space" : run.text)).join(", ");
 
 /** What a screen reader hears when the answer shows. */
@@ -74,19 +65,22 @@ export function comparisonWords(result: Comparison, typed: string, answer: strin
   return [`Not the same. You typed ${typed.trim()}.`, `The answer is ${answer}.`, wrong && `Wrong: ${wrong}.`, missed && `Missed: ${missed}.`].filter(Boolean).join(" ");
 }
 
-/** The typed answer against the right one, over the rate buttons. banki picks no rating. */
-export function Compared({ result, answer }: { result: Comparison; answer: string }) {
+/**
+ * What you typed, over the rate buttons: the card above shows the right answer. A wrong letter is struck through and
+ * a hyphen stands for a missing one, so colour is not the only sign. banki picks no rating.
+ */
+export function Compared({ result }: { result: Comparison }) {
   return (
     <div className="bk-compared" aria-hidden="true">
       {result.right ? (
-        <p><span className="bk-compared-label">✓ Right</span><span className="bk-compared-text">{answer}</span></p>
+        <p className="bk-compared-label">✓ Right</p>
       ) : (
-        <>
-          <p><span className="bk-compared-label">You typed</span><span className="bk-compared-text"><Marked letters={result.typed} as="del" /></span></p>
-          <p><span className="bk-compared-label">Answer</span><span className="bk-compared-text"><Marked letters={result.expected} as="ins" /></span></p>
-        </>
+        <p className="bk-compared-text" data-uicheck-user>
+          {result.line.map((mark, i) =>
+            mark.kind === "right" ? <span key={i}>{mark.text}</span> : mark.kind === "wrong" ? <del key={i}>{mark.text}</del> : <ins key={i}>{mark.text}</ins>,
+          )}
+        </p>
       )}
     </div>
   );
 }
-
