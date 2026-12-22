@@ -99,7 +99,7 @@ export const doneLine = (cards: number, ms: number) => `${plural(cards, "card")}
 export const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
 /** The toast after Undo: `Undid Good on huske`. */
-export const undoneText = (rating: Rating, front: string) => `Undid ${RATING_LABEL[rating]} on ${front}`;
+export const undoneText = (rating: Rating, front: string) => `Undid ${RATING_LABEL[rating]} on ${front}${/[.!?…]$/.test(front) ? "" : "."}`;
 
 /** The name of a backup file, from the local date: `banki-backup-2026-12-18.banki`. */
 export function backupFileName(now: number): string {

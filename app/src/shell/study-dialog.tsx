@@ -50,7 +50,7 @@ export function StudyDialog({ deck, onSave, onClose }: { deck: DeckNode; onSave:
         {lists && <Language label="Read the front in" value={options.speakFront} onChange={(speakFront) => set({ speakFront })} />}
         {lists && <Language label="Read the back in" value={options.speakBack} onChange={(speakBack) => set({ speakBack })} />}
         <p className="bk-study-note">{voices.length > 0 ? "Only voices on this device, so card text stays here." : "No voice here works offline. Sounds in cards still play."}</p>
-        <Switch isSelected={options.speakAuto} onChange={(speakAuto) => set({ speakAuto })}>Play sound by itself</Switch>
+        <Switch isSelected={options.speakAuto} onChange={(speakAuto) => set({ speakAuto })}>Play sound automatically</Switch>
         <div className="bk-dialog-actions">
           <Button variant="secondary" onPress={onClose}>Cancel</Button>
           <Button type="submit">Save</Button>

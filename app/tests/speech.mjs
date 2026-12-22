@@ -76,7 +76,7 @@ export async function speechSteps({ browser, base, step }) {
     await load('', 'deck');
     await click('[aria-label="Deck menu"]');
     await click('[role=menuitem]', 'read aloud');
-    await click('[role=dialog] .switch', 'by itself');
+    await click('[role=dialog] .switch', 'automatically');
     await click('[role=dialog] button', 'Save');
     await until('the dialog closes', () => !document.querySelector('[role=dialog]'));
   };
@@ -165,7 +165,7 @@ export async function speechSteps({ browser, base, step }) {
   await speaks('book');
   await sleep(500);
   assert.deepEqual((await said()).slice(1), ['Nora: bok', 'Ava: book']);
-  step('by itself: each side once, and a sound file in place of the voice');
+  step('automatically: each side once, and a sound file in place of the voice');
 
   for (const voices of ['remote', 'none']) {
     await load(voices);

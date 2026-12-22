@@ -9,3 +9,4 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button { font: inherit; color: inherit; }
+::placeholder { color: var(--text-muted); opacity: 1; }

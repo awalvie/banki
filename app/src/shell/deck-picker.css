@@ -5,9 +5,10 @@
 .bk-decks .bk-item { gap: var(--space-3); min-width: 0; flex: none; }
 .bk-pick-sheet { min-width: 0; }
 .bk-pick-search input {
-  width: 100%; height: var(--control-h); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--bg-sunk); color: var(--text);
+  width: 100%; height: var(--control-h); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--bg); color: var(--text);
   font: var(--text-md) var(--font-ui); outline: none;
 }
+:root[data-theme="dark"] .bk-pick-search input { background: var(--bg-sunk); }
 .bk-pick-search input:focus { box-shadow: inset 0 0 0 2px var(--focus); }
 .bk-pick-search input::-webkit-search-cancel-button { display: none; }
 .bk-pick-pop { display: flex; flex-direction: column; gap: var(--space-2); }

@@ -92,7 +92,7 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     const to = !allPaused;
     return act(async (cards) => {
       const changed = await change((e) => e.setPaused(cards, to));
-      return { text: `${cardCount(changed.length)} ${to ? "paused" : "unpaused"}`, undo: () => change((e) => e.setPaused(changed, !to)) };
+      return { text: `${cardCount(changed.length)} ${to ? "paused" : "unpaused"}.`, undo: () => change((e) => e.setPaused(changed, !to)) };
     }, `banki couldn't ${to ? "pause" : "unpause"} the cards.`, `banki couldn't ${to ? "unpause" : "pause"} the cards.`);
   };
 
@@ -113,7 +113,7 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
   const remove = () =>
     act(async (cards) => {
       const gone = await change((e) => e.deleteCards(cards));
-      return { text: `${cardCount(gone.count)} deleted`, undo: () => change(() => gone.undo()) };
+      return { text: `${cardCount(gone.count)} deleted.`, undo: () => change(() => gone.undo()) };
     }, "banki couldn't delete the cards.", "banki couldn't bring the cards back.");
 
   const replace = (replacement: Replacement) =>
@@ -155,12 +155,12 @@ export function SelectionBar({ selection, total, onMove, onTags }: { selection: 
         {ids.size < total && <RACButton className="bk-textaction" onPress={() => void selection.selectAll()}>Select all {formatCount(total)}</RACButton>}
       </div>
       <div className="bk-selbar-actions">
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.star()}>{allStarred ? "Unstar" : "Star"}</Button>
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={onTags}>Tags</Button>
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={onMove}>Move</Button>
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.pause()}>{allPaused ? "Unpause" : "Pause"}</Button>
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.remove()}>Delete</Button>
-        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => setReplacing(true)}>Replace</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.star()}>{allStarred ? "Unstar" : "Star"}</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={onTags}>Tags</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={onMove}>Move</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.pause()}>{allPaused ? "Unpause" : "Pause"}</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => setReplacing(true)}>Replace</Button>
+        <Button className="bk-delete" size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.remove()}>Delete</Button>
       </div>
       {replacing && <ReplaceSheet ids={[...ids]} onClose={() => setReplacing(false)} onReplace={(r) => { setReplacing(false); void selection.replace(r); }} />}
     </div>

@@ -89,7 +89,8 @@ describe("doneLine", () => {
 
 describe("undoneText", () => {
   it("names the rating and the card", () => {
-    expect(undoneText("good", "huske")).toBe("Undid Good on huske");
+    expect(undoneText("good", "huske")).toBe("Undid Good on huske.");
+    expect(undoneText("good", "Hva?")).toBe("Undid Good on Hva?");
   });
 });
 

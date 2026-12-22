@@ -32,8 +32,6 @@
 
 .bk-search input { flex: 1; align-self: stretch; min-width: 0; border: 0; background: none; outline: none; font: inherit; color: var(--text); }
 
-.bk-search input::placeholder { color: var(--text-muted); }
-
 .bk-search input::-webkit-search-cancel-button { display: none; }
 
 .bk-search-clear {
@@ -60,14 +58,19 @@
 
 .bk-table th:nth-child(4) { width: 18%; }
 
-/* The checkbox column hangs into the gutter, so the text stays near the title's left edge. */
-.bk-table { margin-left: calc(-1 * var(--space-4)); width: calc(100% + var(--space-4)); }
+/* The checkbox column hangs into the gutter, so the text stands on the title's left edge. */
+.bk-table { --hang: var(--space-8); margin-left: calc(-1 * var(--hang)); width: calc(100% + var(--hang)); }
 
-.bk-table th.bk-th-check { width: var(--space-8); padding: 0; }
+/* With room beside the column, more air between the box and the text. */
+@media (min-width: 1140px) { .bk-table { --hang: calc(var(--space-8) + var(--space-2)); } }
+
+.bk-table th.bk-th-check { width: var(--hang); padding: 0; }
 
 .bk-td.bk-td-check { padding: 0; }
 
-.bk-td.bk-td-check + .bk-td, .bk-table th.bk-th-check + th { padding-left: var(--space-2); }
+.bk-td.bk-td-check + .bk-td, .bk-table th.bk-th-check + th { padding-left: 0; }
+
+.bk-td-check .bk-check, .bk-th-check .bk-check { justify-items: end; padding-right: calc(var(--hang) - var(--space-8) + var(--space-1)); }
 
 .bk-tr { cursor: pointer; outline: none; }
 
@@ -81,7 +84,7 @@
 
 .bk-tr[data-focus-visible] .bk-td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
 
-.bk-count { margin: 0; padding-left: var(--space-4); color: var(--text-muted-strong); font-size: var(--text-xs); }
+.bk-count { margin: 0; color: var(--text-muted-strong); font-size: var(--text-xs); }
 
 .bk-cardlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 
@@ -146,16 +149,21 @@
 
 .bk-selbar-count .bk-textaction { font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 4px; }
 
-.bk-selbar-actions { display: flex; gap: var(--space-3); }
+.bk-selbar-actions { display: flex; gap: var(--space-3); --control: var(--bg-sunk); }
+
+:root[data-theme="dark"] .bk-selbar-actions { --control: transparent; }
+
+.bk-selbar-actions .bk-delete { color: var(--danger-text); }
 
 .bk-err { color: var(--danger-text); font-size: var(--text-sm); }
 
 /* A formatted side as the card shows it: small and quiet, like a read-only side. */
-.bk-shows { padding: var(--space-3) var(--space-4); gap: 0; font-size: var(--text-sm); overflow-wrap: anywhere; overflow-x: auto; }
+.bk-shows { grid-template-columns: minmax(0, 1fr); padding: var(--space-3) var(--space-4); gap: 0; font-size: var(--text-sm); overflow-wrap: break-word; }
 .bk-shows .bk-ro-back > div { margin: 0; }
 
 .bk-shows img { max-width: 100%; max-height: calc(var(--space-12) * 2); border-radius: var(--radius-sm); }
-.bk-shows table { border-collapse: collapse; }
+/* A table that is too wide scrolls, and no word in it is cut. */
+.bk-shows table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
 .bk-shows :is(th, td) { padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; }
 .bk-shows :is(ul, ol) { margin: 0; padding-left: var(--space-6); }
 .bk-shows pre { margin: 0; white-space: pre-wrap; }
@@ -251,6 +259,11 @@
   .bk-selbar-actions > * { flex: 1 1 28%; min-width: max-content; }
 
   .bk-these { flex: 1 0 auto; display: grid; }
+
+  /* Tighter, so that the usual chips fit one row. */
+  .bk-filters { gap: var(--space-2); }
+
+  .bk-chip { padding: 0 var(--space-3); }
 }
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */

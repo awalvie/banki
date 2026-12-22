@@ -172,7 +172,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   const unpauseAll = async () => {
     try {
       const ids = await change((e) => e.unpauseAll(id));
-      toast(`${cardCount(ids.length)} unpaused`, {
+      toast(`${cardCount(ids.length)} unpaused.`, {
         action: {
           label: "Undo",
           onClick: () => void change((e) => e.setPaused(ids, true)).catch((e) => {

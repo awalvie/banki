@@ -67,7 +67,7 @@ function usePause(card: Card | undefined, after: () => void, onRestored?: () => 
     setBusy(true);
     try {
       await set(to);
-      toast(to ? "Card paused" : "Card unpaused", { label: "Undo", onPress: () => void set(!to).then(() => !to || onRestored?.()).catch(failed(!to)) });
+      toast(to ? "Card paused." : "Card unpaused.", { label: "Undo", onPress: () => void set(!to).then(() => !to || onRestored?.()).catch(failed(!to)) });
       after();
     } catch (e) {
       failed(to)(e);
@@ -144,7 +144,7 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
       setBusy(false);
       return;
     }
-    toast("Card saved");
+    toast("Card saved.");
     setBusy(false);
     if (another && !card) {
       setTexts({ front: "", back: "" });
@@ -161,7 +161,7 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
     try {
       const deleted = await change((e) => e.deleteCard(card.id));
       onClose();
-      toast("Card deleted", {
+      toast("Card deleted.", {
         label: "Undo",
         onPress: () =>
           void change(() => deleted.undo())

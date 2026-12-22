@@ -347,7 +347,7 @@ try {
   await press('ArrowDown');
   await until('the first card row has focus', () => document.activeElement === document.querySelector('.bk-table tbody [role=row]'));
   await press('f');
-  await sees('Card starred');
+  await sees('Card starred.');
   await sees('Starred · 1');
   await tabTo('Starred · 1');
   await press('Enter');
@@ -359,7 +359,7 @@ try {
   const starred = () => page.$eval('.bk-star', (e) => e.getAttribute('aria-pressed'));
   assert.equal(await starred(), 'true');
   await press('f');
-  await sees('Star removed');
+  await sees('Star removed.');
   assert.equal(await starred(), 'false');
   await press('f');
   await until('the star is back', () => document.querySelector('.bk-star')?.getAttribute('aria-pressed') === 'true');
@@ -389,7 +389,7 @@ try {
   await sees('2 cards added');
   await focusOn('Study now');
   await press('z');
-  await sees('List taken back');
+  await sees('List taken back.');
   await sees('Add 2 cards');
   await tabTo('Add 2 cards');
   await press('Enter');

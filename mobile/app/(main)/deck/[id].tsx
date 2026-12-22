@@ -65,7 +65,7 @@ export default function Deck() {
   const unpauseAll = async () => {
     try {
       const ids = await change((e) => e.unpauseAll(deckId));
-      toast(`${cardCount(ids.length)} unpaused`, {
+      toast(`${cardCount(ids.length)} unpaused.`, {
         label: "Undo",
         onPress: () =>
           void change((e) => e.setPaused(ids, true)).catch((e) => {

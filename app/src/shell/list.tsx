@@ -152,7 +152,7 @@ export function ListScreen() {
     if (back) {
       setDraft(done.draft);
       setDone(null);
-      toast(back.kept === 0 ? "List taken back" : back.kept === 1 ? "List taken back. 1 card you studied or changed stays." : `List taken back. ${formatCount(back.kept)} cards you studied or changed stay.`);
+      toast(back.kept === 0 ? "List taken back." : back.kept === 1 ? "List taken back. 1 card you studied or changed stays." : `List taken back. ${formatCount(back.kept)} cards you studied or changed stay.`);
     }
     setBusy(false);
   };

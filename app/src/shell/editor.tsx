@@ -101,7 +101,7 @@ export function usePause(card: Card | undefined, after: () => void) {
     setBusy(true);
     try {
       await set(to);
-      toast(to ? "Card paused" : "Card unpaused", { action: { label: "Undo", onClick: () => void set(!to).catch(failed(!to)) } });
+      toast(to ? "Card paused." : "Card unpaused.", { action: { label: "Undo", onClick: () => void set(!to).catch(failed(!to)) } });
       after();
     } catch (e) {
       failed(to)(e);
@@ -143,7 +143,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
       const saved = await change((e) => e.editCard(card.id, { tags: parseTags(tags) }));
       setSavedTags(saved.tags.join(" "));
       setTags(saved.tags.join(" "));
-      toast("Card saved");
+      toast("Card saved.");
     } catch (e) {
       console.error(e);
       toast.error(failedLine(e, "banki couldn't save the card."));
@@ -347,7 +347,7 @@ function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (st
           }),
         },
       });
-    } else toast("Card saved");
+    } else toast("Card saved.");
     setBusy(false);
     if (another && !card) {
       setFront("");

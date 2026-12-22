@@ -474,7 +474,7 @@ function pencilSteps() {
   /** The button of the toast. The header has an Undo too, with no text on it. */
   const toastUndo = () => tapAt(nodes().find((n) => n.text === "Undo"));
   inSheet("Pause card");
-  waitFor("Card paused");
+  waitFor("Card paused.");
   screencap(join(shots, "review-paused-toast.png"));
   toastUndo();
   waitFor("kanskje");
@@ -482,7 +482,7 @@ function pencilSteps() {
     waitFor("Show answer");
     sleep(1000);
     inSheet("Delete card");
-    waitFor("Card deleted");
+    waitFor("Card deleted.");
     sleep(500);
   }
   waitFor(/is done for today\.$/);
@@ -527,7 +527,7 @@ function cardsAndDecks() {
   shot("editor-typed-keyboard");
   // The keyboard is up: a press on a covered button would not arrive.
   tap("Save and add another");
-  waitFor("Card saved");
+  waitFor("Card saved.");
   screencap(join(shots, "card-saved-toast.png"));
   if (find(/^Write something/)) throw new Error("The next card must not start with an error.");
   fill("Front", "kanskje");
@@ -574,13 +574,13 @@ function cardsAndDecks() {
   gone(row("kanskje"));
   shot("list-paused-filter");
   tap("Unpause 1 card");
-  waitFor("1 card unpaused");
+  waitFor("1 card unpaused.");
   waitFor(row("kanskje"));
   gone(/^Paused · /);
 
   tap(row("huske"));
   tap("Delete card");
-  waitFor("Card deleted");
+  waitFor("Card deleted.");
   screencap(join(shots, "card-deleted-toast.png"));
   tap("Undo");
   waitFor(row("huske"));

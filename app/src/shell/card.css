@@ -15,10 +15,10 @@
 .bk-face.bk-tall { justify-content: flex-start; }
 .bk-tall > .bk-reserve { display: none; }
 @keyframes bk-enter { from { opacity: 0; transform: translateX(var(--space-6)); } }
-.bk-word { font-family: var(--font-display); font-weight: 800; font-size: var(--text-word); line-height: 1; letter-spacing: -0.015em; text-align: center; overflow-wrap: anywhere; }
+.bk-word { font-family: var(--font-display); font-weight: 800; font-size: var(--text-word); line-height: 1; letter-spacing: -0.015em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
 .bk-cloze { font-size: var(--text-cloze); line-height: 1.25; letter-spacing: 0; }
 .bk-cloze .cloze-extra { margin-top: var(--space-4); font: 400 var(--text-lg) / var(--leading) var(--font-ui); color: var(--text-muted); }
-.bk-word.bk-size-line:not(.bk-cloze, .bk-nope) { font-size: var(--text-line); line-height: var(--leading-tight); text-wrap: balance; }
+.bk-word.bk-size-line:not(.bk-cloze, .bk-nope) { font-size: var(--text-line); line-height: var(--leading-tight); }
 /* A short line under a card, and in other places of the web. */
 .bk-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .bk-nope { font-size: var(--text-2xl); line-height: var(--leading-tight); }
