@@ -17,7 +17,7 @@
 
 ## What it does
 
-- Imports Anki decks (`.apkg`, `.colpkg`) with media and review history
+- Imports Anki decks (`.apkg`, `.colpkg`) with media and review history, and can undo it
 - Makes a deck from a pasted list, a CSV or a text export
 - Reviews with FSRS
 - Type the answer, and read cards aloud with a voice of your device (web)
@@ -25,6 +25,8 @@
 - Shows what is coming and how well you remember
 - Adds and edits basic cards, one way or back to front too
 - Makes and edits fill-the-blank (cloze) cards, as Anki's Cloze type (web)
+- Maths and chemistry formulas
+- History of a card, and starting it again
 - Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
 - Sound and video: play and pause, slower speed, record or add sound (web)
