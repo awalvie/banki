@@ -36,7 +36,7 @@ Check every screen and state against this list, phone and desktop, before the ow
 | `--bg-sunk` | sand `#F1E4CC` | `#0F1A22` | panels behind |
 | `--surface` | cream `#FFFCF5` | `#1D303C` | the card face |
 | `--text` | ink `#15323A` | `#F3EADA` | text |
-| `--text-muted` | `#55696C` | `#9FB0B5` | answers, meta |
+| `--text-muted` | `#4a5e61` | `#9FB0B5` | answers, meta |
 | `--accent` | fjord `#1B6F70` | `#E9B04F` | one main action ("Good") |
 | `--progress` | sun `#F6B93B` | `#E9B04F` | sun, bars, the wavy rule |
 | `--danger` | cabin `#D9532F` | | errors only |

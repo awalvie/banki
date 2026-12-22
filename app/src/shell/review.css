@@ -53,8 +53,6 @@
 .bk-done-body .bk-h1 { font-size: var(--text-3xl); }
 .bk-done-body .bk-sub { margin: 0; font-size: var(--text-lg); }
 .bk-done-body .bk-h1 + .bk-sub { margin-top: var(--space-2); }
-.bk-nudge { margin-top: var(--space-4); border: 0; padding: 0; background: none; cursor: pointer; outline: none; color: var(--accent); font: 700 var(--text-md) / 1.3 var(--font-display); text-decoration: underline; text-underline-offset: 4px; text-align: center; }
-.bk-nudge[data-focus-visible] { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /*
  * Wide windows: the card face grows with its content, up to the room the window has.

@@ -8,7 +8,7 @@ import { firstToStudy, takeStudied } from "./deck-focus";
 import { NameDialog } from "./dialogs";
 import { useEngine } from "./engine-context";
 import { useFocusedDeck } from "./focused-deck";
-import { IconChevron, IconInfo, IconPlay } from "./icons";
+import { IconChevron, IconInfo, IconPlay, IconPlus } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { NO_TYPE_AHEAD, TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
@@ -114,7 +114,7 @@ export function Decks() {
               {decks.map((d) => <DeckRow key={d.id} deck={d} tree={tree} onStudy={(id) => void study(id)} />)}
             </Tree>
             <RACButton className="bk-new-row" onPress={() => setNaming(true)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></svg>
+              <IconPlus />
               New deck
             </RACButton>
           </>

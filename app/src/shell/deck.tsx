@@ -13,7 +13,7 @@ import { MoveSheet } from "./deck-picker";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
-import { IconStar } from "./icons";
+import { IconStar, IconBack, IconClose, IconSearch } from "./icons";
 import { useStar } from "./star";
 import { TagsSheet } from "./tags-sheet";
 import { cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText, rowBack, rowFront } from "./format";
@@ -263,7 +263,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     <>
       <Band cover={deck.cover}>
         <a className="bk-back" href={href({ name: "decks" })}>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+          <IconBack />
           Decks
         </a>
         <div className="bk-band-menu"><DeckMenu deck={deck} onDeleted={() => go({ name: "decks" })} /></div>
@@ -287,14 +287,14 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
               ) : (
               <>
                 <SearchField className="bk-search" value={query} onChange={setQuery} aria-label="Search cards">
-                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                  <IconSearch />
                   <Input ref={search} placeholder="Search cards" onKeyDown={(e) => {
                     if (e.key !== "ArrowDown") return;
                     e.preventDefault();
                     firstRow()?.focus();
                   }} />
                   <RACButton className="bk-search-clear" aria-label="Clear search">
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+                    <IconClose />
                   </RACButton>
                 </SearchField>
                 <Button size="sm" variant="secondary" onPress={add}>Add card</Button>

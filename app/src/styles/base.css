@@ -10,3 +10,27 @@ body {
 }
 button { font: inherit; color: inherit; }
 ::placeholder { color: var(--text-muted); opacity: 1; }
+
+/* The focus ring of a control. One that needs another colour or offset has its own rule. */
+.bk-icon[data-focus-visible],
+.bk-node[data-focus-visible] .bk-row,
+.bk-row-name:focus-visible,
+.bk-pick[data-focus-visible],
+.bk-back:focus-visible,
+.bk-cardrow[data-focus-visible],
+.bk-check[data-focus-visible] .bk-check-box,
+.bk-textaction[data-focus-visible],
+.bk-chip[data-focus-visible],
+.bk-pic-remove[data-focus-visible] span,
+.bk-decks-scroll:focus-visible,
+.bk-choice[data-focus-visible],
+.bk-same a:focus-visible,
+.bk-skipped summary:focus-visible,
+.bk-how summary:focus-visible, .bk-quietlink:focus-visible,
+.bk-sheet-table [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-row-name:focus-visible,
+.bk-back:focus-visible,
+.bk-decks-scroll:focus-visible,
+.bk-same a:focus-visible,
+.bk-skipped summary:focus-visible,
+.bk-how summary:focus-visible, .bk-quietlink:focus-visible { border-radius: var(--radius-sm); }

@@ -4,8 +4,6 @@
   color: var(--text); text-decoration: none; font: 700 var(--text-sm) / 1 var(--font-display); outline: none;
 }
 
-.bk-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-
 .bk-back + .bk-deck-title { margin-top: var(--space-4); }
 
 .bk-deck-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
@@ -45,7 +43,11 @@
 
 .bk-search[data-empty] .bk-search-clear { display: none; }
 
-.bk-table { width: 100%; border-collapse: collapse; table-layout: fixed; outline: none; }
+/* The checkbox column hangs into the gutter, so the text stands on the title's left edge. */
+.bk-table { --hang: var(--space-8); width: calc(100% + var(--hang)); margin-left: calc(-1 * var(--hang)); border-collapse: collapse; table-layout: fixed; outline: none; }
+
+/* With room beside the column, more air between the box and the text. */
+@media (min-width: 1140px) { .bk-table { --hang: calc(var(--space-8) + var(--space-2)); } }
 
 .bk-table th {
   text-align: left; padding: var(--space-3) var(--space-4); color: var(--text-muted-strong);
@@ -57,12 +59,6 @@
 .bk-table th:nth-child(2) { width: 32%; }
 
 .bk-table th:nth-child(4) { width: 18%; }
-
-/* The checkbox column hangs into the gutter, so the text stands on the title's left edge. */
-.bk-table { --hang: var(--space-8); margin-left: calc(-1 * var(--hang)); width: calc(100% + var(--hang)); }
-
-/* With room beside the column, more air between the box and the text. */
-@media (min-width: 1140px) { .bk-table { --hang: calc(var(--space-8) + var(--space-2)); } }
 
 .bk-table th.bk-th-check { width: var(--hang); padding: 0; }
 
@@ -89,11 +85,10 @@
 .bk-cardlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 
 .bk-cardrow {
+  position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-1) var(--space-3); cursor: pointer; outline: none;
   padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg-sunk); min-height: var(--control-h-sm);
 }
-
-.bk-cardrow[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .bk-cr-front, .bk-cr-back { overflow-wrap: anywhere; }
 .bk-cr-front { font: 700 var(--text-lg) / 1.2 var(--font-display); }
@@ -116,15 +111,11 @@
 
 .bk-check-some { width: var(--space-3); height: 2px; background: currentColor; }
 
-.bk-check[data-focus-visible] .bk-check-box { outline: 2px solid var(--focus); outline-offset: 2px; }
-
 .bk-table .bk-check { opacity: 0; }
 
 .bk-table.is-selecting .bk-check, .bk-table th:hover .bk-check, .bk-tr[data-hovered] .bk-check, .bk-tr[data-focus-visible] .bk-check, .bk-check[data-focus-visible] { opacity: 1; }
 
 /* On a card row the box sits on the corner, so nothing moves when it shows. */
-.bk-cardrow { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-
 .bk-cardrow .bk-check { position: absolute; right: calc(-1 * var(--space-2)); top: calc(-1 * var(--space-2)); width: var(--space-8); min-height: var(--space-8); opacity: 0; }
 
 .bk-cardrow[data-hovered] .bk-check, .bk-cardrow[data-selected] .bk-check, .bk-cardrow .bk-check[data-focus-visible] { opacity: 1; }
@@ -154,8 +145,6 @@
 :root[data-theme="dark"] .bk-selbar-actions { --control: transparent; }
 
 .bk-selbar-actions .bk-delete { color: var(--danger-text); }
-
-.bk-err { color: var(--danger-text); font-size: var(--text-sm); }
 
 /* A formatted side as the card shows it: small and quiet, like a read-only side. */
 .bk-shows { grid-template-columns: minmax(0, 1fr); padding: var(--space-3) var(--space-4); gap: 0; font-size: var(--text-sm); overflow-wrap: break-word; }
@@ -194,8 +183,6 @@
 
 .bk-textaction[data-hovered] { text-decoration: underline; text-underline-offset: 4px; }
 
-.bk-textaction[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
-
 .bk-textaction[data-disabled] { opacity: 0.45; cursor: default; }
 
 /* Under the search row: the Paused chip and, when it is on, Unpause all. */
@@ -207,8 +194,6 @@
 }
 
 .bk-chip[data-selected] { background: var(--text); color: var(--bg); }
-
-.bk-chip[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .bk-chip-tag { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; }
 
@@ -251,9 +236,7 @@
 
   .bk-selbar-count .bk-textaction { margin-left: auto; }
 
-  .bk-selbar-actions { flex: 1 0 100%; }
-
-  .bk-selbar-actions { flex-wrap: wrap; }
+  .bk-selbar-actions { flex: 1 0 100%; flex-wrap: wrap; }
 
   /* Six buttons: two rows. With large text, fewer in a row, so that no word touches its edge. */
   .bk-selbar-actions > * { flex: 1 1 28%; min-width: max-content; }
@@ -267,14 +250,11 @@
 }
 
 /* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */
-.bk-pop.is-select { width: var(--trigger-width); overflow: auto; }
 /* A phone sheet turns pointer events off on the page. A list that opens over it is not in the sheet, so it turns them on. */
-.bk-pop.is-select { pointer-events: auto; }
+.bk-pop.is-select { width: var(--trigger-width); overflow: auto; pointer-events: auto; }
 
 /* The card editor: a field with its picture button in the corner, and its pictures under it. */
 .bk-side { display: grid; gap: var(--space-2); }
-
-.bk-side .bk-err { margin: 0; }
 
 .bk-input { position: relative; display: grid; }
 
@@ -297,8 +277,6 @@
 }
 
 .bk-pic-remove span { display: grid; place-items: center; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-
-.bk-pic-remove[data-focus-visible] span { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The one checkbox with its words, not in a table. */
 .bk-check.bk-check-line { display: flex; justify-content: flex-start; gap: var(--space-3); width: fit-content; min-height: var(--hit-min); }

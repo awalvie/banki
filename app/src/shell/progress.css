@@ -5,8 +5,6 @@
 
 .bk-prog-line { margin: 0; }
 
-.bk-prog-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
-
 .bk-prog-sub { margin: var(--space-3) 0 0; font: 700 var(--text-md) / var(--leading-tight) var(--font-display); }
 
 .bk-band-in .bk-back + .bk-h1 { margin-top: var(--space-4); }

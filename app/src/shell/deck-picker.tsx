@@ -7,6 +7,7 @@ import { DeckPath } from "./deck-path";
 import { pathLabel } from "./format";
 import { Sheet } from "./Sheet";
 import "./deck-picker.css";
+import { IconCaret } from "./icons";
 
 /** With more decks than this, the list has a search field. */
 const SEARCH_FROM = 8;
@@ -61,7 +62,7 @@ export function DeckSelect({ decks, value, onChange, isDisabled }: { decks: Flat
       <Label className="bk-label">Deck</Label>
       <RACButton className="bk-select">
         <SelectValue />
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+        <IconCaret />
       </RACButton>
       <Popover className="bk-pop is-select bk-pick-pop">
         <DeckChoices decks={decks} />

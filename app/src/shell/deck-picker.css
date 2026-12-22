@@ -1,7 +1,6 @@
 /* The list of decks in a sheet and under the "Deck" field. It scrolls; the search field above it stays. */
 .bk-decks, .bk-decks-scroll { max-height: min(340px, 45dvh); overflow: auto; }
 .bk-decks-scroll .bk-decks { max-height: none; overflow: visible; }
-.bk-decks-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .bk-decks .bk-item { gap: var(--space-3); min-width: 0; flex: none; }
 .bk-pick-sheet { min-width: 0; }
 .bk-pick-search input {

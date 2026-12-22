@@ -97,7 +97,7 @@ export function RestoreError({ error }: { error: RestoreFailure | null }) {
   return error && (
     <div role="alert">
       <p className="bk-err">{error.title}</p>
-      {error.line && <p className="bk-err-line">{error.line}</p>}
+      {error.line && <p className="bk-note">{error.line}</p>}
     </div>
   );
 }

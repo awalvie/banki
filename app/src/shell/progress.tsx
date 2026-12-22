@@ -12,6 +12,7 @@ import { Bars } from "./progress-chart";
 import { comingLine, dayName, recallPercent, reviewCount, STAGE_LABEL, timeText } from "./progress-words";
 import { go, href, replace } from "./route";
 import "./progress.css";
+import { IconBack, IconCaret } from "./icons";
 
 export const PROGRESS_KEYS = defineKeys("Progress", [["Escape", ["Esc", "Back"]]], [["← / →", "Move along a chart"]]);
 
@@ -53,7 +54,7 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
             label="Cards due, by day" unit="Cards" start={0} from="Today" to={dayName(coming.at(-1)!.day)}
             bars={coming.map((d, i) => ({ value: d.cards, name: i === 0 ? "Today" : dayName(d.day), text: cardCount(d.cards) }))}
           />
-          <p className="bk-prog-note">Today holds the overdue cards. New cards are not counted.</p>
+          <p className="bk-note">Today holds the overdue cards. New cards are not counted.</p>
         </>
       )}
     </Block>
@@ -139,7 +140,7 @@ export function ProgressScreen({ id }: { id?: number }) {
       <Band cover={deck?.cover ?? "mist"}>
         {deck && (
           <a className="bk-back" href={href({ name: "deck", id: deck.id })}>
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+            <IconBack />
             Deck
           </a>
         )}
@@ -148,7 +149,7 @@ export function ProgressScreen({ id }: { id?: number }) {
           <div className="bk-scope">
             <RACButton className="bk-select" aria-label={`Deck: ${deck ? pathLabel(deck.path) : ALL}`} aria-haspopup="dialog" onPress={() => setPicking(true)}>
               {deck ? <span data-uicheck-user>{deck.emoji} {pathLabel(deck.path)}</span> : <span>{ALL}</span>}
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+              <IconCaret />
             </RACButton>
           </div>
         )}

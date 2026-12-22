@@ -40,8 +40,6 @@
 
 .bk-skipped[open] summary::before { content: "▾"; }
 
-.bk-skipped summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-
 .bk-skipped li { display: flex; gap: var(--space-4); padding: var(--space-1) 0; }
 
 .bk-skipped li span { flex: none; }

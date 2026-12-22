@@ -18,6 +18,7 @@ import { useWrite } from "./use-write";
 import "./deck.css";
 import "./import.css";
 import "./list.css";
+import { IconBack, IconCaret } from "./icons";
 
 export const LIST_KEYS = defineKeys(
   "Paste a list",
@@ -169,7 +170,7 @@ export function ListScreen() {
     <>
       <Band cover="mist">
         <a className="bk-back" href={href({ name: "import" })}>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+          <IconBack />
           Import
         </a>
         <h1 className="bk-h1 bk-list-title">Paste a list</h1>
@@ -202,7 +203,7 @@ export function ListScreen() {
               <Label className="bk-label">Deck</Label>
               <RACButton className="bk-select">
                 <SelectValue />
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+                <IconCaret />
               </RACButton>
               <Popover className="bk-pop is-select">
                 <ListBox className="bk-menu">

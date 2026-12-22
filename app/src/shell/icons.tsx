@@ -29,3 +29,13 @@ export const IconCheck = () => <Icon><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>;
 export const IconPicture = () => <Icon><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="9.5" r="1.5" /><path d="M20 16l-5-5-9 9" /></Icon>;
 export const IconSound = () => <Icon><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></Icon>;
 export const IconSpeak = () => <Icon><path d="M4 5h16v11h-9l-5 4v-4H4z" /><path d="M9 9v3M12 8v5M15 9v3" /></Icon>;
+/** The small signs, beside text. */
+const Small = ({ children, size = 16, box = 16 }: { children: ReactNode; size?: number; box?: number }) => (
+  <svg viewBox={`0 0 ${box} ${box}`} width={size} height={size} aria-hidden="true">{children}</svg>
+);
+const line = { stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
+export const IconBack = () => <Small><path d="M10 3L5 8l5 5" {...line} /></Small>;
+export const IconCaret = () => <Small><path d="M4 6l4 4 4-4" {...line} /></Small>;
+export const IconSearch = () => <Small size={18} box={20}><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></Small>;
+export const IconNote = () => <Small size={18} box={20}><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" fill="none" /><path d="M10 9v5M10 6.2v.1" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></Small>;
+export const IconPlus = () => <Small size={18} box={24}><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></Small>;

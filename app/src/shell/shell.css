@@ -72,9 +72,8 @@
 
 .bk-icon[data-hovered], .bk-icon[data-pressed] { background: var(--control-hover); }
 
-.bk-icon[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-.bk-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+/* One indent per level, on every size. Sub-decks sit closer to their parent, on a lighter fill, so a parent and its children read as one group. */
+.bk-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); --tree-indent: var(--space-6); }
 
 .bk-row {
   position: relative; cursor: pointer; outline: none;
@@ -85,9 +84,6 @@
 }
 
 :root[data-theme="dark"] .bk-row { --control: transparent; --control-hover: var(--bg); }
-
-/* One indent per level, on every size. Sub-decks sit closer to their parent, on a lighter fill, so a parent and its children read as one group. */
-.bk-rows { --tree-indent: var(--space-6); }
 
 .bk-node { outline: none; margin-left: calc((var(--tree-item-level) - 1) * var(--tree-indent)); }
 
@@ -100,8 +96,6 @@
 .bk-subs { display: none; }
 
 .bk-node:not([data-expanded]) .bk-subs { display: inline; }
-
-.bk-node[data-focus-visible] .bk-row { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .bk-chevron { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--control); color: var(--text-muted-strong); cursor: pointer; outline: none; }
 
@@ -122,19 +116,14 @@
 /* The name link covers the whole row, so the row is one big hit area. The buttons sit above it. */
 .bk-row-name::after { content: ""; position: absolute; inset: 0; }
 
-.bk-row-actions { position: relative; z-index: 1; }
+.bk-row-actions { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
 .bk-row-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.bk-row-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-
-.bk-row-counts { color: var(--text-muted); font-size: var(--text-sm); }
 /* "Nothing due · 6 new": a dot between counts, so they never read as one phrase. */
 .bk-row-counts > * + *::before { content: "·"; margin-right: var(--space-3); color: var(--text-muted); font-weight: 400; }
 
 .bk-study-icon { display: none; }
-
-.bk-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
 /* Left-aligned, on the same edge as the page title above it. */
 .bk-empty { display: grid; justify-items: start; gap: var(--space-3); text-align: left; padding: 0; }
@@ -142,9 +131,6 @@
 .bk-empty .bk-sub { margin: 0; }
 
 .bk-empty .bk-actions { margin-top: var(--space-3); }
-
-@media (max-width: 899px) {
-}
 
 .bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -165,13 +151,8 @@
 
 :root[data-theme="dark"] .bk-dialog-actions { --control: transparent; }
 
-.bk-backup-art { position: relative; width: 100%; height: 80px; border-radius: var(--radius-md); overflow: hidden; background: var(--n-sky); }
-
-.bk-backup-art .strip-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-.bk-err, .bk-err-line { margin: 0; }
-
-.bk-err-line { color: var(--text-muted); font-size: var(--text-sm); }
+/* A failed restore, and a field that is empty. */
+.bk-err { margin: 0; color: var(--danger-text); font-size: var(--text-sm); }
 
 .bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
 
@@ -308,8 +289,6 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-study-icon { display: grid; }
 
-.bk-row-counts { column-gap: var(--space-2); }
-
 .bk-keys { columns: 1; }
 
 .bk-actions { flex-direction: column; }
@@ -351,7 +330,7 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-nav-main, .bk-nav-foot { display: grid; gap: var(--space-1); }
 
-.bk-nav-foot { margin-top: auto; }
+.bk-nav-foot { margin-top: auto; padding-bottom: var(--space-4); }
 
 .bk-nav-item {
   position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-sm); padding: 0 var(--space-3);
@@ -369,8 +348,6 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-nav-item[data-focus-visible], a.bk-nav-item:focus-visible { outline: 2px solid var(--side-focus); outline-offset: -3px; }
 
-.bk-nav-foot { padding-bottom: var(--space-4); }
-
 .bk-textlink { border: 0; padding: 0; background: none; cursor: pointer; outline: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font: 600 var(--text-sm) / 1.4 var(--font-ui); }
 
 :root[data-theme="dark"] .bk-nav { box-shadow: inset -1.5px 0 0 var(--line); }
@@ -384,15 +361,13 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 /* The band is as tall as its text: space above, the same space below, then the hills (about 60% of the art is hill). */
 .bk-band-in { position: relative; max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-6) var(--gutter) calc(var(--hills-h) * 0.62 + var(--space-6)); color: var(--text); }
 
-.bk-band-in .bk-h1 { font-size: var(--text-3xl); }
+.bk-band-in .bk-h1 { font-size: var(--text-3xl); line-height: var(--leading-tight); }
 
 .bk-band-in .bk-sub { color: var(--text-muted-strong); font-weight: 400; font-size: var(--text-lg); }
 
-.bk-band-in .bk-h1 { line-height: var(--leading-tight); }
-
 .bk-band-in .bk-icon { background: var(--surface); }
 
-.bk-row-counts { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); min-width: 0; max-width: 100%; min-height: var(--pill-h); }
+.bk-row-counts { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); min-width: 0; max-width: 100%; min-height: var(--pill-h); color: var(--text-muted); font-size: var(--text-sm); }
 
 .bk-due { flex: none; white-space: nowrap; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 800 var(--text-sm) / 1.3 var(--font-display); }
 
@@ -401,8 +376,6 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 /* On a phone the counts stay on one line, and the row buttons sit close, so "6 new" does not wrap. */
 @media (max-width: 759px) {
   .bk-row-counts { flex-wrap: nowrap; white-space: nowrap; }
-
-  .bk-row-actions { gap: var(--space-2); }
 }
 
 /* Counts are never cut: when they do not fit beside each other, the next one goes on a new line. */
@@ -482,7 +455,6 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 
 /* deck dialogs */
 .bk-modal.is-small { width: min(420px, 100%); }
-.bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
 
 .bk-dialog-actions.is-danger .btn-primary { background: var(--danger-fill); color: var(--on-danger); }
 .bk-field.is-narrow input { width: 120px; }
@@ -491,7 +463,6 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-pick-emoji { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-2); }
 .bk-pick { display: block; padding: var(--space-1); cursor: pointer; border-radius: calc(var(--radius-md) + var(--space-1)); outline: none; }
 .bk-pick[data-selected] { box-shadow: inset 0 0 0 3px var(--accent); }
-.bk-pick[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bk-pick-e { display: grid; place-items: center; height: var(--control-h); padding: 0; font-size: var(--text-xl); background: var(--bg); border-radius: var(--radius-sm); }
 /* Four in a row on a phone, so that each is big enough to touch. */
 @media (max-width: 759px) { .bk-pick-emoji { grid-template-columns: repeat(4, 1fr); } }
@@ -508,8 +479,7 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 .bk-cmd-item[data-disabled="true"] { color: var(--text-muted); cursor: default; }
 /* A sub-deck is three parts: parents, "›", name. The gap is the same on both sides of the "›". */
 .bk-cmd-label { display: flex; gap: var(--space-2); min-width: 0; }
-.bk-cmd-label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-cmd-label > * { flex: none; }
+.bk-cmd-label > * { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-cmd-label > :first-child { flex: 0 1 auto; min-width: 0; }
 .bk-cmd-label > :last-child:not(:first-child) { max-width: 75%; }
 .bk-cmd-note { flex: none; font-size: var(--text-sm); color: var(--text-muted); }
@@ -535,9 +505,6 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
   .bk-row .bk-emoji { width: 32px; height: 32px; font-size: 20px; }
 
   .bk-row { padding-inline: var(--space-3); }
-
-  .bk-row-actions { gap: var(--space-2); }
-
   .bk-row-counts { column-gap: var(--space-2); font-size: var(--text-xs); }
   .bk-row-counts > * + *::before { margin-right: var(--space-2); }
 }
