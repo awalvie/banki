@@ -18,6 +18,9 @@ const CLOSE = "\uE002";
 const BLANK = "\uE003";
 const SIGNS = /[\uE000-\uE003]/g;
 
+/** How `engine/cloze.ts` labels a blank with a hint. */
+const HINT = "blank, hint: ";
+
 const BREAKS = new Set(["div", "p"]);
 /** MathJax does not look for maths in code. */
 const CODE = new Set(["pre", "code"]);
@@ -47,7 +50,8 @@ function flatten(root: Element): Flat {
       else if (name === "wbr") continue;
       else if (node.classList.contains("cloze-blank")) {
         const label = node.getAttribute("aria-label") ?? "";
-        flat.hints.set(flat.text.length, label.startsWith("blank, hint: ") ? (node.textContent ?? "") : null);
+        // From the label: the text of the blank has the brackets of the hint too.
+        flat.hints.set(flat.text.length, label.startsWith(HINT) ? label.slice(HINT.length) : null);
         flat.text += BLANK;
       } else if (node.classList.contains("cloze")) {
         flat.text += OPEN;

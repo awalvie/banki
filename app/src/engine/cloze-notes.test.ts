@@ -5,6 +5,7 @@ import { readApkg } from "./apkg/read-apkg";
 import { createEngine, flatDecks } from "./engine";
 import type { Clock, Engine } from "./engine";
 import { makeImporter } from "./import/import-apkg";
+import { shownText } from "./sides";
 
 const clock: Clock = { now: () => Date.parse("2026-12-01T10:00:00Z") };
 
@@ -30,7 +31,7 @@ describe("fill-the-blank cards", () => {
     const { cards } = await made();
     expect(cards.map((c) => [c.kind, strip(c.front), strip(c.back), c.cardsChanged, c.tags])).toEqual([
       ["cloze", "••• is the capital of Norway.", "Oslo is the capital of Norway.Geography", 2, ["by"]],
-      ["cloze", "Oslo is the capital of country.", "Oslo is the capital of Norway.Geography", 2, ["by"]],
+      ["cloze", "Oslo is the capital of [country].", "Oslo is the capital of Norway.Geography", 2, ["by"]],
     ]);
   });
 
@@ -60,6 +61,17 @@ describe("fill-the-blank cards", () => {
     await engine.deleteCard(cards[1].id);
     await engine.editCloze(cards[0].id, { fields: [{ at: 1, value: "A note" }] });
     expect(await engine.listCards(deck.id)).toHaveLength(1);
+  });
+
+  it("puts a hint in brackets in the words of a card, as Anki does", async () => {
+    const { engine, deck } = await made();
+    const [, two] = await engine.listCards(deck.id);
+    expect(shownText(two.front)).toBe("oslo is the capital of [country].");
+  });
+
+  it("does not count its own note as already here after a blank is removed", async () => {
+    const { engine, deck, cards } = await made();
+    expect(await engine.sameFront(deck.id, "{{c1::Oslo}} is the capital of Norway.", cards[0].id)).toBeNull();
   });
 
   it("is found by search and as already here, and find and replace changes its words", async () => {

@@ -11,7 +11,8 @@
  * - L437-L458 `reveal_cloze_text`: no active cloze in the field gives an empty text.
  * - L119-L185 `MathJaxState`: a `}}` inside `\( \)` or `\[ \]` closes only a cloze that was opened in the same
  *   formula. An opening mark with no end after it is text.
- * Differences: the blank is "•••" and not "[...]". The hint shows in the blank without brackets.
+ * Differences: the blank is "•••" and not "[...]". The brackets of a hint are marks that the card face hides
+ * (card.css): the plain text of the card, in lists, search, CSV and print, keeps them.
  * The wrapper spans are banki's own classes. Anki's `cloze-inactive` span is not needed.
  *
  * Which field holds the cloze, and which fields show with it, come from the note type's templates: see `sides.ts`.
@@ -91,6 +92,7 @@ function parse(text: string, open: Cloze[] = []): Node[] {
 }
 
 const BLANK = "•••";
+const mark = (bracket: string) => `<span class="cloze-mark">${bracket}</span>`;
 const plain = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 type Shown = { html: string; active: boolean };
@@ -104,7 +106,7 @@ function render(cloze: Cloze, number: number, question: boolean): Shown {
     // The blank hides everything inside it. A screen reader hears "blank" and the hint.
     const hint = cloze.hint;
     const label = hint === null ? "blank" : `blank, hint: ${plain(hint)}`;
-    return { html: `<span class="cloze cloze-blank" role="img" aria-label="${label}">${hint ?? BLANK}</span>`, active };
+    return { html: `<span class="cloze cloze-blank" role="img" aria-label="${label}">${hint === null ? BLANK : mark("[") + hint + mark("]")}</span>`, active };
   }
   const inside = parts.map((p) => p.html).join("");
   return { html: own ? `<span class="cloze">${inside}</span>` : inside, active };

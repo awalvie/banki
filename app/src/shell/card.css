@@ -18,12 +18,12 @@
 .bk-word { font-family: var(--font-display); font-weight: 800; font-size: var(--text-word); line-height: 1; letter-spacing: -0.015em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
 .bk-cloze { font-size: var(--text-cloze); line-height: 1.25; letter-spacing: 0; }
 .bk-cloze .cloze-extra { margin-top: var(--space-4); font: 400 var(--text-lg) / var(--leading) var(--font-ui); color: var(--text-muted); }
-.bk-word.bk-size-line:not(.bk-cloze, .bk-nope) { font-size: var(--text-line); line-height: var(--leading-tight); }
+.bk-word.bk-size-line:not(.bk-cloze) { font-size: var(--text-line); line-height: var(--leading-tight); }
 /* A short line under a card, and in other places of the web. */
 .bk-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
-.bk-nope { font-size: var(--text-2xl); line-height: var(--leading-tight); }
+.bk-nope { margin: 0; font-size: var(--text-lg); line-height: var(--leading); text-align: center; }
 .bk-word.bk-size-text { font-size: var(--text-long); line-height: var(--leading-long); letter-spacing: 0; }
-.bk-face:has(.bk-nope) { gap: var(--space-4); cursor: default; }
+.bk-face:has(.bk-nope) { gap: var(--space-4); cursor: default; text-align: center; }
 .bk-shown, .bk-reserve { display: contents; }
 /* A cloze sentence's other side. Only a wide window needs its room: see below. */
 .bk-stack { display: contents; }
@@ -51,6 +51,8 @@
 
 /* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */
 .cloze { color: var(--accent); }
+/* The brackets of a hint: for plain text. The box says it on the face (print.css shows them). */
+.cloze-mark { display: none; }
 .cloze-blank { display: inline-block; min-width: 2.6em; padding: 0 0.3em; border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); text-align: center; letter-spacing: 0.08em; }
 
 /* Maths on cards. The formula's own style is in maths.css, which loads with the maths code. */

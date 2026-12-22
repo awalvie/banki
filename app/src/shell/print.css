@@ -13,6 +13,8 @@
 .bk-sheet-table img { max-width: 100%; max-height: calc(var(--space-16) * 3); }
 /* The picture of a picture card, as high as other pictures here. */
 .bk-sheet-table { --occ-max: calc(var(--space-16) * 3); }
+/* The page is read as text: a hint in a blank has its brackets. */
+.bk-sheet-table .cloze-mark { display: inline; }
 .bk-sheet-table pre { white-space: pre-wrap; }
 .bk-sheet-table table { max-width: 100%; border-collapse: collapse; }
 .bk-sheet-table :is(ul, ol) { margin: 0; padding-left: var(--space-6); }

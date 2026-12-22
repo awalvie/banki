@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { decodeList, parseList, type DeckRowOfCard } from "../engine";
+import { revealCloze } from "../engine/cloze";
+import { plainLength } from "./card-size";
 import { textToField } from "../engine/field-html";
 import { csvOf, hasMedia, plainText } from "./csv";
 
@@ -58,5 +60,15 @@ describe("the CSV file", () => {
     expect(plainText('<img src="a.png">')).toBe("");
     expect(hasMedia([row('<img src="a.png">', "b")])).toBe(true);
     expect(hasMedia([row("a", "b")])).toBe(false);
+  });
+});
+
+describe("a blank with a hint", () => {
+  const front = revealCloze("Oslo is the capital of {{c1::Norway::country}}.", 1, true);
+  it("has its hint in brackets in the file", () => {
+    expect(plainText(front)).toBe("Oslo is the capital of [country].");
+  });
+  it("is as long as on the card, with no brackets", () => {
+    expect(plainLength(front)).toBe("Oslo is the capital of country.".length);
   });
 });

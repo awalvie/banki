@@ -21,10 +21,13 @@ function untagged(html: string): string {
     .replace(/&nbsp;/gi, " ");
 }
 
+/** The brackets of a hint (engine/cloze.ts). They are not on the face. */
+const MARKS = /<span class="cloze-mark">.<\/span>/g;
+
 const ENTITY = /&(#\d+|#x[\da-f]+|[a-z]+);/gi;
 
 /** The text a person reads in card text, on one line. Tags, pictures and sounds do not count. */
-const plainText = (html: string): string => shortMaths(untagged(html).replace(ENTITY, "x")).replace(/\s+/g, " ").trim();
+const plainText = (html: string): string => shortMaths(untagged(html.replace(MARKS, "")).replace(ENTITY, "x")).replace(/\s+/g, " ").trim();
 
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 

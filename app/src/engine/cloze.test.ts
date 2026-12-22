@@ -18,7 +18,7 @@ describe("revealCloze", () => {
   });
 
   it("shows the hint in the blank, and not on the back", () => {
-    expect(revealCloze("{{c1::huske::to remember}}", 1, true)).toBe('<span class="cloze cloze-blank" role="img" aria-label="blank, hint: to remember">to remember</span>');
+    expect(revealCloze("{{c1::huske::to remember}}", 1, true)).toBe('<span class="cloze cloze-blank" role="img" aria-label="blank, hint: to remember"><span class="cloze-mark">[</span>to remember<span class="cloze-mark">]</span></span>');
     expect(revealCloze("{{c1::huske::to remember}}", 1, false)).toBe('<span class="cloze">huske</span>');
   });
 
@@ -83,7 +83,7 @@ describe("the parser's edge cases", () => {
 
   it("keeps HTML in a hint, and a screen reader hears the hint as text", () => {
     const html = revealCloze("{{c1::x::<b>hint</b>}}", 1, true);
-    expect(html).toBe('<span class="cloze cloze-blank" role="img" aria-label="blank, hint: hint"><b>hint</b></span>');
+    expect(html).toBe('<span class="cloze cloze-blank" role="img" aria-label="blank, hint: hint"><span class="cloze-mark">[</span><b>hint</b><span class="cloze-mark">]</span></span>');
   });
 
   it("calls a blank with no hint a blank for a screen reader", () => {
