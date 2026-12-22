@@ -6,7 +6,7 @@ on:
   pull_request:
 
 env:
-  UICHECK: github:awalvie/uicheck/fb723dd13b2eba581717d16eff85b837547469d0
+  UICHECK: github:awalvie/uicheck/6167cfefe4a786739d59612e0ad2ffae467007b2
 
 jobs:
   check:

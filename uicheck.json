@@ -10,6 +10,12 @@
     "node_modules",
     "dist"
   ],
+  "static": {
+    "rawHexAllowed": [
+      "app/src/engine/occlusion-type.ts",
+      "app/src/engine/occlusion.test.ts"
+    ]
+  },
   "baseUrl": "http://localhost:8099",
   "server": "PORT=8099 nix run .",
   "urls": [
