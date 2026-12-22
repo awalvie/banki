@@ -146,8 +146,6 @@ async function newCard(page) {
   await page.waitForSelector('[role=dialog] input');
   await page.keyboard.type('Huset');
   await page.keyboard.press('Enter');
-  await waitText(page, /Add card/);
-  await press(page, 'Add card');
   await page.waitForSelector('[role=dialog] textarea');
 }
 

@@ -106,7 +106,6 @@ export async function soundSteps({ base, step, shots }) {
     await click('button', 'new deck');
     await page.keyboard.type('Norsk ord');
     await page.keyboard.press('Enter');
-    await click('button', 'Add card');
     await has('[role=dialog] textarea');
     await page.type('[data-side=front] textarea', 'huske');
     await page.type('[data-side=back] textarea', 'to remember');
@@ -230,7 +229,6 @@ export async function soundSteps({ base, step, shots }) {
     await click('button', 'new deck');
     await page.keyboard.type('Norsk ord');
     await page.keyboard.press('Enter');
-    await click('button', 'Add card');
     await click('[aria-label="Add a sound to the front"]');
     await until('why there is no Record', () => document.body.innerText.includes('Recording needs https.'));
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Record')), false);

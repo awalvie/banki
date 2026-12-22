@@ -99,6 +99,10 @@ try {
     await until('the name field has focus', () => document.activeElement?.tagName === 'INPUT');
     await page.keyboard.type(name);
     await press('Enter');
+    // The card editor opens at once. Esc leaves you on the deck.
+    await at('^#/deck/\\d+/add$');
+    await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+    await press('Escape');
     await at('^#/deck/\\d+$');
     await noDialog();
     for (const [front, back] of cards) await addCard(front, back);

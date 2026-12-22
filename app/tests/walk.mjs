@@ -255,6 +255,8 @@ async function walkPictures({ page, base, state }) {
   await page.keyboard.type('Huset');
   await pressDown(page, 'Enter');
   await sleep(800);
+  await state('new deck card editor');
+  await pressDown(page, 'Escape');
   await click(page, 'Add card');
   await retype(page, 0, 'huske');
   await retype(page, 1, 'to remember');
@@ -354,6 +356,7 @@ async function walkOcclusion({ page, base, state }) {
   await page.keyboard.type('Kart');
   await pressDown(page, 'Enter');
   await sleep(800);
+  await pressDown(page, 'Escape');
   await click(page, 'Add card');
   await click(page, 'Hide parts of a picture', '[role=dialog] button');
   await state('picture editor empty');
@@ -924,6 +927,7 @@ async function walkStudy({ page, base, state }) {
     await page.keyboard.type(name);
     await pressDown(page, 'Enter');
     await sleep(800);
+    await pressDown(page, 'Escape');
     await click(page, 'Add card');
     await retype(page, 0, front);
     await retype(page, 1, back);
@@ -982,6 +986,7 @@ async function walkAhead({ page, base, state }) {
   await page.keyboard.type('Reise');
   await pressDown(page, 'Enter');
   await sleep(800);
+  await pressDown(page, 'Escape');
   for (const [front, back] of [['vanskelig', 'difficult'], ['å glede seg til', 'to look forward to']]) {
     await click(page, 'Add card');
     await retype(page, 0, front);

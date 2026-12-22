@@ -127,7 +127,9 @@ export function Decks() {
             if (flat.length === 0) keepOnDevice();
             const deck = await change((e) => e.createDeck(name));
             setNaming(false);
+            // The card editor opens at once. The deck page is under it, so Esc leaves you there.
             go({ name: "deck", id: deck.id });
+            go({ name: "deck", id: deck.id, card: "new" });
           }} />
         )}
         {mode === "memory" && (
