@@ -142,4 +142,5 @@
   .bk-bar > .btn { flex: 1 1 0; }
 }
 
-.bk-pop.is-select { width: var(--trigger-width); }
+/* The popover is as tall as the room there is. Without a scroll, a long list spills over the field, and one click picks a deck. */
+.bk-pop.is-select { width: var(--trigger-width); overflow: auto; }
