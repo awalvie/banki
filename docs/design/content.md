@@ -389,7 +389,7 @@ All strings below are new.
 All strings below are new.
 
 - Decks, under the band, when there are decks: a field "Find a card or a deck" (the words of the command menu, section 10). While it has text, the decks and **New deck** give way to **Go to a deck**, **Cards** (5 rows at most: front, back, deck) and "Nothing found." **Clear search** empties it.
-- Deck screen, under the buttons, until your first long press: "Hold a card to select it." A screen reader offers the action **Select** on a card.
+- Deck screen, under the buttons, until your first long press, and not while you search: "Hold a card to select it." A screen reader offers the action **Select** on a card.
 - The selection bar, the Move sheet and their toasts use the words of section 16.
 - Card editor, in the corner of a field: two small buttons, "Add a picture to the front" (the words of section 18) and "Take a picture for the front" ("… the back").
 - The camera is not allowed: toast "Allow banki to use the camera in the phone's settings."

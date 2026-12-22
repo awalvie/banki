@@ -337,6 +337,11 @@ function reviewSteps() {
 const key = (...codes) => adb("shell", "input", ...(codes.length > 1 ? ["keycombination", ...codes] : ["keyevent", codes[0]]));
 const type = (text) => adb("shell", "input", "text", `'${text.replaceAll(" ", "%s")}'`);
 const keyboardUp = () => adb("shell", "dumpsys input_method | grep -c 'mInputShown=true' || true").trim() !== "0";
+/** The keyboard may take a moment to come on a busy computer. */
+const keyboardComes = () => {
+  for (let i = 0; i < 20 && !keyboardUp(); i++) sleep(250);
+  return keyboardUp();
+};
 /** A text box, by its label. The label over it has the same words as text, so only the description counts. */
 const box = (label) => {
   waitFor(label);
@@ -506,7 +511,7 @@ function cardsAndDecks() {
   tap("Start a new deck");
   waitFor("Create");
   sleep(800);
-  if (!keyboardUp()) throw new Error("The name field of a new deck must have the keyboard.");
+  if (!keyboardComes()) throw new Error("The name field of a new deck must have the keyboard.");
   shot("new-deck");
   type("Norsk ord");
   tap("Create");
@@ -516,7 +521,7 @@ function cardsAndDecks() {
   tap("Add card");
   waitFor("Save and add another");
   sleep(800);
-  if (!keyboardUp()) throw new Error("A new card must have the keyboard.");
+  if (!keyboardComes()) throw new Error("A new card must have the keyboard.");
   shot("editor-add-keyboard");
   tap("Save");
   waitFor("Write something on the front.");
@@ -726,17 +731,25 @@ const sql = (text) => adb("shell", `sqlite3 ${DATA}/files/SQLite/banki.db "${tex
 
 /** Search in every deck, a long press, sub-decks and moving, the backup dot after ratings and study ahead. */
 function searchSelectAndStudy() {
+  // A keyboard that is still coming moves the sheet, and the tap lands on its space bar.
+  const create = () => {
+    tap("Create");
+    sleep(1500);
+    if (find("Create")) tap("Create");
+  };
   stop();
   adb("shell", "pm", "clear", PACKAGE);
   start();
   waitFor("No decks yet.", 60_000);
   tap("Start a new deck");
   waitFor("Create");
+  keyboardComes();
   sleep(800);
   type("Norsk ord");
-  tap("Create");
+  create();
   tap("Add card");
   waitFor("Save and add another");
+  keyboardComes();
   sleep(800);
   for (const [front, text, button] of [["huske", "to remember", "Save and add another"], ["kanskje", "maybe", "Save and add another"], ["hus", "house", "Save"]]) {
     fill("Front", front);
@@ -746,6 +759,14 @@ function searchSelectAndStudy() {
   }
 
   // Search in every deck.
+  // The next words must not join the old ones: wait until the field is empty, and tap again if a tap was lost.
+  const clearSearch = () => {
+    for (let i = 0; i < 3 && find("Clear search"); i++) {
+      tap("Clear search");
+      sleep(1500);
+    }
+    gone("Clear search");
+  };
   waitFor("Hold a card to select it.");
   tap("Decks");
   tapAt(box("Find a card or a deck"));
@@ -754,15 +775,15 @@ function searchSelectAndStudy() {
   waitFor("hus, house, Norsk ord");
   waitFor("huske, to remember, Norsk ord");
   shot("search-every-deck");
-  tap("Clear search");
+  clearSearch();
   type("norsk");
   waitFor("Go to a deck");
   shot("search-go-to-deck");
-  tap("Clear search");
+  clearSearch();
   type("zzz");
   waitFor("Nothing found.");
   shot("search-every-deck-none");
-  tap("Clear search");
+  clearSearch();
   type("kanskje");
   tap("kanskje, maybe, Norsk ord");
   waitFor("Delete card");
@@ -805,9 +826,10 @@ function searchSelectAndStudy() {
   tap("Deck menu");
   tap("New sub-deck");
   waitFor("Create");
+  keyboardComes();
   sleep(800);
   type("Verb");
-  tap("Create");
+  create();
   waitFor("Made Verb in Norsk ord.");
   waitFor("No cards yet.");
   shot("sub-deck-made");
@@ -833,7 +855,8 @@ function searchSelectAndStudy() {
   shot("editor-deck-field");
   tap("Save");
   waitFor("Card moved to Verb.");
-  tap("Decks");
+  // The toast lies over the way back to Decks: use Android's.
+  back();
   tap("Sub-decks of Norsk ord");
   sleep(500);
   if (!find("Verb")) tap("Sub-decks of Norsk ord");
@@ -846,7 +869,7 @@ function searchSelectAndStudy() {
   waitFor("Moved Verb to the top.");
   tap("Undo");
   sleep(1000);
-  tap("Decks");
+  back();
   waitFor("Sub-decks of Norsk ord");
   console.log("sub-decks and moving work");
 
@@ -883,24 +906,24 @@ function searchSelectAndStudy() {
 
   // Study ahead: rate every card, then go to the day before they are due.
   study("Norsk ord");
-  let days = 0;
+  // The smallest: a card with a shorter interval than the others would be due, not tomorrow's.
+  let days = Infinity;
   for (let i = 0; i < 6 && !find(/is done for today\.$/); i++) {
     tap("Show answer");
     const easy = waitFor("Easy");
     const under = nodes().filter((n) => /^\d+d$/.test(n.text) && Math.abs(n.x - easy.x) < 100);
-    if (under.length) days = Math.max(days, Number.parseInt(under[0].text, 10));
+    if (under.length) days = Math.min(days, Number.parseInt(under[0].text, 10));
     tapAt(easy);
     sleep(1500);
   }
   waitFor(/is done for today\.$/);
-  expect(days > 1, `No Easy interval in days: ${days}`);
+  expect(days > 1 && days < Infinity, `No Easy interval in days: ${days}`);
   tap("Back to decks");
   const later = Number(adb("shell", "date", "+%s").trim()) + (days - 1) * 86_400;
   adb("shell", "settings", "put", "global", "auto_time", "0");
   adb("shell", "date", `@${later}`);
   stop();
   start();
-  // The newest of the cards may be due a day later than the others.
   tap("Study Norsk ord");
   waitFor(/is done for today\.$/);
   waitFor(/^Review tomorrow's cards?$/);
@@ -923,11 +946,13 @@ function pictureSteps() {
   waitFor("No decks yet.", 60_000);
   tap("Start a new deck");
   waitFor("Create");
+  keyboardComes();
   sleep(800);
   type("Norsk ord");
   tap("Create");
   tap("Add card");
   waitFor("Save and add another");
+  keyboardComes();
   sleep(800);
   // Newest first in the picker.
   adb("shell", "mkdir", "-p", "/sdcard/Pictures");
@@ -936,6 +961,12 @@ function pictureSteps() {
   adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/big-photo.png");
   sleep(2000);
   const media = () => sql("SELECT name FROM media ORDER BY rowid").split("\n").filter(Boolean);
+  // The keyboard comes back after the picker, and moves the buttons under a finger.
+  const putKeyboardAway = () => {
+    sleep(1500);
+    if (keyboardUp()) back();
+    sleep(800);
+  };
   const choose = (side) => {
     tap(`Add a picture to the ${side}`);
     tapAt(waitFor(/^Photo taken on /));
@@ -946,6 +977,7 @@ function pictureSteps() {
   shot("editor-picture-added");
   // Nothing is stored before the save: a cancel leaves nothing.
   expect(media().length === 0, "A picture must not be stored before Save.");
+  putKeyboardAway();
   tap("Cancel");
   tap("Discard");
   expect(media().length === 0, "A discarded picture must not be stored.");
@@ -953,6 +985,7 @@ function pictureSteps() {
 
   tap("Add card");
   waitFor("Save and add another");
+  keyboardComes();
   sleep(800);
   fill("Front", "hus");
   fill("Back", "house");
@@ -971,6 +1004,7 @@ function pictureSteps() {
   tap("Done");
   waitFor("Remove picture 1 from the back", 60_000);
   shot("editor-pictures-both");
+  putKeyboardAway();
   tap("Save");
   waitFor(row("hus"));
   const stored = media();
@@ -983,6 +1017,7 @@ function pictureSteps() {
   waitFor("Delete card");
   tap("Remove picture 1 from the back");
   gone("Remove picture 1 from the back");
+  putKeyboardAway();
   tap("Save");
   waitFor(row("hus"));
   expect(!sql("SELECT fields FROM note").includes(`house<br>`), "The picture is still on the back.");
@@ -1253,7 +1288,13 @@ try {
   push(join(work, "web.banki"), "web.banki");
   restoreFile("web.banki");
   tap("Restore");
-  waitFor("Study From the web");
+  // The last deck of the list may be below the screen.
+  const fromWeb = () => {
+    waitFor("Study Norsk ord", 60_000);
+    adb("shell", "input", "swipe", "540", "1800", "540", "700", "300");
+    waitFor("Study From the web");
+  };
+  fromWeb();
   console.log("a web backup restores on the phone");
 
   // A database that cannot be opened, and the way back.
@@ -1266,13 +1307,13 @@ try {
   pick("web.banki");
   waitFor("This replaces what is here now.");
   tap("Restore");
-  waitFor("Study From the web");
+  fromWeb();
   shot("rescued");
   // A start in dark: the system bars take the theme they start in.
   stop();
   night(true);
   start();
-  waitFor("Study From the web", 60_000);
+  waitFor("Study Norsk ord", 60_000);
   sleep(1000);
   screencap(join(shots, "start-in-dark.png"));
   night(false);
@@ -1280,7 +1321,7 @@ try {
   // A card with a formula. The card face is a web page: look at these shots for the app's fonts and the maths font.
   stop();
   start();
-  waitFor("Study From the web", 60_000);
+  waitFor("Study Norsk ord", 60_000);
   push(join(fixtures, "maths.apkg"), "maths.apkg");
   importFile("maths.apkg");
   waitFor("Study now");

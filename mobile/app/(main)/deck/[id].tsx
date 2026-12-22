@@ -146,7 +146,7 @@ export default function Deck() {
           </View>
           </>
           )}
-          {hint && !active && <Text style={{ fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>Hold a card to select it.</Text>}
+          {hint && !active && query === "" && <Text style={{ fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>Hold a card to select it.</Text>}
           {shown !== null && shown.paused > 0 && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: s.space3 }}>
               <Pressable accessibilityRole="togglebutton" accessibilityState={{ checked: onlyPaused }} onPress={() => setOnlyPaused((on) => !on)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: s.space4, borderRadius: s.radiusPill, backgroundColor: onlyPaused ? c.text : c.bgSunk }}>
