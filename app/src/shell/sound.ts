@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 import { useEngine } from "./engine-context";
 import { playSound, soundFailedLine } from "./sound-player";
+import { stopSpeech } from "./speech";
 
 export * from "./sound-player";
 
@@ -10,6 +11,7 @@ export function useSound() {
   const { engine } = useEngine();
   return useCallback(async (name: string) => {
     if (!engine) return;
+    stopSpeech();
     try {
       await playSound(engine.media, name);
     } catch (e) {

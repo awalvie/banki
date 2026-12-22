@@ -682,6 +682,80 @@ async function walkFind({ page, base, state }) {
   await page.waitForSelector('[role=dialog]', { hidden: true });
 }
 
+// The test browser has no voice. This one has two on the device and one on a server.
+const VOICES = `(() => {
+  const voice = (name, lang, localService) => ({ name, voiceURI: name, lang, localService, default: false });
+  const voices = [voice('Nora', 'nb-NO', true), voice('Ava', 'en-GB', true), voice('Cloud', 'fr-FR', false)];
+  Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => voices, speak() {}, cancel() {}, addEventListener() {}, removeEventListener() {} } });
+  window.SpeechSynthesisUtterance = class {};
+})();`;
+
+// Type the answer and read aloud: the deck's options, the field, and a right and a wrong answer.
+async function walkStudy({ page, base, state }) {
+  const load = async () => {
+    await page.goto('about:blank');
+    await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+    await sleep(800);
+  };
+  const openOptions = async () => {
+    await openDeckMenu(page);
+    await click(page, 'Type and read aloud', '[role=menuitem]');
+    await page.waitForSelector('[role=dialog] .switch');
+  };
+  const newDeck = async (name, front, back) => {
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await click(page, 'New deck');
+    await page.keyboard.type(name);
+    await pressDown(page, 'Enter');
+    await sleep(800);
+    await click(page, 'Add card');
+    await retype(page, 0, front);
+    await retype(page, 1, back);
+    await ctrlEnter(page);
+    await toastsGone(page);
+  };
+  const answer = async (name, text) => {
+    await page.click('.bk-type input');
+    await page.keyboard.type(text);
+    await pressDown(page, 'Enter');
+    await state(name);
+  };
+
+  await load();
+  await newDeck('Skrive', 'to look forward to', 'å glede seg til');
+  await openOptions();
+  await state('type and read aloud with no voice');
+  await click(page, 'Type the answer', 'label');
+  await click(page, 'Save', '[role=dialog] button');
+  await click(page, 'Study');
+  await page.waitForSelector('.bk-type input');
+  await state('review type the answer');
+  await answer('review typed wrong', 'a glede seg');
+  await click(page, 'Again');
+  await page.waitForSelector('.bk-type input');
+  await answer('review typed right', 'Å glede seg til');
+
+  const voices = await page.evaluateOnNewDocument(VOICES);
+  await load();
+  await newDeck('Lytte', 'kanskje', 'maybe');
+  await openOptions();
+  await click(page, 'Off', '.bk-select');
+  await click(page, 'Norwegian', '[role=option]');
+  await click(page, 'Off', '.bk-select');
+  await click(page, 'British English', '[role=option]');
+  await state('type and read aloud');
+  await click(page, 'Save', '[role=dialog] button');
+  await click(page, 'Study');
+  await page.waitForSelector('[aria-label="Read the front aloud"]');
+  await state('review read aloud');
+  await click(page, 'Show answer');
+  await page.waitForSelector('[aria-label="Read the back aloud"]');
+  await state('review read aloud back');
+  await page.removeScriptToEvaluateOnNewDocument(voices.identifier);
+  await load();
+}
+
 // Done offers tomorrow's reviews. Two cards rated Easy come back in 8 days, so the page's clock goes 7 days on.
 async function walkAhead({ page, base, state }) {
   await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
@@ -1015,6 +1089,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkAhead({ page, base, state });
   await walkProgress({ page, base, vp, state });
   await walkFilters({ page, base, vp, state });
+  await walkStudy({ page, base, state });
 
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
   const load = async () => {

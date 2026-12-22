@@ -8,7 +8,7 @@ export const EMOJI_LABEL: Record<EmojiId, string> = {
   "🇳🇴": "Norway", "🌍": "World", "🐹": "Hamster", "📚": "Books", "🧠": "Brain", "🎸": "Guitar", "🍜": "Noodles", "🔭": "Telescope",
 };
 
-export type DeckDialog = "rename" | "cover" | "perDay" | "subDeck" | "move" | "delete";
+export type DeckDialog = "rename" | "cover" | "perDay" | "study" | "subDeck" | "move" | "delete";
 export type DeckMenuItem = { id: DeckDialog | "export"; label: string; danger?: boolean };
 
 /** The deck menu, in groups. */
@@ -21,6 +21,7 @@ export const DECK_MENU: DeckMenuItem[][] = [
     { id: "rename", label: "Rename" },
     { id: "cover", label: "Change cover" },
     { id: "perDay", label: "New cards a day" },
+    { id: "study", label: "Type and read aloud" },
     { id: "export", label: "Export to Anki" },
   ],
   [{ id: "delete", label: "Delete deck", danger: true }],

@@ -3,7 +3,7 @@ import { Button as RACButton, ToggleButton } from "react-aria-components";
 import { toast } from "sonner";
 import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
-import { canShow, type Rating } from "../engine";
+import { answerToType, canShow, compareAnswer, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
 import { CardSides } from "./card-sides";
 import { previewText, soundNames } from "./card-html";
@@ -12,11 +12,14 @@ import { useEngine } from "./engine-context";
 import { formatCount, undoneText } from "./format";
 import { IconClose, IconPencil, IconStar, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
+import { useReadAloud } from "./read-aloud";
 import { leave, replace } from "./route";
 import { stopSound, useSound } from "./sound";
+import { stopSpeech } from "./speech";
 import { CARD_GONE, FAILED } from "./review-text";
 import { useStar } from "./star";
 import { useStudy } from "./study";
+import { Compared, comparisonWords, TypeAnswer } from "./type-answer";
 import { useCardFit } from "./use-card-fit";
 import { useWrite } from "./use-write";
 import "./review.css";
@@ -31,6 +34,8 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["e", ["E", "Edit card"]],
   ["f", ["F", "Star card"]],
   ["r", ["R", "Replay sound"]],
+  ["s", ["S", "Read aloud"]],
+  ["Ctrl+z", ["Ctrl+Z", "Undo, while typing"]],
   ["Escape", ["Esc", "Leave"]],
 ]);
 
@@ -59,9 +64,19 @@ export function Review({ id }: { id: number }) {
     if (runIsHere) void run.refresh().then(() => setRead((n) => n + 1), (e) => console.error(e));
   }, []);
 
-  // A sound ends with its card: on the next card, after a rating, and on leaving Review.
+  // A sound and a voice end with their card: on the next card, after a rating, and on leaving Review.
   const answered = run?.summary().answers;
-  useEffect(() => stopSound, [answered, card?.id]);
+  const shownCard = `${answered}-${card?.id}`;
+  useEffect(() => () => (stopSound(), stopSpeech()), [shownCard]);
+
+  // The options are those of the card's own deck, which can be a sub-deck of the one in review.
+  const options = flat.find((d) => d.id === card?.deckId)?.study;
+  const aloud = useReadAloud({ card: editing ? null : card, study: options, answerShown, shown: `${shownCard}-${answerShown}` });
+  const toType = card && options ? answerToType(card, options.typeAnswer) : null;
+  // What you type is not stored, and it goes with its card.
+  const [typing, setTyping] = useState({ card: "", text: "" });
+  const typed = typing.card === shownCard ? typing.text : "";
+  const result = answerShown && toType ? compareAnswer(toType.answer, typed, toType) : null;
 
   /** After a write: on to the next card, or to Done. */
   const next = () => {
@@ -105,7 +120,9 @@ export function Review({ id }: { id: number }) {
   };
 
   const edit = () => {
-    if (playable) setEditing(true);
+    if (!playable) return;
+    stopSpeech();
+    setEditing(true);
   };
 
   // Read the card again, so the star shows what is stored.
@@ -143,6 +160,13 @@ export function Review({ id }: { id: number }) {
     e: edit,
     f: star,
     r: replay,
+    s: aloud.readAloud,
+    // In a field with text, Ctrl+Z stays the field's own.
+    "Ctrl+z": (e) => {
+      if (typed) return;
+      e.preventDefault();
+      void undo();
+    },
     Escape: exit,
   });
 
@@ -173,7 +197,7 @@ export function Review({ id }: { id: number }) {
       {/* The key makes each card come in anew. A press on the strip beside the star shows the answer too. */}
       <div className="bk-card" key={`${answers}-${card.id}`} onClick={(e) => { if (e.target === e.currentTarget) show(); }}>
         <div className="bk-face" ref={face} onClick={show} data-uicheck-user>
-          <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} />
+          <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} tools={aloud.tools} />
         </div>
         {/* On the card, as Anki's flag: it belongs to the card, and the header is full. */}
         <ToggleButton className="bk-icon bk-star" aria-label="Star" isSelected={card.starred} onChange={star}><IconStar filled={card.starred} /></ToggleButton>
@@ -182,10 +206,18 @@ export function Review({ id }: { id: number }) {
       {!playable ? (
         <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
       ) : answerShown && intervals ? (
-        <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
+        <div className="bk-rates">
+          {result && <Compared result={result} answer={toType!.answer} />}
+          <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
+        </div>
+      ) : toType ? (
+        <TypeAnswer key={shownCard} value={typed} onChange={(text) => setTyping({ card: shownCard, text })} onShow={show} lang={(card.mirrored ? options?.speakFront : options?.speakBack)?.replaceAll("_", "-")} />
       ) : (
         <RACButton className="bk-show" onPress={show}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
       )}
+
+      {/* There all the time: a screen reader says what changes in it. */}
+      <p className="bk-sr bk-said" role="status">{result ? comparisonWords(result, typed, toType!.answer) : ""}</p>
 
       {editing && <CardEditor deckId={card.deckId} card={card} onClose={() => void closeEditor()} />}
     </Stage>

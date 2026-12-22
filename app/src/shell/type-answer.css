@@ -1,0 +1,22 @@
+/* Type the answer (Review). The field sits over Show answer; the comparison takes its place over the rate buttons. */
+.bk-type { display: grid; gap: var(--space-3); --control: var(--bg-sunk); }
+.bk-type .bk-field input { width: 100%; text-align: center; background: var(--surface); }
+.bk-rates { display: grid; gap: var(--space-3); }
+
+.bk-compared { display: grid; gap: var(--space-1); max-height: 30dvh; overflow-y: auto; text-align: center; overflow-wrap: anywhere; }
+.bk-compared p { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--space-2); }
+.bk-compared-label { font: 700 var(--text-sm) / var(--leading) var(--font-display); color: var(--text-muted-strong); }
+.bk-compared-text { font-size: var(--text-lg); line-height: var(--leading); white-space: pre-wrap; }
+.bk-compared del { color: var(--danger-text); text-decoration: line-through 2px; }
+.bk-compared ins { font-weight: 800; text-decoration: underline 3px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+
+/* The field and the gap make the panel taller, before the flip and after it. */
+@media (min-width: 760px) and (min-height: 500px) {
+  .bk-stage:has(.bk-type, .bk-compared) { --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h) + var(--control-h) + var(--space-3)); }
+}
+
+/* A phone's keyboard is open: the screen is what is left over it, with no drawing, and the card takes what it can. */
+:root.bk-keyboard .bk-stage:has(.bk-type) { height: var(--keyboard-view); min-height: 0; padding-block: 0; }
+:root.bk-keyboard .bk-review:has(.bk-type) > .bk-strip { display: none; }
+:root.bk-keyboard .bk-review:has(.bk-type) { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: var(--space-2); padding-block: var(--space-2); }
+:root.bk-keyboard .bk-review:has(.bk-type) .bk-face { min-height: 0; height: auto; padding-block: var(--space-3); }

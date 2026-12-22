@@ -6,6 +6,7 @@ import { CoverDialog, DeleteDialog, PerDayDialog, RenameDialog } from "./deck-di
 import { MoveSheet } from "./deck-picker";
 import { DECK_MENU, type DeckDialog } from "./deck-words";
 import { NameDialog } from "./dialogs";
+import { StudyDialog } from "./study-dialog";
 import { exportDeck } from "./export";
 import { failedLine } from "./failed";
 import { deckLabel } from "./format";
@@ -150,6 +151,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: DeckNode; onDeleted: () =>
       {dialog === "rename" && <RenameDialog deck={deck} onClose={close} onSave={(name) => save(() => change((e) => e.renameDeck(deck.id, name)))} />}
       {dialog === "cover" && <CoverDialog deck={deck} onClose={close} onSave={(c) => save(() => change((e) => e.setCover(deck.id, c)))} />}
       {dialog === "perDay" && <PerDayDialog deck={deck} onClose={close} onSave={(n) => save(() => change((e) => e.setNewPerDay(deck.id, n)))} />}
+      {dialog === "study" && <StudyDialog deck={deck} onClose={close} onSave={(o) => save(() => change((e) => e.setStudyOptions(deck.id, o)))} />}
       {dialog === "subDeck" && <NameDialog title="New sub-deck" cta="Create" onClose={close} onSave={(name) => void addSubDeck(name)} />}
       {dialog === "move" && <MoveSheet title={`Move ${deck.name}`} decks={targets} top={atTop ? undefined : "Top level"} onClose={close} onPick={(to) => void move(to)} />}
       {dialog === "delete" && <DeleteDialog deck={deck} onClose={close} onConfirm={remove} />}

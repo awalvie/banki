@@ -17,7 +17,7 @@ import { ButtonRow, Pill } from "./ui";
 // The deck menu and its dialogs (app/src/shell/deck-menu.tsx and deck-dialogs.tsx), all in one sheet.
 
 /** Sub-decks and moving are not on the phone yet. */
-const NOT_HERE: DeckMenuItem["id"][] = ["subDeck", "move"];
+const NOT_HERE: DeckMenuItem["id"][] = ["subDeck", "move", "study"];
 const MENU = DECK_MENU.map((group) => group.filter((item) => !NOT_HERE.includes(item.id))).filter((group) => group.length > 0);
 
 type Dialog = "menu" | "rename" | "cover" | "perDay" | "delete";

@@ -393,6 +393,43 @@ try {
   await at('^#/review/');
   step('a list: from Import to review with the keyboard only, and Z takes it back');
 
+  // Anki's type cards: the field has the focus, Enter shows the answer, and the number keys rate at once.
+  await open();
+  await press('i');
+  await importFile('reversed-and-typein.apkg');
+  await press('Enter');
+  await at('^#/review/');
+  const field = () => page.evaluate(() => !!document.querySelector('.bk-type input'));
+  /** Rate cards Easy until one with a field is up. */
+  const toTypeCard = async () => {
+    for (let i = 0; i < 12; i++) {
+      await sees('Show answer');
+      if (await field()) return;
+      await press('Space');
+      await until('rate buttons', () => !!document.querySelector('.rate'));
+      await press('4');
+      await until('the next card', () => !document.querySelector('.rate'));
+    }
+    throw new Error('no card with a field to type in');
+  };
+  await toTypeCard();
+  await until('the answer field has focus', () => document.activeElement?.matches('.bk-type input'));
+  // Digits and letters of screen keys are text here.
+  await page.keyboard.type('1 sez');
+  assert.equal(await page.$eval('.bk-type input', (e) => e.value), '1 sez');
+  await press('Enter');
+  await until('rate buttons', () => !!document.querySelector('.rate'));
+  await sees('You typed');
+  await until('the words for a screen reader', () => document.querySelector('.bk-said').textContent.startsWith('Not the same. You typed 1 sez.'));
+  await press('3');
+  await until('the next card', () => !document.querySelector('.rate'));
+  await toTypeCard();
+  await until('the answer field is empty, with focus', () => document.activeElement?.matches('.bk-type input') && document.activeElement.value === '');
+  await press('z', 'Control');
+  await until('the rating is taken back', () => !!document.querySelector('.rate'));
+  assert.ok(!(await page.evaluate(() => document.body.innerText.includes('You typed'))), 'what was typed is not kept');
+  step('type the answer: Enter, 3, Ctrl+Z, with the keyboard only');
+
   // A dialog opens on its first control, and so does a bottom sheet on a phone.
   await open();
   await press('Tab');
