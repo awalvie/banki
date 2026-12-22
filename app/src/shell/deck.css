@@ -175,6 +175,8 @@
 }
 
 .bk-textaction.is-danger { color: var(--danger-text); }
+.bk-hide-parts { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; }
+.bk-hide-parts svg { flex: none; width: 20px; height: 20px; }
 
 .bk-textaction[data-hovered] { text-decoration: underline; text-underline-offset: 4px; }
 

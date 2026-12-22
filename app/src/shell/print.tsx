@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../components/Button";
 import type { DeckRowOfCard } from "../engine";
 import { CardContent } from "./CardContent";
+import { CardSides } from "./card-sides";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
@@ -34,6 +35,9 @@ async function settled() {
   await Promise.all([...document.querySelectorAll<HTMLImageElement>(".bk-print img")].map((img) => img.decode().catch(() => {})));
   await document.fonts.ready;
 }
+
+/** Card text on paper: no play buttons. */
+const SilentContent = (props: { html: string; className?: string }) => <CardContent {...props} silent />;
 
 /** A deck as a plain page: front and back in two columns. The browser prints it, or saves it as PDF. */
 export function PrintScreen({ id }: { id: number }) {
@@ -117,8 +121,18 @@ export function PrintScreen({ id }: { id: number }) {
             <tbody key={from}>
               {part.map((row, i) => (
                 <tr key={i}>
-                  <td><CardContent html={row.front} silent /></td>
-                  <td><CardContent html={row.back} silent /></td>
+                  {row.occlusion ? (
+                    <>
+                      {/* A picture card: the box hidden on the left, open on the right. */}
+                      <td><CardSides card={{ kind: "occlusion", front: row.front, back: "", occlusion: row.occlusion }} answerShown={false} playable Content={SilentContent} /></td>
+                      <td><CardSides card={{ kind: "occlusion", front: "", back: row.back, occlusion: row.occlusion }} answerShown playable Content={SilentContent} /></td>
+                    </>
+                  ) : (
+                    <>
+                      <td><CardContent html={row.front} silent /></td>
+                      <td><CardContent html={row.back} silent /></td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

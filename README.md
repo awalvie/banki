@@ -27,6 +27,7 @@
 - Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
 - Sound and video: play and pause, slower speed, record or add sound (web)
+- Hides parts of a picture: one card per box, as Anki's image occlusion
 - Backs up and restores everything as one file
 - Exports decks back to Anki (2.1.50+), or as CSV
 - Prints a deck

@@ -187,11 +187,11 @@ function reviewSteps() {
   start();
   waitFor("No decks yet.", 60_000);
   push(join(work, "big-media.apkg"), "big-media.apkg");
-  for (const name of ["image-occlusion.apkg", "hard.apkg"]) push(join(fixtures, name), name);
-  for (const name of ["media.apkg", "image-occlusion.apkg", "hard.apkg", "big-media.apkg"]) {
+  for (const name of ["cannot-show.apkg", "hard.apkg"]) push(join(fixtures, name), name);
+  for (const name of ["media.apkg", "cannot-show.apkg", "hard.apkg", "big-media.apkg"]) {
     importFile(name);
     waitFor(/(is|are) in\.$/, 120_000);
-    if (name === "image-occlusion.apkg") {
+    if (name === "cannot-show.apkg") {
       expect(!find("Study now"), "A file with no card banki can show has no Study now.");
       shot("import-result-cannot-show");
     }
@@ -317,6 +317,21 @@ function reviewSteps() {
   waitFor(/is done for today\.$/);
   screencap(join(shots, "after-a-day.png"));
   console.log("a rating is saved after a day in the background");
+
+  // Picture cards of Anki's image occlusion: the phone shows the boxes on the picture.
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+  push(join(fixtures, "image-occlusion.apkg"), "image-occlusion.apkg");
+  importFile("image-occlusion.apkg");
+  waitFor(/(is|are) in\.$/, 120_000);
+  tap("Back to decks");
+  study("Default");
+  shot("picture-card-front");
+  tap("Show answer");
+  sleep(1000);
+  shot("picture-card-back");
+  console.log("a picture card shows its boxes");
 }
 
 const key = (...codes) => adb("shell", "input", ...(codes.length > 1 ? ["keycombination", ...codes] : ["keyevent", codes[0]]));

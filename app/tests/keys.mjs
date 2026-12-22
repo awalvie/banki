@@ -160,7 +160,7 @@ try {
     await focusOn(button);
   };
   // Nothing to study: the main button is Back to decks, and it has focus.
-  await importFile('image-occlusion.apkg', 'Back to decks');
+  await importFile('cannot-show.apkg', 'Back to decks');
   await press('Enter');
   await at('^#/decks$');
   step('Enter on the result of a file with nothing to show goes to the decks');

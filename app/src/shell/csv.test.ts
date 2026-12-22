@@ -14,6 +14,14 @@ const HARD = [
 ];
 
 describe("the CSV file", () => {
+  it("holds the title and note of a picture card, no boxes, and leaves out one with neither", () => {
+    const occlusion = { asked: [], covered: [], texts: [], image: '<img src="kart.png">', place: 1, count: 2 };
+    const rows = [row("Huset", "house", { occlusion }), row("", "", { occlusion })];
+    expect(csvOf(rows)).toBe('\ufefffront,back,tags,deck\r\n"Huset","house","","Norsk"\r\n');
+    // The picture does not go along, and banki says so.
+    expect(hasMedia(rows)).toBe(true);
+  });
+
   it("comes back through the list import with the same text", () => {
     const rows = HARD.map((text, i) => row(textToField(text), textToField(HARD[HARD.length - 1 - i]), { tags: ["verb", "A1::uke"] }));
     const list = read(csvOf(rows));

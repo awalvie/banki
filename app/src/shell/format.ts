@@ -57,6 +57,13 @@ export function backPreview(front: string, back: string, max = 80): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
+/** The first words of a card row. A picture card with no title is "Picture". */
+export const rowFront = (card: Pick<Card, "occlusion">, front: string): string => (card.occlusion && front === "" ? "Picture" : front);
+
+/** The second words of a card row. The cards of one picture have the same words, so the box number tells them apart. */
+export const rowBack = (card: Pick<Card, "occlusion">, front: string, back: string): string =>
+  card.occlusion ? `Box ${card.occlusion.place} of ${card.occlusion.count}` : backPreview(front, back);
+
 /** A full deck name for the screen: "Norsk::Verb" is shown as "Norsk › Verb". */
 export const pathLabel = (path: string) => path.replaceAll("::", " › ");
 

@@ -5,7 +5,7 @@ import { previewText } from "./card-html";
 import { GROUP_HEADINGS, matchScore, type CommandGroup, type MenuCommand } from "./commands";
 import { DeckPath } from "./deck-path";
 import { useEngine } from "./engine-context";
-import { backPreview, deckLabel } from "./format";
+import { deckLabel, rowBack, rowFront } from "./format";
 import { Sheet } from "./Sheet";
 
 const GROUPS = Object.keys(GROUP_HEADINGS).filter((g) => g !== "cards") as CommandGroup[];
@@ -65,12 +65,12 @@ function Menu({ commands, onRun }: { commands: MenuCommand[]; onRun: (c: MenuCom
         {cards.length > 0 && (
           <Command.Group heading={GROUP_HEADINGS.cards} className="bk-cmd-group">
             {cards.map((card) => {
-              const front = previewText(card.front);
+              const front = rowFront(card, previewText(card.front));
               const deck = flat.find((d) => d.id === card.deckId);
               return (
                 <Command.Item key={card.id} value={`card-${card.id}`} className="bk-cmd-item bk-cmd-card" onSelect={() => open(card)}>
                   <span className="bk-cmd-front" data-uicheck-user>{front}</span>
-                  <span className="bk-cmd-back" data-uicheck-user>{backPreview(front, previewText(card.back))}</span>
+                  <span className="bk-cmd-back" data-uicheck-user>{rowBack(card, front, previewText(card.back))}</span>
                   {deck && <span className="bk-cmd-note bk-cmd-deck" data-uicheck-user>{deckLabel(flat, deck)}</span>}
                 </Command.Item>
               );

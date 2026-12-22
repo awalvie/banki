@@ -8,6 +8,10 @@ An offline flashcard app that takes in Anki decks with their progress and schedu
 One thing to remember, with a front and a back. Two **Cards** made from the same Anki note are edited together.
 _Avoid_: Note, fact
 
+**Picture card**:
+A **Card** that hides a part of a picture; each box of the picture is one **Card**. Anki calls it image occlusion.
+_Avoid_: Mask card, occlusion
+
 **Paused**:
 A **Card** kept in banki but out of **Review**. The Deck table shows "paused" in Next review. Anki calls it suspended.
 _Avoid_: Suspended

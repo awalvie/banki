@@ -1,7 +1,7 @@
 import { canShow, type Card, type Rating, type Run } from "../../app/src/engine";
 import { previewLine } from "../../app/src/shell/card-size";
 import { failedLine } from "../../app/src/shell/failed";
-import { undoneText } from "../../app/src/shell/format";
+import { undoneText, rowFront } from "../../app/src/shell/format";
 import { CARD_GONE, FAILED } from "../../app/src/shell/review-text";
 
 // The rules of a review on the phone, with no screen: a finger is not as exact as a key.
@@ -130,7 +130,7 @@ export function reviewSession(run: Run, { write, toast, now = Date.now }: Option
         if (!undone.card) return toast(CARD_GONE);
         // As the web: the card comes back with its answer. A card paused since does not come back.
         flipped = run.current()?.id === undone.card.id;
-        toast(undoneText(undone.rating, previewLine(undone.card.front)));
+        toast(undoneText(undone.rating, rowFront(undone.card, previewLine(undone.card.front))));
         turn();
       });
     },

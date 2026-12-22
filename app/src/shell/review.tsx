@@ -9,7 +9,7 @@ import { CardSides } from "./card-sides";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
-import { formatCount, undoneText } from "./format";
+import { formatCount, rowFront, undoneText } from "./format";
 import { IconClose, IconPencil, IconStar, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { useReadAloud } from "./read-aloud";
@@ -110,7 +110,7 @@ export function Review({ id }: { id: number }) {
     if (!undone.card) return toast(CARD_GONE);
     // A card paused since its rating does not come back: the card on screen keeps its question side.
     setAnswerShown(run.current()?.id === undone.card.id);
-    toast(undoneText(undone.rating, previewText(undone.card.front)));
+    toast(undoneText(undone.rating, rowFront(undone.card, previewText(undone.card.front))));
   };
 
   /** Space shows the answer. On a card banki cannot show, it is Skip. A focused button keeps its own Space. */
@@ -170,7 +170,7 @@ export function Review({ id }: { id: number }) {
     Escape: exit,
   });
 
-  const face = useCardFit(card ? `${run?.summary().answers}-${card.id}` : "", answerShown && card?.kind !== "cloze");
+  const face = useCardFit(card ? `${run?.summary().answers}-${card.id}` : "", answerShown && card?.kind !== "cloze" && card?.kind !== "occlusion");
 
   if (!deck || !run || !card) return null;
   const left = run.cardsLeft();

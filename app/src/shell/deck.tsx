@@ -16,7 +16,7 @@ import { failedLine } from "./failed";
 import { IconStar } from "./icons";
 import { useStar } from "./star";
 import { TagsSheet } from "./tags-sheet";
-import { backPreview, cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText } from "./format";
+import { cardCount, cardTag, deckLine, formatCount, nextReview, nextReviewText, rowBack, rowFront } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import { go, href, leave } from "./route";
@@ -323,9 +323,9 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                       selectionMode="multiple" selectionBehavior="toggle" escapeKeyBehavior="none" selectedKeys={selection.ids} onSelectionChange={selection.onChange}
                     >
                       {shown.cards.map((c) => (
-                        <GridListItem key={c.id} id={c.id} textValue={previewText(c.front, 80)} className="bk-cardrow">
-                          <span className="bk-cr-front">{previewText(c.front, 80)}{c.starred && <Star />}</span>
-                          <span className="bk-cr-back">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</span>
+                        <GridListItem key={c.id} id={c.id} textValue={rowFront(c, previewText(c.front, 80))} className="bk-cardrow">
+                          <span className="bk-cr-front">{rowFront(c, previewText(c.front, 80))}{c.starred && <Star />}</span>
+                          <span className="bk-cr-back">{rowBack(c, previewText(c.front, 200), previewText(c.back, 200))}</span>
                           {tag(c) && <span className="bk-cr-next">{tag(c)}</span>}
                           <SelectBox />
                         </GridListItem>
@@ -347,8 +347,8 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                           <Row key={c.id} id={c.id} className="bk-tr">
                             {/* The type-ahead of a Table cannot be turned off, so give it a text that no letter matches: S and N are screen keys. */}
                             <Cell textValue=" " className="bk-td bk-td-check"><SelectBox /></Cell>
-                            <Cell textValue=" " className="bk-td bk-td-front">{previewText(c.front, 80)}{c.starred && <Star />}</Cell>
-                            <Cell className="bk-td">{backPreview(previewText(c.front, 200), previewText(c.back, 200))}</Cell>
+                            <Cell textValue=" " className="bk-td bk-td-front">{rowFront(c, previewText(c.front, 80))}{c.starred && <Star />}</Cell>
+                            <Cell className="bk-td">{rowBack(c, previewText(c.front, 200), previewText(c.back, 200))}</Cell>
                             <Cell className="bk-td bk-td-next">{nextReviewText(nextReview(c, now))}</Cell>
                           </Row>
                         ))}

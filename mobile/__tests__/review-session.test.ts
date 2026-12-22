@@ -150,7 +150,7 @@ it("takes back a rating and shows that card with its answer", async () => {
 });
 
 it("leaves a card banki cannot show out of the run", async () => {
-  const { session } = await start("image-occlusion.apkg");
+  const { session } = await start("cannot-show.apkg");
   expect(session.state()).toMatchObject({ left: 0, card: null });
 });
 

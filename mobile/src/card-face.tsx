@@ -64,7 +64,7 @@ function Content({ html, className }: { html: string; className?: string }) {
 
 type Props = {
   dom?: import("expo/dom").DOMProps;
-  card: Pick<Card, "kind" | "front" | "back">;
+  card: Pick<Card, "kind" | "front" | "back" | "occlusion">;
   /** A new value for each card that comes up. */
   cardKey: string;
   answerShown: boolean;
@@ -114,7 +114,7 @@ export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, 
   }, [isDark]);
 
   const playable = canShow(card);
-  const face = useCardFit(cardKey, answerShown && card.kind !== "cloze");
+  const face = useCardFit(cardKey, answerShown && card.kind !== "cloze" && card.kind !== "occlusion");
 
   return (
     <Face.Provider value={value}>

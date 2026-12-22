@@ -176,6 +176,13 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time, for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
 
+### Picture cards (ADR 0009)
+
+- **In:** one quiet button in Add card, **Hide parts of a picture**. What you typed there goes to the title and the note.
+- **Editor:** the picture takes the width of the sheet. Drag to draw a box, drag a box to move it. **Add box** and the arrow keys do the same without a pointer. **Add box**, **Remove box** and **Undo** are quiet buttons, on the left. The pencil of a picture card opens this editor, not a read-only sheet.
+- **Boxes:** covered is sand, the asked one is sun yellow with "?", the opened one has a fjord frame (red is for errors). The same in light and dark: they lie on the picture.
+- **Face:** title, picture, then on the answer the wavy rule and the note. The picture changes in place.
+
 ## Phone app
 
 Native screens that copy the web at phone width: top bar, bottom tabs, landscape band, sheets, the same words.

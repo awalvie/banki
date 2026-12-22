@@ -49,9 +49,10 @@ export const CSV_HEADER = "front,back,tags,deck";
 
 /** The file, with a byte order mark: without it Excel reads "å" wrong. */
 export function csvOf(rows: DeckRowOfCard[]): string {
-  const lines = rows.map((r) => [plainText(r.front), plainText(r.back), r.tags.join(" "), r.deck].map(cell).join(","));
+  // A picture card gives its title and note. One with neither has nothing to put in a row (ADR 0009).
+  const lines = rows.filter((r) => !r.occlusion || r.front !== "" || r.back !== "").map((r) => [plainText(r.front), plainText(r.back), r.tags.join(" "), r.deck].map(cell).join(","));
   return `\ufeff${[CSV_HEADER, ...lines].join("\r\n")}\r\n`;
 }
 
 /** Do the sides hold a picture or a sound, which the file leaves behind? */
-export const hasMedia = (rows: DeckRowOfCard[]) => rows.some((r) => /<img\b|\[sound:/i.test(r.front + r.back));
+export const hasMedia = (rows: DeckRowOfCard[]) => rows.some((r) => r.occlusion !== undefined || /<img\b|\[sound:/i.test(r.front + r.back));

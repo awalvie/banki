@@ -61,3 +61,19 @@
 .bk-maths-source { color: var(--text-muted); font: 400 var(--text-md) / var(--leading) var(--font-ui); letter-spacing: 0; overflow-wrap: anywhere; }
 /* A blank in a formula: the box of the blank, without the layout of the one in a sentence. */
 math .cloze-blank { display: revert; min-width: 0; padding-block: 0.2em; letter-spacing: 0; }
+
+/* A picture with hidden parts (occlusion-picture.tsx). The wrapper takes the picture's own shape. */
+.bk-face { --occ-max: var(--card-img-max); }
+.bk-occ-title { font: 800 var(--text-xl) / var(--leading-tight) var(--font-display); text-align: center; overflow-wrap: anywhere; }
+.bk-occ { position: relative; flex: none; max-width: 100%; margin-inline: auto; }
+.bk-occ:not(.is-ready) img { visibility: hidden; }
+.bk-occ.is-ready > div, .bk-occ.is-ready > div > div { height: 100%; }
+.bk-occ.bk-occ img { width: 100%; height: 100%; max-height: none; margin: 0; }
+.bk-occ > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: var(--radius-sm); }
+.bk-occ :is(rect, ellipse, polygon) { vector-effect: non-scaling-stroke; stroke: var(--mask-line); stroke-width: 1.5px; stroke-linejoin: round; }
+.bk-occ .bk-occ-mask { fill: var(--mask); }
+.bk-occ .bk-occ-ask { fill: var(--mask-ask); stroke-width: 3px; }
+.bk-occ .bk-occ-halo { fill: none; stroke: var(--mask-halo); stroke-width: 6px; }
+.bk-occ .bk-occ-open { fill: none; stroke: var(--mask-open); stroke-width: 3px; }
+.bk-occ-mark { fill: var(--mask-line); font-family: var(--font-display); font-weight: 800; text-anchor: middle; pointer-events: none; }
+.bk-occ-text { fill: var(--mask-line); stroke: var(--mask-halo); stroke-width: 0.3em; stroke-linejoin: round; paint-order: stroke; white-space: pre; font-family: var(--font-ui); pointer-events: none; }

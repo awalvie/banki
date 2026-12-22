@@ -274,6 +274,8 @@ Anki sources at `fd8bcb46cefe` and the manual `src/math.md` (read 2026-12-22). C
 - A formula that Temml cannot read shows as its source. `\ce` (mhchem) is one: Anki has it, banki does not load it.
 - MathJax macros that a template sets with a script are not read: such a template is "cannot show".
 
+- **Image occlusion** (stock kind 6) does not use this: its template draws with a script, so banki reads its fields (`docs/adr/0009-image-occlusion.md`). The export writes the field tags for it.
+
 ## 14. Text files (`.txt`, `.csv`, `.tsv`)
 
 Date: 2026-12-22. Code: `app/src/engine/import/list.ts`. Sources: `rslib/src/import_export/text/csv/` at the pinned commit `fd8bcb46cefe`, and `anki-manual` `src/importing/text-files.md` ("File Headers").

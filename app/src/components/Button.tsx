@@ -1,9 +1,11 @@
+import type { Ref } from "react";
 import { Button as RACButton, type ButtonProps as RACProps } from "react-aria-components";
 import "./Button.css";
 
 type Props = Omit<RACProps, "className"> & {
   variant?: "primary" | "secondary" | "quiet" | "danger";
   size?: "md" | "sm";
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({ variant = "primary", size = "md", ...rest }: Props) {

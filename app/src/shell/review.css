@@ -76,6 +76,8 @@
   /* --grow: what code or a table needs, set by use-card-fit.ts. */
   .bk-panel.bk-review { flex: none; width: min(var(--panel-w-max), 100%, var(--panel-w) + var(--grow, 0px)); }
   .bk-card > .bk-face { height: auto; min-height: calc(var(--face-h) - var(--star-row)); max-height: calc(var(--face-max) - var(--star-row)); }
+  /* Boxes are asked about small parts, so a picture card takes the height the face may have. */
+  .bk-card > .bk-face:has(.bk-occ) { --occ-max: calc(var(--face-max) - var(--star-row) - var(--space-12) - 2 * var(--space-8)); }
   /* Both sides do not fit: full height from the question on, so the buttons stay put. */
   .bk-card > .bk-face.bk-tall { height: calc(var(--face-max) - var(--star-row)); }
   /* A cloze sentence: its two sides share one place, so the flip does not change the card's height. */

@@ -4,7 +4,7 @@ import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { flatDecks, type Card } from "../../../../app/src/engine";
 import { failedLine } from "../../../../app/src/shell/failed";
-import { backPreview, cardCount, cardTag, deckLine, formatCount } from "../../../../app/src/shell/format";
+import { cardCount, cardTag, deckLine, formatCount, rowBack, rowFront } from "../../../../app/src/shell/format";
 import { BandLine, BandTitle } from "../../../src/band-text";
 import { CardEditor } from "../../../src/card-editor";
 import { useCardList } from "../../../src/card-list";
@@ -21,8 +21,8 @@ import { Link, Pill } from "../../../src/ui";
 /** One card: the front, the back, and when it comes next unless it is new. */
 const CardRow = memo(function CardRow({ card, onOpen }: { card: Card; onOpen: (id: number) => void }) {
   const { c, s } = useTheme();
-  const front = previewText(card.front, 80);
-  const back = backPreview(previewText(card.front, 200), previewText(card.back, 200));
+  const front = rowFront(card, previewText(card.front, 80));
+  const back = rowBack(card, previewText(card.front, 200), previewText(card.back, 200));
   const tag = cardTag(card, Date.now());
   return (
     <Pressable

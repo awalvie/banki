@@ -11,10 +11,11 @@ import { FORMATTED_LINE, nextNote } from "./editor-words";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
 import { nextReview } from "./format";
-import { IconCheck } from "./icons";
+import { IconCheck, IconPicture } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
+import { OcclusionEditor, type HideStart } from "./occlusion-editor";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
 import { isSoundFile, SoundButton, Sounds, useSounds } from "./sounds-field";
 import { Sheet } from "./Sheet";
@@ -27,7 +28,7 @@ export const EDITOR_KEYS = defineKeys(
   [["Tab", "Next field"], ["Esc", "Close"]],
 );
 
-type EditorProps = { deckId: number; card?: Card; onClose: () => void };
+export type EditorProps = { deckId: number; card?: Card; onClose: () => void };
 
 /** A side banki cannot write back to one field: its text as the card shows it, and why there is no text box. */
 function FixedSide({ label, html }: { label: string; html: string }) {
@@ -44,14 +45,45 @@ function FixedSide({ label, html }: { label: string; html: string }) {
 
 /** Add a card (no `card`) or edit one. A card banki cannot edit opens read-only. `onClose` leaves the editor. */
 export function CardEditor(props: EditorProps) {
-  return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} />;
+  // Set when "Add card" turned into "Hide parts of a picture": what was typed goes along.
+  const [hiding, setHiding] = useState<HideStart | null>(null);
+  if (props.card?.kind === "occlusion" || hiding) return <OcclusionEditor {...props} {...hiding} />;
+  return props.card && !canEdit(props.card) ? <ReadOnlyCard card={props.card} onClose={props.onClose} /> : <CardForm {...props} onHide={setHiding} />;
+}
+
+/** Delete card, with a toast that brings it back. Also used by the picture editor. */
+export function useDelete(card: Card | undefined, onClose: () => void) {
+  const { change } = useEngine();
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!card || busy) return;
+    setBusy(true);
+    try {
+      const deleted = await change((e) => e.deleteCard(card.id));
+      onClose();
+      toast("Card deleted", {
+        action: {
+          label: "Undo",
+          onClick: () => change(() => deleted.undo()).catch((e) => {
+            console.error(e);
+            toast.error(failedLine(e, "banki couldn't bring the card back."));
+          }),
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      toast.error(failedLine(e, "banki couldn't delete the card."));
+      setBusy(false);
+    }
+  };
+  return { busy, remove };
 }
 
 /**
  * Pause card / Unpause card, with a toast that can take it back. `after` runs once the card is changed.
  * It keeps its own `paused`, because the card it was given may be an older copy (a review run's).
  */
-function usePause(card: Card | undefined, after: () => void) {
+export function usePause(card: Card | undefined, after: () => void) {
   const { change } = useEngine();
   const [paused, setPaused] = useState(card?.paused ?? false);
   const [busy, setBusy] = useState(false);
@@ -79,12 +111,12 @@ function usePause(card: Card | undefined, after: () => void) {
   return { paused, busy, toggle };
 }
 
-function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
+export function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
   return <RACButton className="bk-textaction" isDisabled={busy} onPress={() => void toggle()}>{paused ? "Unpause card" : "Pause card"}</RACButton>;
 }
 
 /** Star card / Unstar card. It keeps its own `starred`, as `usePause` does: the card may be an older copy. */
-function useStarCard(card: Card | undefined) {
+export function useStarCard(card: Card | undefined) {
   const { engine } = useEngine();
   const [starred, setStarred] = useState(card?.starred ?? false);
   const star = useStar(async () => {
@@ -94,7 +126,7 @@ function useStarCard(card: Card | undefined) {
   return { starred, toggle: () => void (card && star([card.id], !starred)) };
 }
 
-function StarButton({ starred, toggle }: ReturnType<typeof useStarCard>) {
+export function StarButton({ starred, toggle }: ReturnType<typeof useStarCard>) {
   return <RACButton className="bk-textaction" onPress={toggle}>{starred ? "Unstar card" : "Star card"}</RACButton>;
 }
 
@@ -194,7 +226,9 @@ function FieldImages({ source }: { source: string }) {
   return <CardContent className="bk-field-images" html={body.innerHTML} />;
 }
 
-function CardForm({ deckId, card, onClose }: EditorProps) {
+const isSound = (p: EditedPicture) => p.tag.startsWith("[sound:");
+
+function CardForm({ deckId, card, onClose, onHide }: EditorProps & { onHide: (start: HideStart) => void }) {
   const { flat, engine, change } = useEngine();
   // The stored field of each side. A new card has two empty ones.
   const editable = card?.editable ?? { front: "", back: "" };
@@ -328,27 +362,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     } else onClose();
   };
 
-  const remove = async () => {
-    if (!card || busy) return;
-    setBusy(true);
-    try {
-      const deleted = await change((e) => e.deleteCard(card.id));
-      onClose();
-      toast("Card deleted", {
-        action: {
-          label: "Undo",
-          onClick: () => change(() => deleted.undo()).catch((e) => {
-            console.error(e);
-            toast.error(failedLine(e, "banki couldn't bring the card back."));
-          }),
-        },
-      });
-    } catch (e) {
-      console.error(e);
-      toast.error(failedLine(e, "banki couldn't delete the card."));
-      setBusy(false);
-    }
-  };
+  const deleting = useDelete(card, onClose);
 
   // A file dropped on the editor is a picture or a sound: for the side under it, else for the back. Never an import (see
   // `ImportProvider`, which leaves a drop that is taken alone), so this listens before it does.
@@ -445,6 +459,16 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
           </Checkbox>
         )}
         <TagsField value={tagText} onChange={setTagText} />
+        {/* A choice for the start of a card: with a sound or a recording here, it would be lost. */}
+        {!card && !sounds.busy && !sounds.held && ![...pictures.front, ...pictures.back].some(isSound) && (
+          <RACButton
+            className="bk-textaction bk-hide-parts"
+            isDisabled={busy || adding.busy}
+            onPress={() => onHide({ startDeck: target, header: front, extra: back, tags: tagText, picture: [...pictures.front, ...pictures.back].find((p) => p.added)?.added })}
+          >
+            <IconPicture />Hide parts of a picture
+          </RACButton>
+        )}
         {card?.linked && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
         {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
@@ -456,7 +480,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
           <div className="bk-editor-more">
             <StarButton {...star} />
             <PauseButton {...pause} />
-            <RACButton className="bk-textaction is-danger" isDisabled={busy} onPress={() => void remove()}>Delete card</RACButton>
+            <RACButton className="bk-textaction is-danger" isDisabled={busy || deleting.busy} onPress={() => void deleting.remove()}>Delete card</RACButton>
           </div>
         )}
       </div>

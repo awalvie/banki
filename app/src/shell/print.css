@@ -9,6 +9,8 @@
 .bk-sheet-table th { font: 700 var(--text-sm) / 1 var(--font-display); text-align: left; }
 .bk-sheet-table :is(th, td) { padding: var(--space-2) var(--space-3); border: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .bk-sheet-table img { max-width: 100%; max-height: calc(var(--space-16) * 3); }
+/* The picture of a picture card, as high as other pictures here. */
+.bk-sheet-table { --occ-max: calc(var(--space-16) * 3); }
 .bk-sheet-table [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bk-sheet-table pre { white-space: pre-wrap; }
 .bk-sheet-table table { max-width: 100%; border-collapse: collapse; }

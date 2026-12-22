@@ -257,6 +257,72 @@ async function walkPictures({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
+// Draws a box on the picture editor, from and to parts of the picture.
+async function drawBox(page, [x0, y0], [x1, y1]) {
+  const svg = await page.$('.bk-occ-stage svg');
+  await svg.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  const b = await svg.boundingBox();
+  await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 4 });
+  await page.mouse.up();
+  await sleep(200);
+}
+
+// Picture cards: make them, review them, edit their boxes, and an imported one.
+async function walkOcclusion({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  await click(page, 'New deck');
+  await page.keyboard.type('Kart');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  await click(page, 'Add card');
+  await click(page, 'Hide parts of a picture', '[role=dialog] button');
+  await state('picture editor empty');
+  await (await page.$('[role=dialog] input[type=file]')).uploadFile(PICTURE);
+  await page.waitForSelector('.bk-occ-stage svg');
+  await sleep(600);
+  await ctrlEnter(page);
+  await state('picture editor no box');
+  await drawBox(page, [0.1, 0.15], [0.45, 0.4]);
+  await drawBox(page, [0.55, 0.6], [0.9, 0.85]);
+  await state('picture editor boxes');
+  await ctrlEnter(page);
+  await toastsGone(page);
+  await state('deck with picture boxes');
+  await click(page, 'Study');
+  await sleep(800);
+  await state('occlusion card front');
+  await click(page, 'Show answer');
+  await state('occlusion card back');
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await deckByName(page, base, 'Kart');
+  await openRow(page, 'Picture');
+  await page.waitForSelector('.bk-occ-stage svg');
+  await sleep(600);
+  await state('picture card editor');
+  await page.evaluate(() => document.querySelector('[data-box]').focus());
+  await pressDown(page, 'ArrowRight');
+  await pressDown(page, 'Delete');
+  await ctrlEnter(page);
+  await says(page, 'Box removed, with its card');
+  await toastsGone(page);
+  await state('picture box removed');
+  await importFile(page, fx('image-occlusion.apkg'));
+  await state('import result picture cards');
+  await click(page, 'Study now');
+  await sleep(800);
+  await state('imported occlusion front');
+  await click(page, 'Show answer');
+  await state('imported occlusion back');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // A toast covers part of the page for a few seconds. Waits until it has gone.
 const toastsGone = (page) => page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), { timeout: 15000 });
 
@@ -605,7 +671,7 @@ async function walkHardCards({ page, base, vp, state }) {
 async function walkCannotShow({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
-  await importFile(page, fx('image-occlusion.apkg'));
+  await importFile(page, fx('cannot-show.apkg'));
   await state('import result nothing to study');
   await click(page, 'Back to decks');
   await importFile(page, fx('basic-new.apkg'));
@@ -1144,6 +1210,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   // Cards that are hard to fit: the start of each must be in reach.
   await walkHardCards({ page, base, vp, state });
   await walkPictures({ page, base, state });
+  await walkOcclusion({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
 

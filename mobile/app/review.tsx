@@ -144,7 +144,7 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
               scrollEnabled: false,
               style: { backgroundColor: "transparent" },
             }}
-            card={{ kind: card.kind, front: card.front, back: card.back }}
+            card={{ kind: card.kind, front: card.front, back: card.back, occlusion: card.occlusion }}
             cardKey={key}
             answerShown={flipped}
             quiet={editing !== null}

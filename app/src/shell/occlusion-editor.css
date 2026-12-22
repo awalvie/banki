@@ -1,0 +1,15 @@
+/* The box editor (occlusion-editor.tsx). The picture and the boxes themselves: card.css. */
+.bk-occ-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); border: 2px dashed var(--line); border-radius: var(--radius-md); text-align: center; }
+.bk-occ-empty .btn { display: inline-flex; align-items: center; gap: var(--space-2); }
+.bk-occ-empty svg { flex: none; width: 20px; height: 20px; }
+/* No min width: the picture's `min(100%, ...)` counts as its full size there, and that would widen the sheet's column. */
+.bk-occ-stage { display: flex; justify-content: center; min-width: 0; --occ-max: 46vh; }
+/* The picture takes the room it has, also a small one: a box must be big enough to draw. */
+.bk-occ-stage .bk-occ { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bk-occ-stage .bk-occ > svg { touch-action: none; cursor: crosshair; }
+.bk-occ-stage img { -webkit-user-drag: none; }
+.bk-occ-box { cursor: move; outline: none; }
+.bk-occ .bk-occ-box.is-selected > :is(rect, ellipse, polygon) { fill: var(--mask-ask); stroke-width: 3px; }
+.bk-occ .bk-occ-box:focus-visible > :is(rect, ellipse, polygon) { stroke: var(--mask-open); stroke-width: 4px; }
+.bk-occ .bk-occ-draft { fill: var(--mask-ask); fill-opacity: 0.6; stroke-dasharray: 4 3; }
+.bk-occ-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }

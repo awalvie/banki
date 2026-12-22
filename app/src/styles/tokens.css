@@ -40,6 +40,13 @@
   --scrim-pct: 80%;
   --scrim: color-mix(in srgb, var(--scrim-ink) var(--scrim-pct), transparent);
 
+  /* boxes on a picture. They lie on the picture, not on the page, so both themes use the same. */
+  --mask: var(--sand);         /* a covered part */
+  --mask-ask: var(--sun);      /* the part the card asks */
+  --mask-line: var(--ink);
+  --mask-open: var(--fjord);   /* the frame of the opened part */
+  --mask-halo: var(--cream);
+
   /* drawing scene: the horizon strip reads these (night values in the dark block) */
   --n-sky: var(--sun);
   --n-sun: var(--paper);
