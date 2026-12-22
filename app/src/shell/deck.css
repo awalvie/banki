@@ -239,8 +239,8 @@
 
   .bk-selbar-actions { flex-wrap: wrap; }
 
-  /* Five buttons: two rows. */
-  .bk-selbar-actions > * { flex: 1 1 28%; }
+  /* Six buttons: two rows. With large text, fewer in a row, so that no word touches its edge. */
+  .bk-selbar-actions > * { flex: 1 1 28%; min-width: max-content; }
 
   .bk-these { flex: 1 0 auto; display: grid; }
 }

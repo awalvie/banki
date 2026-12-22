@@ -3,6 +3,7 @@ import { Button } from "../components/Button";
 import type { DeckRowOfCard } from "../engine";
 import { CardContent } from "./CardContent";
 import { useEngine } from "./engine-context";
+import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { go, href } from "./route";
@@ -39,6 +40,7 @@ export function PrintScreen({ id }: { id: number }) {
   const { engine, flat, status } = useEngine();
   const deck = flat.find((d) => d.id === id);
   const [rows, setRows] = useState<DeckRowOfCard[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [from, setFrom] = useState(0);
   const [busy, setBusy] = useState(false);
   const back = () => go(deck ? { name: "deck", id } : { name: "decks" });
@@ -54,19 +56,27 @@ export function PrintScreen({ id }: { id: number }) {
     let live = true;
     engine.deckRows(id).then((found) => live && setRows(found), (e) => {
       console.error(e);
-      if (live) setRows([]);
+      if (!live) return;
+      setFailed(failedLine(e, "banki couldn't read that deck."));
+      setRows([]);
     });
     return () => { live = false; };
   }, [engine, id]);
 
-  // A wide formula scrolls on screen, so the keyboard must reach it.
+  // A wide formula scrolls on screen, so the keyboard must reach it. Larger text or a turned phone can make one wide later.
   useEffect(() => {
-    let live = true;
-    void settled().then(() => {
-      if (!live) return;
-      for (const host of document.querySelectorAll<HTMLElement>(".bk-sheet-table .bk-maths")) if (host.scrollWidth > host.clientWidth) host.tabIndex = 0;
-    });
-    return () => { live = false; };
+    const table = document.querySelector(".bk-sheet-table");
+    if (!table) return;
+    const reach = () => {
+      for (const host of table.querySelectorAll<HTMLElement>(".bk-maths")) {
+        if (host.scrollWidth > host.clientWidth) host.tabIndex = 0;
+        else host.removeAttribute("tabindex");
+      }
+    };
+    const sized = new ResizeObserver(reach);
+    sized.observe(table);
+    void settled().then(reach);
+    return () => sized.disconnect();
   }, [rows, from]);
 
   const print = async () => {
@@ -86,7 +96,7 @@ export function PrintScreen({ id }: { id: number }) {
       </div>
       <h1 className="bk-h2">{deck?.name ?? "That deck isn't here."}</h1>
       {rows.length === 0 ? (
-        deck && <p className="bk-note">No cards to print.</p>
+        deck && <p className="bk-note">{failed ?? "No cards to print."}</p>
       ) : (
         <>
           {rows.length > PRINT_AT_ONCE && (

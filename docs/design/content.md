@@ -351,7 +351,7 @@ All strings below are new. Web only.
 
 - Deck menu: **Export** (the phone app keeps **Export to Anki**). It opens a sheet "Export Norsk ord" with three choices and **Cancel**: **Anki file** "Cards and progress" · **CSV file** "For a spreadsheet" · **Print** "Paper or PDF".
 - CSV toasts: "Exported Norsk ord." · with pictures or sounds in the deck: "Exported Norsk ord. Pictures and sounds are not in it." Error: "banki couldn't export that deck." with **Try again**. The first line of the file is `front,back,tags,deck`.
-- Page to print: link **Back**, button **Print**, the deck name, then a table with heads **Front** · **Back**. No cards: "No cards to print." Over 1,000 cards: "Cards 1 to 1,000 of 20,000. Print one part at a time." with **Previous** · **Next**.
+- Page to print: link **Back**, button **Print**, the deck name, then a table with heads **Front** · **Back**. No cards: "No cards to print." The deck cannot be read: "banki couldn't read that deck." Over 1,000 cards: "Cards 1 to 1,000 of 20,000. Print one part at a time." with **Previous** · **Next**.
 - Card editor, under Front, when a card of the deck or its sub-decks has this front: link **Already in this deck**.
 - Selection bar: button **Replace**. Sheet **Find and replace**: fields **Find** and **Replace with**, checkbox **Match capitals**, up to 3 changes (the words before, struck out, and after), buttons **Cancel** · **Replace**. Sample: find "house", replace with "home".
 - Count line: "3 cards will change." ("1 card will change.") · "Nothing to change." Then, when it applies: "2 sides banki can't edit have it too. They stay." ("1 side banki can't edit has it too. It stays.") · "1 side would be empty. It stays." ("2 sides would be empty. They stay.")
