@@ -299,13 +299,13 @@ All strings below are new.
 - A file that is not a picture: "banki can't use that file as a picture." Error toast: "banki couldn't add the picture." (a full or blocked disk shows its storage line).
 - A card side with only a picture reads "Picture" in lists and toasts.
 
-## 17. Progress (new)
+## 19. Progress (new)
 
 All strings below are new. Web only.
 
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
 - Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has the back link **Deck**, to that deck.
-- **How well you remember:** "87%", then "of 240 reviews of known cards were not Again, in the last 30 days." Under 20 reviews: "Not enough reviews yet: 12 of the 20 needed, in the last 30 days."
+- **How well you remember:** "87%", then "remembered, in 240 reviews of cards you know. Last 30 days." An answer other than Again counts as remembered. Under 20 reviews: "Not enough reviews yet: 12 of the 20 needed, in the last 30 days."
 - **Coming:** "124 cards due in the next 30 days." Under the chart: "Today holds the overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
 - **Where your cards are:** New · Learning · Known, under 21 days · Known, 21 days or more · Paused (only when there are some).
 - **What you did:** "1 h 20 min in the last 30 days.", then **Cards a day** and **Time a day**. Nothing: "No reviews in the last 30 days."

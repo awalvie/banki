@@ -35,7 +35,7 @@ function Recall({ recall }: { recall: Progress["recall"] }) {
       ) : (
         <>
           <p className="bk-prog-big">{percent}%</p>
-          <p className="bk-prog-line">of {reviewCount(recall.reviews)} of known cards were not Again, in the last 30 days.</p>
+          <p className="bk-prog-line">remembered, in {reviewCount(recall.reviews)} of cards you know. Last 30 days.</p>
         </>
       )}
     </Block>
