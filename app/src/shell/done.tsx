@@ -72,6 +72,8 @@ export function Done() {
   const { cards, ms, skipped } = run.summary();
   // Only Skips, no rating: nothing was reviewed, so there is nothing to boast about or to add more of.
   const skippedOnly = cards === 0 && skipped > 0;
+  // Also a deck whose cards banki cannot show: none of them is in a run.
+  const nothing = skippedOnly || (cards === 0 && deck.cards > 0 && deck.cannotShow === deck.cards);
   // Not the deck, its parents or its sub-decks: their due counts hold the deck's own.
   const related = relatives(flat, deck.id);
   const other = flat.find((d) => d.id !== deck.id && !related.has(d.id) && (d.due > 0 || d.new > 0));
@@ -80,19 +82,21 @@ export function Done() {
     <Stage cover={deck.cover} progress={1} sunDown={sunDown} className="bk-done">
       <div className="bk-done-main">
         <div className="bk-done-body">
-          <h1 className="bk-h1">{skippedOnly ? "Nothing to review here." : `${deckLabel(flat, deck)} is done for today.`}</h1>
-          {(cards > 0 || (!skippedOnly && nextDue)) && <p className="bk-sub">{[cards > 0 && doneLine(cards, ms), !skippedOnly && nextDue].filter(Boolean).join(" ")}</p>}
+          <h1 className="bk-h1">{nothing ? "Nothing to review here." : <><span className="bk-clamp" title={deckLabel(flat, deck)}>{deckLabel(flat, deck)}</span> is done for today.</>}</h1>
+          {(cards > 0 || (!nothing && nextDue)) && <p className="bk-sub">{[cards > 0 && doneLine(cards, ms), !nothing && nextDue].filter(Boolean).join(" ")}</p>}
         </div>
         <div className="bk-actions is-center">
           {other ? (
             <>
-              <Button onPress={() => void study(other.id, { swap: true })}>Study {deckLabel(flat, other)} next</Button>
+              <Button onPress={() => void study(other.id, { swap: true })}>
+                <span className="bk-btn-label"><span>Study </span><span className="bk-btn-name">{deckLabel(flat, other)}</span><span> next</span></span>
+              </Button>
               <Button variant="secondary" onPress={toDecks}>Back to decks</Button>
             </>
           ) : (
             <Button onPress={toDecks}>Back to decks</Button>
           )}
-          {!skippedOnly && deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
+          {!nothing && deck.newAvailable > 0 && <Button variant="secondary" onPress={() => void study(deck.id, { more: MORE, swap: true })}>Study {MORE} more</Button>}
         </div>
       </div>
     </Stage>

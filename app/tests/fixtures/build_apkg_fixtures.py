@@ -675,6 +675,72 @@ def build_maths():
     w.close()
 
 
+def build_many_decks():
+    """A big collection (issue #25): 31 decks with long names, one of them with 1,147 cards due, and two cards
+    that banki cannot show.
+    """
+    w = Work("many-decks")
+    # 31 x 37 = 1,147 products, all due on the day of the export.
+    big = "Arithmetic in your head: every product from 1 × 1 up to 31 × 37"
+    for a in range(1, 32):
+        w.basic([(f"{a} × {b}", str(a * b)) for b in range(1, 38)], big)
+    w.col.sched.set_due_date(list(w.col.find_cards("")), "0")
+    subjects = {
+        "Human anatomy and physiology, second year": [
+            "Upper limb: muscles, nerves and blood supply",
+            "Lower limb: muscles, nerves and blood supply",
+            "Thorax: heart, lungs and the great vessels",
+            "Abdomen: the organs and their peritoneal folds",
+            "Pelvis and perineum",
+            "Head and neck: the twelve cranial nerves",
+            "Neuroanatomy: tracts of the spinal cord",
+            "Histology of the four basic tissue types",
+        ],
+        "Norwegian for people who have moved here (B1 to B2)": [
+            "Everyday verbs and how they bend in the past tense",
+            "At the doctor, the pharmacy and the dentist",
+            "Work life: meetings, contracts and holidays",
+            "Housing: renting, buying and talking to neighbours",
+            "Weather, seasons and what to wear outdoors",
+            "Idioms that make no sense when translated word for word",
+        ],
+        "World geography": [
+            "Capitals of Africa",
+            "Capitals of Asia and Oceania",
+            "Capitals of Europe, including the small states",
+            "Capitals of North, Central and South America",
+            "Flags that are easy to mix up with each other",
+            "Rivers and the seas they end in",
+            "Mountain ranges",
+        ],
+        "Programming languages and the standard libraries I keep looking up": [
+            "Go: io, bufio and strings",
+            "Go: context, sync and channels",
+            "TypeScript: utility types and narrowing",
+            "SQL: window functions and query plans",
+        ],
+        "Music theory": [
+            "Intervals and their inversions",
+            "Key signatures around the circle of fifths",
+            "Seventh chords",
+        ],
+    }
+    count = 0
+    for top, subs in subjects.items():
+        for sub in subs:
+            count += 1
+            w.basic([(f"{sub}: card {i}", f"answer {i}") for i in (1, 2, 3)], f"{top}::{sub}")
+    # First in Anki's list order, with one card: the walk finishes it to see Done with a long name.
+    w.basic([("Which drug class ends in -olol?", "Beta blockers")], "Advanced cardiovascular pharmacology: mechanisms, doses, interactions and contraindications (final exam)")
+    w.note("Basic", ["A circle, drawn in LaTeX", r"[latex]\begin{tikzpicture}\draw (0,0) circle (1);\end{tikzpicture}[/latex]"], "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung")
+    w.note("Basic", ["A line, drawn in LaTeX", r"[latex]\begin{tikzpicture}\draw (0,0) -- (1,1);\end{tikzpicture}[/latex]"], "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung")
+    w.basic([("Danube", "Donau")], "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung")
+    assert count + 3 == 31, count
+    w.export("many-decks.apkg")
+    del manifest["many-decks.apkg"]  # for the walk only: too many cards to list in the manifest
+    w.close()
+
+
 def build_bad_files():
     (OUT / "not-a-deck.txt").write_text("This is a text file, not an Anki deck.\n")
     data = (OUT / "basic-new.apkg").read_bytes()
@@ -709,6 +775,7 @@ def main():
         build_hard,
         build_templates,
         build_maths,
+        build_many_decks,
         build_bad_files,
     )
     for build in builders:

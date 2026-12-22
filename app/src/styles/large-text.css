@@ -1,0 +1,47 @@
+/*
+ * Large text. The type tokens are in rem, so they follow the browser's text size setting. `em` in a media query
+ * follows it too: 22em is 352px at the usual 16px, and 704px at 200%. So this is for a phone with large text,
+ * and nothing here changes the look at the usual size. It lets text wrap, and grows what holds text.
+ */
+@media (max-width: 22em) {
+  .btn, .btn.btn-sm { height: auto; white-space: normal; text-align: center; line-height: var(--leading-tight); padding-block: var(--space-2); padding-inline: var(--space-4); }
+  .bk-btn-label { white-space: normal; }
+  .bk-btn-name { display: inline; }
+  .bk-dialog-actions:not(.is-stack) { grid-template-columns: 1fr; }
+  .bk-quietlink, .bk-how summary { line-height: var(--leading-long); text-align: center; }
+
+  /* The tab bar is taller, and its icons keep their size. */
+  :root { --tabbar-h: calc(var(--space-12) + 2rem + env(safe-area-inset-bottom)); }
+  .bk-nav-main .bk-nav-item > * { flex: none; }
+  .bk-nav-dot { width: var(--space-2); height: var(--space-2); }
+
+  .bk-select { gap: var(--space-2); }
+  .bk-notice { flex-wrap: wrap; }
+  .bk-notice .btn { flex: 1 1 auto; }
+
+  /* Deck rows and the deck page: names and counts wrap. */
+  .bk-row .bk-row-name { white-space: normal; overflow-wrap: anywhere; }
+  .bk-row .bk-row-counts { flex-wrap: wrap; white-space: normal; }
+  .bk-row .bk-emoji { display: none; }
+  .bk-deck-title { grid-template-columns: minmax(0, 1fr); }
+  .bk-deck-title .bk-h1 { display: block; padding-right: 0; }
+  .bk-bar .bk-search { flex: 1 1 100%; }
+
+  /* Review: the tools on one line with the emoji, the name and the count under them. The rate buttons 2 by 2.
+     The page grows and scrolls when this is taller than the window, so nothing sits on top of anything. The strip goes. */
+  .bk-stage:has(> .bk-review) { height: auto; min-height: 100dvh; }
+  .bk-panel.bk-review { grid-template-rows: auto minmax(min-content, 1fr) auto; align-content: stretch; }
+  .bk-review > .bk-strip { display: none; }
+  .bk-review > .bk-face { min-height: 12rem; height: auto; }
+  .bk-top { flex-wrap: wrap; }
+  .bk-top .bk-top-text { order: 1; flex: 1 0 100%; }
+  .bk-root .bk-top .bk-title { white-space: normal; overflow-wrap: anywhere; }
+  .rate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rate-btn, .bk-show { height: auto; min-height: var(--rate-h); }
+
+  /* Import result: nothing is cut, and each count sits under its name. */
+  .bk-arrive-decks li { flex-direction: column; align-items: center; gap: 0; text-align: center; }
+  .bk-arrive-decks li > .bk-clamp, .bk-arrive-name .bk-clamp { display: inline; }
+
+  .bk-keys dl div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}

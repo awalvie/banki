@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { startPwa } from "./shell/pwa";
 import { applyTheme, readThemePref } from "./shell/theme";
+// After App, so it comes after the screens' own styles.
+import "./styles/large-text.css";
 
 applyTheme(readThemePref());
 startPwa();

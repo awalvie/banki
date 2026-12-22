@@ -12,7 +12,7 @@ import { IconChevron, IconInfo, IconPlay } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { NO_TYPE_AHEAD, TAB_NAVIGATION } from "./tree-keys";
 import { go, href } from "./route";
-import { todayLine } from "./format";
+import { formatCount, todayLine } from "./format";
 import { useFreshCounts } from "./fresh";
 import { useStudy } from "./study";
 
@@ -172,9 +172,9 @@ function DeckRow({ deck, tree, onStudy }: { deck: DeckNode; tree: { current: Tre
             <div className="bk-row-text">
               <a className="bk-row-name" href={href({ name: "deck", id: deck.id })}>{deck.name}</a>
               <span className="bk-row-counts">
-                {deck.due > 0 ? <b className="bk-due">{deck.due} due</b> : deck.new === 0 && <span className="bk-nodue">Nothing due</span>}
-                {deck.new > 0 && <span className="bk-new">{deck.new} new</span>}
-                {deck.children.length > 0 && <span className="bk-subs">{deck.children.length} sub-deck{deck.children.length === 1 ? "" : "s"}</span>}
+                {deck.due > 0 ? <b className="bk-due">{formatCount(deck.due)} due</b> : deck.new === 0 && <span className="bk-nodue">Nothing due</span>}
+                {deck.new > 0 && <span className="bk-new">{formatCount(deck.new)} new</span>}
+                {deck.children.length > 0 && <span className="bk-subs">{formatCount(deck.children.length)} sub-deck{deck.children.length === 1 ? "" : "s"}</span>}
               </span>
             </div>
           </div>

@@ -32,11 +32,12 @@ export function todayLine(due: number, fresh: number): string {
 }
 
 /** The Deck screen's sub-line: `143 cards · 3 due · 10 new`. New is what Study gives today, not all new cards. */
-export function deckLine(cards: number, due: number, fresh: number): string {
+export function deckLine(cards: number, due: number, fresh: number, hidden = 0): string {
   const parts = [cardCount(cards)];
   if (due > 0) parts.push(`${formatCount(due)} due`);
   if (fresh > 0) parts.push(`${formatCount(fresh)} new`);
-  if (cards > 0 && due === 0 && fresh === 0) parts.push("all done for today");
+  if (cards > hidden && due === 0 && fresh === 0) parts.push("all done for today");
+  if (hidden > 0) parts.push(`${formatCount(hidden)} banki can't show`);
   return parts.join(" · ");
 }
 

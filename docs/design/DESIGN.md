@@ -51,7 +51,8 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 - **Gabarito** (700–800): the word on a card, titles, button labels.
 - **Onest** (400–600): everything else.
-- Sizes: 13 · 15 · 17 (body) · 20 · 24 · 34 · 48, and the card word at 56–88.
+- Sizes: 13 · 15 · 17 (body) · 20 · 24 · 34 · 48, and the card word at 56–88. These are px at the usual 16px. The tokens are in rem, so text follows the browser's text size setting. Emoji in tiles are icons and keep their size.
+- **Large text** (`max-width: 22em`, so a phone at about 125% text and up): buttons wrap their label, dialog buttons stack, the rate buttons sit 2 by 2, and rows let their counts wrap. Nothing changes at the usual size.
 - Fonts are bundled, never loaded from Google.
 
 ## Shape and space
@@ -137,6 +138,11 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - A file can be 2 MB at most.
 - **Another tab.** When a second tab cannot have the decks, Decks shows "banki is open in another tab." and **Try again**, laid out as the "couldn't open your decks" state. Old decks that are not in the list get one note under it, with a button that saves them to a file. A tab that another one took the decks from, after it slept for example, changes to the same state.
 - **Done for today.** On the scene: "<Deck> is done for today.", the run's count and time, when the next card is due, **Study <other deck> next**, **Back to decks** and **Study 10 more**.
+- **A big collection.** The import result names 3 decks and then "and 28 more", so **Study now** is on the first screen of a phone. A long name wraps, and takes 2 lines at most on the result and on Done. In a button the name is cut with "…" and the words around it stay ("Study … next").
+- **Imported decks** take turns with the 8 emoji, as they do with the covers.
+- **Cards banki cannot show** are in no due or new count and in no review (ADR 0003). The deck lists them and its sub-line says how many. A file with only such cards gets **Back to decks** as the main button.
+- **Review on a phone:** the count sits under the deck name, so Undo does not cut the name.
+- **Wide band:** the drawing keeps its scale and shows more land to the left, so the sun is whole and the title sits on plain sky.
 - **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time, for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
 

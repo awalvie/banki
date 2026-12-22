@@ -163,7 +163,7 @@ All strings below are new. They were not in the design flow.
 - Another deck has cards: a **Study World capitals next** button (primary; **Back to decks** moves to second place)
 - Button **Study 10 more** only when the deck has new cards left. It adds the next 10 new cards, past the daily limit.
 - Cloze card: one sentence. The front has a blank (a pill with "•••", or the hint when the note has one). The back shows the answer in the accent colour, then the note's extra fields (the ones the answer side of the note type shows). Other numbers in the sentence stay as text. Rating works as for any card.
-- Card type banki cannot show (image occlusion, scripts, maths, LaTeX, text to speech, a blank front, a template banki cannot read): the card's plain text, then "banki can't show this card type yet." and **Skip**, in the size and place of Show answer, in the secondary style. Space is Skip too. The pencil is off. _(new)_
+- Card type banki cannot show (image occlusion, scripts, LaTeX that needs more than maths, text to speech, a blank front, a template banki cannot read): the card's plain text, then "banki can't show this card type yet." and **Skip**, in the size and place of Show answer, in the secondary style. Space is Skip too. The pencil is off. _(new)_
 - A card picture with no text of its own is read out as "Picture" (screen readers only). _(new)_
 - Image the deck does not hold: a small muted box with an image-off icon and "Image missing: house.png" (the image's alt text, else its file name) _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
@@ -218,6 +218,16 @@ All strings below are new.
 - About: button **Install banki**, next to **Close**, only when the browser offers it. The same row in Ctrl+K, under **Do**.
 - About on an iPhone or iPad in the browser: "To install: tap Share, then Add to Home Screen. Install first, then import." in place of the intro text. The Home Screen app does not see the decks in Safari.
 - A new version is on the device: toast "New version ready." with **Reload**. It stays until you use it, above the tab bar on a phone (beside the sidebar: the bottom right), and hides while a sheet or dialog is open. No toast during a review or in the card editor.
+
+## 15. Big collections (new)
+
+All strings below are new.
+
+- Import result with more than 3 decks: the first 3, one line each (name, then "3 cards"), then **and 28 more**.
+- Import result when banki can show no card of the file: title, then "2 cards banki can't show yet (kept for export)." and one button, **Back to decks** (main). No **Study now**.
+- Deck sub-line, when the deck has cards banki cannot show: "… · 2 banki can't show". "All done for today" shows only when the deck has a card that banki can show.
+- Done, for a deck with no card that banki can show: **Nothing to review here.**
+- Counts have a comma: "1,147 left", "1,147 due".
 
 ## 14. A second tab and other decks (new)
 

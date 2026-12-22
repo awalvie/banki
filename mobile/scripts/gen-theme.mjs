@@ -35,7 +35,7 @@ const colours = (all) => ({
   ...mixed(all),
 });
 const sizes = Object.fromEntries(
-  Object.entries(root).filter(([k, v]) => /^(space|radius|text)-/.test(k) && /^\d+px$/.test(v) && !k.startsWith("text-word") && !k.startsWith("text-cloze")).map(([k, v]) => [camel(k), parseInt(v)]),
+  Object.entries(root).filter(([k, v]) => /^(space|radius|text)-/.test(k) && /^[\d.]+(px|rem)$/.test(v) && !k.startsWith("text-word") && !k.startsWith("text-cloze")).map(([k, v]) => [camel(k), parseFloat(v) * (v.endsWith("rem") ? 16 : 1)]),
 );
 sizes.controlH = 48;
 sizes.rateH = 72; // --rate-h: calc(space-12 + space-6)

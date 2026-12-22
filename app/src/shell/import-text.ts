@@ -45,15 +45,21 @@ export function importSummary({ decks, hasScheduling, update }: ImportResult) {
   // A parent deck with no cards of its own is not worth a line.
   const listed = decks.some((d) => d.cards > 0) ? decks.filter((d) => d.cards > 0) : decks;
   const only = listed.length === 1 ? listed[0] : undefined;
+  // The deck Study now opens: the first with a card to show. None when banki can show no card of the file.
+  const study = listed.find((d) => d.cards > d.cannotShow);
+  const hiddenLine = hidden > 0 ? `${cardCount(hidden)} banki can't show yet (kept for export).` : null;
   return {
     first: listed[0],
+    study,
+    /** The note about cards banki cannot show. It is one of `notes`. */
+    hiddenLine,
     only,
     listed,
-    title: only ? `${pathLabel(only.name)} ${update ? "updated" : "is in"}.` : `${listed.length} decks ${update ? "updated" : "are in"}.`,
+    title: only ? `${pathLabel(only.name)} ${update ? "updated" : "is in"}.` : `${formatCount(listed.length)} decks ${update ? "updated" : "are in"}.`,
     deckLines: listed.map((d) => ({ id: d.id, text: `${pathLabel(d.name)} · ${cardCount(d.cards)}` })),
     progressKept: hasScheduling && withHistory > 0,
     notes: [
-      hidden > 0 && `${cardCount(hidden)} banki can't show yet (kept for export).`,
+      hiddenLine,
       skipped > 0 && `${cardCount(skipped)} skipped: a different card type.`,
       missingImages > 0 && `${formatCount(missingImages)} ${missingImages === 1 ? "image" : "images"} missing.`,
       missingSounds > 0 && `${formatCount(missingSounds)} ${missingSounds === 1 ? "sound" : "sounds"} missing.`,

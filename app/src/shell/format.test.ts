@@ -126,6 +126,12 @@ describe("counts that agree", () => {
     expect(deckLine(143, 0, 0)).toBe("143 cards · all done for today");
     expect(deckLine(0, 0, 0)).toBe("0 cards");
   });
+
+  it("says how many cards banki cannot show", () => {
+    expect(deckLine(1240, 0, 10, 1002)).toBe("1,240 cards · 10 new · 1,002 banki can't show");
+    expect(deckLine(2, 0, 0, 2)).toBe("2 cards · 2 banki can't show");
+    expect(deckLine(3, 0, 0, 1)).toBe("3 cards · all done for today · 1 banki can't show");
+  });
 });
 
 describe("card rows", () => {

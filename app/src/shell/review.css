@@ -128,6 +128,9 @@
   /* Undo is icon only on phones, so the top row fits. */
   .bk-undo { width: var(--control-h-sm); padding: 0; justify-content: center; }
   .bk-undo-label { display: none; }
+  /* The count goes under the name, so Undo does not cut the name. */
+  .bk-top-text { flex-direction: column; gap: 0; }
+  .bk-root .bk-top .bk-title { max-width: 100%; }
   .bk-face { height: auto; min-height: 260px; padding: var(--space-6) var(--space-4); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }

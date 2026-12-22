@@ -9,7 +9,7 @@ import { cardSize } from "./card-size";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
-import { undoneText } from "./format";
+import { formatCount, undoneText } from "./format";
 import { IconClose, IconPencil, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { leave, replace } from "./route";
@@ -150,7 +150,7 @@ export function Review({ id }: { id: number }) {
         <span className="bk-emoji" aria-hidden="true">{deck.emoji}</span>
         <div className="bk-top-text">
           <h1 className="bk-title" title={deck.name}>{deck.name}</h1>
-          <span className="bk-left">{left} left</span>
+          <span className="bk-left">{formatCount(left)} left</span>
         </div>
         <div className="bk-top-tools">
           {run.canUndo() && (

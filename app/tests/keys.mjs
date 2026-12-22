@@ -144,19 +144,35 @@ try {
   await at('^#/import$');
   step('N and S work on a row, Down goes to the first row, I opens Import');
 
-  const importFile = async (file) => {
+  const importFile = async (file, button = 'Study now') => {
     await sees('Choose a file');
     await tabTo('Choose a file');
     const [chooser] = await Promise.all([page.waitForFileChooser(), press('Enter')]);
     await chooser.accept([fx(file)]);
-    await sees('Study now');
-    await focusOn('Study now');
+    await sees(button);
+    await focusOn(button);
   };
-  await importFile('image-occlusion.apkg');
+  // Nothing to study: the main button is Back to decks, and it has focus.
+  await importFile('image-occlusion.apkg', 'Back to decks');
+  await press('Enter');
+  await at('^#/decks$');
+  step('Enter on the result of a file with nothing to show goes to the decks');
+
+  await until('Decks', () => !!document.querySelector('.bk-row-name'));
+  await press('i');
+  await importFile('basic-new.apkg');
   await press('Enter');
   await at('^#/review/');
   step('Enter on the import result studies');
 
+  // An edit that banki cannot show is the one way a run still meets such a card.
+  await sees('Show answer');
+  await press('e');
+  await until('the editor', () => !!document.querySelector('[role=dialog] textarea'));
+  await until('the front field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await press('a', 'Control');
+  await page.keyboard.type('[latex]\\begin{tikzpicture}\\end{tikzpicture}[/latex]');
+  await press('Enter', 'Control');
   await sees("banki can't show this card type yet.");
   const left = () => page.$eval('.bk-left', (e) => parseInt(e.textContent, 10));
   const cards = await left();
@@ -165,10 +181,6 @@ try {
   step('Space skips a card banki cannot show, once');
 
   await open();
-  await press('i');
-  await importFile('basic-new.apkg');
-  await press('Escape');
-  await at('^#/decks$');
   await until('Decks', () => !!document.querySelector('.bk-row-name'));
   await press('ArrowDown');
   await until('a row has focus', () => document.activeElement?.getAttribute('role') === 'row');
@@ -197,6 +209,9 @@ try {
   await until('the cards', () => !!document.querySelector('.bk-table tbody [role=row]'));
   await press('/');
   await until('the search field has focus', () => document.activeElement?.tagName === 'INPUT');
+  await press('ArrowDown');
+  await until('the first card row has focus', () => document.activeElement === document.querySelector('.bk-table tbody [role=row]'));
+  // The first card is the one that banki cannot show now, so its editor has no text field. Start on the second.
   await press('ArrowDown');
   const selected = (n) => until(`${n} selected`, (t) => (document.querySelector('.bk-selbar-n')?.textContent ?? '0 selected') === t, `${n} selected`);
   await press('Space');

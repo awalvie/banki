@@ -126,6 +126,9 @@ export function ImportScreen() {
   );
 }
 
+/** How many decks the result names. The others are one line: "and 28 more". */
+const LISTED = 3;
+
 /** What the import brought in: a calm arrival on the deck's scene. */
 export function ImportedScreen() {
   const { result } = useImport();
@@ -135,21 +138,35 @@ export function ImportedScreen() {
   if (!result) return null;
 
   const { update } = result;
-  const { first, only, title, deckLines, progressKept, notes } = importSummary(result);
+  const { first, study, only, listed, title, progressKept, hiddenLine, notes: allNotes } = importSummary(result);
+  // With nothing to study, the note about hidden cards is the main line.
+  const none = hiddenLine !== null && !study;
+  const notes = none ? allNotes.filter((n) => n !== hiddenLine) : allNotes;
   const stat = (n: number, label: string) => <div><dd>{formatCount(n)}</dd><dt>{label}</dt></div>;
 
   return (
-    <Stage cover={first?.cover ?? "sun"} progress={0.5} className="bk-arrive">
+    <Stage cover={(study ?? first)?.cover ?? "sun"} progress={0.5} className="bk-arrive">
       <h1 className="bk-h1 bk-arrive-name">
-        {first && <span className="bk-arrive-emoji" aria-hidden="true">{first.emoji}</span>}
-        {title}
+        {first && <span className="bk-arrive-emoji" aria-hidden="true">{(study ?? first).emoji}</span>}
+        {only ? (
+          <span><span className="bk-clamp" title={pathLabel(only.name)}>{pathLabel(only.name)}</span> {update ? "updated" : "is in"}.</span>
+        ) : (
+          <span>{title}</span>
+        )}
       </h1>
       {!only && (
-        <ul className="bk-arrive-decks">
-          {deckLines.map((d) => <li key={d.id}>{d.text}</li>)}
+        <ul className="bk-arrive-decks" data-uicheck-user>
+          {listed.slice(0, LISTED).map((d) => (
+            <li key={d.id}>
+              <span className="bk-clamp" title={pathLabel(d.name)}>{pathLabel(d.name)}</span> <span className="bk-arrive-count">{cardCount(d.cards)}</span>
+            </li>
+          ))}
+          {listed.length > LISTED && <li className="bk-arrive-more">and {formatCount(listed.length - LISTED)} more</li>}
         </ul>
       )}
-      {update ? (
+      {none ? (
+        <p className="bk-kept">{hiddenLine}</p>
+      ) : update ? (
         <>
           <dl className="bk-bignums">
             {stat(update.updated, "updated")}
@@ -175,9 +192,9 @@ export function ImportedScreen() {
         </p>
       )}
       <div className="bk-actions is-center">
-        {/* Has focus, so Enter studies. The ring shows for keyboard users only. */}
-        <Button autoFocus onPress={() => first && go({ name: "review", id: first.id })}>Study now</Button>
-        <Button variant="secondary" onPress={() => go({ name: "decks" })}>Back to decks</Button>
+        {/* The main button has focus, so Enter presses it. The ring shows for keyboard users only. */}
+        {study && <Button autoFocus onPress={() => go({ name: "review", id: study.id })}>Study now</Button>}
+        <Button autoFocus={!study} variant={study ? "secondary" : "primary"} onPress={() => go({ name: "decks" })}>Back to decks</Button>
       </div>
     </Stage>
   );

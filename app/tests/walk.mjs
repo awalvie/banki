@@ -471,13 +471,131 @@ async function walkHardCards({ page, base, vp, state }) {
   }
 }
 
-// A card banki cannot show has Skip in the place of Show answer.
+// A file with only cards banki cannot show: nothing to study. And the safety net in Review: a card that an
+// edit makes into one banki cannot show has Skip in the place of Show answer.
 async function walkCannotShow({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
   await importFile(page, fx('image-occlusion.apkg'));
+  await state('import result nothing to study');
+  await click(page, 'Back to decks');
+  await importFile(page, fx('basic-new.apkg'));
   await click(page, 'Study now');
+  const edit = await page.waitForSelector('[aria-label="Edit card"]');
+  await edit.click();
+  await page.waitForSelector('[role=dialog] textarea');
+  await sleep(800);
+  await retype(page, 0, '[latex]\\begin{tikzpicture}\\end{tikzpicture}[/latex]');
+  await click(page, 'Save', '[role=dialog] button');
+  await toastsGone(page);
   await state('card cannot show');
+}
+
+// The parts of the review do not sit on top of each other.
+async function noOverlap(page, where) {
+  const wrong = await page.evaluate(() => {
+    const [top, face, buttons] = ['.bk-top', '.bk-face', '.bk-show, .rate'].map((s) => document.querySelector(s).getBoundingClientRect());
+    return top.bottom <= face.top + 1 && face.bottom <= buttons.top + 1 ? null : `header ends ${Math.round(top.bottom)}, card ${Math.round(face.top)}..${Math.round(face.bottom)}, buttons start ${Math.round(buttons.top)}`;
+  });
+  if (wrong) throw new Error(`${where}: ${wrong}`);
+}
+
+// The browser's text size at 200%: every size in rem doubles.
+async function textSize(page, size) {
+  const cdp = await page.createCDPSession();
+  await cdp.send('Page.enable');
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: Math.round((size * 13) / 16) } });
+  await cdp.detach();
+  await sleep(500);
+}
+
+// The whole button is on the first screen, above the tab bar.
+async function onFirstScreen(page, text) {
+  const button = await byText(page, text);
+  if (!button) throw new Error(`"${text}" is not on the first screen`);
+  const wrong = await button.evaluate((e) => {
+    const bar = document.querySelector('.bk-nav-main')?.getBoundingClientRect();
+    const floor = bar && bar.top > innerHeight / 2 ? bar.top : innerHeight;
+    const { bottom } = e.getBoundingClientRect();
+    return scrollY === 0 && bottom <= floor ? null : `it ends at ${Math.round(bottom)} of ${Math.round(floor)}`;
+  });
+  if (wrong) throw new Error(`"${text}" is not on the first screen: ${wrong}`);
+}
+
+const openDeck = async (page, start) => {
+  const found = await page.evaluate((t) => {
+    const link = [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim().startsWith(t));
+    link?.click();
+    return !!link;
+  }, start);
+  if (!found) throw new Error(`no deck row "${start}"`);
+  await sleep(800);
+};
+
+// A big collection: 31 decks with long names, 1,147 cards due in one of them. On a phone, the main screens
+// again with the text at 200%.
+async function walkBigCollection({ page, base, vp, state }) {
+  const phone = vp.width < 760;
+  const large = async (name) => {
+    if (!phone) return;
+    await textSize(page, 32);
+    await state(`large text ${name}`);
+    if (await page.$('.bk-review')) await noOverlap(page, `large text ${name}`);
+    await textSize(page, 16);
+  };
+  const home = async () => {
+    await page.goto(base, { waitUntil: 'networkidle0' });
+    await sleep(800);
+  };
+  await home();
+  await importFile(page, fx('many-decks.apkg'));
+  await state('import result many decks');
+  await onFirstScreen(page, 'Study now');
+  await large('import result');
+  // The first deck of the file has one card and a long name.
+  await click(page, 'Study now');
+  await large('card front');
+  await click(page, 'Show answer');
+  await large('card back');
+  await click(page, 'Easy');
+  await state('done long name');
+  await large('done');
+  await click(page, 'Back to decks');
+  await state('decks many');
+  await large('decks');
+  await openDeck(page, 'Arithmetic');
+  await click(page, 'Study');
+  await click(page, 'Show answer');
+  await click(page, 'Good');
+  // Undo shows now, beside a long name and a count over a thousand.
+  await state('review long name');
+  await large('review long name');
+  await home();
+  await openDeck(page, 'Donaudampf');
+  await state('deck with cards banki cannot show');
+  await large('deck');
+  if (phone) {
+    // The editor opens with the large size already set, as for a person who has it.
+    await textSize(page, 32);
+    await openRow(page, 'Danube');
+    await state('large text card editor');
+    await textSize(page, 16);
+  }
+  await home();
+  await click(page, 'Import');
+  await large('import');
+  await click(page, 'Paste a list');
+  await paste(page, 'huske - to remember\nkanskje - maybe\nvanskelig');
+  await large('list');
+  await home();
+  await click(page, 'Backup');
+  await large('backup');
+  await pressDown(page, 'Escape');
+  await home();
+  await page.keyboard.press('?');
+  await sleep(500);
+  await large('shortcuts');
+  await pressDown(page, 'Escape');
 }
 
 // The database worker dies as it starts: the decks do not open.
@@ -635,6 +753,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('open in another tab');
   await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
 
+  await walkBigCollection({ page, base, vp, state });
   await walkStoreError({ page, base, state });
   if (editorFailed) throw new Error('A card row did not open the card editor.');
 }

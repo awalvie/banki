@@ -63,18 +63,19 @@
   /* type */
   --font-display: "Gabarito", system-ui, sans-serif; /* words, titles, buttons */
   --font-ui: "Onest", system-ui, sans-serif;         /* everything else */
-  --text-xs: 13px;
-  --text-sm: 15px;
-  --text-md: 17px;   /* body */
-  --text-lg: 20px;
-  --text-xl: 24px;
-  --text-2xl: 34px;
-  --text-3xl: 48px;
-  --text-word: clamp(56px, 7vw, 88px); /* the word on a card */
+  /* In rem, so text follows the browser's text size setting. The px in each comment is at the usual 16px. */
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.9375rem;  /* 15 */
+  --text-md: 1.0625rem;  /* 17, body */
+  --text-lg: 1.25rem;    /* 20 */
+  --text-xl: 1.5rem;     /* 24 */
+  --text-2xl: 2.125rem;  /* 34 */
+  --text-3xl: 3rem;      /* 48 */
+  --text-word: clamp(3.5rem, 7vw, 5.5rem); /* the word on a card, 56 to 88 */
   --text-line: clamp(var(--text-2xl), 4.4vw, var(--text-3xl)); /* a front of 21 to 60 characters */
   --text-long: var(--text-xl); /* a front over 60 characters */
   --text-code: var(--text-sm);
-  --text-cloze: clamp(32px, 4.4vw, 52px); /* a cloze sentence on a card */
+  --text-cloze: clamp(2rem, 4.4vw, 3.25rem); /* a cloze sentence on a card */
   --leading-tight: 1.1;
   --leading: 1.5;
   --leading-long: 1.3;

@@ -225,7 +225,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         <div className="bk-deck-title">
           <span className="bk-deck-emoji" aria-hidden="true">{deck.emoji}</span>
           <h1 className="bk-h1">{deck.name}</h1>
-          <p className="bk-sub">{deckLine(deck.cards, deck.due, deck.new)}</p>
+          <p className="bk-sub">{deckLine(deck.cards, deck.due, deck.new, deck.cannotShow)}</p>
         </div>
       </Band>
       <main className="bk-page">
