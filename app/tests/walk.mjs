@@ -736,6 +736,35 @@ async function walkMaths({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
+// A card's History, and Start this card again.
+async function walkHistory({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  await click(page, 'New deck');
+  await page.keyboard.type('Norsk ord');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  await retype(page, 0, 'huske');
+  await retype(page, 1, 'to remember');
+  await ctrlEnter(page);
+  await pressDown(page, 'Escape');
+  await click(page, 'Study');
+  await click(page, 'Show answer');
+  await click(page, 'Easy');
+  await click(page, 'Back to decks');
+  await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].findLast((a) => a.textContent.trim() === 'Norsk ord').click());
+  await sleep(600);
+  await openRow(page, 'huske');
+  await click(page, 'History', '[role=dialog] button');
+  await scrollTo(page, 'Start this card again', '[role=dialog] button');
+  await state('card history');
+  await click(page, 'Start this card again', '[role=dialog] button');
+  await state('card started again toast');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // The cards of hard.apkg, in the order Review shows them.
 const HARD_CARDS = ['long front', 'very long front', 'wide image', 'code', 'list', 'table', 'long word', 'long cloze'];
 
@@ -1328,6 +1357,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await walkTemplates({ page, base, state });
   await walkMaths({ page, base, state });
   await walkMove({ page, base, state });
+  await walkHistory({ page, base, state });
 
   await walkCannotShow({ page, base, state });
   await page.goto(base, { waitUntil: 'networkidle0' });

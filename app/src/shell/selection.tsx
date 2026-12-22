@@ -3,6 +3,7 @@ import { Button as RACButton, Checkbox, type Selection } from "react-aria-compon
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import type { CardFilter, Replacement } from "../engine";
+import { START_AGAIN_FAILED, startAgainText } from "./card-history";
 import { deleteAction, moveAction, pauseAction, type CardAction } from "./card-actions";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
@@ -107,6 +108,16 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
       undoFailed: TAGS_FAILED,
     });
 
+  const restart = () =>
+    act({
+      async run(cards) {
+        const done = await change((e) => e.startAgain(cards));
+        return { text: startAgainText(done.count), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
+      },
+      failed: START_AGAIN_FAILED,
+      undoFailed: "banki couldn't put the cards back.",
+    });
+
   const remove = () => act(deleteAction(change));
 
   const replace = (replacement: Replacement) =>
@@ -131,6 +142,7 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     onChange: (keys: Selection) => (keys === "all" ? void selectAll() : set(new Set([...keys].map(Number)))),
     move,
     pause,
+    restart,
     star,
     tag,
     remove,
@@ -156,6 +168,7 @@ export function SelectionBar({ selection, total, onMove, onTags }: { selection: 
         <Button size="sm" variant="quiet" isDisabled={busy} onPress={onTags}>Tags</Button>
         <Button size="sm" variant="quiet" isDisabled={busy} onPress={onMove}>Move</Button>
         <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.pause()}>{allPaused ? "Unpause" : "Pause"}</Button>
+        <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.restart()}>Start again</Button>
         <Button size="sm" variant="quiet" isDisabled={busy} onPress={() => setReplacing(true)}>Replace</Button>
         <Button className="bk-delete" size="sm" variant="quiet" isDisabled={busy} onPress={() => void selection.remove()}>Delete</Button>
       </div>

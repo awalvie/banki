@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import { blankNumbers, canEdit, clozeSpans, NO_BLANKS, nextBlank, parseTags, type Card, type ClozeNote, type MovedCards } from "../engine";
 import { BLANK_KEYS, Blanks, markedBlanks } from "./blanks";
 import { blankCards, cardCount, goingLine, removedLine } from "./blank-words";
+import { CardHistory, StartAgainButton, useStartAgain } from "./card-history";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { FORMATTED_LINE, nextNote } from "./editor-words";
@@ -156,6 +157,7 @@ export function StarButton({ starred, toggle }: ReturnType<typeof useStarCard>) 
 function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
   const pause = usePause(card, onClose);
   const star = useStarCard(card);
+  const restart = useStartAgain(card, onClose);
   const { flat, change } = useEngine();
   const [savedTags, setSavedTags] = useState(card.tags.join(" "));
   const [tags, setTags] = useState(savedTags);
@@ -209,7 +211,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
           {tagsChanged && <Button variant="secondary" onPress={() => void saveTags()}>Save tags</Button>}
           <Button onPress={onClose}>Close</Button>
         </div>
-        <div className="bk-editor-more"><StarButton {...star} /><PauseButton {...pause} /></div>
+        <div className="bk-editor-more"><StarButton {...star} /><PauseButton {...pause} /><CardHistory cardId={card.id} /><StartAgainButton {...restart} /></div>
       </div>
     </Sheet>
   );
@@ -360,6 +362,9 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
     if (!dirty) onClose();
   });
 
+  const restart = useStartAgain(card, () => {
+    if (!dirty) onClose();
+  });
   // Where Discard goes, when it is not only out of the editor.
   const after = useRef<() => void>(null);
   /** Leaves for another card, and asks first if that would lose what you typed. */
@@ -575,7 +580,7 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
           </RACButton>
         )}
         {card?.linked && !note && <p className="bk-note">{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</p>}
-        {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, paused: pause.paused }, Date.now())}</p>}
+        {card && formattedUnder === null && <p className="bk-note">{nextNote({ ...card, ...(restart.isNew && { state: "new", due: null }), paused: pause.paused }, Date.now())}</p>}
         <div className="bk-dialog-actions bk-editor-actions">
           <Button variant="secondary" onPress={close}>Cancel</Button>
           {!card && <Button variant="secondary" isDisabled={!canSave} onPress={() => void save(true)}>Save and add another</Button>}
@@ -585,6 +590,8 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
           <div className="bk-editor-more">
             <StarButton {...star} />
             <PauseButton {...pause} />
+            <CardHistory cardId={card.id} />
+            <StartAgainButton {...restart} />
             <RACButton className="bk-textaction is-danger" isDisabled={busy || deleting.busy} onPress={() => void deleting.remove()}>Delete card</RACButton>
           </div>
         )}

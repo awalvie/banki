@@ -16,6 +16,8 @@ import { readSides, shownText, type CardPicture, type SideRow, type TypedAnswer 
 import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
 import type { CardKind } from "./card-kind";
 import * as move from "./move";
+import { cardHistory, type HistoryEntry } from "./card-history";
+import { startAgain, type RestartedCards } from "./start-again";
 import { readProgress, type Progress } from "./progress";
 import { cardFilter, changeTags, deckFilters, parseTags, setStarred, spellTags, tagsOf, type CardFilter, type DeckFilters, type StarredCards, type TaggedCards } from "./organise";
 import { migrate } from "./schema";
@@ -206,6 +208,10 @@ export interface Engine {
   countCards(deckId: number, query?: string, filter?: CardFilter): Promise<number>;
   /** Pause or unpause these cards. A paused card stays out of review. Its schedule does not change, and its partner from the same note does not either. Gives the ids it changed. */
   setPaused(cardIds: number[], paused: boolean): Promise<number[]>;
+  /** The review log of a card, newest first (see `cardHistory`). */
+  cardHistory(cardId: number): Promise<HistoryEntry[]>;
+  /** Make these cards new again, as Anki's "Forget" (see `startAgain`). */
+  startAgain(cardIds: number[]): Promise<RestartedCards>;
   /** Unpause every paused card of a deck and its sub-decks. Gives their ids, so it can be taken back. */
   unpauseAll(deckId: number): Promise<number[]>;
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
@@ -261,7 +267,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "startAgain", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -546,7 +552,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     progress: (deckId) => readProgress(store, clock.now(), deckId),
 
     async ratingsSince(time) {
-      const [row] = await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM review WHERE reviewed_at > ? AND before IS NOT NULL", [time]);
+      const [row] = await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM review WHERE reviewed_at > ? AND before IS NOT NULL AND rating > 0", [time]);
       return row.n;
     },
 
@@ -781,6 +787,13 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       const to = paused ? 1 : 0;
       const rows = await store.all<{ id: number }>("UPDATE card SET suspended = ? WHERE suspended != ? AND id IN (SELECT value FROM json_each(?)) RETURNING id", [to, to, JSON.stringify(cardIds)]);
       return rows.map((r) => r.id).sort((a, b) => a - b);
+    },
+
+    cardHistory: (cardId) => cardHistory(store, cardId),
+
+    async startAgain(cardIds) {
+      const done = await startAgain(store, cardIds, clock.now());
+      return { count: done.count, undo: () => done.undo().then(contentChanged) };
     },
 
     async unpauseAll(deckId) {

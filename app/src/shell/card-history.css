@@ -1,0 +1,6 @@
+/* The review log of a card, under the History button of the editor. */
+.bk-history { display: grid; justify-items: start; justify-self: stretch; align-self: stretch; gap: var(--space-2); padding-bottom: var(--space-2); }
+.bk-history ul { display: grid; gap: var(--space-2); width: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.bk-history li { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
+/* Dates of the same width, so the ratings line up. */
+.bk-history-day { min-width: 6.5em; color: var(--text-muted); font-variant-numeric: tabular-nums; }

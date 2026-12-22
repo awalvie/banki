@@ -13,6 +13,7 @@ import {
 import { CardContent } from "./CardContent";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
+import { CardHistory, StartAgainButton, useStartAgain } from "./card-history";
 import { EDITOR_KEYS, PauseButton, StarButton, useDelete, usePause, useStarCard, type EditorProps } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
@@ -251,6 +252,9 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
   const pause = usePause(card, () => {
     if (!dirty) onClose();
   });
+  const restart = useStartAgain(card, () => {
+    if (!dirty) onClose();
+  });
   const deleting = useDelete(card, onClose);
   const close = () => {
     if (asking) setAsking(false);
@@ -438,6 +442,8 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
           <div className="bk-editor-more">
             <StarButton {...star} />
             <PauseButton {...pause} />
+            <CardHistory cardId={card.id} />
+            <StartAgainButton {...restart} />
             <RACButton className="bk-textaction is-danger" isDisabled={busy || deleting.busy} onPress={() => void deleting.remove()}>Delete card</RACButton>
           </div>
         )}

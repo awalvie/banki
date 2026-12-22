@@ -97,10 +97,11 @@ const isPractice = (s: Schedule, rating: Rating, now: number) =>
 
 /**
  * The first review of a new card is the day it was introduced. Undo deletes that row, so it gives the card back.
+ * A card that was started again and seen once more that day counts once.
  * Only banki's own answers count (`before` is set): Anki answers from before an import do not use up today's limit.
  */
 const introducedToday = (deck: string) =>
-  `(SELECT COUNT(*) FROM review JOIN card introduced ON introduced.id = review.card_id
+  `(SELECT COUNT(DISTINCT introduced.id) FROM review JOIN card introduced ON introduced.id = review.card_id
     WHERE introduced.deck_id = ${deck} AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
 
 /**

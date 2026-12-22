@@ -439,3 +439,14 @@ All strings below are new. Sample: "Oslo is the capital of Norway.", hint "count
 
 Order of new cards, in the deck's **New cards a day** dialog:
 - Field **Order of new cards**: chips **As added** · **Mixed**
+
+History of a card, in the card editor:
+- Quiet button **History**, closed at first. A card with no history has none.
+- One line for each entry, newest first: the date (**18 Dec**, with the year when it is not this one) and **Good, next in 5 days** (also **next in 10 min**, **next in 2 hours**). A row from Anki has the rating only. **Started again**. **Due date set by hand**.
+- More than 5 entries: **Show all 14**
+
+Start again:
+- In the card editor: **Start this card again**. Toast **Card starts again.** with **Undo**.
+- In the selection bar, beside Pause: **Start again**. Toast **3 cards start again.** / **1 card starts again.** with **Undo**.
+- Nothing to change: **Those cards are new already.** / **That card is new already.**
+- Errors: "banki couldn't start the card again." · "banki couldn't put the cards back."

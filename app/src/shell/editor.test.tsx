@@ -7,7 +7,7 @@ import { CardEditor } from "./editor";
 
 const change = vi.fn();
 const note = { fields: [{ at: 0, name: "Text", value: "{{c1::Oslo}} is the capital", cloze: true }, { at: 1, name: "Back Extra", value: "", cloze: false }], numbers: [1], number: 1 };
-const engine = { clozeNote: async () => note, sameFront: async () => null };
+const engine = { clozeNote: async () => note, sameFront: async () => null, cardHistory: async () => [] };
 vi.mock("./engine-context", () => ({ useEngine: () => ({ decks: [], flat: [], engine, change }) }));
 
 const card = (over: Partial<Card>): Card => ({
