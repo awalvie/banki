@@ -29,9 +29,18 @@ check: deps mobile-deps
     (cd app && npm run build) & build=$!
     (cd mobile && npm run typecheck) & mobile_types=$!
     (cd mobile && npm test) & mobile_tests=$!
+    node --test app/tests/checks.test.mjs & own=$!
     rc=0
-    for p in $types $tests $build $mobile_types $mobile_tests; do wait $p || rc=1; done
+    for p in $types $tests $build $mobile_types $mobile_tests $own; do wait $p || rc=1; done
     exit $rc
+
+# Check only what your change can break (compared with master). Use it while you work.
+quick:
+    nix develop -c node app/tests/checks.mjs quick
+
+# Every check. A check that passed on the same files does not run again. `just full --force` runs all.
+full *flags:
+    nix develop -c node app/tests/checks.mjs full {{flags}}
 
 # Type-check and test the Android app only
 check-mobile: mobile-deps
@@ -100,13 +109,13 @@ verify-export:
 # uicheck: shared UI checks. Change this one line to switch to `github:awalvie/uicheck`.
 uicheck := env("UICHECK", "path:/home/awalvie/code/lamp/uicheck")
 
-# Check the UI: static checks, then the browser checks, one browser for each viewport and colour scheme
-audit:
+# Check the UI: static checks, then the browser checks. `--quick`: phone and desktop, light, default mode only
+audit *flags:
     #!/usr/bin/env bash
     set -uo pipefail
     nix run {{uicheck}}#static -- . & static=$!
     rc=0
-    nix develop -c node app/tests/ui.mjs audit {{uicheck}} || rc=1
+    nix develop -c node app/tests/ui.mjs audit {{uicheck}} {{flags}} || rc=1
     wait $static || rc=1
     exit $rc
 
@@ -136,18 +145,8 @@ land branch issue="":
         nix fmt
         git diff --exit-code
         test -z "$(git ls-files --others --exclude-standard)" || { echo "nix fmt left untracked files"; exit 1; }
-        # Install first: checks that start together must not each run `npm ci` in the same folder.
-        nix develop -c just deps mobile-deps
-        # The checks run side by side. Only `check` writes app/dist: `offline`, `tabs` and `keys` build into temp folders.
-        nix flake check & flake=$!
-        nix develop -c just check & check=$!
-        just audit & audit=$!
-        nix develop -c just offline & offline=$!
-        nix develop -c just tabs & tabs=$!
-        nix develop -c just keys & keys=$!
-        rc=0
-        for p in $flake $check $audit $offline $tabs $keys; do wait $p || rc=1; done
-        exit $rc
+        # Each check, but not one that passed on these files before.
+        just full
     )
     trap - ERR
     git checkout -q master

@@ -1,16 +1,23 @@
-// Runs uicheck in parallel: `node app/tests/ui.mjs audit|shots <uicheck flake> [--dark]`, from the repo root.
-// It builds the app once, serves it on a free port, and starts one browser for each part of the walk.
+// Runs uicheck in parallel: `node app/tests/ui.mjs audit|shots <uicheck flake> [--dark] [--quick]`, from the repo root.
+// It builds the app once, serves it on a free port, and starts one browser for each part of the walk,
+// at most 6 at a time (UI_JOBS changes that), at the lowest priority.
+// --quick (audit): phone and desktop, light, default mode only.
 // So two runs (in two worktrees, say) do not get in each other's way.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { lowPriority, pool } from './checks.mjs';
 
-const [tool, uicheck, ...flags] = process.argv.slice(2);
+const [tool, uicheck, ...args] = process.argv.slice(2);
+const quick = args.includes('--quick');
+const flags = args.filter((a) => a !== '--quick');
+const jobs = Number(process.env.UI_JOBS) || 6;
 if (!['audit', 'shots'].includes(tool) || !uicheck) {
-  console.error('usage: ui.mjs audit|shots <uicheck flake> [--dark]');
+  console.error('usage: ui.mjs audit|shots <uicheck flake> [--dark] [--quick]');
   process.exit(2);
 }
+lowPriority();
 const dir = process.cwd();
 const cfg = JSON.parse(fs.readFileSync('uicheck.json', 'utf8'));
 const build = (ref) => execFileSync('nix', ['build', '--no-link', '--print-out-paths', ref], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
@@ -40,7 +47,9 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 // Each part: its own config file next to uicheck.json (uicheck reads paths from there), without a server of its own.
 // The audit also splits by the walk's modes. Shots do not: one contact sheet shows every mode.
 const { modes } = await import(path.resolve(cfg.walk));
-const parts = cfg.audit.viewports.flatMap((vp) => (tool === 'audit' ? ['light', 'dark'].flatMap((scheme) => modes.map((m) => ({ vp, scheme, mode: m.name }))) : [{ vp }]));
+const all = cfg.audit.viewports.flatMap((vp) => (tool === 'audit' ? ['light', 'dark'].flatMap((scheme) => modes.map((m) => ({ vp, scheme, mode: m.name }))) : [{ vp }]));
+const parts = quick && tool === 'audit' ? all.filter((p) => ['phone', 'desktop'].includes(p.vp.name) && p.scheme === 'light' && p.mode === 'default') : all;
+if (!parts.length) throw new Error('ui.mjs: no part of the walk to run');
 const run = ({ vp, scheme, mode }) => new Promise((resolve) => {
   const name = [vp.name, scheme, mode].filter(Boolean).join('-');
   const file = path.join(dir, `.uicheck-${process.pid}-${name}.json`);
@@ -56,7 +65,7 @@ const run = ({ vp, scheme, mode }) => new Promise((resolve) => {
   child.on('close', (code) => resolve({ name, out, code, text }));
 });
 
-const results = await Promise.all(parts.map(run));
+const results = await pool(parts, jobs, run);
 let bad = false;
 if (tool === 'shots') {
   fs.rmSync('shots', { recursive: true, force: true });
