@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useCallback, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { flatDecks, type Card } from "../../../../app/src/engine";
 import { failedLine } from "../../../../app/src/shell/failed";
@@ -10,32 +10,46 @@ import { CardEditor } from "../../../src/card-editor";
 import { useCardList } from "../../../src/card-list";
 import { previewText } from "../../../src/card-text";
 import { DeckMenu } from "../../../src/deck-menu";
+import { MoveSheet } from "../../../src/deck-picker";
 import { useEngine } from "../../../src/engine-context";
-import { IconBack, IconClose, IconDots, IconSearch } from "../../../src/icons";
+import { useHoldHint } from "../../../src/hints";
+import { IconBack, IconCheck, IconDots } from "../../../src/icons";
+import { SearchField } from "../../../src/search";
+import { SelectionBar, useSelection } from "../../../src/selection";
 import { Band } from "../../../src/scene";
 import { TOPBAR_H } from "../../../src/shell";
 import { font, useTheme } from "../../../src/theme";
 import { useToast } from "../../../src/toast";
 import { Link, Pill } from "../../../src/ui";
 
-/** One card: the front, the back, and when it comes next unless it is new. */
-const CardRow = memo(function CardRow({ card, onOpen }: { card: Card; onOpen: (id: number) => void }) {
+/** One card: the front, the back, and when it comes next unless it is new. A long press starts a selection. */
+const CardRow = memo(function CardRow({ card, selecting, selected, onPress, onHold }: { card: Card; selecting: boolean; selected: boolean; onPress: (id: number) => void; onHold: (id: number) => void }) {
   const { c, s } = useTheme();
   const front = rowFront(card, previewText(card.front, 80));
   const back = rowBack(card, previewText(card.front, 200), previewText(card.back, 200));
   const tag = cardTag(card, Date.now());
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selecting ? "checkbox" : "button"}
+      accessibilityState={selecting ? { checked: selected } : undefined}
       accessibilityLabel={[front, back, tag].filter(Boolean).join(", ")}
-      onPress={() => onOpen(card.id)}
-      style={({ pressed }) => ({ marginHorizontal: s.space4, marginTop: s.space3, padding: s.space4, gap: s.space1, borderRadius: s.radiusMd, backgroundColor: c.bgSunk, opacity: pressed ? 0.75 : 1 })}
+      accessibilityActions={[{ name: "longpress", label: "Select" }]}
+      onAccessibilityAction={() => onHold(card.id)}
+      onPress={() => onPress(card.id)}
+      onLongPress={() => onHold(card.id)}
+      // The ring is always there, clear until the card is selected, so nothing moves.
+      style={({ pressed }) => ({ marginHorizontal: s.space4, marginTop: s.space3, padding: s.space4 - 2, borderWidth: 2, borderColor: selected ? c.accent : "transparent", gap: s.space1, borderRadius: s.radiusMd, backgroundColor: c.bgSunk, opacity: pressed ? 0.75 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: s.space3 }}>
         <Text style={{ flex: 1, fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{front}</Text>
         {tag && <Text style={{ fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>{tag}</Text>}
       </View>
       <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{back}</Text>
+      {selected && (
+        <View style={{ position: "absolute", top: -s.space2, right: -s.space2, width: s.space6, height: s.space6, borderRadius: s.space2, alignItems: "center", justifyContent: "center", backgroundColor: c.accent }}>
+          <IconCheck color={c.onAccent} />
+        </View>
+      )}
     </Pressable>
   );
 });
@@ -60,7 +74,21 @@ export default function Deck() {
   // Where the search box is in the list, so it can go to the top while you type.
   const searchAt = useRef(0);
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
-  const open = useCallback((cardId: number) => setEditing(cardId), []);
+  const selection = useSelection(deckId, shown?.needle ?? "", onlyPaused);
+  const { active, toggle } = selection;
+  const [moving, setMoving] = useState(false);
+  const [hint, hintDone] = useHoldHint();
+  // Scrolled past the toolbar: the selection bar stays at the top.
+  const [past, setPast] = useState(false);
+  const press = useCallback((cardId: number) => (active ? toggle(cardId) : setEditing(cardId)), [active, toggle]);
+  const hold = useCallback(
+    (cardId: number) => {
+      Keyboard.dismiss();
+      hintDone();
+      toggle(cardId);
+    },
+    [toggle, hintDone],
+  );
 
   const unpauseAll = async () => {
     try {
@@ -107,31 +135,18 @@ export default function Deck() {
       </Band>
       {!empty && (
         <View onLayout={(e) => (searchAt.current = e.nativeEvent.layout.y)} style={{ paddingTop: s.space6, paddingHorizontal: s.space4, gap: s.space3 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: 48, paddingLeft: s.space4, paddingRight: s.space1, borderRadius: s.radiusMd, backgroundColor: c.bgSunk }}>
-            <IconSearch color={c.textMuted} />
-            <TextInput
-              accessibilityLabel="Search cards"
-              placeholder="Search cards"
-              placeholderTextColor={c.textMuted}
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => list.current?.scrollToOffset({ offset: searchAt.current, animated: false })}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              cursorColor={c.accent}
-              style={{ flex: 1, minHeight: 48, padding: 0, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}
-            />
-            {query !== "" && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery("")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <IconClose color={c.textMutedStrong} />
-              </Pressable>
-            )}
-          </View>
+          {active ? (
+            <SelectionBar selection={selection} total={shown?.total ?? 0} onMove={() => setMoving(true)} />
+          ) : (
+          <>
+          <SearchField label="Search cards" value={query} onChange={setQuery} onFocus={() => list.current?.scrollToOffset({ offset: searchAt.current, animated: false })} />
           <View style={{ flexDirection: "row", gap: s.space3 }}>
             <Pill small primary={false} label="Add card" onPress={() => setEditing("new")} style={{ flex: 1 }} />
             <Pill small label="Study" onPress={() => router.push({ pathname: "/review", params: { deck: String(deck.id) } })} style={{ flex: 1 }} />
           </View>
+          </>
+          )}
+          {hint && !active && <Text style={{ fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>Hold a card to select it.</Text>}
           {shown !== null && shown.paused > 0 && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: s.space3 }}>
               <Pressable accessibilityRole="togglebutton" accessibilityState={{ checked: onlyPaused }} onPress={() => setOnlyPaused((on) => !on)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: s.space4, borderRadius: s.radiusPill, backgroundColor: onlyPaused ? c.text : c.bgSunk }}>
@@ -151,7 +166,10 @@ export default function Deck() {
         ref={list}
         data={empty ? [] : (shown?.cards ?? [])}
         keyExtractor={(card) => String(card.id)}
-        renderItem={({ item }) => <CardRow card={item} onOpen={open} />}
+        renderItem={({ item }) => <CardRow card={item} selecting={active} selected={selection.ids.has(item.id)} onPress={press} onHold={hold} />}
+        extraData={selection.ids}
+        // The toolbar starts after its own top gap.
+        onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > searchAt.current + s.space6)}
         ListHeaderComponent={head}
         ListEmptyComponent={
           empty ? (
@@ -176,6 +194,22 @@ export default function Deck() {
         initialNumToRender={8}
         windowSize={7}
       />
+      {active && past && (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: s.space4, paddingVertical: s.space2, backgroundColor: c.bg }}>
+          <SelectionBar selection={selection} total={shown?.total ?? 0} onMove={() => setMoving(true)} />
+        </View>
+      )}
+      {moving && (
+        <MoveSheet
+          title={`Move ${cardCount(selection.ids.size)}`}
+          decks={flatDecks(decks)}
+          onClose={() => setMoving(false)}
+          onPick={(to) => {
+            setMoving(false);
+            void selection.move(to.id);
+          }}
+        />
+      )}
       {menu && <DeckMenu deck={deck} onClose={() => setMenu(false)} onDeleted={() => router.dismissTo("/")} />}
       {editing === "new" && <CardEditor deckId={deckId} onClose={() => setEditing(null)} />}
       {typeof editing === "number" && <CardEditor key={editing} cardId={editing} onClose={() => setEditing(null)} />}

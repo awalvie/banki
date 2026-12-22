@@ -1,15 +1,19 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import type { DeckNode } from "../../../app/src/engine";
+import { useCallback, useRef, useState } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { flatDecks, type DeckNode } from "../../../app/src/engine";
 import { todayLine } from "../../../app/src/shell/format";
 import { BandLine, BandTitle } from "../../src/band-text";
+import { CardEditor } from "../../src/card-editor";
 import { NewDeckSheet } from "../../src/deck-menu";
 import { useEngine } from "../../src/engine-context";
 import { IconChevron, IconPlay, IconPlus } from "../../src/icons";
 import { RestoreConfirm, RestoreErrorLines, useRestore } from "../../src/restore";
 import { Band } from "../../src/scene";
+import { SearchField, SearchResults } from "../../src/search";
 import { Sheet } from "../../src/sheet";
+import { TOPBAR_H } from "../../src/shell";
 import { font, useTheme } from "../../src/theme";
 import { Pill } from "../../src/ui";
 
@@ -71,6 +75,13 @@ export default function Decks() {
   const restore = useRestore(() => undefined);
   const [closed, setClosed] = useState(new Set<number>());
   const [naming, setNaming] = useState(false);
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  /** The card of a search result, open in the editor. */
+  const [editing, setEditing] = useState<number | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  // Where the search field is, so it can go to the top while you type.
+  const searchAt = useRef(0);
   // Ratings and a new day change the counts. Read them again when the screen comes back.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
   const toggle = (id: number) =>
@@ -81,16 +92,22 @@ export default function Decks() {
     });
   const due = decks.reduce((n, d) => n + d.due, 0);
   const fresh = decks.reduce((n, d) => n + d.new, 0);
+  const openDeck = (id: number) => router.push({ pathname: "/deck/[id]", params: { id: String(id) } });
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const heading = { fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text } as const;
 
   return (
     <>
-    <ScrollView contentContainerStyle={{ paddingBottom: s.space8 }}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top + TOPBAR_H} style={{ flex: 1 }}>
+    <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: s.space8 }} keyboardShouldPersistTaps="handled">
       <Band cover="sun">
         <BandTitle>Decks</BandTitle>
         {decks.length > 0 && <BandLine>{todayLine(due, fresh)}</BandLine>}
       </Band>
-      <View style={{ paddingTop: s.space6, paddingHorizontal: s.space4, gap: s.space3 }}>
+      {/* At least a screen tall while you search, so the field can always go to the top. */}
+      <View onLayout={(e) => (searchAt.current = e.nativeEvent.layout.y)} style={{ paddingTop: s.space6, paddingHorizontal: s.space4, gap: s.space3, minHeight: searching ? height : undefined }}>
+        {decks.length > 0 && <SearchField label="Find a card or a deck" value={query} onChange={setQuery} onFocus={() => scroll.current?.scrollTo({ y: searchAt.current, animated: false })} />}
         {status === "error" && (
           <>
             <Text style={heading}>banki couldn't open your decks.</Text>
@@ -109,8 +126,9 @@ export default function Decks() {
             <Pill primary={false} label="Start a new deck" onPress={() => setNaming(true)} />
           </>
         )}
-        {decks.map((d) => <Row key={d.id} deck={d} depth={0} closed={closed} toggle={toggle} />)}
-        {decks.length > 0 && (
+        {searching && <SearchResults query={query} decks={flatDecks(decks)} onDeck={openDeck} onCard={setEditing} />}
+        {!searching && decks.map((d) => <Row key={d.id} deck={d} depth={0} closed={closed} toggle={toggle} />)}
+        {!searching && decks.length > 0 && (
           <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: s.space2, minHeight: s.controlH, borderRadius: s.radiusMd, borderWidth: 2, borderStyle: "dashed", borderColor: c.textMuted, opacity: pressed ? 0.7 : 1 })}>
             <IconPlus color={c.text} />
             <Text style={{ fontFamily: font.display, fontSize: s.textMd, color: c.text }}>New deck</Text>
@@ -118,8 +136,10 @@ export default function Decks() {
         )}
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
+    {editing !== null && <CardEditor key={editing} cardId={editing} onClose={() => setEditing(null)} />}
     {/* Outside the ScrollView: it would take the first press in the sheet to close the keyboard. Gone while closed, so the field starts empty. */}
-    {naming && <NewDeckSheet open onClose={() => setNaming(false)} onMade={(id) => router.push({ pathname: "/deck/[id]", params: { id: String(id) } })} />}
+    {naming && <NewDeckSheet open onClose={() => setNaming(false)} onMade={openDeck} />}
     </>
   );
 }

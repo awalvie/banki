@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { canEdit, type Card } from "../../app/src/engine";
+import { canEdit, flatDecks, type Card, type MovedCards } from "../../app/src/engine";
+import { movedText } from "../../app/src/shell/card-actions";
 import { FORMATTED_LINE, nextNote } from "../../app/src/shell/editor-words";
 import { failedLine } from "../../app/src/shell/failed";
-import { formState, openSides, openTexts, picturesOf, type Side, type Texts } from "./card-form";
+import { addedPictures, NOT_A_PICTURE, type EditedPicture } from "../../app/src/shell/picture-rules";
+import { formState, openedPictures, openSides, openTexts, type Side, type Texts } from "./card-form";
 import { plainText } from "./card-text";
+import { DeckField, DeckList } from "./deck-picker";
 import { useEngine } from "./engine-context";
 import { Check, Field, TextAction, type Input } from "./field";
-import { Pictures } from "./pictures";
+import { PictureButtons, Pictures, usePictures } from "./pictures";
 import { Sheet, SheetText } from "./sheet";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
@@ -80,8 +83,42 @@ function usePause(card: Card | undefined, after: () => void, onRestored?: () => 
 function ReadOnlyCard({ card, onClose, onRestored }: { card: Card; onClose: () => void; onRestored?: () => void }) {
   const { c, s } = useTheme();
   const pause = usePause(card, onClose, onRestored);
+  const { decks, change } = useEngine();
+  const toast = useToast();
+  const flat = flatDecks(decks);
+  const [deckId, setDeckId] = useState(card.deckId);
+  const [choosing, setChoosing] = useState(false);
+  // There is no Save here, so a new deck moves the card at once.
+  const move = async (to: number) => {
+    setChoosing(false);
+    if (to === deckId) return;
+    try {
+      const from = deckId;
+      const moved = await change((e) => e.moveCards([card.id], to));
+      setDeckId(to);
+      toast(movedText(flat, to, moved.ids.length), {
+        label: "Undo",
+        onPress: () =>
+          void change(() => moved.undo()).then(() => setDeckId(from), (e) => {
+            console.error(e);
+            toast(failedLine(e, "banki couldn't move the card back."));
+          }),
+      });
+    } catch (e) {
+      console.error(e);
+      toast(failedLine(e, "banki couldn't move the card."));
+    }
+  };
+  if (choosing) {
+    return (
+      <Sheet open title="Deck" onClose={() => setChoosing(false)}>
+        <DeckList decks={flat} chosen={deckId} onPick={(d) => d && void move(d.id)} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet open title="Card" onClose={onClose}>
+      <DeckField decks={flat} value={deckId} onPress={() => setChoosing(true)} />
       <View style={{ gap: s.space3, padding: s.space5, backgroundColor: c.bg, borderRadius: s.radiusLg }}>
         <Text style={{ fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{plainText(card.front)}</Text>
         {card.back !== "" && <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.textMuted }}>{plainText(card.back)}</Text>}
@@ -101,11 +138,19 @@ function More({ children }: { children: React.ReactNode }) {
 
 function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card?: Card; onClose: () => void; onRestored?: () => void }) {
   const { c, s } = useTheme();
-  const { engine, change } = useEngine();
+  const { engine, change, decks } = useEngine();
   const toast = useToast();
+  const flat = flatDecks(decks);
   // What the card holds when it opens. Only a field you changed is written back.
   const [opened] = useState(() => openSides(card));
   const [texts, setTexts] = useState<Texts>(() => openTexts(opened));
+  // The pictures of each side, apart from the text.
+  const [pictures, setPictures] = useState<Record<Side, EditedPicture[]>>(() => openedPictures(opened));
+  const adding = usePictures((side, picture) => setPictures((p) => ({ ...p, [side]: [...p[side], picture] })));
+  // The deck of the card. A new card starts in the deck you are on.
+  const home = card?.deckId ?? deckId!;
+  const [target, setTarget] = useState(home);
+  const [choosing, setChoosing] = useState(false);
   // An empty field is named only after you leave it, or try to save.
   const [passed, setPassed] = useState({ front: false, back: false });
   const [tried, setTried] = useState(false);
@@ -116,38 +161,58 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
   const fields = { front: useRef<Input>(null), back: useRef<Input>(null) };
   // "Save and add another" moves the focus. That is not leaving an empty field.
   const moved = useRef(false);
-  const state = formState(opened, texts, !card);
+  const state = formState(opened, texts, !card, pictures);
+  const moving = card !== undefined && target !== home;
+  const dirty = state.dirty || moving || adding.busy;
+  const canSave = !busy && !adding.busy && engine !== null;
   const first: Side = opened.front ? "front" : "back";
   const focus = () => fields[first].current?.focus();
 
   // With nothing typed, Pause closes the editor, like Delete card. With typed text it stays, so nothing is lost.
   const pause = usePause(card, () => {
-    if (!state.dirty) onClose();
+    if (!dirty) onClose();
   }, onRestored);
 
   const close = () => {
     if (asking) setAsking(false);
-    else if (state.dirty) setAsking(true);
+    else if (choosing) setChoosing(false);
+    else if (dirty) setAsking(true);
     else onClose();
   };
 
   const save = async (another: boolean) => {
-    if (busy || !engine) return;
+    if (!canSave) return;
     if (state.empty.front || state.empty.back) return setTried(true);
     setBusy(true);
+    let elsewhere: MovedCards | undefined;
     try {
       const text = state.write();
-      await change((e) => (card ? e.editCard(card.id, text) : e.addCard(deckId!, { front: text.front!, back: text.back! }, { reversed })));
+      const added = addedPictures([...pictures.front, ...pictures.back]);
+      await change((e) => (card ? e.editCard(card.id, text, added) : e.addCard(target, { front: text.front!, back: text.back! }, { reversed, pictures: added })));
+      // The text first: a card that leaves the deck closes this editor.
+      if (moving) elsewhere = await change((e) => e.moveCards([card.id], target));
     } catch (e) {
       console.error(e);
       toast(failedLine(e, "banki couldn't save the card."));
       setBusy(false);
       return;
     }
-    toast("Card saved.");
+    if (elsewhere) {
+      const { undo, ids } = elsewhere;
+      toast(movedText(flat, target, ids.length), {
+        label: "Undo",
+        onPress: () =>
+          void change(() => undo()).catch((e) => {
+            console.error(e);
+            toast(failedLine(e, "banki couldn't move the card back."));
+          }),
+      });
+    } else toast("Card saved.");
     setBusy(false);
     if (another && !card) {
       setTexts({ front: "", back: "" });
+      setPictures({ front: [], back: [] });
+      adding.clear();
       setPassed({ front: false, back: false });
       setTried(false);
       moved.current = !fields.front.current?.isFocused();
@@ -205,8 +270,10 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
           onBlur={() => !moved.current && setPassed((p) => ({ ...p, [name]: true }))}
           error={state.empty[name] && (passed[name] || tried) ? `Write something on the ${name}.` : undefined}
           note={state.formattedUnder === name ? FORMATTED_LINE : undefined}
+          corner={<PictureButtons side={name} onPick={(source) => void adding.take(name, source)} />}
         />
-        <Pictures tags={picturesOf(field)} />
+        <Pictures side={name} pictures={pictures[name]} onRemove={(at) => setPictures((p) => ({ ...p, [name]: p[name].filter((_, i) => i !== at) }))} />
+        {adding.refused === name && <Text accessibilityRole="alert" style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.dangerText }}>{NOT_A_PICTURE}</Text>}
       </View>
     );
   };
@@ -222,18 +289,34 @@ function CardForm({ deckId, card, onClose, onRestored }: { deckId?: number; card
     );
   }
 
+  if (choosing) {
+    return (
+      <Sheet open title="Deck" onClose={close}>
+        <DeckList
+          decks={flat}
+          chosen={target}
+          onPick={(d) => {
+            if (d) setTarget(d.id);
+            setChoosing(false);
+          }}
+        />
+      </Sheet>
+    );
+  }
+
   return (
     // A new card starts with the keyboard up. An old one waits for a touch, so the whole card is in view.
     <Sheet open title={card ? "Edit card" : "Add card"} onClose={close} onShow={card ? undefined : focus}>
+      <DeckField decks={flat} value={target} onPress={() => setChoosing(true)} />
       {side("front")}
       {side("back")}
       {!card && <Check label="Also ask back to front" checked={reversed} onChange={setReversed} />}
       {card?.linked && <Note>{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</Note>}
       {card && state.formattedUnder === null && <Note>{nextNote({ ...card, paused: pause.paused }, Date.now())}</Note>}
-      {!card && <Pill primary={false} label="Save and add another" disabled={busy} onPress={() => void save(true)} />}
+      {!card && <Pill primary={false} label="Save and add another" disabled={!canSave} onPress={() => void save(true)} />}
       <ButtonRow>
         <Pill primary={false} label="Cancel" onPress={close} style={{ flex: 1 }} />
-        <Pill label="Save" disabled={busy} onPress={() => void save(false)} style={{ flex: 1 }} />
+        <Pill label="Save" disabled={!canSave} onPress={() => void save(false)} style={{ flex: 1 }} />
       </ButtonRow>
       {card && (
         <More>

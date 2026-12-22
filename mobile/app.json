@@ -18,10 +18,12 @@
         }
       ],
       "expo-font",
+      ["expo-image-picker", { "microphonePermission": false, "cameraPermission": "banki uses the camera to take a picture for a card.", "photosPermission": "banki adds the pictures you choose to a card." }],
       ["expo-navigation-bar", { "enforceContrast": false }]
     ],
     "android": {
-      "package": "org.workshop.banki"
+      "package": "org.workshop.banki",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "ios": {
       "bundleIdentifier": "org.workshop.banki",

@@ -717,6 +717,283 @@ function cardsAndDecks() {
   console.log("cards and decks work");
 }
 
+/** A finger held still. */
+const hold = (want) => {
+  const { x, y } = waitFor(want);
+  adb("shell", "input", "swipe", `${Math.round(x)}`, `${Math.round(y)}`, `${Math.round(x)}`, `${Math.round(y)}`, "900");
+};
+const sql = (text) => adb("shell", `sqlite3 ${DATA}/files/SQLite/banki.db "${text}"`).trim();
+
+/** Search in every deck, a long press, sub-decks and moving, the backup dot after ratings and study ahead. */
+function searchSelectAndStudy() {
+  stop();
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+  tap("Start a new deck");
+  waitFor("Create");
+  sleep(800);
+  type("Norsk ord");
+  tap("Create");
+  tap("Add card");
+  waitFor("Save and add another");
+  sleep(800);
+  for (const [front, text, button] of [["huske", "to remember", "Save and add another"], ["kanskje", "maybe", "Save and add another"], ["hus", "house", "Save"]]) {
+    fill("Front", front);
+    fill("Back", text);
+    tap(button);
+    sleep(800);
+  }
+
+  // Search in every deck.
+  waitFor("Hold a card to select it.");
+  tap("Decks");
+  tapAt(box("Find a card or a deck"));
+  type("hus");
+  waitFor("Cards");
+  waitFor("hus, house, Norsk ord");
+  waitFor("huske, to remember, Norsk ord");
+  shot("search-every-deck");
+  tap("Clear search");
+  type("norsk");
+  waitFor("Go to a deck");
+  shot("search-go-to-deck");
+  tap("Clear search");
+  type("zzz");
+  waitFor("Nothing found.");
+  shot("search-every-deck-none");
+  tap("Clear search");
+  type("kanskje");
+  tap("kanskje, maybe, Norsk ord");
+  waitFor("Delete card");
+  tap("Cancel");
+  waitFor("kanskje, maybe, Norsk ord");
+  if (keyboardUp()) back();
+  back();
+  waitFor("Study Norsk ord");
+  console.log("search in every deck works, and back clears it");
+
+  // Select with a long press.
+  tap("Norsk ord");
+  hold(row("huske"));
+  waitFor("1 selected");
+  gone("Hold a card to select it.");
+  shot("selecting-one");
+  tap(row("kanskje"));
+  waitFor("2 selected");
+  back();
+  waitFor("Add card");
+  gone("2 selected");
+  hold(row("huske"));
+  tap("Select all 3");
+  waitFor("3 selected");
+  shot("selecting-all");
+  tap("Pause");
+  waitFor("3 cards paused");
+  waitFor("Paused · 3");
+  tap("Undo");
+  gone(/^Paused · /);
+  hold(row("huske"));
+  tap("Delete");
+  waitFor("1 card deleted");
+  gone(row("huske"));
+  tap("Undo");
+  waitFor(row("huske"));
+  console.log("select, pause, delete and undo work");
+
+  // A sub-deck, a move of cards, and a move of the deck.
+  tap("Deck menu");
+  tap("New sub-deck");
+  waitFor("Create");
+  sleep(800);
+  type("Verb");
+  tap("Create");
+  waitFor("Made Verb in Norsk ord.");
+  waitFor("No cards yet.");
+  shot("sub-deck-made");
+  back();
+  hold(row("huske"));
+  tap("Move");
+  waitFor("Move 1 card");
+  shot("move-cards-sheet");
+  tap("Norsk ord › Verb");
+  waitFor("Card moved to Verb.");
+  tap("Undo");
+  sleep(800);
+  hold(row("huske"));
+  tap("Move");
+  tap("Norsk ord › Verb");
+  waitFor("Card moved to Verb.");
+  tap(row("kanskje"));
+  tap("Deck, Norsk ord");
+  waitFor("Deck");
+  shot("editor-deck-list");
+  tap("Norsk ord › Verb");
+  waitFor("Delete card");
+  shot("editor-deck-field");
+  tap("Save");
+  waitFor("Card moved to Verb.");
+  tap("Decks");
+  tap("Sub-decks of Norsk ord");
+  sleep(500);
+  if (!find("Verb")) tap("Sub-decks of Norsk ord");
+  tap("Verb");
+  tap("Deck menu");
+  tap("Move deck");
+  waitFor("Top level");
+  shot("move-deck-sheet");
+  tap("Top level");
+  waitFor("Moved Verb to the top.");
+  tap("Undo");
+  sleep(1000);
+  tap("Decks");
+  waitFor("Sub-decks of Norsk ord");
+  console.log("sub-decks and moving work");
+
+  // The dot on Backup comes back after 200 ratings.
+  study("Norsk ord");
+  tap("Show answer");
+  sleep(600);
+  tap("Good");
+  sleep(1500);
+  tap("Exit");
+  const saved = watchDownloads();
+  tap(/^Backup/);
+  tap("Back up everything");
+  save();
+  waitFor("Backup saved.");
+  for (const n of saved()) adb("shell", `rm '/sdcard/Download/${n}'`);
+  gone("Backup, not saved yet");
+  const rate = (count) => {
+    stop();
+    sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count}) INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT card_id, CAST(strftime('%s','now') AS INTEGER) * 1000, rating, kind, duration_ms, before FROM (SELECT * FROM review WHERE before IS NOT NULL LIMIT 1), n`);
+    start();
+    waitFor("Study Norsk ord", 60_000);
+    sleep(2000);
+  };
+  rate(199);
+  if (find("Backup, not saved yet")) throw new Error("199 ratings must not bring the dot.");
+  rate(1);
+  waitFor("Backup, not saved yet");
+  tap(/^Backup/);
+  waitFor("Changes since your last backup.");
+  shot("backup-after-200-ratings");
+  back();
+  console.log("the dot comes back after 200 ratings");
+
+  // Study ahead: rate every card, then go to the day before they are due.
+  study("Norsk ord");
+  let days = 0;
+  for (let i = 0; i < 6 && !find(/is done for today\.$/); i++) {
+    tap("Show answer");
+    const easy = waitFor("Easy");
+    const under = nodes().filter((n) => /^\d+d$/.test(n.text) && Math.abs(n.x - easy.x) < 100);
+    if (under.length) days = Math.max(days, Number.parseInt(under[0].text, 10));
+    tapAt(easy);
+    sleep(1500);
+  }
+  waitFor(/is done for today\.$/);
+  expect(days > 1, `No Easy interval in days: ${days}`);
+  tap("Back to decks");
+  const later = Number(adb("shell", "date", "+%s").trim()) + (days - 1) * 86_400;
+  adb("shell", "settings", "put", "global", "auto_time", "0");
+  adb("shell", "date", `@${later}`);
+  stop();
+  start();
+  // The newest of the cards may be due a day later than the others.
+  tap("Study Norsk ord");
+  waitFor(/is done for today\.$/);
+  waitFor(/^Review tomorrow's cards?$/);
+  shot("done-study-ahead");
+  tap(/^Review tomorrow's cards?$/);
+  waitFor("Show answer");
+  tap("Show answer");
+  sleep(600);
+  tap("Good");
+  sleep(1500);
+  adb("shell", "settings", "put", "global", "auto_time", "1");
+  console.log("study ahead works");
+}
+
+/** Pictures in the card editor: from the photo library and the camera, made smaller, and taken off again. */
+function pictureSteps() {
+  stop();
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+  tap("Start a new deck");
+  waitFor("Create");
+  sleep(800);
+  type("Norsk ord");
+  tap("Create");
+  tap("Add card");
+  waitFor("Save and add another");
+  sleep(800);
+  // Newest first in the picker.
+  adb("shell", "mkdir", "-p", "/sdcard/Pictures");
+  adb("push", join(work, "big-photo.png"), "/sdcard/Pictures/big-photo.png");
+  adb("shell", "touch", "/sdcard/Pictures/big-photo.png");
+  adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/big-photo.png");
+  sleep(2000);
+  const media = () => sql("SELECT name FROM media ORDER BY rowid").split("\n").filter(Boolean);
+  const choose = (side) => {
+    tap(`Add a picture to the ${side}`);
+    tapAt(waitFor(/^Photo taken on /));
+    tap("Add (1)");
+  };
+  choose("front");
+  waitFor("Remove picture 1 from the front", 60_000);
+  shot("editor-picture-added");
+  // Nothing is stored before the save: a cancel leaves nothing.
+  expect(media().length === 0, "A picture must not be stored before Save.");
+  tap("Cancel");
+  tap("Discard");
+  expect(media().length === 0, "A discarded picture must not be stored.");
+  console.log("a cancel stores no picture");
+
+  tap("Add card");
+  waitFor("Save and add another");
+  sleep(800);
+  fill("Front", "hus");
+  fill("Back", "house");
+  if (keyboardUp()) back();
+  choose("front");
+  waitFor("Remove picture 1 from the front", 60_000);
+  // The camera is asked for on the press, not before.
+  tap("Take a picture for the back");
+  tap(/^Don.t allow$/i);
+  waitFor("Allow banki to use the camera in the phone's settings.");
+  shot("camera-not-allowed");
+  sleep(9000);
+  tap("Take a picture for the back");
+  tap(/^While using the app$/i);
+  tap("Shutter");
+  tap("Done");
+  waitFor("Remove picture 1 from the back", 60_000);
+  shot("editor-pictures-both");
+  tap("Save");
+  waitFor(row("hus"));
+  const stored = media();
+  expect(stored.length === 2 && stored.every((n) => /^paste-[0-9a-f]{40}\.jpg$/.test(n)), `Two JPEG pictures expected: ${stored}`);
+  const bytes = Number(sql(`SELECT MAX(length(bytes)) FROM media`));
+  expect(bytes < 1_000_000 * 3, `The big picture was not made smaller: ${bytes} bytes.`);
+  console.log("pictures from the library and the camera are stored:", stored.join(", "));
+
+  tap(row("hus"));
+  waitFor("Delete card");
+  tap("Remove picture 1 from the back");
+  gone("Remove picture 1 from the back");
+  tap("Save");
+  waitFor(row("hus"));
+  expect(!sql("SELECT fields FROM note").includes(`house<br>`), "The picture is still on the back.");
+  tap("Study");
+  waitFor("Show answer");
+  sleep(3000);
+  shot("review-own-picture");
+  tap("Exit");
+  console.log("pictures work");
+}
+
 let emulator;
 let stopped = false;
 function cleanUp() {
@@ -1017,6 +1294,8 @@ try {
   reviewSteps();
   cardsAndDecks();
   pencilSteps();
+  pictureSteps();
+  searchSelectAndStudy();
   console.log("done: shots in", shots);
 } finally {
   cleanUp();

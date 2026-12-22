@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { COVERS, EMOJI, MAX_NAME, type CoverId, type DeckNode, type EmojiId } from "../../app/src/engine";
-import { COVER_LABEL, DECK_MENU, deleteDeckLine, EMOJI_LABEL, type DeckMenuItem } from "../../app/src/shell/deck-words";
+import { useRouter } from "expo-router";
+import { COVERS, EMOJI, flatDecks, MAX_NAME, type CoverId, type DeckNode, type EmojiId, type FlatDeck } from "../../app/src/engine";
+import { deckPlaces, madeSubDeckText, movedDeckText } from "../../app/src/shell/card-actions";
+import { COVER_LABEL, DECK_MENU, deleteDeckLine, EMOJI_LABEL, type DeckDialog } from "../../app/src/shell/deck-words";
 import { failedLine } from "../../app/src/shell/failed";
 import { apkgFileName } from "../../app/src/shell/format";
 import { Busy, painted } from "./busy";
+import { DeckList } from "./deck-picker";
 import { useEngine } from "./engine-context";
 import { Field, type Input } from "./field";
 import { saveFile } from "./files";
@@ -16,11 +19,7 @@ import { ButtonRow, Pill } from "./ui";
 
 // The deck menu and its dialogs (app/src/shell/deck-menu.tsx and deck-dialogs.tsx), all in one sheet.
 
-/** Sub-decks and moving are not on the phone yet. */
-const NOT_HERE: DeckMenuItem["id"][] = ["subDeck", "move", "study"];
-const MENU = DECK_MENU.map((group) => group.filter((item) => !NOT_HERE.includes(item.id))).filter((group) => group.length > 0);
-
-type Dialog = "menu" | "rename" | "cover" | "perDay" | "delete";
+type Dialog = "menu" | DeckDialog;
 
 function Actions({ onClose, cta, onPress, disabled, danger }: { onClose: () => void; cta: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
@@ -119,8 +118,14 @@ function PerDayForm({ ref, deck, onSave, onClose }: { ref: React.Ref<Input>; dec
 /** The deck menu. Show it to open it, and take it away in `onClose`. `onDeleted` leaves the deck's screen. */
 export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose: () => void; onDeleted: () => void }) {
   const { c, s } = useTheme();
-  const { engine, change } = useEngine();
+  const { engine, change, decks } = useEngine();
   const toast = useToast();
+  const router = useRouter();
+  const flat = flatDecks(decks);
+  const targets = deckPlaces(flat, deck);
+  const atTop = deck.parentId === null;
+  // Type and read aloud is not on the phone yet. Move deck shows only when the deck has a place to go.
+  const menu = DECK_MENU.map((group) => group.filter((item) => item.id !== "study" && (item.id !== "move" || targets.length > 0 || !atTop))).filter((group) => group.length > 0);
   const [dialog, setDialog] = useState<Dialog>("menu");
   const [exporting, setExporting] = useState(false);
   const field = useRef<Input>(null);
@@ -145,6 +150,29 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
       });
     });
 
+  /** A toast with Undo for a write on the deck tree. */
+  const undoToast = (text: string, undo: () => Promise<unknown>, line: string) => toast(text, { label: "Undo", onPress: () => void undo().catch(failed(line)) });
+
+  const move = async (to: FlatDeck | null) => {
+    onClose();
+    try {
+      const moved = await change((e) => e.moveDeck(deck.id, to?.id ?? null));
+      undoToast(movedDeckText(flat, deck, to, moved.deck.name), () => change(() => moved.undo()), "banki couldn't move the deck back.");
+    } catch (e) {
+      failed("banki couldn't move the deck.")(e);
+    }
+  };
+
+  const addSubDeck = (name: string) =>
+    save(async () => {
+      const sub = await change((e) => e.createDeck(name, deck.id));
+      router.push({ pathname: "/deck/[id]", params: { id: String(sub.id) } });
+      undoToast(madeSubDeckText(sub.name, deck.name), async () => {
+        await change((e) => e.deleteDeck(sub.id));
+        router.dismissTo({ pathname: "/deck/[id]", params: { id: String(deck.id) } });
+      }, "banki couldn't undo that.");
+    });
+
   const exportDeck = async () => {
     if (!engine || exporting) return;
     setExporting(true);
@@ -162,14 +190,14 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
     }
   };
 
-  const title = { menu: deck.name, rename: "Rename deck", cover: "Change cover", perDay: deck.name, delete: `Delete ${deck.name}?` }[dialog];
+  const title = { menu: deck.name, subDeck: "New sub-deck", move: `Move ${deck.name}`, rename: "Rename deck", cover: "Change cover", perDay: deck.name, study: "Type and read aloud", delete: `Delete ${deck.name}?` }[dialog];
   return (
     <Sheet open title={title} onClose={close}>
       {exporting ? (
         <Busy line={`Exporting ${deck.name}…`} />
       ) : dialog === "menu" ? (
         <View>
-          {MENU.map((group, i) => (
+          {menu.map((group, i) => (
             <View key={group[0]!.id}>
               {i > 0 && <View style={{ height: 1, marginVertical: s.space2, marginHorizontal: s.space1, backgroundColor: c.line }} />}
               {group.map((item) => (
@@ -180,6 +208,10 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
             </View>
           ))}
         </View>
+      ) : dialog === "subDeck" ? (
+        <Focused field={field}><NameForm ref={field} start="" cta="Create" onClose={close} onSave={(name) => void addSubDeck(name)} /></Focused>
+      ) : dialog === "move" ? (
+        <DeckList decks={targets} top={!atTop} onPick={(to) => void move(to)} />
       ) : dialog === "rename" ? (
         <Focused field={field}><NameForm ref={field} start={deck.name} cta="Save" onClose={close} onSave={(name) => save(() => change((e) => e.renameDeck(deck.id, name)))} /></Focused>
       ) : dialog === "cover" ? (

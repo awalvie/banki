@@ -278,18 +278,16 @@ The phone app uses the words above. It differs only here.
 - While a backup, a restore or an export runs, a spinner shows with: "Backing up…" _(new)_, "Restoring…" or "Exporting Norsk ord…" _(new)_
 - A closed save dialog (Android) or share sheet (iOS) says nothing and changes nothing. "Backup saved." shows only after the file is written.
 - Review and Done for today use the words of the web (section 9). The phone has no keys, so no key hints and no replay key. A failed rating, Skip or Undo has **Try again** on its toast.
-- The deck screen, the card editor and the deck dialogs use the words of sections 7, 8 and 12. The deck menu holds **Rename** · **Change cover** · **New cards a day** · **Export to Anki** · **Delete deck**.
+- The deck screen, the card editor and the deck dialogs use the words of sections 7, 8, 12 and 16. _(new)_
 - A card side that is read-only shows its text only, without pictures or formatting.
 - Not in the phone app yet:
-  - **Review tomorrow's cards** on Done (study ahead) and the backup dot after 200 ratings
   - the theme button and **Paste a list or open a CSV**
-  - selecting many cards
-  - moving cards and decks, and the **Deck** field of the card editor
-  - **New sub-deck**
-  - adding a picture or a sound to a card and taking one off, and recording
-  - a field of the card editor shows a sound as a small box with its file name
-  - search in every deck: the phone searches one deck, on its own screen
-- A field of the card editor shows its pictures small under it. They stay on the card when you save. A picture that is not stored, or an SVG, is a small box with its file name.
+  - adding a sound to a card, and recording
+  - Progress (section 19)
+  - stars, tags, filters and **Study these** (section 20)
+  - **Type and read aloud** (section 21)
+  - Export as CSV, Print, find and replace, and the line that a card is here already (section 22)
+- A field of the card editor shows its pictures small under it, with the words of section 18. A picture that is not stored, or an SVG, is a small box with its file name. A sound is a small box with its file name, and its × reads as in section 24: "Remove huske.mp3 from the front".
 
 ## 18. Two-way cards and pictures (new)
 
@@ -385,6 +383,16 @@ All strings below are new.
 - Refused: "banki may not use the microphone. Allow it in your browser, then try again." No microphone: "No microphone found." Other: "banki couldn't record."
 - Plain http: "Recording needs https. You can still choose a file." A browser that cannot record: "This browser can't record sound."
 - A file that is no sound: "banki can't use that file as a sound." Too big: "That sound is over 10 MB. banki takes smaller ones." Error toast: "banki couldn't add the sound."
+
+## 25. Phone: search and selection (new)
+
+All strings below are new.
+
+- Decks, under the band, when there are decks: a field "Find a card or a deck" (the words of the command menu, section 10). While it has text, the decks and **New deck** give way to **Go to a deck**, **Cards** (5 rows at most: front, back, deck) and "Nothing found." **Clear search** empties it.
+- Deck screen, under the buttons, until your first long press: "Hold a card to select it." A screen reader offers the action **Select** on a card.
+- The selection bar, the Move sheet and their toasts use the words of section 16.
+- Card editor, in the corner of a field: two small buttons, "Add a picture to the front" (the words of section 18) and "Take a picture for the front" ("… the back").
+- The camera is not allowed: toast "Allow banki to use the camera in the phone's settings."
 
 ## Toasts _(new)_
 

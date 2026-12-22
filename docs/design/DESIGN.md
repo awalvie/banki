@@ -113,7 +113,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **A dialog or sheet opens with focus on its first control.** The sheet itself never has a ring. Rings show for keyboard use only.
 - **Toasts** on Review and Done are at the top: the bottom of the scene is dark water, where a dark toast does not show.
 - **Command menu.** Each word you type must be a part of a row's words; scattered letters do not count. A row is one line. A sub-deck keeps its own name, and its parents' names are cut first.
-- **Cards in the command menu.** From 2 characters, a **Cards** group shows under the decks and commands: front, back in quiet text, deck name, 5 rows at most. The search uses the words the sides show, in every deck, also paused cards and cards banki cannot show. A card whose front is the query comes first, then one that starts with it, then other fronts, then backs. Enter opens the card editor; Esc goes back to where you were. The search waits 150 ms after a key, reads the cards in parts so the field stays quick, and drops the answer to an old query.
+- **Cards in the command menu.** From 2 characters, a **Cards** group shows under the decks and commands: front, back in quiet text, deck name, 5 rows at most. The search uses the words the sides show, in every deck, also paused cards and cards banki cannot show. A card whose front is the query comes first, then one that starts with it, then other fronts, then backs. Enter opens the card editor; Esc goes back to where you were. The search waits 150 ms after a key, reads the cards in parts so the field stays quick, and drops the answer to an old query. The words stay in memory. A write drops only the cards whose words it changed, so a search after an edit does not read every card again.
 - **Study ahead.** Done offers **Review tomorrow's cards**, a secondary button. The rules are in ADR 0008.
 - **Backup dot after ratings.** It comes back after 200 ratings since the last backup (ADR 0008).
 - **Lasting storage.** banki asks the browser for it at an import, at a list, and at the first deck you make.
@@ -210,7 +210,10 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
 - The card editor and the deck dialogs are bottom sheets. A sheet stands on the keyboard, and a toast shows over it. Android back closes the keyboard, then the sheet (which asks before it drops typed text), then the screen.
 - The keyboard comes up for a new card, a new deck, a new name and new cards a day. An old card opens without it, so the whole card is in view.
 - The emoji of a cover are four in a row, as on the web at phone width.
-- A field of the card editor shows its pictures small under it, and they stay on the card. The phone cannot add or take off a picture yet.
+- **Search in every deck** is a field on Decks, under the band. The web has Ctrl+K for this. The phone shows the decks and cards of the command menu in place of the deck list, and a card opens in the editor over Decks. A field, not a button: one press less, and it says what it finds.
+- **A long press selects** cards, and then a press selects too. The bar of the web takes the place of the search field and the buttons, at their height, and stays at the top when you scroll. Android back clears the selection first. One quiet line, "Hold a card to select it.", shows until the first long press.
+- **Pictures in the card editor:** two small buttons in the corner of a field, the photo picker and the camera. Two buttons, so there is no menu between. The rules of size, format and name are the web's (`app/src/shell/picture-rules.ts`), and the picture is stored with the card. Android's photo picker needs no permission. The camera permission is asked for on the first press of the camera button.
+- **Choosing a deck** is the same sheet with other content, not a sheet on a sheet. A search field shows with more than 8 decks, as on the web.
 - Backup is a sheet over the screen you are on, as on the web.
 
 ## Building

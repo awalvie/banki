@@ -1,5 +1,5 @@
 import type { Card } from "../../app/src/engine";
-import { formState, openSides, openTexts, picturesOf } from "../src/card-form";
+import { formState, openedPictures, openSides, openTexts } from "../src/card-form";
 import { plainText, previewText } from "../src/card-text";
 
 const card = (front: string | null, back: string | null) => ({ editable: { front, back } }) as Card;
@@ -37,12 +37,29 @@ it("leaves a read-only side alone", () => {
 it("keeps a picture of the field when you change its text", () => {
   const opened = openSides(card('<img src="b.png"><br>huske<br><img src="a.png">', '<img src="c.png">'));
   expect(openTexts(opened)).toEqual({ front: "huske", back: "" });
-  expect(picturesOf(opened.front)).toEqual(['<img src="b.png">', '<img src="a.png">']);
+  expect(openedPictures(opened).front.map((p) => p.tag)).toEqual(['<img src="b.png">', '<img src="a.png">']);
   expect(formState(opened, openTexts(opened), false).write()).toEqual({});
   const state = formState(opened, { front: "kanskje", back: "maybe" }, false);
   expect(state.write()).toEqual({ front: '<img src="b.png"><br>kanskje<br><img src="a.png">', back: 'maybe<br><img src="c.png">' });
   // A picture is enough for a side: its text may go.
   expect(formState(opened, { front: "", back: "" }, false).empty).toEqual({ front: false, back: false });
+});
+
+it("writes a field whose pictures changed, and only that one", () => {
+  const opened = openSides(card('huske<br><img src="a.png">', "to remember"));
+  const pictures = openedPictures(opened);
+  const without = formState(opened, openTexts(opened), false, { ...pictures, front: [] });
+  expect(without.dirty).toBe(true);
+  expect(without.write()).toEqual({ front: "huske" });
+  const added = formState(opened, openTexts(opened), false, { ...pictures, back: [{ tag: '<img src="b.png">', before: false }] });
+  expect(added.write()).toEqual({ back: 'to remember<br><img src="b.png">' });
+});
+
+it("takes a picture as enough for a side of a new card", () => {
+  const blank = openSides();
+  const state = formState(blank, { front: "", back: "house" }, true, { front: [{ tag: '<img src="a.png">', before: false }], back: [] });
+  expect(state.empty).toEqual({ front: false, back: false });
+  expect(state.write()).toEqual({ front: '<img src="a.png">', back: "house" });
 });
 
 it.each([

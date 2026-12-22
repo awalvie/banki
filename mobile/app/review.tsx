@@ -25,6 +25,9 @@ const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 /** A file of the type that the card face reads as "too big" (`TOO_BIG` there). */
 const TOO_BIG_URL = "data:banki/too-big;base64,";
 
+/** `more`: that many new cards past today's limit. `ahead`: the reviews due tomorrow. */
+type RunKind = { more?: number; ahead?: boolean };
+
 export default function Review() {
   const router = useRouter();
   const toast = useToast();
@@ -38,10 +41,10 @@ export default function Review() {
   const deck = flat.find((d) => d.id === deckId);
 
   const begin = useCallback(
-    async (id: number, more?: number) => {
+    async (id: number, { more, ahead }: RunKind = {}) => {
       if (!engine) return;
       try {
-        const run = more ? await engine.studyMore(id, more) : await engine.startRun(id);
+        const run = await (more ? engine.studyMore(id, more) : ahead ? engine.studyAhead(id) : engine.startRun(id));
         setDeckId(id);
         setReview({ run, session: reviewSession(run, { write: change, toast }) });
       } catch (e) {
@@ -66,7 +69,7 @@ export default function Review() {
   }, [review]);
 
   if (!review || !state || !deck) return <Ground />;
-  if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onStudy={(id, more) => void begin(id, more)} />;
+  if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onStudy={(id, kind) => void begin(id, kind)} />;
   return <Card session={review.session} deck={deck} flat={flat} onExit={() => router.back()} />;
 }
 
@@ -204,12 +207,22 @@ function Round({ label, disabled, onPress, children }: { label: string; disabled
   );
 }
 
-function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; flat: FlatDeck[]; onBack: () => void; onStudy: (deckId: number, more?: number) => void }) {
+function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; flat: FlatDeck[]; onBack: () => void; onStudy: (deckId: number, kind?: RunKind) => void }) {
   const { c, s } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { engine } = useEngine();
   const [nextDue, setNextDue] = useState<string | null>(null);
+  const [ahead, setAhead] = useState(0);
+
+  // Reviews of tomorrow that can be done now.
+  useEffect(() => {
+    let live = true;
+    engine?.countAhead(deck.id).then((n) => live && setAhead(n), (e) => console.error(e));
+    return () => {
+      live = false;
+    };
+  }, [engine, deck.id]);
 
   // When the next card comes, if one will.
   useEffect(() => {
@@ -220,7 +233,7 @@ function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; 
     };
   }, [engine, deck.id]);
 
-  const { title, line, other, otherName, more } = doneView(flat, deck, run.summary(), nextDue);
+  const { title, line, other, otherName, more, ahead: early } = doneView(flat, deck, run.summary(), nextDue, false, ahead);
   return (
     <Ground>
       {/* The web's strip here is 5 to 2: the sun is seen to set. */}
@@ -233,7 +246,8 @@ function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; 
         <View style={{ gap: s.space3 }}>
           {other && <Pill label={`Study ${otherName} next`} onPress={() => onStudy(other.id)} />}
           <Pill primary={!other} label="Back to decks" onPress={onBack} />
-          {more && <Pill primary={false} label={`Study ${STUDY_MORE} more`} onPress={() => onStudy(deck.id, STUDY_MORE)} />}
+          {more && <Pill primary={false} label={`Study ${STUDY_MORE} more`} onPress={() => onStudy(deck.id, { more: STUDY_MORE })} />}
+          {early && <Pill primary={false} label={early} onPress={() => onStudy(deck.id, { ahead: true })} />}
         </View>
       </ScrollView>
     </Ground>

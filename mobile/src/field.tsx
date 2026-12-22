@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type Ref } from "react";
+import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import { IconCheck } from "./icons";
 import { font, useTheme } from "./theme";
@@ -7,12 +7,13 @@ import { font, useTheme } from "./theme";
 export type Input = ComponentRef<typeof TextInput>;
 
 /** A labelled text box of a sheet (.bk-field). */
-export function Field({ ref, label, error, note, style, multiline, onFocus, onBlur, ...props }: TextInputProps & { ref?: Ref<Input>; label: string; error?: string; note?: string }) {
+export function Field({ ref, label, error, note, style, multiline, corner, onFocus, onBlur, ...props }: TextInputProps & { ref?: Ref<Input>; label: string; error?: string; note?: string; /** Buttons in the corner of the box, 88 wide. */ corner?: ReactNode }) {
   const { c, s, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: s.space2 }}>
       <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: c.text }}>{label}</Text>
+      <View>
       <TextInput
         {...props}
         ref={ref}
@@ -32,9 +33,12 @@ export function Field({ ref, label, error, note, style, multiline, onFocus, onBl
           { minHeight: s.controlH, paddingHorizontal: s.space4, paddingVertical: s.space3, borderRadius: s.radiusMd, backgroundColor: isDark ? c.bgSunk : c.bg, color: c.text, fontFamily: font.ui, fontSize: s.textMd, borderWidth: 2, borderColor: error ? c.danger : focused ? c.focus : "transparent" },
           // A long field scrolls in its box, so the buttons stay near.
           multiline && { maxHeight: 160, textAlignVertical: "top" },
+          corner != null && { paddingRight: 92 },
           style,
         ]}
       />
+      {corner != null && <View style={{ position: "absolute", right: s.space1, bottom: (s.controlH - 44) / 2 }}>{corner}</View>}
+      </View>
       {error && <Text accessibilityRole="alert" style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.dangerText }}>{error}</Text>}
       {note && <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{note}</Text>}
     </View>

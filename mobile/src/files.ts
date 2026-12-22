@@ -24,6 +24,8 @@ const remove = (entry: File | Directory) => {
 export function removeLeftovers() {
   remove(shareDir());
   remove(new Directory(Paths.cache, "DocumentPicker"));
+  remove(new Directory(Paths.cache, "ImagePicker"));
+  remove(new Directory(Paths.cache, "ImageManipulator"));
 }
 
 export type Picked = {

@@ -31,4 +31,4 @@ The dot on Backup comes back after **200 ratings** since the last backup or rest
 - **Why 200.** With 10 new cards a day, a person gives about 100 ratings a day after some months. Then the dot comes back after 2 days. With a small deck it takes one or two weeks. Below 200, the dot is on after almost every session, and a dot that is always on says nothing.
 - **What shows.** The same dot and the line "Changes since your last backup." No number, no toast, no setting.
 - **How.** No counter is stored. The engine counts the history rows of banki after the time of the last backup or restore (`banki.backup.since` in the browser). So an Undo takes a rating off, and the history of a restored file does not count.
-- **Not in the phone app.** The phone has no dot yet.
+- **The phone app** has the same rule. It keeps the time of the last backup or restore in its state file. A file from before this rule counts from its last backup.

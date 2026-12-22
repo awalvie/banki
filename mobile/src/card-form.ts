@@ -1,6 +1,7 @@
 import { decodeHTML } from "entities";
 import type { Card, CardText } from "../../app/src/engine";
 import { openField, saveField, setEntityReader } from "../../app/src/shell/field-text";
+import { openPictures, pictureParts, type EditedPicture } from "../../app/src/shell/picture-rules";
 
 // What the card editor holds and what it writes, with the web's field rules (field-text.ts).
 
@@ -19,18 +20,23 @@ export function openSides(card?: Card) {
 }
 export type Opened = ReturnType<typeof openSides>;
 
-/** The `<img>` tags that a field holds apart from its text. */
-export const picturesOf = (field: Opened[Side]): string[] => (field ? [...field.before, ...field.after] : []);
+/** The pictures that the card holds apart from the text of its fields. */
+export const openedPictures = (opened: Opened): Record<Side, EditedPicture[]> => ({
+  front: opened.front ? openPictures(opened.front) : [],
+  back: opened.back ? openPictures(opened.back) : [],
+});
 
 export const openTexts = (opened: Opened): Texts => ({ front: opened.front?.text ?? "", back: opened.back?.text ?? "" });
 
-/** What the typed texts mean: what changed, what is missing, and what a save writes. */
-export function formState(opened: Opened, texts: Texts, isNew: boolean) {
-  const changed = (side: Side) => opened[side] !== null && texts[side] !== opened[side].text;
+/** What the typed texts and the pictures mean: what changed, what is missing, and what a save writes. */
+export function formState(opened: Opened, texts: Texts, isNew: boolean, pictures = openedPictures(opened)) {
+  const were = openedPictures(opened);
+  const tags = (list: EditedPicture[]) => list.map((p) => p.tag).join();
+  const changed = (side: Side) => opened[side] !== null && (texts[side] !== opened[side].text || tags(pictures[side]) !== tags(were[side]));
   // A field of an old card that you did not touch is not checked: it is not written. A picture is enough.
-  const empty = (side: Side) => texts[side].trim() === "" && picturesOf(opened[side]).length === 0 && (isNew || changed(side));
+  const empty = (side: Side) => texts[side].trim() === "" && pictures[side].length === 0 && (isNew || changed(side));
   // The pictures at the start and end of a field are not in its text box. They go back where they were.
-  const stored = (side: Side) => saveField(texts[side], opened[side]?.formatted ?? false, opened[side]?.before, opened[side]?.after);
+  const stored = (side: Side) => saveField(texts[side], opened[side]?.formatted ?? false, ...pictureParts(pictures[side]));
   return {
     dirty: changed("front") || changed("back"),
     empty: { front: empty("front"), back: empty("back") },

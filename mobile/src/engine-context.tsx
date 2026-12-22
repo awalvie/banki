@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { DeckNode, Engine } from "../../app/src/engine";
-import { noteChange } from "./backup-state";
+import { noteChange, noteRatings } from "./backup-state";
 import { rescueEngine, startEngine } from "./engine";
 import { removeLeftovers } from "./files";
 
@@ -43,6 +43,10 @@ export function EngineProvider({ children }: { children: ReactNode }) {
       });
   }, [open]);
   useEffect(() => engine?.onContentChange(noteChange), [engine]);
+  // A rating changes no card. Many of them are still progress to lose, so they are counted when the deck counts are read.
+  useEffect(() => {
+    if (engine) void noteRatings(engine.ratingsSince).catch((e) => console.error(e));
+  }, [engine, decks]);
 
   const refresh = useCallback(async () => {
     if (engine) setDecks(await engine.listDecks());
