@@ -10,8 +10,8 @@ import { pictureStatements, type NewPicture } from "./media";
 import { parseTags, spellTags } from "./organise";
 import { cardNumbers, readMasks, writeMasks, type Mask } from "./occlusion";
 import { IMAGE_OCCLUSION_KIND, occlusionFields, OCCLUSION_TYPE } from "./occlusion-type";
-import { putCardsBack, saveCards } from "./put-card-back";
-import type { SqlValue, Statement, Store } from "./store";
+import { noteRow, writeNoteCards, type CardContext } from "./note-cards";
+import type { Store } from "./store";
 
 /** What an editor of a picture card works on. `header` and `extra` are stored field text (HTML). */
 export type OcclusionNote = {
@@ -42,10 +42,8 @@ export const NO_BOXES = "Draw at least one box.";
 /** Tags as the note holds them. */
 const noteTags = async (store: Store, tags: string[]) => JSON.stringify(await spellTags(store, parseTags(tags.join(" "))));
 
-type Context = { store: Store; now: number; insertCard: (row: Record<string, SqlValue>) => Statement };
-
 /** Writes a note and one card per box. Gives the note's guid. */
-export async function addOcclusion({ store, now, insertCard }: Context, deckId: number, { image, masks, header = "", extra = "", tags = [] }: NewOcclusion, pictures: NewPicture[]): Promise<string> {
+export async function addOcclusion({ store, now, insertCard }: CardContext, deckId: number, { image, masks, header = "", extra = "", tags = [] }: NewOcclusion, pictures: NewPicture[]): Promise<string> {
   const numbers = cardNumbers(masks);
   if (numbers.length === 0) throw new Error(NO_BOXES);
   const tag = `<img src="${image}">`;
@@ -60,15 +58,9 @@ export async function addOcclusion({ store, now, insertCard }: Context, deckId: 
   return guid;
 }
 
-type NoteRow = { note_id: number; deck_id: number; guid: string; fields: string; field_names: string; tags: string; source: string | null; mod: number };
-
 /** The note of a card, when it is a picture note banki can edit. */
 async function noteOf(store: Store, cardId: number) {
-  const [row] = await store.all<NoteRow>(
-    `SELECT card.note_id, card.deck_id, note.guid, note.fields, note.field_names, note.tags, note.source, note.mod
-     FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id WHERE card.id = ?`,
-    [cardId],
-  );
+  const row = await noteRow(store, cardId);
   if (!row?.source) return null;
   const type: KeptNoteType = decodeKeptNoteType(row.source);
   if (type.originalStockKind !== IMAGE_OCCLUSION_KIND || type.kind !== "cloze") return null;
@@ -85,11 +77,9 @@ export async function occlusionNote(store: Store, cardId: number): Promise<Occlu
   return { image: values[at.image] ?? "", masks: readMasks(values[at.occlusion] ?? ""), header: field(at.header[0]), extra: field(at.extra[0]) };
 }
 
-/**
- * Writes the boxes and the words of a picture note. A box that stays keeps its card and progress. A new box gets
- * a new card in the deck of `cardId`. A box that goes takes its card with it. All in one transaction, with Undo.
- */
-export async function editOcclusion({ store, now, insertCard }: Context, cardId: number, change: OcclusionChange) {
+/** Writes the boxes and the words of a picture note, and keeps one card per box (see `writeNoteCards`). */
+export async function editOcclusion(context: CardContext, cardId: number, change: OcclusionChange) {
+  const { store } = context;
   const note = await noteOf(store, cardId);
   if (!note) throw new Error("That card is not a picture card.");
   const { row, at, values } = note;
@@ -100,33 +90,6 @@ export async function editOcclusion({ store, now, insertCard }: Context, cardId:
   next[at.occlusion] = writeMasks(change.masks);
   if (change.header !== undefined && at.header.length > 0) next[at.header[0]] = change.header;
   if (change.extra !== undefined && at.extra.length > 0) next[at.extra[0]] = change.extra;
-
-  const cards = await store.all<{ id: number; ord: number }>("SELECT id, ord FROM card WHERE note_id = ?", [row.note_id]);
-  const added = numbers.filter((n) => !was.includes(n) && !cards.some((c) => c.ord === n - 1));
-  const gone = was.filter((n) => !numbers.includes(n));
-  const saved = await saveCards(store, cards.filter((c) => gone.includes(c.ord + 1)).map((c) => c.id));
-  const write = (fields: string[], tags: string, mod: number): Statement => ({ sql: "UPDATE note SET fields = ?, tags = ?, mod = ? WHERE guid = ?", params: [JSON.stringify(fields), tags, mod, row.guid] });
   const tags = change.tags === undefined ? row.tags : await noteTags(store, change.tags);
-  const drop = (ids: number[]): Statement => ({ sql: "DELETE FROM card WHERE id IN (SELECT value FROM json_each(?))", params: [JSON.stringify(ids)] });
-  // New cards go in before old ones go out, so the note never has no card.
-  await store.batch([
-    write(next, tags, now),
-    ...added.map((n) => insertCard({
-      guid: row.guid, kind: "other", fields: "[]", field_names: "[]", tags: "[]", mod: now, source: null,
-      note_id: null, card_id: null, deck_id: row.deck_id, ord: n - 1, state: "new", due: null, created_at: now,
-    })),
-    drop(saved.cards.map((c) => c.id as number)),
-  ]);
-
-  return {
-    added: added.length,
-    removed: saved.cards.length,
-    async undo() {
-      // The cards that went come back first, so the note stays when the new ones go.
-      await putCardsBack(store, saved, [
-        write(values, row.tags, row.mod),
-        { sql: "DELETE FROM card WHERE note_id = (SELECT id FROM note WHERE guid = ?) AND ord IN (SELECT value FROM json_each(?))", params: [row.guid, JSON.stringify(added.map((n) => n - 1))] },
-      ]);
-    },
-  };
+  return writeNoteCards(context, row, next, tags, was, numbers);
 }

@@ -84,9 +84,10 @@ describe("find and replace in the selected cards", () => {
 
   it("skips the sides banki cannot edit, and counts those that hold the text", async () => {
     const { engine, store } = await setup();
-    await engine.importApkg(bytesOf("cloze.apkg"));
+    await engine.importApkg(bytesOf("templates.apkg"));
     const imported = (await engine.listDecks()).at(-1)!;
-    const ids = await engine.cardIds(imported.id);
+    const fixed = (await engine.listCards(imported.id)).filter((c) => c.editable.front === null && c.editable.back === null);
+    const ids = fixed.map((c) => c.id);
     const before = await store.all("SELECT fields FROM note ORDER BY id");
     const word = "a";
     const plan = await engine.previewReplace(ids, { find: word, to: "Z", matchCase: false });
@@ -94,6 +95,17 @@ describe("find and replace in the selected cards", () => {
     expect(plan.locked).toBeGreaterThan(0);
     await engine.replaceText(ids, { find: word, to: "Z", matchCase: false });
     expect(await store.all("SELECT fields FROM note ORDER BY id")).toEqual(before);
+  });
+
+  it("changes the words of cloze cards and leaves their marks", async () => {
+    const { engine, store } = await setup();
+    await engine.importApkg(bytesOf("cloze.apkg"));
+    const ids = await engine.cardIds((await engine.listDecks()).at(-1)!.id);
+    const marks = async () => (await store.all<{ fields: string }>("SELECT fields FROM note ORDER BY id")).map((n) => n.fields.match(/\{\{c[\d,]+::|\}\}|::/g));
+    const before = await marks();
+    const done = await engine.replaceText(ids, { find: "a", to: "Z", matchCase: false });
+    expect(done.cards).toBeGreaterThan(0);
+    expect(await marks()).toEqual(before);
   });
 
   it("Undo leaves a card that was edited since", async () => {

@@ -18,7 +18,8 @@
  */
 
 type Node = string | Cloze;
-type Cloze = { numbers: number[]; nodes: Node[]; hint: string | null };
+/** `from`, `body`, `hintAt` and `end` are places in the text: of the opening mark, after it, of the hint's `::` (-1: none) and of `}}`. */
+type Cloze = { numbers: number[]; nodes: Node[]; hint: string | null; from: number; body: number; hintAt: number; end: number };
 
 const MAX_OPEN = 10;
 const IMAGE_OCCLUSION = "image-occlusion:";
@@ -26,11 +27,10 @@ const IMAGE_OCCLUSION = "image-occlusion:";
 const parseNumbers = (list: string): number[] =>
   [...new Set(list.split(",").flatMap((s) => (/^\d+$/.test(s) ? [Number(s)] : [])))].sort((a, b) => a - b);
 
-/** Anki's `parse_text_with_clozes`. */
-function parse(text: string): Node[] {
+/** Anki's `parse_text_with_clozes`. `open` holds the clozes that never close. */
+function parse(text: string, open: Cloze[] = []): Node[] {
   const out: Node[] = [];
-  const open: Cloze[] = [];
-  const addText = (chunk: string) => {
+  const addText = (chunk: string, at: number) => {
     if (chunk === "") return;
     const cloze = open[open.length - 1];
     if (!cloze) return void out.push(chunk);
@@ -38,6 +38,7 @@ function parse(text: string): Node[] {
       const cut = chunk.indexOf("::");
       if (cut >= 0) {
         cloze.hint = chunk.slice(cut + 2);
+        cloze.hintAt = at + cut;
         chunk = chunk.slice(0, cut);
       }
     }
@@ -68,11 +69,11 @@ function parse(text: string): Node[] {
     }
     const numbers = mark[0] === "}}" ? [] : parseNumbers(mark[1]);
     if (mark[0] !== "}}" && numbers.length === 0) continue;
-    addText(text.slice(from, mark.index));
+    addText(text.slice(from, mark.index), from);
     from = marks.lastIndex;
     if (mark[0] !== "}}") {
       if (open.length < MAX_OPEN) {
-        open.push({ numbers, nodes: [], hint: null });
+        open.push({ numbers, nodes: [], hint: null, from: mark.index, body: marks.lastIndex, hintAt: -1, end: -1 });
         openedIn.push(formula?.id ?? 0);
       }
       continue;
@@ -80,9 +81,12 @@ function parse(text: string): Node[] {
     openedIn.pop();
     const done = open.pop();
     if (!done) out.push("}}");
-    else (open[open.length - 1]?.nodes ?? out).push(done);
+    else {
+      done.end = mark.index;
+      (open[open.length - 1]?.nodes ?? out).push(done);
+    }
   }
-  addText(text.slice(from));
+  addText(text.slice(from), from);
   return out;
 }
 
@@ -162,4 +166,28 @@ export function unwrapClozes(text: string): string {
   const isShape = (n: Cloze) => typeof n.nodes[0] === "string" && n.nodes[0].startsWith(IMAGE_OCCLUSION);
   const words = (nodes: Node[]): string => nodes.map((n) => (typeof n === "string" ? n : isShape(n) ? "" : words(n.nodes))).join("");
   return words(parse(text));
+}
+
+/**
+ * One closed cloze and where it is in the text: `from` to `to` is the whole of it, `body` to `bodyEnd` what it
+ * hides. `hint` is null with no hint. `tail`: the hint is the last part before `}}`, so it can be changed alone.
+ */
+export type ClozeSpan = { numbers: number[]; from: number; body: number; bodyEnd: number; to: number; hint: string | null; tail: boolean };
+
+/** The clozes of a text in the order they open, and how many never close (Anki drops those with their text). */
+export function clozeSpans(text: string): { spans: ClozeSpan[]; unclosed: number } {
+  const open: Cloze[] = [];
+  const top = parse(text, open);
+  const spans: ClozeSpan[] = [];
+  const walk = (nodes: Node[]) =>
+    nodes.forEach((n) => {
+      if (typeof n === "string") return;
+      const { numbers, from, body, hintAt, end, hint } = n;
+      const tail = hint === null || hintAt + 2 + hint.length === end;
+      spans.push({ numbers, from, body, bodyEnd: hint !== null && tail ? hintAt : end, to: end + 2, hint, tail });
+      walk(n.nodes);
+    });
+  walk(top);
+  // Clozes inside one that never closes are dropped with it, as `parse` drops them.
+  return { spans: spans.sort((a, b) => a.from - b.from), unclosed: open.length };
 }

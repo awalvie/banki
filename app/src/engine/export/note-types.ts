@@ -1,3 +1,4 @@
+import { CLOZE_TYPE } from "../cloze-type";
 import type { KeptNoteType } from "../kept-note-type";
 import { LATEX_POST, LATEX_PRE } from "./anki-schema";
 import { IMAGE_OCCLUSION_KIND, occlusionFields } from "../occlusion-type";
@@ -69,10 +70,12 @@ export const fieldConfig = (tag?: number): Uint8Array =>
 const COMMENTS = 4;
 
 /**
- * The tag of each field of an image occlusion type, by which Anki finds the fields (`ImageOcclusionField`:
+ * The tag of each field of an image occlusion type, or of banki's Cloze type, by which Anki finds the fields (`ImageOcclusionField`:
  * Occlusions 0, Image 1, Header 2, Back Extra 3, Comments 4). undefined for any other field and type.
  */
 export function fieldTags(type: KeptNoteType): (number | undefined)[] {
+  // `ClozeField`: Text 0, Back Extra 1. Only for the type banki makes: an imported one keeps no field config.
+  if (type.id === CLOZE_TYPE.id) return type.fields.map((_, i) => i);
   if (type.originalStockKind !== IMAGE_OCCLUSION_KIND) return type.fields.map(() => undefined);
   const { occlusion, image, header, extra } = occlusionFields(type);
   const roles = [occlusion, image, header[0], extra[0]];

@@ -37,3 +37,6 @@ export type { Replaced, ReplacePlan, Replacement, SideChange } from "./replace";
 export * from "./occlusion";
 export { NO_BOXES, type NewOcclusion, type OcclusionChange, type OcclusionNote } from "./occlusion-notes";
 export type { CardPicture } from "./sides";
+export { clozeSpans, unwrapClozes, type ClozeSpan } from "./cloze";
+export { blankNumbers, hideWords, nextBlank, setHint, showWords } from "./cloze-edit";
+export { NO_BLANKS, type ClozeChange, type ClozeField, type ClozeNote, type NewCloze } from "./cloze-notes";

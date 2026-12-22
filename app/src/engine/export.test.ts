@@ -126,6 +126,7 @@ describe("export: a deck as an Anki package", () => {
     await writeAhead(dir);
     await writeEarly(dir);
     await writeHidden(dir);
+    await writeBlanks(dir);
   });
 });
 
@@ -240,3 +241,13 @@ describe("export: review rows keep their meaning", () => {
     expect(await b.store.all("SELECT kind FROM review WHERE reviewed_at IN (1, 2) ORDER BY reviewed_at")).toEqual([{ kind: "reset" }, { kind: "manual" }]);
   });
 });
+
+/** Fill-the-blank cards made in banki, for Anki to read as its own Cloze notes. */
+async function writeBlanks(dir: string) {
+  const { engine } = await setup();
+  const deck = await engine.createDeck("Norway");
+  const fields = ["{{c1::Oslo::city}} is the capital of {{c2::Norway}}, \\({{c1::a^{2} }}\\).", "Geography"];
+  await engine.addCloze(deck.id, { text: fields[0], extra: fields[1] });
+  writeFileSync(`${dir}/blanks.Norway.apkg`, await engine.exportApkg(deck.id));
+  writeFileSync(`${dir}/blanks.Norway.json`, JSON.stringify({ fields }));
+}

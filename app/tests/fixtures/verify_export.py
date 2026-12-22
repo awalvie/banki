@@ -179,6 +179,31 @@ def compare_hidden(col, path):
     print("picture cards made in banki are Anki's own image occlusion: 2 cards")
 
 
+def compare_blanks(col, path):
+    """Fill-the-blank cards made in banki: Anki takes the note type as its Cloze type, one card per number."""
+    (nid,) = col.find_notes("")
+    note = col.get_note(nid)
+    kind = note.note_type()
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Collection(f"{tmp}/collection.anki2")
+        stock = next(m for m in fresh.models.all() if m.get("originalStockKind") == 5)
+        # A collection has its own "Cloze" already, so Anki adds "+" to the name of the one it takes in.
+        shape = lambda t: (t["originalStockKind"], t["type"], t["name"].rstrip("+"), [(f["name"], f.get("tag")) for f in t["flds"]], [(x["qfmt"], x["afmt"]) for x in t["tmpls"]])
+        if shape(kind) != shape(stock):
+            sys.exit(f"FAIL: not Anki's Cloze type.\nbanki: {shape(kind)}\nAnki:  {shape(stock)}")
+        fresh.close()
+    want = json.loads(Path(path).with_suffix(".json").read_text())
+    if note.fields != want["fields"]:
+        sys.exit(f"FAIL: Anki reads other fields: {note.fields}")
+    cards = [col.get_card(c) for c in col.find_cards("")]
+    if sorted(c.ord for c in cards) != [0, 1] or col.get_empty_cards().notes:
+        sys.exit("FAIL: not one card for each blank number")
+    for card in cards:
+        if 'class="cloze" data-cloze=' not in card.render_output().question_text:
+            sys.exit(f"FAIL: card {card.ord + 1} hides nothing")
+    print("fill-the-blank cards made in banki are Anki's own Cloze: 2 cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -192,6 +217,8 @@ def check(path):
             compare_made(col, path)
         if kind == "hidden":
             compare_hidden(col, path)
+        if kind == "blanks":
+            compare_blanks(col, path)
         if kind == "ahead":
             compare_ahead(col, path)
         if kind == "early":

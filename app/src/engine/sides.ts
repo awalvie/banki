@@ -33,7 +33,7 @@ export interface Sides {
   typed?: TypedAnswer;
   /** Set for an image occlusion card. `front` is then the words above the picture and `back` the ones under it. */
   occlusion?: CardPicture;
-  /** A picture card: the field of its title and of its note, for find and replace. The editor writes them itself. */
+  /** A picture card or a cloze card: the fields of its two sides, for find and replace. Their editors write them. */
   words?: { front: number | null; back: number | null };
 }
 
@@ -405,6 +405,13 @@ function typedAnswer(context: Context, front: TemplateNode[], asks: Piece[]): Ty
   return { answer: cloze ? clozeAnswer(value, ord + 1) : value, asked: !!box, nc: !!box?.filters.some((f) => f === "nc" || f === "type-nc") };
 }
 
+/** The field with the blank, and the one other field of the answer. With no other, the answer is the text again. */
+function clozeWords(asks: Piece[], answers: Piece[]): { front: number | null; back: number | null } {
+  const front = asks.find((p) => p.cloze)?.field ?? null;
+  const others = [...new Set(answers.filter((p) => !p.cloze && p.field !== front).map((p) => p.field))];
+  return { front, back: others.length === 0 ? front : others.length === 1 ? others[0] : null };
+}
+
 /** The sides of card `ord` of a note with these field values. */
 export function cardSides(type: SideType, ord: number, values: string[], hasTags: boolean): Sides {
   if (type.originalStockKind === IMAGE_OCCLUSION_KIND) return type.cloze ? occlusionSides(type, ord, values) : cannotShow(values);
@@ -437,7 +444,7 @@ export function cardSides(type: SideType, ord: number, values: string[], hasTags
     if (edit.front === edit.back) edit.front = edit.back = null;
   }
   const typed = typedAnswer(context, template.front, asks);
-  const sides = { shown: true, front: join(front), back: join(back), edit, ...(typed && { typed }) };
+  const sides = { shown: true, front: join(front), back: join(back), edit, ...(typed && { typed }), ...(type.cloze && { words: clozeWords(asks, piecesOf(back)) }) };
   return needsLatex(sides.front, sides.back) ? cannotShow(values) : sides;
 }
 

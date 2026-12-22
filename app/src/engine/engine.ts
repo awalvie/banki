@@ -9,6 +9,8 @@ import { createScheduler, type Rating } from "./schedule";
 import { loadSettings, newDeckOptions, saveSettings, type Settings } from "./settings";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import * as occlusion from "./occlusion-notes";
+import * as cloze from "./cloze-notes";
+import { unwrapClozes } from "./cloze";
 import { newPictureName, newSoundName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
 import { readSides, shownText, type CardPicture, type SideRow, type TypedAnswer } from "./sides";
 import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
@@ -127,7 +129,7 @@ export type CardEdit = Partial<CardText> & { tags?: string[] };
 /** A page of cards: the ones after card `after`, at most `limit`. */
 export type CardPage = CardFilter & { after?: number; limit?: number };
 
-/** A picture card that was just changed: how many cards were made and taken away. */
+/** A picture card or fill-the-blank card that was just changed: how many cards were made and taken away. */
 export type ChangedOcclusion = { added: number; removed: number; undo(): Promise<void> };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
@@ -168,6 +170,12 @@ export interface Engine {
   occlusionNote(cardId: number): Promise<occlusion.OcclusionNote | null>;
   /** Change the boxes and words of a picture card and the other cards of its picture (see `editOcclusion`). */
   editOcclusion(cardId: number, change: occlusion.OcclusionChange): Promise<ChangedOcclusion>;
+  /** Make fill-the-blank cards, one per blank number, and give them. */
+  addCloze(deckId: number, note: cloze.NewCloze, pictures?: NewPicture[]): Promise<Card[]>;
+  /** What an editor of a fill-the-blank card works on. null: the card is not one. */
+  clozeNote(cardId: number): Promise<cloze.ClozeNote | null>;
+  /** Change the fields of a fill-the-blank card and the other cards of its text (see `editCloze`). */
+  editCloze(cardId: number, change: cloze.ClozeChange, pictures?: NewPicture[]): Promise<ChangedOcclusion>;
   /** The name to give a new picture in card text: by its content, and not the name of another file here. Stores nothing. */
   pictureName(bytes: Uint8Array, ext: PictureExt): Promise<string>;
   /** The name for a new sound file. `pending` are files that are not saved yet. */
@@ -248,7 +256,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -437,6 +445,23 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   const forgetNotesOf = async (cardIds: number[]) => {
     const ids = (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id IN (SELECT note_id FROM card WHERE id IN (SELECT value FROM json_each(?)))", [JSON.stringify(cardIds)])).map((r) => r.id);
     forget(ids);
+  };
+
+  /**
+   * A change of a note that can add and remove cards, and its undo, with the words of all its cards dropped.
+   * The edited card itself can go, so the note is read first.
+   */
+  const editNote = async (cardId: number, edit: () => Promise<ChangedOcclusion>): Promise<ChangedOcclusion> => {
+    const noteId = (await store.all<{ note_id: number }>("SELECT note_id FROM card WHERE id = ?", [cardId]))[0]?.note_id ?? null;
+    const cards = async () => (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id = ?", [noteId])).map((r) => r.id);
+    const write = async <T>(work: () => Promise<T>): Promise<T> => {
+      const before = await cards();
+      const done = await work();
+      forget([...before, ...(await cards())]);
+      return done;
+    };
+    const { added, removed, undo } = await write(edit);
+    return { added, removed, undo: () => write(undo).then(contentChanged) };
   };
 
   /** Cards read at a time. Between two reads the page can take a key press. */
@@ -651,26 +676,16 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     occlusionNote: (cardId) => occlusion.occlusionNote(store, cardId),
 
-    async editOcclusion(cardId, change) {
-      // A box that goes takes its card with it, so the cards are read before and after.
-      const noteId = (await store.all<{ note_id: number }>("SELECT note_id FROM card WHERE id = ?", [cardId]))[0]?.note_id ?? null;
-      const cardsOfNote = async () => (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id = ?", [noteId])).map((r) => r.id);
-      const before = await cardsOfNote();
-      const { added, removed, undo } = await occlusion.editOcclusion({ store, now: clock.now(), insertCard }, cardId, change);
-      forget(before);
-      await forgetNotesOf(await cardsOfNote());
-      return {
-        added,
-        removed,
-        async undo() {
-          const after = await cardsOfNote();
-          await undo();
-          forget(after);
-          await forgetNotesOf(await cardsOfNote());
-          contentChanged();
-        },
-      };
+    editOcclusion: (cardId, change) => editNote(cardId, () => occlusion.editOcclusion({ store, now: clock.now(), insertCard }, cardId, change)),
+
+    async addCloze(deckId, note, pictures = []) {
+      const guid = await cloze.addCloze({ store, now: clock.now(), insertCard }, deckId, note, pictures);
+      return (await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid])).map(toCard);
     },
+
+    clozeNote: (cardId) => cloze.clozeNote(store, cardId),
+
+    editCloze: (cardId, change, pictures = []) => editNote(cardId, () => cloze.editCloze({ store, now: clock.now(), insertCard }, cardId, change, pictures)),
 
     addList: (input) =>
       addList(
@@ -782,16 +797,26 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     async sameFront(deckId, field, except) {
       // The words of a picture alone are none.
-      const words = shownText(field).trim().normalize("NFC");
+      const words = shownText(unwrapClozes(field)).trim().normalize("NFC");
       if (!words) return null;
       const { where, params } = await cardFilter(store, deckId);
       const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
       await readShown(ids);
+      // The card you edit and the others of its note are not "another card".
+      const own = new Set(except === undefined ? [] : (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id = (SELECT note_id FROM card WHERE id = ?)", [except])).map((r) => r.id));
       const found = ids.find((id) => {
-        const text = id === except ? undefined : shown.get(id);
+        const text = own.has(id) ? undefined : shown.get(id);
         return text !== undefined && text.slice(0, text.indexOf("\n")).trim() === words;
       });
-      return found === undefined ? null : getCard(found);
+      if (found !== undefined) return getCard(found);
+      // A fill-the-blank card asks with its blank, so its text is compared whole. Anki too compares the first field.
+      const blanked = await store.all<{ id: number; text: string }>(
+        `SELECT card.id, json_extract(note.fields, '$[0]') AS text FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id
+         WHERE ${where} AND note.kind = 'cloze' ORDER BY card.id`,
+        params,
+      );
+      const same = blanked.find((r) => !own.has(r.id) && shownText(unwrapClozes(r.text)).trim().normalize("NFC") === words);
+      return same ? getCard(same.id) : null;
     },
 
     previewReplace: (cardIds, replacement) => previewReplace(store, cardIds, replacement),
