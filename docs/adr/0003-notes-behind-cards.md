@@ -15,6 +15,14 @@ The user sees **Cards**: a front and a back. Anki keeps the text in a **note**, 
 - **The public engine talks in cards only.** The word "note" never shows in the app.
 - **Imported text is kept as it is.** The import stores note fields as Anki wrote them, HTML and all, because a later export needs them. Cleaning (no scripts, no remote content) happens at render time, in the review ticket. The import never runs a script.
 
+## Two-way cards made in banki
+
+Decided 2026-12-22 (issue #34).
+
+- **One note, two cards.** The note's `kind` is `reversed`, with no `source`. Card 0 asks field 0, card 1 asks field 1. An edit changes both, and a delete takes one card only.
+- **The export gives Anki's stock "Basic (and reversed card)"** note type. A note with one of its two cards deleted keeps that type and its one card. An import of the file gives the same note.
+- **No sibling rule.** banki does not keep the two cards of a note apart in a review. New cards come in the order they were made, so the two come one after the other.
+
 ## Moves
 
 Decided 2026-12-22 (issue #33). Cards and decks can move, and a deck can have new sub-decks.

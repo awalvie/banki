@@ -122,6 +122,14 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
   - Both fields grow with their text. An empty field is named only after you leave it or try to save, so the sheet does not jump while you type. So **Save** is never greyed out.
   - **Pause card** sits above **Delete card**, also on the read-only sheet. With nothing typed it closes the editor, like Delete. With typed text the editor stays open, so nothing is lost.
   - **Discard this card?**: **Keep editing** is the accent button and has the focus. **Discard** is the danger style.
+  - **Also ask back to front** is one checkbox on **Add card** only, with the box of the card lists. It stays as set while the editor is open for **Save and add another**, and starts off each time. It makes one two-way note (ADR 0003). The two cards are asked one after the other: banki has no rule that keeps them apart.
+  - **Pictures.** Paste, drop, or the small button in the corner of a field. A picture is never shown as its tag: it is a small thumbnail under the field, with a ×. There is no toolbar.
+    - Pictures at the start and end of a field are taken out of its text. A save writes them back there, each on its own line. A new picture goes at the end. A picture between words stays in the source view.
+    - A drop beside the fields goes to the back. It never starts an import. A paste with text on the clipboard pastes the text only.
+    - A picture with a longest edge over 1600px, or over 1 MB, is made smaller on the device: JPEG at 85%, PNG when parts are see-through, and PNG also for a PNG that stays under 1 MB. Smaller pictures, GIF and other moving pictures, and SVG stay byte for byte.
+    - The file is named `paste-<SHA-1>.<ext>`, as Anki names a pasted picture. It is stored only when the card is saved, in the same transaction, so a cancel leaves nothing.
+    - A side with only a picture is not empty.
+  - A sound is a `[sound:…]` mark in the text, so an edit of the words keeps it. There is no recording.
 - **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
 - **Lists** (paste a list, or open a CSV). The drop zone stays the main thing on Import. Under it, the first quiet link is "Paste a list or open a CSV". A `.csv`, `.tsv` or `.txt` file that you drop or choose goes to the same screen.
   - One screen: the text field, **Open a file**, the first four cards with **Swap**, the lines that make no card, then deck, name and **Add N cards** (one row on wide windows). A file puts its text in the field, so you can correct a line there.

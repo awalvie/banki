@@ -130,7 +130,7 @@ All strings below are new. They were not in the design flow.
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
 - Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
 - Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
-- A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Its images show under the field. _(new)_
+- A card with formatting shows its tags. Under the field: "This card has formatting. Keep the tags to keep it." Images between its words show under the field. _(new)_
 - Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused" / "Card unpaused" with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
 - Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused" ("1 card unpaused") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused. It stays out of review." _(new)_
@@ -275,3 +275,13 @@ The phone app uses the words above. It differs only here.
 - While a backup, a restore or an export runs, a spinner shows with: "Backing up…" _(new)_, "Restoring…" or "Exporting Norsk ord…" _(new)_
 - A closed save dialog (Android) or share sheet (iOS) says nothing and changes nothing. "Backup saved." shows only after the file is written.
 - Not in the phone app yet: **Start a new deck**, **New deck**, the theme button, the card list, **Paste a list or open a CSV**, and the other deck menu items. The deck menu holds **Export to Anki** only.
+
+## 18. Two-way cards and pictures (new)
+
+All strings below are new.
+
+- Add card only, under Back: checkbox **Also ask back to front**. Sample: "huske" / "to remember" gives a second card, "to remember" / "huske".
+- Each field has a small picture button in its corner. Screen reader: "Add a picture to the front" · "Add a picture to the back".
+- A picture shows small under its field, with a × on its corner: "Remove picture 1 from the front".
+- A file that is not a picture: "banki can't use that file as a picture." Error toast: "banki couldn't add the picture." (a full or blocked disk shows its storage line).
+- A card side with only a picture reads "Picture" in lists and toasts.
