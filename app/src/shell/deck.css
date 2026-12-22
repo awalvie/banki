@@ -222,7 +222,9 @@
 
 .bk-form .bk-input textarea { padding-right: calc(var(--hit-min) + var(--space-2)); }
 
-.bk-pic-add { position: absolute; right: var(--space-1); bottom: calc((var(--control-h) - var(--hit-min)) / 2); color: var(--text-muted); }
+.bk-form .bk-pic-add { position: absolute; right: var(--space-1); bottom: calc((var(--control-h) - var(--hit-min)) / 2); background: none; box-shadow: none; color: var(--text-muted); }
+
+.bk-form .bk-pic-add[data-hovered], .bk-form .bk-pic-add[data-pressed] { background: var(--control-hover); }
 
 .bk-pics { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 

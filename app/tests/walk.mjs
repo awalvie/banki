@@ -194,6 +194,9 @@ const choose = async (page, side, file) => {
 async function walkPictures({ page, base, state }) {
   await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
   await sleep(600);
+  // The row sits under a long list: on a phone it is out of the window.
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(300);
   await click(page, 'New deck');
   await page.keyboard.type('Huset');
   await pressDown(page, 'Enter');
@@ -222,6 +225,14 @@ async function walkPictures({ page, base, state }) {
   await state('picture card front');
   await click(page, 'Show answer');
   await state('picture card back');
+  // Cards of a deck file: a wide picture on each side, and a side that stays as source.
+  await deckByName(page, base, 'Hard cards');
+  await openRow(page, 'Which organ');
+  await state('card editor wide pictures');
+  await pressDown(page, 'Escape');
+  await openRow(page, 'What is each layer');
+  await state('card editor source view');
+  await pressDown(page, 'Escape');
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 
