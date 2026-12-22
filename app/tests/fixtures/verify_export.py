@@ -152,6 +152,33 @@ def compare_early(col, path):
     print(f"each card due on the day banki has it, also around 4 am: {len(want)} cards")
 
 
+def compare_hidden(col, path):
+    """Picture cards made in banki: Anki takes the note type as its own image occlusion, and finds each box."""
+    want = json.loads(Path(path).with_suffix(".json").read_text())
+    (nid,) = col.find_notes("")
+    note = col.get_note(nid)
+    kind = note.note_type()
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Collection(f"{tmp}/collection.anki2")
+        fresh.add_image_occlusion_notetype()
+        stock = next(m for m in fresh.models.all() if m.get("originalStockKind") == 6)
+        shape = lambda t: (t["originalStockKind"], t["type"], [(f["name"], f.get("tag"), f.get("preventDeletion")) for f in t["flds"]], [(x["qfmt"], x["afmt"]) for x in t["tmpls"]], t["css"])
+        if shape(kind) != shape(stock):
+            sys.exit(f"FAIL: not Anki's image occlusion type.\nbanki: {shape(kind)}\nAnki:  {shape(stock)}")
+        fresh.close()
+    got = col.get_image_occlusion_note(nid)
+    boxes = sorted((o.ordinal, [s.shape for s in o.shapes]) for o in got.note.occlusions)
+    if note.fields[0] != want["occlusions"] or boxes != [(1, ["rect"]), (2, ["rect"])] or not got.note.occlude_inactive:
+        sys.exit(f"FAIL: Anki reads other boxes: {boxes} {note.fields[0]}")
+    for cid in col.find_cards(""):
+        card = col.get_card(cid)
+        if f'class="cloze" data-ordinal="{card.ord + 1}" data-shape="rect"' not in card.render_output().question_text:
+            sys.exit(f"FAIL: card {card.ord + 1} does not ask its box")
+    if col.get_empty_cards().notes:
+        sys.exit("FAIL: Anki finds empty cards")
+    print("picture cards made in banki are Anki's own image occlusion: 2 cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -163,6 +190,8 @@ def check(path):
             compare_decks(col, path)
         if kind == "made":
             compare_made(col, path)
+        if kind == "hidden":
+            compare_hidden(col, path)
         if kind == "ahead":
             compare_ahead(col, path)
         if kind == "early":

@@ -1,3 +1,4 @@
+import { rectMask, writeMasks } from "./occlusion";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { memoryStore, openFile, testBackup, testExporter } from "../test/memory-store";
@@ -124,8 +125,20 @@ describe("export: a deck as an Anki package", () => {
     await writeMade(dir);
     await writeAhead(dir);
     await writeEarly(dir);
+    await writeHidden(dir);
   });
 });
+
+/** Picture cards made in banki, for Anki to read as its own image occlusion notes. Beside the package goes what banki holds. */
+async function writeHidden(dir: string) {
+  const { engine } = await setup();
+  const deck = await engine.createDeck("Huset");
+  const picture = { name: "paste-house.png", bytes: new Uint8Array([137, 80, 78, 71, 1]) };
+  const masks = [1, 2].map((n) => rectMask(n, { left: 0.1 * n, top: 0.1, width: 0.05, height: 0.05 }, true));
+  await engine.addOcclusion(deck.id, { image: picture.name, masks, header: "Huset", extra: "house" }, [picture]);
+  writeFileSync(`${dir}/hidden.Huset.apkg`, await engine.exportApkg(deck.id));
+  writeFileSync(`${dir}/hidden.Huset.json`, JSON.stringify({ occlusions: writeMasks(masks) }));
+}
 
 /**
  * A deck tree after moves: a deck put under another, a new sub-deck, cards moved into it, and the two cards
