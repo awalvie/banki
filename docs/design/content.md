@@ -63,13 +63,13 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
 - While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
 - Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
-- Drop zone (as built): "Drop an .apkg file here" (on a phone or touch screen: "Add an Anki deck") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
+- Drop zone (as built): "Drop an .apkg or .colpkg file here" (on a phone or touch screen: "Add an Anki deck") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
 - Result (as built): **Norsk ord is in.** then "1,240 cards · progress kept". Several decks: **3 decks are in.** and one line each, "Norsk › Verb · 3 cards", then "Progress kept" when there was history. A taken name shows as **Norsk ord (2) is in.** Update: **Norsk ord updated.** with the three counts and "Your progress stays." Everything is centred. The nav keeps **Import** marked.
 - Result with no history: "1,240 cards · all new" and one link, **Keep your progress next time** (to the Anki export help).
 - Result notes: "23 cards banki can't show yet. They are kept and will come back in an export." · "3 images were missing from the file." (one: "1 image was missing from the file.") · "2 sounds were missing from the file." (one: "1 sound was missing from the file.") _(new)_
 - Errors (as built), each with **Try another file**:
-  - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg files exported from Anki."
+  - Not an Anki file: **This file isn't an Anki deck.** "banki reads .apkg and .colpkg files from Anki."
   - Broken or cut off: **banki couldn't read this file.** "Export it from Anki again and try once more." A fault inside banki shows **Something went wrong in banki.** "Your file is fine. Reload the page and try again."
   - Too big: **This deck is too big for banki.** "Split it into smaller decks in Anki and export them one by one." _(new)_
   - Old scheduler: **This deck uses Anki's old scheduler.** "In Anki, upgrade the scheduler, then export the deck again." _(new)_
@@ -307,10 +307,10 @@ All strings below are new. Web only.
 
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
 - Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has the back link **Deck**, to that deck.
-- **How well you remember:** "87%", then "remembered, in 240 reviews of cards you know. Last 30 days." An answer other than Again counts as remembered. Under 20 reviews: "Not enough reviews yet: 12 of the 20 needed, in the last 30 days."
-- **Coming:** "124 cards due in the next 30 days." Under the chart: "Today holds the overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
+- **How well you remember:** "87%", then "remembered, in 240 reviews of known cards in the last 30 days." An answer other than Again counts as remembered. Under 20 reviews: "Not enough reviews yet: 12 of the 20 needed, in the last 30 days."
+- **Coming:** "124 cards due in the next 30 days." Under the chart: "Today includes overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
 - **Where your cards are:** New · Learning · Known, under 21 days · Known, 21 days or more · Paused (only when there are some).
-- **What you did:** "1 h 20 min in the last 30 days.", then **Cards a day** and **Time a day**. Nothing: "No reviews in the last 30 days."
+- **What you did:** "1 h 20 min of study in the last 30 days.", then **Cards a day** and **Time a day**. Nothing: "No reviews in the last 30 days."
 - The line over a chart: "Today · 37 cards" · "Tue 23 Dec · 6 min". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
 - No cards: **No cards yet.** With no decks also the button **Import from Anki**. A deck that is gone: **That deck isn't here.** **Back to decks**.
 - Shortcuts dialog, Progress: ← / → Move along a chart · Esc Back
@@ -389,3 +389,10 @@ All strings below are new.
 ## Toasts _(new)_
 
 Every toast ends with a full stop, also before its **Undo**: web and phone app.
+
+## 26. Search, memory mode and the page to print
+
+- Nav: **Search**, over Decks in the sidebar. A round button with the same name in the phone's top bar. It opens the command menu.
+- Import result in memory mode: the line of Decks, "Decks aren't saved in this window. They're gone when you close it."
+- Page to print, back link: a chevron and the deck's name. With no deck: **Decks**.
+- Deck that is gone: **That deck isn't here.** and the button **Back to decks**.

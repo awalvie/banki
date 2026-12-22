@@ -1144,6 +1144,18 @@ export default async function walk({ page, base, mode, vp, state }) {
   await click(page, 'Back to decks');
   await state('decks with sub-decks');
 
+  // Search by touch, and a deck that is gone.
+  await (await page.$('[aria-label="Search"]')).click();
+  await page.waitForSelector('[cmdk-input]');
+  await sleep(500);
+  await state('command menu from search');
+  await pressDown(page, 'Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.evaluate(() => { location.hash = '#/deck/999999'; });
+  await sleep(600);
+  await state('deck that is gone');
+  await click(page, 'Back to decks');
+
   // The parent deck "Norsk" (it has sub-decks), by name.
   const opened = await page.evaluate(() => {
     const link = [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === 'Norsk');
