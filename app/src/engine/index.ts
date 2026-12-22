@@ -5,6 +5,8 @@ export type { Formula, MathsMark } from "./maths";
 export type { CardKind } from "./card-kind";
 export { OFTEN_FORGOTTEN, parseTags } from "./organise";
 export { daysAhead, dayStart } from "./day";
+export { AIMS, DAY_START_HOURS, DEFAULT_SETTINGS } from "./settings";
+export type { Aim, Settings } from "./settings";
 export { LONG_DAYS, MIN_REVIEWS, PROGRESS_DAYS } from "./progress";
 export { RATINGS } from "./schedule";
 export { answerToType, compareAnswer, speechText, MAX_TYPED } from "./compare-answer";

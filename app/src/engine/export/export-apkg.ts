@@ -1,5 +1,6 @@
 import { sha1 } from "../crypto";
-import { toStudyTime } from "../day";
+import { dayStartHour, toStudyTime } from "../day";
+import { loadSettings } from "../settings";
 import { zipSync } from "fflate";
 import { fieldAddresses, mediaKeptBy, mediaKeptByFields } from "../apkg/media";
 import { insertRows, type Row } from "../rows";
@@ -30,8 +31,6 @@ type Context = {
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-/** Anki's default rollover (`rslib/src/scheduler/mod.rs` L120). */
-const ROLLOVER = 4;
 /** Anki ids are made of time. This keeps banki's small ids clear of Anki's "Default" deck (id 1). The file has no Default deck row: Anki makes it when it is missing. */
 const ID_BASE = 1_000_000_000_000;
 /** `Card.ease_factor` for a card with no SM-2 history: the default initial ease of 2.5 in permille (`scheduler/answering/mod.rs` L96, deck options `initial_ease`). */
@@ -97,6 +96,8 @@ const freeId = (used: Set<number>, wanted: number) => {
  */
 export function makeExporter({ store, openFile, clock }: Context): Exporter {
   return async (deckId) => {
+    // Also sets the hour a day starts, which the day numbers below need: this can run in a worker.
+    await loadSettings(store);
     const now = clock.now();
     const decks = await store.all<DeckRow>(
       `WITH RECURSIVE tree(id, path) AS (
@@ -125,7 +126,7 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
     let oldest = now;
     for (const t of dates) if (t < oldest) oldest = t;
     const firstDay = localDay(oldest) - 1;
-    const crt = (firstDay * DAY + ROLLOVER * HOUR + creationOffset * 60_000) / 1000;
+    const crt = (firstDay * DAY + dayStartHour() * HOUR + creationOffset * 60_000) / 1000;
     const dayNumber = (ms: number) => localDay(ms) - firstDay;
 
     // Note types, once each, by id.
@@ -211,7 +212,7 @@ export function makeExporter({ store, openFile, clock }: Context): Exporter {
       const typeList = uniqueNames([...types.values()]);
       await file.batch([
         ...insertRows("col", [{ id: 1, crt, mod: now, scm: now, ver: SCHEMA_VERSION, dty: 0, usn: 0, ls: 0, conf: "", models: "", decks: "", dconf: "", tags: "" }]),
-        ...insertRows("config", [config("creationOffset", creationOffset), config("schedVer", 2), config("rollover", ROLLOVER)]),
+        ...insertRows("config", [config("creationOffset", creationOffset), config("schedVer", 2), config("rollover", dayStartHour())]),
         ...insertRows("deck_config", [{ id: 1, name: "Default", mtime_secs: mtime, usn: 0, config: DEFAULT_DECK_CONFIG }]),
         ...insertRows("decks", [
           ...decks.map((d) => ({ id: ankiDeck(d.id), name: d.path, mtime_secs: mtime, usn: NOT_SYNCED, common: DECK_COMMON, kind: DECK_KIND })),

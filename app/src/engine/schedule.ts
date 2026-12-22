@@ -1,5 +1,6 @@
 import { DefaultScheduler, Rating as Fsrs, State, type Grade } from "ts-fsrs";
 import { daysAhead, fromStudyTime, toStudyTime } from "./day";
+import { AIMS, DEFAULT_SETTINGS, type Aim } from "./settings";
 import type { CardState } from "./engine";
 
 export type Rating = "again" | "hard" | "good" | "easy";
@@ -41,9 +42,15 @@ export function memoryFromInterval(days: number, ease: number): Memory {
   return { stability, difficulty: Math.min(10, Math.max(1, difficulty)) };
 }
 
-/** The FSRS scheduler. Pinned to FSRS-6, which Anki uses, with the default weights and retention. */
+/**
+ * The FSRS scheduler. Pinned to FSRS-6, which Anki uses, with the default weights.
+ * The aim (FSRS: desired retention) changes only the dates that a rating gives, never a saved one.
+ */
 export async function createScheduler() {
-  const fsrs = await DefaultScheduler({ version: "FSRS-6" });
+  const make = (aim: Aim) => DefaultScheduler({ version: "FSRS-6", desiredRetention: aim / 100 });
+  const byAim = new Map(await Promise.all(AIMS.map(async (aim) => [aim, await make(aim)] as const)));
+  /** A new card has no aim: any of them makes it. */
+  const fsrs = byAim.get(DEFAULT_SETTINGS.aim)!;
 
   /** A card that an older banki imported has no memory and no interval. The dates give the interval, or less. */
   const memoryOf = (s: Schedule): Memory | null => {
@@ -75,12 +82,12 @@ export async function createScheduler() {
   };
 
   return {
-    /** The schedule each rating would give, if the card is rated at `now`. */
-    outcomes(s: Schedule, now: number): Record<Rating, Schedule> {
+    /** The schedule each rating would give, if the card is rated at `now` and the aim is `aim`. */
+    outcomes(s: Schedule, now: number, aim: Aim): Record<Rating, Schedule> {
       const out = {} as Record<Rating, Schedule>;
       const study = toStudyTime(now);
       for (const rating of RATINGS) {
-        const { card } = fsrs.review({ card: toCard(s, now), grade: GRADE[rating], now: new Date(study) });
+        const { card } = byAim.get(aim)!.review({ card: toCard(s, now), grade: GRADE[rating], now: new Date(study) });
         out[rating] = {
           state: NAME_OF[card.state],
           // A review is some days ahead on the local clock. A learning step is that many real minutes.

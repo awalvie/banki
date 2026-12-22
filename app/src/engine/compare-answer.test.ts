@@ -166,8 +166,9 @@ describe("study options", () => {
 
   it("are off after a restore of a backup from before them", async () => {
     const old = await memoryStore();
-    for (const step of MIGRATIONS.slice(0, -1)) if (typeof step === "string") await old.run(step);
-    await old.run(`PRAGMA user_version = ${MIGRATIONS.length - 1}`);
+    const before = MIGRATIONS.findIndex((step) => typeof step === "string" && step.includes("study_options"));
+    for (const step of MIGRATIONS.slice(0, before)) if (typeof step === "string") await old.run(step);
+    await old.run(`PRAGMA user_version = ${before}`);
     await old.run("INSERT INTO deck (name, emoji, cover, new_per_day, created_at) VALUES ('Norsk', '📚', 'sun', 10, 1)");
     await old.run("PRAGMA application_id = 1650552427");
     const app = await testApp(NOW);

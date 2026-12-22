@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "./settings";
 import { readFileSync } from "node:fs";
 import { DefaultScheduler, Rating, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
@@ -659,7 +660,7 @@ describe("import: planning", () => {
     hasScheduling: false,
     ...over,
   });
-  const plan = (c: ReadCollection) => planImport(c, { now: 0, importKey: "k", existingDecks: 0, replay: () => null, tick: async () => {} });
+  const plan = (c: ReadCollection) => planImport(c, { now: 0, importKey: "k", existingDecks: 0, settings: DEFAULT_SETTINGS, replay: () => null, tick: async () => {} });
 
   it("finds a media file whose name is written in another Unicode form in the card text", async () => {
     const { decks } = await plan(col({ media: new Map([["\u00e9.png", new Uint8Array([1])]]) }));
@@ -703,7 +704,7 @@ describe("import: planning an update", () => {
     cards: new Map([["g#0", { deckId: 1, state: "new", scheduledAt: 5000, modifiedAt: 5000, latestReview: 0 }]]),
   });
   const plan = (c: ReadCollection, more: Partial<Parameters<typeof planImport>[1]> = {}) =>
-    planImport(c, { now: 0, importKey: "k", existingDecks: 1, replay: () => null, tick: async () => {}, ...more });
+    planImport(c, { now: 0, importKey: "k", existingDecks: 1, settings: DEFAULT_SETTINGS, replay: () => null, tick: async () => {}, ...more });
 
   it("counts a card whose text alone changed as updated", async () => {
     const { update } = await plan(col(), { existing: here() });
@@ -739,7 +740,7 @@ describe("import: a renamed media file nobody uses", () => {
       cards: [{ id: 5, noteId: 3, template: 0, deckId: 1, suspended: false, interval: 0, ease: 0, reps: 0, lapses: 0, flag: 0, modifiedAt: 0, lastReviewedAt: null, sourceData: "", memory: null, state: "new", position: 1 }],
       reviews: [], media: new Map([["a.png", new Uint8Array([1])]]), missingMedia: [], hasScheduling: false,
     };
-    const { statements } = await planImport(col, { now: 0, importKey: "k", existingDecks: 0, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });
+    const { statements } = await planImport(col, { now: 0, importKey: "k", existingDecks: 0, settings: DEFAULT_SETTINGS, replay: () => null, tick: async () => {}, mediaHere: new Map([["a.png", { bytes: new Uint8Array([9]), type: "" }]]) });
     expect(statements.some((s) => s.sql.includes("INTO media"))).toBe(false);
   });
 });

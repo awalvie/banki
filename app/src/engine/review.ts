@@ -3,6 +3,7 @@ import type { Card, Clock } from "./engine";
 import { daysAhead, dayStart, nextDayStart } from "./day";
 import { settleShows } from "./shows";
 import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
+import type { Aim } from "./settings";
 import { subtree } from "./tree-sql";
 import type { SqlValue, Statement, Store } from "./store";
 
@@ -161,7 +162,7 @@ const ratingRow = (d: Done): SqlValue[] => [d.reviewId, d.entry.id, d.reviewedAt
 
 const isLearning = (state: Schedule["state"]) => state === "learning" || state === "relearning";
 
-export function createReviews({ store, clock, scheduler, getCard }: { store: Store; clock: Clock; scheduler: Scheduler; getCard: (id: number) => Promise<Card | null> }) {
+export function createReviews({ store, clock, scheduler, aim, getCard }: { store: Store; clock: Clock; scheduler: Scheduler; /** The aim of the next rating (`settings.ts`). */ aim: () => Aim; getCard: (id: number) => Promise<Card | null> }) {
   /** The cards that `where` picks, as entries of a run. */
   const entries = async (where: string, params: SqlValue[]): Promise<Entry[]> => {
     const rows = await store.all<{ id: number; guid: string; ord: number; state: Schedule["state"]; due: number | null }>(
@@ -176,7 +177,7 @@ export function createReviews({ store, clock, scheduler, getCard }: { store: Sto
    * than it was, and practice leaves it as it is (ADR 0011).
    */
   const outcomes = (s: Schedule, now: number) => {
-    const out = scheduler.outcomes(s, now);
+    const out = scheduler.outcomes(s, now, aim());
     if (notDue(s, now)) {
       for (const rating of RATINGS.slice(1)) out[rating] = isPractice(s, rating, now) ? s : { ...out[rating], due: Math.max(out[rating].due!, s.due!) };
     }

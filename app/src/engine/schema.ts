@@ -128,6 +128,8 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
   `DROP VIEW live_deck;
    ALTER TABLE deck ADD COLUMN study_options TEXT;
    CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
+  // The choices for the whole app (`settings.ts`, ADR 0015). No row for a choice means its default.
+  `CREATE TABLE setting (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`,
 ];
 
 /**

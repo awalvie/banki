@@ -6,6 +6,7 @@ import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
+import { loadSettings, newDeckOptions, saveSettings, type Settings } from "./settings";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import * as occlusion from "./occlusion-notes";
 import { newPictureName, newSoundName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
@@ -25,6 +26,7 @@ export type Clock = { now(): number };
 export type { Run } from "./review";
 export type { Progress } from "./progress";
 export type { Rating } from "./schedule";
+export type { Aim, Settings } from "./settings";
 export type { CardFilter, DeckFilters, StarredCards, TaggedCards } from "./organise";
 export type { MediaFile, NewPicture, PictureExt } from "./media";
 
@@ -50,7 +52,7 @@ export type Deck = {
   cards: number;
   /** Cards banki keeps but cannot show (see `canShow`). They are in `cards`, and in no count below. */
   cannotShow: number;
-  /** Cards due today: reviews due before the day ends (4 am), learning cards due soon. Paused cards are left out. */
+  /** Cards due today: reviews due before the study day ends, learning cards due soon. Paused cards are left out. */
   due: number;
   /** New cards to study today: up to `newPerDay`, less the ones already introduced today. Each sub-deck keeps its own limit. */
   new: number;
@@ -237,12 +239,16 @@ export interface Engine {
   replaceText(cardIds: number[], replacement: Replacement): Promise<Replaced>;
   /** Replaces all data with a backup, all or nothing. Throws `NotABackup`, `BackupTooNew`, `BrokenBackup`, `OutOfRoom`, `StorageBlocked`. */
   restore(bytes: Uint8Array): Promise<void>;
+  /** The choices for the whole app. */
+  getSettings(): Promise<Settings>;
+  /** Save some of them. A new aim moves no due time. A new hour of the day keeps each card on its study day. */
+  setSettings(change: Partial<Settings>): Promise<Settings>;
   /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
   onContentChange(listener: () => void): () => void;
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "editCard", "setPaused", "unpauseAll", "setStarred", "changeTags", "deleteCard", "importApkg", "restore", "replaceText", "setSettings"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -251,7 +257,6 @@ export const EMOJI: EmojiId[] = ["🇳🇴", "🌍", "🐹", "📚", "🧠", "�
 export const DEFAULT_EMOJI: EmojiId = "📚";
 /** Longest deck name. The name fields stop at it. */
 export const MAX_NAME = 100;
-export const DEFAULT_NEW_PER_DAY = 10;
 
 type DeckRow = { id: number; name: string; parent_id: number | null; emoji: EmojiId; cover: CoverId; new_per_day: number; created_at: number; study_options: string | null };
 type DeckCountRow = DeckRow & { card_count: number; hidden_count: number; due_count: number; new_available: number; introduced: number };
@@ -393,6 +398,8 @@ const one = (rows: DeckRow[]): Deck => {
 /** Start the engine. Pure TypeScript: the store and the clock come from outside. */
 export async function createEngine({ store, clock, importer, backup, exporter }: { store: Store; clock: Clock; /** Runs `importApkg`. In the browser this is a Web Worker. */ importer: Importer; /** Runs `backup` and `restore`. The same Web Worker. */ backup: Backup; /** Runs `exportApkg`. The same Web Worker. */ exporter: Exporter }): Promise<Engine> {
   await migrate(store);
+  // Before anything asks what today is.
+  let settings = await loadSettings(store);
   await checkShownRules(store);
   await store.batch(await purgeStatements(store, clock.now() - UNDO_MS));
 
@@ -410,7 +417,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
     return row ? toCard(row) : null;
   };
-  const reviews = createReviews({ store, clock, scheduler: await createScheduler(), getCard });
+  const reviews = createReviews({ store, clock, scheduler: await createScheduler(), aim: () => settings.aim, getCard });
 
   /**
    * The words each card shows, for search, by card id. The search runs here and not in SQL, because what a card
@@ -518,11 +525,13 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         if (!(await store.all("SELECT 1 FROM live_deck WHERE id = ?", [parentId])).length) throw new Error(NO_DECK);
         name = await move.freeName(store, name, parentId, MAX_NAME);
       }
+      // A sub-deck has no options of its own: it uses those of the deck above.
+      const options = parentId === undefined ? newDeckOptions(settings) : null;
       // One statement: two decks made at the same time cannot mix up their rows.
       const [row] = await store.all<DeckRow>(
-        `INSERT INTO deck (name, parent_id, emoji, cover, new_per_day, created_at)
-         VALUES (?, ?, ?, ${NEXT_COVER}, ?, ?) RETURNING *`,
-        [name, parentId ?? null, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now()],
+        `INSERT INTO deck (name, parent_id, emoji, cover, new_per_day, created_at, study_options)
+         VALUES (?, ?, ?, ${NEXT_COVER}, ?, ?, ?) RETURNING *`,
+        [name, parentId ?? null, DEFAULT_EMOJI, settings.newPerDay, clock.now(), options],
       );
       if (!row) throw new Error("The deck was not saved.");
       return { ...toDeck(row), children: [] };
@@ -672,8 +681,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
           cleanName,
           cardsIn: (id) => engine.listCards(id),
           newDeck: (name, key) => ({
-            sql: `INSERT INTO deck (name, emoji, cover, new_per_day, created_at, import_key) VALUES (?, ?, ${NEXT_COVER}, ?, ?, ?)`,
-            params: [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now(), key],
+            sql: `INSERT INTO deck (name, emoji, cover, new_per_day, created_at, import_key, study_options) VALUES (?, ?, ${NEXT_COVER}, ?, ?, ?, ?)`,
+            params: [name, DEFAULT_EMOJI, settings.newPerDay, clock.now(), key, newDeckOptions(settings)],
           }),
           changed: () => (forget(), contentChanged()),
         },
@@ -760,7 +769,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     importApkg: (bytes, options = {}) => importer(bytes, options).finally(() => forget()),
 
     backup: () => backup.create(),
-    restore: (bytes) => backup.restore(bytes).finally(() => forget()),
+    async restore(bytes) {
+      await backup.restore(bytes).finally(() => forget());
+      // The backup brings its own choices.
+      settings = await loadSettings(store);
+    },
     exportApkg: (deckId) => exporter(deckId),
 
     media: (names) => readMedia(store, names),
@@ -803,6 +816,14 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
           return toCard(row);
         },
       };
+    },
+
+    getSettings: async () => settings,
+
+    async setSettings(change) {
+      await saveSettings(store, change);
+      settings = await loadSettings(store);
+      return settings;
     },
 
     onContentChange(listener) {

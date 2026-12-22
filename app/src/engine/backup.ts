@@ -77,6 +77,7 @@ const TABLES: { table: string; where: string; maxRows?: number }[] = [
   { table: "card", where: KEPT },
   { table: "review", where: `card_id IN (SELECT id FROM card WHERE ${KEPT})` },
   { table: "media", where: "1", maxRows: MEDIA_PER_STATEMENT },
+  { table: "setting", where: "1" },
 ];
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
@@ -181,6 +182,8 @@ export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context
         { sql: "DELETE FROM deck" },
         { sql: "DELETE FROM note" },
         { sql: "DELETE FROM media" },
+        // A backup from before the Settings page has no rows, so its choices are the defaults.
+        { sql: "DELETE FROM setting" },
         ...rows.flatMap(({ table, rows, maxRows }) => insertRows(table, rows, maxRows)),
         // The file's flags can come from other rules: work them all out here (`shows.ts`).
         { sql: "UPDATE card SET shows = -1" },

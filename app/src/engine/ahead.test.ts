@@ -96,10 +96,10 @@ describe("study ahead", () => {
     const run = await engine.studyAhead(deck.id);
     await run.rate("good");
     const [after] = await store.all<Schedule>(`SELECT ${SCHEDULE_COLUMNS} FROM card WHERE id = ?`, [id]);
-    expect(after).toEqual((await createScheduler()).outcomes(before, clock.now()).good);
+    expect(after).toEqual((await createScheduler()).outcomes(before, clock.now(), 90).good);
     expect(after.last_review).toBe(clock.now());
     // Less to gain than on the day it was due.
-    const onTime = (await createScheduler()).outcomes(before, clock.now() + DAY).good;
+    const onTime = (await createScheduler()).outcomes(before, clock.now() + DAY, 90).good;
     expect(after.stability!).toBeLessThan(onTime.stability!);
     expect(await store.all("SELECT rating, kind FROM review")).toEqual([{ rating: 3, kind: "filtered" }]);
 
@@ -116,7 +116,7 @@ describe("study ahead", () => {
       for (const stability of [0.01, 0.5, 1, interval / 10, interval, interval * 3]) {
         for (const difficulty of [1, 5, 10]) {
           const s: Schedule = { state: "review", due: now + DAY, stability, difficulty, reps: 3, lapses: 1, step: 0, last_review: now + DAY - Math.max(interval, 2) * DAY, modified_at: now - DAY };
-          const out = scheduler.outcomes(s, now);
+          const out = scheduler.outcomes(s, now, 90);
           for (const rating of RATINGS.slice(1)) {
             expect(out[rating].state).toBe("review");
             expect(daysAhead(out[rating].due!, now)).toBeGreaterThanOrEqual(1);

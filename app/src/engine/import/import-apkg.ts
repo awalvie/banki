@@ -5,6 +5,7 @@ import type { Store } from "../store";
 import { AlreadyHere } from "./errors";
 import { replayMemory } from "./memory";
 import { readMedia } from "../media";
+import { loadSettings } from "../settings";
 import { loadExisting, renameDeleted, setAside } from "./existing";
 import { planImport, type Plan } from "./plan";
 import type { ImportedDeck, Importer } from "./types";
@@ -30,6 +31,8 @@ const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
 export function makeImporter({ store, clock, openFile, checkRoom }: Context): Importer {
   return async (bytes, { onProgress, signal, ifHere }) => {
     await checkRoom?.(bytes.byteLength);
+    // Also sets the hour a day starts, which the dates of the cards need: this can run in a worker.
+    const settings = await loadSettings(store);
     const collection = await readApkg(bytes, { openStore: openFile, onProgress, signal });
     signal?.throwIfAborted();
     collection.notes = uniqueGuids(collection.notes);
@@ -48,6 +51,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
       mediaHere: await readMedia(store, [...collection.media.keys()]),
       existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
       replay: await replayMemory(),
+      settings,
       tick: async (done, total) => {
         await yieldToMessages();
         signal?.throwIfAborted();
