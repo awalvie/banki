@@ -6,11 +6,12 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 
 - Dev shell: `nix develop`. Run node and npm only inside it.
 - App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build). `dev`, `build` and `check` run `npm ci` first when the lock file changed.
+- While you work: `just quick` checks only what your change can break. It starts no browser: `just quick --ui` does. Once, at the end: `just full` runs every check, but not one that passed on the same files before (`just full --force` runs all). `just land` uses `just full`. CI runs everything. Both take turns with other worktrees, and run one check at a time, at low priority, on a quarter of the threads (`CHECK_CPUS` changes it). See `app/tests/checks.mjs`.
 - Serve the built app: `nix run` (Caddy, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Land a branch: `just land <branch> <issue>`. Deploy: `just deploy`.
 - UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
 - `just offline` and `just tabs` drive a real browser: work with no network, and two tabs, storage and the security policy.
-- `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once.
+- `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once. At most 3 browsers run at once (`UI_JOBS` changes it). `just audit --quick` uses phone and desktop, light, default mode.
 - `just shots`: one PNG per screen and a contact sheet per viewport in `shots/`. Look at every sheet at full size before you hand over UI work.
 - Android app (`mobile/`, Expo, shares `app/src/engine`): `just check` also type-checks and tests it; `just check-mobile` does only that. `just android` (debug APK), `just android-release x86_64` (APK with the JS inside). These two use `nix develop .#android`.
 
@@ -47,7 +48,7 @@ Single-context: `GLOSSARY.md` at the root, plus `docs/adr/`. See `docs/agents/do
 
 ## Rules
 
-- Before you finish a change, run `nix fmt`, `nix flake check`, `just check` and, for UI, `just audit` (CI runs them all).
+- While you work, run `just quick`. Before you finish a change, run `nix fmt`, then `just full` once (CI runs every check).
 - Review against `CODING_STANDARDS.md`.
 - Record each design or product decision in `docs/design/DESIGN.md` or an ADR when you make it, not only in chat.
 - After a change, update the docs it touches. Leave other sections alone.

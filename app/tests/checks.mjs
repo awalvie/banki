@@ -1,15 +1,13 @@
 // `just quick` and `just full`, from the repo root: `node app/tests/checks.mjs quick` or `full [--force]`.
-// quick runs only what the changed files can break. full runs every check, but not a check that
-// passed before on the same files. Node only, so it needs no install.
+// quick runs only what the changed files can break. It starts a browser only with `--ui`.
+// full runs every check, but not a check that passed before on the same files.
+// Both run one check at a time, on a quarter of the threads. Node only, so it needs no install.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-
-/** At most this many checks run at the same time. */
-const AT_ONCE = 3;
 
 // ---------------------------------------------------------------- the checks of `just full`
 
@@ -99,14 +97,15 @@ export const READS_FILES = /readFileSync|readFile\(|readdirSync|new URL\(/;
  * The steps for `just quick`. `changed`: paths from the repo root, deleted ones too.
  * `tests`: unit test file (from the repo root) to its text. `base`: the merge base.
  */
-export function plan(changed, tests, base) {
+export function plan(changed, tests, base, browser = false) {
   const run = [];
   const skip = [];
   const hit = (re) => changed.filter((f) => re.test(f) && !DOCS.test(f));
   const why = (files) => (files.length > 2 ? `${files.slice(0, 2).join(', ')} and ${files.length - 2} more` : files.join(', '));
   const step = (name, files, not, cmd, more = {}) => {
-    if (files.length) run.push({ name, cmd, why: why(files), ...more });
-    else skip.push({ name, why: not });
+    if (!files.length) skip.push({ name, why: not });
+    else if (more.browser && !browser) skip.push({ name, why: `needs a browser, run \`just quick --ui\`: ${why(files)}` });
+    else run.push({ name, cmd, why: why(files), ...more });
   };
   const known = [APP_SETUP, APP_SOURCE, PHONE, UI, NOTHING, DOCS, /^app\/tests\//, /^justfile$/];
   const unknown = changed.filter((f) => !known.some((k) => k.test(f)));
@@ -132,13 +131,13 @@ export function plan(changed, tests, base) {
   step('own tests', hit(/^(justfile|app\/tests\/checks(\.test)?\.mjs)$/), 'the check runner did not change', ['node', '--test', 'app/tests/checks.test.mjs']);
 
   const ui = hit(UI).filter((f) => !UNIT_TESTS.test(f));
-  step('ui audit', ui, 'no screen, style or walk file changed', ['just', 'audit', '--quick'], { heavy: true });
+  step('ui audit', ui, 'no screen, style or walk file changed', ['just', 'audit', '--quick'], { heavy: true, browser: true });
   // The audit runs the static check itself.
-  if (!ui.length) step('ui static', [...hit(/^app\/src\//), ...hit(UICHECK_JSON)], 'no app source changed', ['static'], {});
+  if (!ui.length || !browser) step('ui static', [...hit(/^app\/(src\/|index\.html$)/), ...hit(UICHECK_JSON)], 'no app source changed', ['static']);
 
-  step('offline', hit(/^app\/(tests\/offline\.mjs|src\/pwa\/|vite\.config\.ts)/), 'offline code did not change (just full runs it)', ['just', 'offline'], { heavy: true });
-  step('tabs', hit(/^app\/(tests\/tabs\.mjs|src\/store\/(?!.*\.test\.)|vite\.config\.ts)/), 'storage did not change (just full runs it)', ['just', 'tabs'], { heavy: true });
-  step('keys', hit(/^app\/(tests\/keys\.mjs|src\/shell\/keys\.ts$)/), 'key code did not change (just full runs it)', ['just', 'keys'], { heavy: true });
+  step('offline', hit(/^app\/(tests\/offline\.mjs|src\/pwa\/|vite\.config\.ts)/), 'offline code did not change (just full runs it)', ['just', 'offline'], { heavy: true, browser: true });
+  step('tabs', hit(/^app\/(tests\/tabs\.mjs|src\/store\/(?!.*\.test\.)|vite\.config\.ts)/), 'storage did not change (just full runs it)', ['just', 'tabs'], { heavy: true, browser: true });
+  step('keys', hit(/^app\/(tests\/keys\.mjs|src\/shell\/keys\.ts$)/), 'key code did not change (just full runs it)', ['just', 'keys'], { heavy: true, browser: true });
   step('verify-export', hit(/^app\/(src\/engine\/export(\/|\.test\.ts$)|tests\/fixtures\/verify_export\.py$)/), 'export did not change (just full runs it)', ['just', 'verify-export'], { heavy: true });
   return { run, skip };
 }
@@ -158,14 +157,31 @@ export function changedFiles(root) {
 
 // ---------------------------------------------------------------- the computer
 
-/** Lowest CPU and disk priority. Programs that start later get the same. */
+/** `0-2,8` to [0, 1, 2, 8]. */
+const cpuList = (text) => text.split(',').flatMap((part) => {
+  const [from, to = from] = part.split('-').map(Number);
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+});
+
+/**
+ * Lowest CPU and disk priority, and a quarter of the threads (`CHECK_CPUS` sets the number).
+ * Programs that start later get the same. CI has its computer to itself, so it keeps all threads.
+ */
 export function lowPriority() {
   try {
     os.setPriority(19);
   } catch {}
+  const quiet = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   try {
-    execFileSync('ionice', ['-c3', '-p', String(process.pid)], { stdio: 'ignore' });
+    quiet('ionice', ['-c3', '-p', String(process.pid)]);
   } catch {} // not Linux, or no ionice
+  if (process.env.CI) return;
+  try {
+    // Of the threads that we may use now: `taskset` or a container may have taken some away.
+    const now = cpuList(quiet('taskset', ['-c', '-p', String(process.pid)]).split(':').at(-1).trim());
+    const most = Number(process.env.CHECK_CPUS) || Math.max(1, Math.floor(os.cpus().length / 4));
+    if (now.length > most) quiet('taskset', ['-a', '-c', '-p', now.slice(0, most).join(','), String(process.pid)]);
+  } catch {} // not Linux, or no taskset
 }
 
 /** Runs `job` for each item, at most `size` at a time. Keeps the order of the results. */
@@ -183,14 +199,15 @@ export async function pool(items, size, job) {
 }
 
 // One heavy run on the computer at a time, for all worktrees. The lock lives as long as this process:
-// `flock` locks the open file that we pass to it, and we keep that file open.
+// `flock` locks the open file that we pass to it, and we keep that file open. The checks do not get the file.
 let locked = null;
-function lock() {
+export function lock() {
   if (process.env.BANKI_CHECKS_LOCKED) return Promise.resolve();
   locked ??= (async () => {
-    const file = process.env.XDG_RUNTIME_DIR
-      ? path.join(process.env.XDG_RUNTIME_DIR, 'banki-checks.lock')
-      : path.join(os.tmpdir(), `banki-checks-${process.getuid?.() ?? 0}.lock`);
+    const file = process.env.BANKI_CHECKS_LOCK
+      ?? (process.env.XDG_RUNTIME_DIR
+        ? path.join(process.env.XDG_RUNTIME_DIR, 'banki-checks.lock')
+        : path.join(os.tmpdir(), `banki-checks-${process.getuid?.() ?? 0}.lock`));
     const fd = fs.openSync(file, 'a');
     const flock = (...args) => new Promise((resolve) => {
       spawn('flock', [...args, '3'], { stdio: ['ignore', 'inherit', 'inherit', fd] })
@@ -208,17 +225,43 @@ function lock() {
 // ---------------------------------------------------------------- running
 
 const exec = promisify(execFile);
-let logs = null;
+const alive = (group) => {
+  try {
+    process.kill(-group, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
+// Each check runs in its own process group. On Ctrl+C or a kill, stop that group and wait until all of it
+// has ended. Only then end: the lock goes with this process.
+let current = null;
+let stopping = false;
+async function stop(signal) {
+  if (stopping) return;
+  stopping = true;
+  if (current) {
+    try {
+      process.kill(-current, signal);
+    } catch {}
+    while (alive(current)) await new Promise((r) => setTimeout(r, 100));
+  }
+  process.exit(130);
+}
 /** Runs a command with its output in a log file. Shows the end of the log when it fails. */
 async function runLogged(root, name, cmd, cwd = '.') {
-  logs ??= fs.mkdtempSync(path.join(os.tmpdir(), 'banki-checks-'));
+  // Not in the temp folder: `nix develop` removes that one when it ends.
+  const logs = path.join(git(root, 'rev-parse', '--absolute-git-dir').trim(), 'banki-check-logs');
+  fs.mkdirSync(logs, { recursive: true });
   const log = path.join(logs, `${name.replaceAll(' ', '-')}.log`);
   const fd = fs.openSync(log, 'w');
   const start = Date.now();
   console.log(`start ${name}: ${cmd.join(' ')}`);
   const code = await new Promise((resolve) => {
-    spawn(cmd[0], cmd.slice(1), { cwd: path.join(root, cwd), stdio: ['ignore', fd, fd], env: { ...process.env, BANKI_CHECKS_LOCKED: '1' } })
+    const child = spawn(cmd[0], cmd.slice(1), { cwd: path.join(root, cwd), detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, BANKI_CHECKS_LOCKED: '1' } });
+    current = child.pid;
+    child
       .on('error', (e) => {
         fs.writeSync(fd, `${e}\n`);
         resolve(127);
@@ -226,6 +269,8 @@ async function runLogged(root, name, cmd, cwd = '.') {
       .on('close', (c) => resolve(c ?? 1));
   });
   fs.closeSync(fd);
+  if (stopping) await new Promise(() => {}); // start nothing more: `stop` ends the process
+  current = null;
   const took = `${Math.round((Date.now() - start) / 1000)} s`;
   if (code !== 0) console.log(`---- ${name}: last lines of ${log}\n${fs.readFileSync(log, 'utf8').trimEnd().split('\n').slice(-40).join('\n')}\n----`);
   console.log(`${code === 0 ? 'ok   ' : 'FAIL '} ${name}, ${took}`);
@@ -258,29 +303,36 @@ function tellGit(root) {
 
 const needs = (root, ...recipes) => execFileSync('just', recipes, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
 
-async function quick(root) {
+async function quick(root, browser) {
   const { base, files } = changedFiles(root);
   const tests = Object.fromEntries(
     [...list(root, 'ls-files', 'app/src'), ...untracked(root)]
       .filter((f) => UNIT_TESTS.test(f) && fs.existsSync(path.join(root, f)))
       .map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]),
   );
-  const { run, skip } = plan(files, tests, base);
+  const { run, skip } = plan(files, tests, base, browser);
   console.log(`${files.length} changed file(s) since ${base.slice(0, 7)}`);
   tellGit(root);
   if (run.some((s) => s.name !== 'format')) needs(root, 'deps');
-  const results = await pool(run, AT_ONCE, async (s) => {
+  const results = [];
+  for (const s of run) {
     if (s.heavy) await lock();
     const cmd = s.cmd[0] === 'static' ? ['nix', 'run', `${await uicheckRef(root)}#static`, '--', '.'] : s.cmd;
-    return { ...s, ...(await runLogged(root, s.name, cmd, s.cwd)) };
-  });
+    results.push({ ...s, ...(await runLogged(root, s.name, cmd, s.cwd)) });
+  }
   console.log('');
   for (const r of results) console.log(`ran   ${r.name.padEnd(13)} ${r.code === 0 ? 'ok  ' : 'FAIL'} ${r.took.padStart(5)}  ${r.why}`);
   for (const s of skip) console.log(`skip  ${s.name.padEnd(13)} ${s.why}`);
   return results.some((r) => r.code !== 0) ? 1 : 0;
 }
 
-async function full(root, force) {
+// Install, and remake the one tracked file that a check writes, before the files are hashed.
+function prepare(root) {
+  needs(root, 'deps', 'mobile-deps');
+  execFileSync('npm', ['run', '--silent', 'theme'], { cwd: path.join(root, 'mobile'), stdio: ['ignore', 'ignore', 'inherit'] });
+}
+
+export async function full(root, { force = false, checks = CHECKS, setUp = prepare } = {}) {
   const store = path.join(git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'banki-checks');
   tellGit(root);
   const keyOf = async (check) => {
@@ -289,14 +341,13 @@ async function full(root, force) {
   };
   const passed = async (check) => !force && fs.existsSync(path.join(store, `${check.name}-${await keyOf(check)}`));
   const todo = [];
-  for (const check of CHECKS) if (!(await passed(check))) todo.push(check);
+  for (const check of checks) if (!(await passed(check))) todo.push(check);
   if (todo.length) {
     await lock();
-    // Install, and remake the one tracked file that a check writes, before the files are hashed.
-    needs(root, 'deps', 'mobile-deps');
-    execFileSync('npm', ['run', '--silent', 'theme'], { cwd: path.join(root, 'mobile'), stdio: ['ignore', 'ignore', 'inherit'] });
+    setUp(root);
   }
-  const results = await pool(CHECKS, AT_ONCE, async (check) => {
+  const results = [];
+  for (const check of checks) {
     let ran = null;
     const r = await cached({
       store,
@@ -309,8 +360,8 @@ async function full(root, force) {
         return ran.code;
       },
     });
-    return { check, ...r, ...ran };
-  });
+    results.push({ check, ...r, ...ran });
+  }
   console.log('');
   for (const r of results) {
     const name = r.check.name.padEnd(13);
@@ -322,15 +373,16 @@ async function full(root, force) {
 
 if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
   const [mode, ...flags] = process.argv.slice(2);
-  if (!['quick', 'full'].includes(mode) || flags.some((f) => f !== '--force')) {
-    console.error('usage: checks.mjs quick|full [--force]');
+  const allowed = { quick: '--ui', full: '--force' }[mode];
+  if (!allowed || flags.some((f) => f !== allowed)) {
+    console.error('usage: checks.mjs quick [--ui] | full [--force]');
     process.exit(2);
   }
   const root = git(process.cwd(), 'rev-parse', '--show-toplevel').trim();
-  for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => stop(s));
   lowPriority();
   const start = Date.now();
-  const code = mode === 'quick' ? await quick(root) : await full(root, flags.includes('--force'));
+  const code = mode === 'quick' ? await quick(root, flags.includes('--ui')) : await full(root, { force: flags.includes('--force') });
   console.log(`${mode}: ${code ? 'FAILED' : 'ok'} in ${Math.round((Date.now() - start) / 1000)} s`);
   process.exit(code);
 }

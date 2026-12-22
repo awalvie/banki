@@ -1,6 +1,6 @@
 // Runs uicheck in parallel: `node app/tests/ui.mjs audit|shots <uicheck flake> [--dark] [--quick]`, from the repo root.
 // It builds the app once, serves it on a free port, and starts one browser for each part of the walk,
-// at most 6 at a time (UI_JOBS changes that), at the lowest priority.
+// at most 3 at a time (UI_JOBS changes that), at the lowest priority, on a quarter of the threads.
 // --quick (audit): phone and desktop, light, default mode only.
 // So two runs (in two worktrees, say) do not get in each other's way.
 import { execFileSync, spawn } from 'node:child_process';
@@ -12,7 +12,7 @@ import { lowPriority, pool } from './checks.mjs';
 const [tool, uicheck, ...args] = process.argv.slice(2);
 const quick = args.includes('--quick');
 const flags = args.filter((a) => a !== '--quick');
-const jobs = Number(process.env.UI_JOBS) || 6;
+const jobs = Number(process.env.UI_JOBS) || 3;
 if (!['audit', 'shots'].includes(tool) || !uicheck) {
   console.error('usage: ui.mjs audit|shots <uicheck flake> [--dark] [--quick]');
   process.exit(2);

@@ -34,9 +34,9 @@ check: deps mobile-deps
     for p in $types $tests $build $mobile_types $mobile_tests $own; do wait $p || rc=1; done
     exit $rc
 
-# Check only what your change can break (compared with master). Use it while you work.
-quick:
-    nix develop -c node app/tests/checks.mjs quick
+# Check only what your change can break (compared with master). Use it while you work. `--ui` adds the browser checks.
+quick *flags:
+    nix develop -c node app/tests/checks.mjs quick {{flags}}
 
 # Every check. A check that passed on the same files does not run again. `just full --force` runs all.
 full *flags:

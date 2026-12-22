@@ -1,11 +1,11 @@
 // The tests of checks.mjs: `node --test app/tests/checks.test.mjs` (`just check` runs them).
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { cached, changedFiles, CHECKS, inputsKey, plan, pool } from './checks.mjs';
+import { cached, changedFiles, CHECKS, full, inputsKey, plan, pool } from './checks.mjs';
 
 // A git repo with `files`, all committed.
 function repo(t, files) {
@@ -126,6 +126,7 @@ const TESTS = {
   'app/src/engine/day.test.ts': 'import { day } from "./day"',
 };
 const ran = (...changed) => plan(changed, TESTS, 'BASE').run.map((s) => s.name);
+const ranUi = (...changed) => plan(changed, TESTS, 'BASE', true).run.map((s) => s.name);
 const step = (name, ...changed) => plan(changed, TESTS, 'BASE').run.find((s) => s.name === name);
 
 test('docs run the format check only', () => {
@@ -143,12 +144,18 @@ test('a test that reads a file by path runs when that file changes', () => {
   assert.deepEqual(ran('app/tests/fixtures/apkg/media.apkg'), ['format', 'file tests', 'phone']);
 });
 
-test('UI files run the small audit; the phone only for the engine, the shell and the tokens', () => {
-  assert.deepEqual(ran('app/src/styles/base.css'), ['format', 'types', 'tests', 'ui audit']);
-  assert.deepEqual(ran('app/src/styles/tokens.css'), ['format', 'types', 'tests', 'phone', 'ui audit']);
+test('UI files run the small audit with --ui; the phone only for the engine, the shell and the tokens', () => {
+  assert.deepEqual(ranUi('app/src/styles/base.css'), ['format', 'types', 'tests', 'ui audit']);
+  assert.deepEqual(ranUi('app/src/styles/tokens.css'), ['format', 'types', 'tests', 'phone', 'ui audit']);
   assert.ok(ran('app/src/shell/deck.tsx').includes('phone'));
-  assert.ok(ran('app/tests/walk.mjs').includes('ui audit'));
-  assert.ok(!ran('app/src/shell/keys.test.ts').includes('ui audit'));
+  assert.ok(ranUi('app/tests/walk.mjs').includes('ui audit'));
+  assert.ok(!ranUi('app/src/shell/keys.test.ts').includes('ui audit'));
+});
+
+test('without --ui no browser starts, and quick says which check would fit', () => {
+  const { run, skip } = plan(['app/src/styles/base.css', 'app/src/pwa/sw.js', 'app/tests/keys.mjs'], TESTS, 'BASE');
+  assert.deepEqual(run.map((s) => s.name), ['format', 'types', 'tests', 'ui static']);
+  for (const name of ['ui audit', 'offline', 'keys']) assert.match(skip.find((s) => s.name === name).why, /just quick --ui/);
 });
 
 test('config, the lock, a phone file and a file that is not mapped', () => {
@@ -159,7 +166,7 @@ test('config, the lock, a phone file and a file that is not mapped', () => {
 });
 
 test('a changed browser script runs', () => {
-  for (const name of ['offline', 'tabs', 'keys']) assert.deepEqual(ran(`app/tests/${name}.mjs`), ['format', name]);
+  for (const name of ['offline', 'tabs', 'keys']) assert.deepEqual(ranUi(`app/tests/${name}.mjs`), ['format', name]);
   assert.ok(ran('app/tests/fixtures/verify_export.py').includes('verify-export'));
 });
 
@@ -174,4 +181,50 @@ test('the pool never runs more than its size', async () => {
   });
   assert.deepEqual(out, [1, 2, 3, 4, 5]);
   assert.equal(most, 2);
+});
+
+// Fake checks: each adds its name to a file under .git, so we see what ran. `bad` fails.
+test('full runs each check once, then skips it until one of its inputs changes', async (t) => {
+  const { root, write } = repo(t, TREE);
+  process.env.BANKI_CHECKS_LOCKED = '1';
+  t.mock.method(console, 'log', () => {});
+  const fake = (name, skips, code = 0) => ({ name, skips, cmd: ['sh', '-c', `echo ${name} >> .git/ran; exit ${code}`] });
+  const checks = [fake('one', [/^docs\//]), fake('all', []), fake('bad', [], 1)];
+  const ran = async (more) => {
+    fs.writeFileSync(path.join(root, '.git/ran'), '');
+    const code = await full(root, { checks, setUp: () => {}, ...more });
+    return [code, ...fs.readFileSync(path.join(root, '.git/ran'), 'utf8').split('\n').filter(Boolean)];
+  };
+  assert.deepEqual(await ran(), [1, 'one', 'all', 'bad']);
+  assert.deepEqual(await ran(), [1, 'bad']);
+  write('docs/x.md', 'changed');
+  assert.deepEqual(await ran(), [1, 'all', 'bad']);
+  write('app/src/a.ts', 'changed');
+  assert.deepEqual(await ran(), [1, 'one', 'all', 'bad']);
+  assert.deepEqual(await ran({ force: true }), [1, 'one', 'all', 'bad']);
+});
+
+test('a second run waits until the first has ended, not only started', { skip: process.platform !== 'linux' }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-lock-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const env = { ...process.env, BANKI_CHECKS_LOCK: path.join(dir, 'lock') };
+  delete env.BANKI_CHECKS_LOCKED;
+  const order = path.join(dir, 'order');
+  // Takes the lock, starts and ends a program (a check does that too), and holds on for a while.
+  const holder = (name, ms) => new Promise((resolve) => {
+    const code = `
+      import fs from 'node:fs';
+      import { execFileSync } from 'node:child_process';
+      import { lock } from ${JSON.stringify(import.meta.resolve('./checks.mjs'))};
+      await lock();
+      fs.appendFileSync(${JSON.stringify(order)}, '${name} start\\n');
+      execFileSync('true');
+      await new Promise((r) => setTimeout(r, ${ms}));
+      fs.appendFileSync(${JSON.stringify(order)}, '${name} end\\n');`;
+    spawn(process.execPath, ['--input-type=module', '-e', code], { env, stdio: 'ignore' }).on('close', resolve);
+  });
+  const first = holder('first', 800);
+  while (!fs.existsSync(order)) await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(await Promise.all([first, holder('second', 0)]), [0, 0]);
+  assert.equal(fs.readFileSync(order, 'utf8'), 'first start\nfirst end\nsecond start\nsecond end\n');
 });
