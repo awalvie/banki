@@ -64,6 +64,8 @@ describe.skipIf(!dir)("files between the phone and the web", () => {
     for (const front of ["å glede seg til", "Å glede seg til"]) await other.engine.addCard(verbs.id, { front, back: "to look forward to" });
     await other.engine.addCard(verbs.id, { front: "huske", back: "to remember" });
     writeFileSync(`${dir}/search.apkg`, await other.engine.exportApkg(verbs.id));
+    // A picture for the photo library: too wide and too heavy to store as it is.
+    writeFileSync(`${dir}/big-photo.png`, bigPng(2400, 1200));
   }, 300_000);
 
   it.skipIf(step !== "fixtures")("makes a card with a big picture and a long sound", async () => {

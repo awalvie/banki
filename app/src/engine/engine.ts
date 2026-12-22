@@ -415,38 +415,56 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   /**
    * The words each card shows, for search, by card id. The search runs here and not in SQL, because what a card
    * shows comes from its templates, and to work that out for a big deck at every key press is slow.
-   * Every write of cards empties it.
+   * A write forgets the cards whose words it changed.
    */
-  let shown = new Map<number, string>();
+  const shown = new Map<number, string>();
+  /** Counts the writes that changed words, so a read that one landed in is thrown away. */
+  let rewrites = 0;
+  /** Drop the words of these cards, or of every card. */
+  const forget = (ids?: number[]) => {
+    rewrites++;
+    if (ids) for (const id of ids) shown.delete(id);
+    else shown.clear();
+  };
+  /** Drop the words of every card of these cards' notes. A write that changes a note must call it. */
+  const forgetNotesOf = async (cardIds: number[]) => {
+    const ids = (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id IN (SELECT note_id FROM card WHERE id IN (SELECT value FROM json_each(?)))", [JSON.stringify(cardIds)])).map((r) => r.id);
+    forget(ids);
+  };
 
   /** Cards read at a time. Between two reads the page can take a key press. */
   const READ = 500;
 
-  /** Put the words of the cards that are not in `cache` into it. false: `signal` aborted, so stop. */
-  const readShown = async (ids: number[], cache: Map<number, string>, signal?: AbortSignal) => {
-    const unread = ids.filter((id) => !cache.has(id));
-    for (let at = 0; at < unread.length && !signal?.aborted; at += READ) {
-      for (const row of await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(unread.slice(at, at + READ))])) {
+  /** Put the words of the cards that are not in `shown` into it. false: `signal` aborted, so stop. */
+  const readShown = async (ids: number[], signal?: AbortSignal) => {
+    for (;;) {
+      if (signal?.aborted) return false;
+      // All of them at each turn: a write may have dropped one that was read.
+      const unread: number[] = [];
+      for (let i = 0; i < ids.length && unread.length < READ; i++) if (!shown.has(ids[i])) unread.push(ids[i]);
+      if (unread.length === 0) return true;
+      const before = rewrites;
+      const rows = await store.all<CardRow>(`${CARD_SQL} WHERE card.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(unread)]);
+      if (before !== rewrites) continue;
+      for (const row of rows) {
         const { front, back } = readSides(row);
-        cache.set(row.id, `${shownText(front)}\n${shownText(back)}`.normalize("NFC"));
+        shown.set(row.id, `${shownText(front)}\n${shownText(back)}`.normalize("NFC"));
       }
+      // A card that is gone has no row. Do not ask for it again.
+      for (const id of unread) if (!shown.has(id)) shown.set(id, "");
     }
-    return !signal?.aborted;
   };
 
   /** The ids of the cards after `after` whose front or back shows `query` (from `needleOf`, not empty), oldest first. */
   const search = async (deckId: number, needle: string, after: number, filter: CardFilter): Promise<number[]> => {
-    // A write while this reads swaps the map, so what was read before it is not kept.
-    const cache = shown;
     const { where, params } = await cardFilter(store, deckId, filter);
     const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} AND card.id > ? ORDER BY card.id`, [...params, after])).map((r) => r.id);
-    await readShown(ids, cache);
-    return ids.filter((id) => cache.get(id)?.includes(needle));
+    await readShown(ids);
+    return ids.filter((id) => shown.get(id)?.includes(needle));
   };
 
   const listeners = new Set<() => void>();
   const contentChanged = () => {
-    shown = new Map();
     listeners.forEach((l) => l());
   };
 
@@ -465,20 +483,21 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     tagsOf: (cardIds) => tagsOf(store, cardIds),
     changeTags: async (cardIds, tags) => {
       const changed = await changeTags(store, cardIds, tags, clock.now());
-      return { count: changed.count, undo: () => changed.undo().then(contentChanged) };
+      // A template can show text only on a card with tags.
+      await forgetNotesOf(cardIds);
+      return { count: changed.count, undo: async () => { await changed.undo(); await forgetNotesOf(cardIds); contentChanged(); } };
     },
 
     async findCards(query, { limit, signal }) {
       const needle = needleOf(query);
       if (needle.length < 2) return [];
-      const cache = shown;
       const ids = (await store.all<{ id: number }>("SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id ORDER BY card.id")).map((r) => r.id);
-      if (!(await readShown(ids, cache, signal))) return [];
+      if (!(await readShown(ids, signal))) return [];
       const words = needle.split(" ");
       const startsAWord = new RegExp(START + words[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u");
       const hits: { id: number; rank: number }[] = [];
       for (const id of ids) {
-        const rank = hitRank(cache.get(id) ?? "", needle, words, startsAWord);
+        const rank = hitRank(shown.get(id) ?? "", needle, words, startsAWord);
         if (rank !== null) hits.push({ id, rank });
       }
       const best = hits.sort((a, b) => a.rank - b.rank || a.id - b.id).slice(0, limit).map((h) => h.id);
@@ -537,7 +556,9 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     async deleteCards(cardIds) {
       const gone = await move.deleteCards(store, cardIds);
-      return { count: gone.count, undo: () => gone.undo().then(contentChanged) };
+      // A new card can take the id of a deleted one.
+      forget(cardIds);
+      return { count: gone.count, undo: () => gone.undo().then((back) => (forget(back), contentChanged())) };
     },
 
     async cardIds(deckId, query = "", filter = {}) {
@@ -605,21 +626,41 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       };
       // One transaction: the pictures are stored only with the card.
       await store.batch([...pictureStatements(pictures, [front, back]), insertCard(card), ...(reversed ? [insertCard({ ...card, ord: 1 })] : [])]);
-      const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid]);
+      const made = await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid]);
+      forget(made.map((r) => r.id));
+      const [row] = made;
       if (!row) throw new Error("The card was not saved.");
       return toCard(row);
     },
 
     async addOcclusion(deckId, note, pictures = []) {
       const guid = await occlusion.addOcclusion({ store, now: clock.now(), insertCard }, deckId, note, pictures);
-      return (await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid])).map(toCard);
+      const cards = (await store.all<CardRow>(`${CARD_SQL} WHERE card.note_id = (SELECT id FROM note WHERE guid = ?) ORDER BY card.ord`, [guid])).map(toCard);
+      await forgetNotesOf(cards.map((c) => c.id));
+      return cards;
     },
 
     occlusionNote: (cardId) => occlusion.occlusionNote(store, cardId),
 
     async editOcclusion(cardId, change) {
+      // A box that goes takes its card with it, so the cards are read before and after.
+      const noteId = (await store.all<{ note_id: number }>("SELECT note_id FROM card WHERE id = ?", [cardId]))[0]?.note_id ?? null;
+      const cardsOfNote = async () => (await store.all<{ id: number }>("SELECT id FROM card WHERE note_id = ?", [noteId])).map((r) => r.id);
+      const before = await cardsOfNote();
       const { added, removed, undo } = await occlusion.editOcclusion({ store, now: clock.now(), insertCard }, cardId, change);
-      return { added, removed, undo: () => undo().then(contentChanged) };
+      forget(before);
+      await forgetNotesOf(await cardsOfNote());
+      return {
+        added,
+        removed,
+        async undo() {
+          const after = await cardsOfNote();
+          await undo();
+          forget(after);
+          await forgetNotesOf(await cardsOfNote());
+          contentChanged();
+        },
+      };
     },
 
     addList: (input) =>
@@ -634,7 +675,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
             sql: `INSERT INTO deck (name, emoji, cover, new_per_day, created_at, import_key) VALUES (?, ?, ${NEXT_COVER}, ?, ?, ?)`,
             params: [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now(), key],
           }),
-          changed: contentChanged,
+          changed: () => (forget(), contentChanged()),
         },
         input,
       ),
@@ -697,6 +738,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
           params: [...set.flatMap((s) => s.params), clock.now(), id],
         },
       ]);
+      await forgetNotesOf([id]);
       const [fresh] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [id]);
       if (!fresh) throw new Error(NO_CARD);
       return toCard(fresh);
@@ -714,10 +756,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       return rows.map((r) => r.id);
     },
 
-    importApkg: (bytes, options = {}) => importer(bytes, options),
+    // An import and a restore can change any card.
+    importApkg: (bytes, options = {}) => importer(bytes, options).finally(() => forget()),
 
     backup: () => backup.create(),
-    restore: (bytes) => backup.restore(bytes),
+    restore: (bytes) => backup.restore(bytes).finally(() => forget()),
     exportApkg: (deckId) => exporter(deckId),
 
     media: (names) => readMedia(store, names),
@@ -728,12 +771,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
       // The words of a picture alone are none.
       const words = shownText(field).trim().normalize("NFC");
       if (!words) return null;
-      const cache = shown;
       const { where, params } = await cardFilter(store, deckId);
       const ids = (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
-      await readShown(ids, cache);
+      await readShown(ids);
       const found = ids.find((id) => {
-        const text = id === except ? undefined : cache.get(id);
+        const text = id === except ? undefined : shown.get(id);
         return text !== undefined && text.slice(0, text.indexOf("\n")).trim() === words;
       });
       return found === undefined ? null : getCard(found);
@@ -743,15 +785,18 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     async replaceText(cardIds, replacement) {
       const done = await replaceText(store, cardIds, replacement, clock.now());
-      return { cards: done.cards, undo: () => done.undo().then(contentChanged) };
+      await forgetNotesOf(cardIds);
+      return { cards: done.cards, undo: async () => { await done.undo(); await forgetNotesOf(cardIds); contentChanged(); } };
     },
 
     async deleteCard(id) {
       const gone = await move.deleteCards(store, [id]);
       if (gone.count === 0) throw new Error(NO_CARD);
+      forget([id]);
       return {
         async undo() {
           const [back] = await gone.undo();
+          forget([back]);
           const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [back]);
           if (!row) throw new Error("The card was not put back.");
           contentChanged();

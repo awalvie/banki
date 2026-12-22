@@ -152,3 +152,16 @@ describe("picture cards made here", () => {
     expect(again.update).toMatchObject({ added: 0, skipped: 0 });
   });
 });
+
+describe("search after a picture card changes", () => {
+  it("finds the new words after an edit, and the old ones after Undo", async () => {
+    const { engine, deck, cards } = await made();
+    expect(await engine.countCards(deck.id, "huset")).toBe(3);
+    const changed = await engine.editOcclusion(cards[0].id, { masks: [box(1), box(2), box(4)], header: "Hytta" });
+    expect(await engine.countCards(deck.id, "hytta")).toBe(3);
+    expect(await engine.countCards(deck.id, "huset")).toBe(0);
+    await changed.undo();
+    expect(await engine.countCards(deck.id, "huset")).toBe(3);
+    expect(await engine.countCards(deck.id, "hytta")).toBe(0);
+  });
+});
