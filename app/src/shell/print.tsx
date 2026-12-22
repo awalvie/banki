@@ -63,12 +63,16 @@ export function PrintScreen({ id }: { id: number }) {
     return () => { live = false; };
   }, [engine, id]);
 
-  // A wide formula scrolls on screen, so the keyboard must reach it. Larger text or a turned phone can make one wide later.
+  // A formula wider than its column scrolls on screen, as in Review, so the keyboard must reach it. Larger text or a
+  // turned phone can make one wide later.
   useEffect(() => {
     const table = document.querySelector(".bk-sheet-table");
     if (!table) return;
     const reach = () => {
       for (const host of table.querySelectorAll<HTMLElement>(".bk-maths")) {
+        const math = host.querySelector("math");
+        const room = host.closest(".bk-sheet-table > tbody > tr > td > div")?.clientWidth ?? 0;
+        if (!host.matches(".bk-maths-block")) host.classList.toggle("bk-maths-wide", !!math && math.getBoundingClientRect().width > room + 1);
         if (host.scrollWidth > host.clientWidth) host.tabIndex = 0;
         else host.removeAttribute("tabindex");
       }
