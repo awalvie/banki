@@ -43,7 +43,7 @@ For each of the last 30 study days: the cards answered (each card one time a day
 
 ## Charts
 
-Made by hand in CSS, with no chart library (`shell/progress-chart.tsx`). Each chart is one tab stop with the role `slider`: a pointer, a finger or the arrow keys pick a day, and a line above the chart says it. A table that only a screen reader sees holds all days. The picked bar has another colour and a mark under it. A day with no cards is a plain piece of the base line, with no colour.
+Made by hand in SVG and CSS, with no chart library (`shell/progress-chart.tsx`). Each chart is one tab stop with the role `slider`: a pointer, a finger or the arrow keys pick a day, and a line above the chart says it. A table that only a screen reader sees holds all days. The picked bar has another colour and a mark under it. A day with no cards is a plain piece of the base line, with no colour.
 
 ## Speed
 
