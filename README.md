@@ -27,7 +27,9 @@
 - Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
 - Backs up and restores everything as one file
-- Exports decks back to Anki (2.1.50+)
+- Exports decks back to Anki (2.1.50+), or as CSV
+- Prints a deck
+- Finds and replaces text in many cards, and says when a card is there already
 - Works offline, no account, data stays on your device
 - Installs as an app (from `https` or `localhost`)
 

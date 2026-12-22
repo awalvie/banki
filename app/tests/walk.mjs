@@ -369,6 +369,63 @@ async function walkList({ page, base, state }) {
   await state('list all there already');
 }
 
+// Export, the page to print, the line for a front that is here already, and find and replace.
+async function walkTools({ page, base, vp, state }) {
+  const large = async (name) => {
+    if (vp.width >= 760) return;
+    await textSize(page, 32);
+    await state(`large text ${name}`);
+    await textSize(page, 16);
+  };
+  const choose = async (name) => {
+    await openDeckMenu(page);
+    await click(page, 'Export', '[role=menuitem]');
+    if (name) await click(page, name, '.bk-choice');
+  };
+  const printPage = async (deck, name) => {
+    await deckByName(page, base, deck);
+    await choose('Print');
+    await page.waitForSelector('.bk-sheet-table td');
+    await page.waitForFunction(() => !document.querySelector('.bk-maths-wait, .bk-print img:not([src])'), { timeout: 15000 });
+    await sleep(400);
+    await state(name);
+  };
+  await printPage('Hard cards', 'print page with long cards');
+  await printPage('Maths', 'print page with maths');
+  await large('print page');
+  await deckByName(page, base, 'Norsk words');
+  await choose();
+  await state('export choices');
+  await large('export choices');
+  await pressDown(page, 'Escape');
+
+  await click(page, 'Add card');
+  // The front of the first card of the list.
+  const front = await page.evaluate(() => document.querySelector('.bk-td-front, .bk-cr-front').textContent.trim());
+  await retype(page, 0, front);
+  await page.waitForSelector('.bk-same a', { timeout: 15000 });
+  await state('add card that is here already');
+  await large('add card that is here already');
+  await click(page, 'Cancel');
+  await click(page, 'Discard');
+
+  await selectTwo(page);
+  await large('cards selected');
+  await click(page, 'Replace', '.bk-selbar button');
+  await page.waitForSelector('[role=dialog] input');
+  await state('find and replace empty');
+  await page.keyboard.type('e');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('é');
+  await page.waitForSelector('.bk-changes li', { timeout: 15000 });
+  await state('find and replace preview');
+  await large('find and replace');
+  await click(page, 'Replace', '[role=dialog] button');
+  await toastsGone(page);
+  await state('cards replaced');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+}
+
 // Selects the first two cards of the deck on screen, with the keys a row has.
 async function selectTwo(page) {
   await page.focus('.bk-table tbody [role=row], .bk-cardlist [role=row]');
@@ -1084,6 +1141,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
   await walkList({ page, base, state });
+  await walkTools({ page, base, vp, state });
 
   await installStates(page, base, state);
   await walkFind({ page, base, state });

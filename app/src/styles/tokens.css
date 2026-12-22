@@ -173,3 +173,13 @@
     --dur-slow: 0ms;
   }
 }
+
+/* On paper: black on white, also from dark mode, to save ink. */
+@media print {
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #fff; --bg-sunk: #fff; --surface: #fff;
+    --text: #000; --text-muted: #333; --text-muted-strong: #333;
+    --line: #999; --accent: #000; --focus: #000;
+  }
+}

@@ -18,6 +18,7 @@ import { ListScreen } from "./list";
 import { ProgressScreen } from "./progress";
 import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
 import { useNarrow } from "./media";
+import { PrintScreen } from "./print";
 import { usePwa, useUpdateToast } from "./pwa";
 import { Nav, type NavDialog } from "./nav";
 import { Review } from "./review";
@@ -33,6 +34,7 @@ function Screen({ route }: { route: Route }) {
     case "progress": return <ProgressScreen id={route.id} />;
     case "deck": return <DeckScreen id={route.id} editing={route.card} />;
     case "review": return <Review id={route.id} />;
+    case "print": return <PrintScreen key={route.id} id={route.id} />;
     case "done": return <Done />;
     case "decks": return <Decks />;
   }

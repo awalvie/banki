@@ -91,6 +91,13 @@ describe("moving between screens", () => {
     expect(log).toEqual(["back"]);
   });
 
+  it("keeps the mark on a screen that takes the place of one of ours", () => {
+    const { log, win, nav } = fake();
+    win.history.state = { banki: true };
+    nav.replace({ name: "deck", id: 3, card: 7 });
+    expect(log).toEqual(["replace #/deck/3/card/7", "mark"]);
+  });
+
   it("closes an editor that was opened by a link by opening the deck in its place", () => {
     const { log, nav } = fake();
     nav.leave({ name: "deck", id: 3 });

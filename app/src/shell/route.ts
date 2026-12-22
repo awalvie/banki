@@ -12,6 +12,8 @@ export type Route =
   | { name: "imported" }
   | { name: "deck"; id: number; /** The card editor: `new` to add, or a card id to edit. */ card?: "new" | number }
   | { name: "review"; id: number }
+  /** A deck as a plain page to print. */
+  | { name: "print"; id: number }
   | { name: "done" };
 
 const toId = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : null);
@@ -33,6 +35,8 @@ export function parseRoute(hash: string): Route {
       const card = toId(subArg);
       return sub === "card" && card !== null ? { name, id, card } : { name, id };
     }
+    case "print":
+      return id === null ? { name: "decks" } : { name, id };
     case "review":
       return id === null ? { name: "decks" } : { name, id };
     case "done":
@@ -42,8 +46,8 @@ export function parseRoute(hash: string): Route {
   }
 }
 
-/** Review and Done fill the window and hide the nav. */
-export const hidesNav = (route: Route) => route.name === "review" || route.name === "done";
+/** Review, Done and the page to print fill the window and hide the nav. */
+export const hidesNav = (route: Route) => route.name === "review" || route.name === "done" || route.name === "print";
 
 export function useRoute(): Route {
   const [hash, setHash] = useState(() => location.hash);
@@ -69,6 +73,8 @@ export function href(route: Route): string {
       return route.id === undefined ? "#/progress" : `#/progress/${route.id}`;
     case "review":
       return `#/review/${route.id}`;
+    case "print":
+      return `#/print/${route.id}`;
     case "deck":
       if (route.card === undefined) return `#/deck/${route.id}`;
       return route.card === "new" ? `#/deck/${route.id}/add` : `#/deck/${route.id}/card/${route.card}`;
@@ -94,7 +100,11 @@ export function makeNav(win: () => Win) {
     },
     /** Open a screen in place of this one. */
     replace(route: Route) {
-      win().location.replace(href(route));
+      const w = win();
+      // The mark stays, so that `leave` still goes back to what is behind.
+      const ours = isOurs(w.history.state);
+      w.location.replace(href(route));
+      if (ours) w.history.replaceState({ banki: true }, "");
     },
     /**
      * Close a screen that `go` opened (the card editor): Back, so Back does not meet the same screen twice.

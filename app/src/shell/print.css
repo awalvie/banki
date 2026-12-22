@@ -1,0 +1,32 @@
+@import "./card.css";
+
+.bk-print-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
+.bk-print-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit-min); min-height: var(--hit-min); }
+.bk-print-parts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.bk-print-parts p { flex: 1 0 100%; }
+
+.bk-sheet-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); text-align: left; }
+.bk-sheet-table th { font: 700 var(--text-sm) / 1 var(--font-display); text-align: left; }
+.bk-sheet-table :is(th, td) { padding: var(--space-2) var(--space-3); border: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.bk-sheet-table img { max-width: 100%; max-height: calc(var(--space-16) * 3); }
+.bk-sheet-table [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-sheet-table pre { white-space: pre-wrap; }
+.bk-sheet-table table { max-width: 100%; border-collapse: collapse; }
+.bk-sheet-table :is(ul, ol) { margin: 0; padding-left: var(--space-6); }
+/* Sounds do not print, and a page to print has nothing to press. */
+.bk-sheet-table .bk-sounds { display: none; }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body, .bk-root { background: var(--bg); min-height: 0; }
+  .bk-print-bar, .bk-print-parts, [data-sonner-toaster] { display: none !important; }
+  .bk-page.bk-print { max-width: none; padding: 0; gap: var(--space-3); }
+  /* A card never splits over two pages, and each page has the column names. */
+  .bk-sheet-table thead { display: table-header-group; }
+  .bk-sheet-table tr { break-inside: avoid; }
+  .bk-sheet-table .bk-maths-block, .bk-sheet-table .bk-maths-wide { overflow: visible; }
+  .bk-sheet-table math { zoom: var(--fit, 1); }
+  /* With one ink, an answer in a blank is bold and underlined, and a blank has a line. */
+  .bk-sheet-table .cloze { font-weight: 700; text-decoration: underline; }
+  .bk-sheet-table .cloze-blank { border-bottom: 1px solid var(--text); }
+}

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Button as RACButton, Checkbox, type Selection } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
-import type { CardFilter } from "../engine";
+import type { CardFilter, Replacement } from "../engine";
 import { movedText } from "./card-actions";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
 import { IconCheck, IconClose } from "./icons";
 import { starredText, STAR_FAILED, taggedText, TAGS_FAILED } from "./organise-words";
+import { ReplaceSheet } from "./replace-sheet";
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -115,6 +116,12 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
       return { text: `${cardCount(gone.count)} deleted`, undo: () => change(() => gone.undo()) };
     }, "banki couldn't delete the cards.", "banki couldn't bring the cards back.");
 
+  const replace = (replacement: Replacement) =>
+    act(async (cards) => {
+      const done = await change((e) => e.replaceText(cards, replacement));
+      return { text: `Changed ${cardCount(done.cards)}.`, undo: () => change(() => done.undo()) };
+    }, "banki couldn't change the cards.", "banki couldn't change the cards back.");
+
   return {
     ids,
     active,
@@ -130,6 +137,7 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
     star,
     tag,
     remove,
+    replace,
   };
 }
 
@@ -138,6 +146,7 @@ export type CardSelection = ReturnType<typeof useSelection>;
 /** The one quiet bar for the selected cards. It takes the place of the search row, at the same height. */
 export function SelectionBar({ selection, total, onMove, onTags }: { selection: CardSelection; total: number; onMove: () => void; onTags: () => void }) {
   const { ids, busy, allPaused, allStarred } = selection;
+  const [replacing, setReplacing] = useState(false);
   return (
     <div className="bk-selbar" role="toolbar" aria-label="Selected cards">
       <div className="bk-selbar-count">
@@ -151,7 +160,9 @@ export function SelectionBar({ selection, total, onMove, onTags }: { selection: 
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={onMove}>Move</Button>
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.pause()}>{allPaused ? "Unpause" : "Pause"}</Button>
         <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => void selection.remove()}>Delete</Button>
+        <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => setReplacing(true)}>Replace</Button>
       </div>
+      {replacing && <ReplaceSheet ids={[...ids]} onClose={() => setReplacing(false)} onReplace={(r) => { setReplacing(false); void selection.replace(r); }} />}
     </div>
   );
 }

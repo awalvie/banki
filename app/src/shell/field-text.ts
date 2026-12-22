@@ -9,7 +9,7 @@ const BREAK_TAG = /^(<br\s*\/?>|<\/?(div|p)\s*>)$/i;
 /** Reads one entity, such as `&amp;`. A phone has no DOMParser, so it brings its own reader. */
 let readEntity = (entity: string) => new DOMParser().parseFromString(entity, "text/html").body.textContent ?? entity;
 export const setEntityReader = (read: typeof readEntity) => void (readEntity = read);
-const decode = (text: string) => text.replace(/&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi, (entity) => readEntity(entity));
+export const decode = (text: string) => text.replace(/&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi, (entity) => readEntity(entity));
 
 /** The lines a plain field shows, the way a browser lays out `<br>`, `<div>` and `<p>`. */
 function plainLines(html: string): string[] {

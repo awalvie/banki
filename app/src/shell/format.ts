@@ -107,3 +107,4 @@ export const backupTimeText = (ms: number) =>
 
 /** A deck name as a file name: the characters a file system refuses become a dash. */
 export const apkgFileName = (name: string) => `${name.replace(/[\\/:*?"<>|]/g, "-")}.apkg`;
+export const csvFileName = (name: string) => apkgFileName(name).replace(/apkg$/, "csv");

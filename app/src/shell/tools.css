@@ -1,0 +1,27 @@
+/* The export choices, the "already in this deck" line and find and replace (ADR 0013). */
+
+.bk-choices { display: grid; gap: var(--space-3); }
+.bk-choice {
+  display: grid; gap: var(--space-1); justify-items: start; width: 100%; min-height: var(--control-h); padding: var(--space-3) var(--space-4);
+  border: 0; border-radius: var(--radius-md); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; outline: none;
+}
+:root[data-theme="dark"] .bk-choice { background: var(--bg-sunk); }
+.bk-choice[data-hovered], .bk-choice[data-pressed] { background: var(--control-hover); }
+.bk-choice[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-choice-name { font: 700 var(--text-md) / 1.2 var(--font-display); }
+
+/*
+ * It hangs under the front field, on the line of the Back label and in the gap above it. So it moves nothing
+ * when it comes.
+ */
+.bk-side[data-side="front"] { position: relative; }
+.bk-same { position: absolute; z-index: 1; right: 0; top: 100%; height: var(--hit-min); pointer-events: none; }
+/* The words sit on the line of the label. The room to press goes a little into the field under it. */
+.bk-same a { display: flex; align-items: flex-start; height: 100%; padding-top: var(--space-4); color: var(--text-muted); font-size: var(--text-sm); line-height: 1; white-space: nowrap; text-underline-offset: 4px; pointer-events: auto; }
+.bk-same a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+.bk-changes { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.bk-changes li { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); overflow-wrap: anywhere; font-size: var(--text-sm); }
+:root[data-theme="dark"] .bk-changes li { background: var(--bg-sunk); }
+.bk-changes del { color: var(--text-muted); }
+.bk-changes ins { text-decoration: none; font-weight: 600; }

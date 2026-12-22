@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type ComponentProps, type FocusEvent, type RefObject } from "react";
 import { Button as RACButton, Checkbox, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
+import { AlreadyHere } from "./already-here";
+import { go, replace } from "./route";
 import { Button } from "../components/Button";
 import { canEdit, parseTags, type Card, type MovedCards } from "../engine";
 import { useEngine } from "./engine-context";
@@ -247,7 +249,19 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     if (!dirty) onClose();
   });
 
+  // Where Discard goes, when it is not only out of the editor.
+  const after = useRef<() => void>(null);
+  /** Leaves for another card, and asks first if that would lose what you typed. */
+  const openCard = (other: Card) => {
+    // In the place of this editor, so that closing the other card goes back to the deck, not to this one.
+    const open = () => (location.hash.startsWith("#/deck/") ? replace : go)({ name: "deck", id: other.deckId, card: other.id });
+    if (!dirty) return open();
+    after.current = open;
+    setAsking(true);
+  };
+
   const close = () => {
+    after.current = null;
     if (asking) setAsking(false);
     else if (dirty) setAsking(true);
     else onClose();
@@ -368,8 +382,8 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
       <Sheet isOpen title="Discard this card?" onClose={close}>
         {/* The key makes these new elements, not the form's reused, so the focus lands. */}
         <div key="ask" className="bk-dialog-actions">
-          <Button autoFocus onPress={() => setAsking(false)}>Keep editing</Button>
-          <Button variant="danger" onPress={onClose}>Discard</Button>
+          <Button autoFocus onPress={close}>Keep editing</Button>
+          <Button variant="danger" onPress={() => (after.current ?? onClose)()}>Discard</Button>
         </div>
       </Sheet>
     );
@@ -393,6 +407,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
         {adding.refused === name && <p className="bk-err" role="alert">{NOT_A_PICTURE}</p>}
         {opened[name].formatted && <FieldImages source={name === "front" ? front : back} />}
         {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}
+        {name === "front" && <AlreadyHere deckId={target} cardId={card?.id} field={saveField(value, opened.front.formatted)} onOpen={openCard} />}
       </div>
     );
   };
