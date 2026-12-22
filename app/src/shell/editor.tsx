@@ -208,7 +208,11 @@ function GrowingArea({ inputRef, ...props }: ComponentProps<typeof TextArea> & {
     // The field gets its value after this runs, and each keystroke changes it.
     const frame = requestAnimationFrame(fit);
     area.addEventListener("input", fit);
+    // A phone that is turned, or a larger text size, breaks the lines in other places.
+    const seen = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(fit);
+    seen?.observe(area.closest(".bk-field") ?? area);
     return () => {
+      seen?.disconnect();
       cancelAnimationFrame(frame);
       area.removeEventListener("input", fit);
     };

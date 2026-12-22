@@ -156,6 +156,9 @@
 
 .bk-dialog-actions.is-stack { flex-direction: column; align-items: stretch; }
 
+/* A long file or deck name never makes the form wider than its sheet. */
+.bk-form, .bk-field, .bk-snds { grid-template-columns: minmax(0, 1fr); }
+
 .bk-form { display: grid; gap: var(--space-4); --control: var(--bg-sunk); }
 
 :root[data-theme="dark"] .bk-form { --control: transparent; }
