@@ -40,12 +40,16 @@ function plainLines(html: string): string[] {
   return lines.map((l) => decode(l).replace(/\u0000(\d+)\u0000/g, (_, n) => sounds[Number(n)]));
 }
 
-/** A field as the editor holds it: the text you type, and the pictures before and after it, each as its `<img>` tag. */
+/**
+ * A field as the editor holds it: the text you type, and the pictures and sounds before and after it, each as its
+ * `<img>` tag or `[sound:]` mark.
+ */
 export type OpenField = { text: string; formatted: boolean; before: string[]; after: string[] };
 
-/** A picture, a line break or a plain block tag, each with no words. The quotes keep a `>` in an attribute inside the tag. */
-const PICTURE_OR_BREAK = /(<img\b(?:"[^"]*"|'[^']*'|[^<>"'])*>|<br\s*\/?>|<\/?(?:div|p)\s*>)/i;
+/** A picture, a sound, a line break or a plain block tag, each with no words. The quotes keep a `>` in an attribute inside the tag. */
+const FILE_OR_BREAK = /(<img\b(?:"[^"]*"|'[^']*'|[^<>"'])*>|\[sound:[^\]]*\]|<br\s*\/?>|<\/?(?:div|p)\s*>)/i;
 const IMG = /^<img\b/i;
+const FILE = /^(<img\b|\[sound:)/i;
 
 /** Can these parts leave the field and take no half of a `<div>` or `<p>` with them? */
 function balanced(parts: string[]): boolean {
@@ -59,12 +63,12 @@ function balanced(parts: string[]): boolean {
 }
 
 /**
- * The stored field cut in three: the pictures and breaks at its start, the text, and those at its end. A picture
- * between words stays where it is, and then none is taken out.
+ * The stored field cut in three: the pictures, sounds and breaks at its start, the text, and those at its end. A
+ * sound between words stays in the text. A picture between words stays where it is, and then nothing is taken out.
  */
-function cutPictures(stored: string): { before: string[]; rest: string; after: string[] } {
+function cutFiles(stored: string): { before: string[]; rest: string; after: string[] } {
   // With one group, split gives the text at even places and the tags at odd ones.
-  const parts = stored.split(new RegExp(PICTURE_OR_BREAK, "gi"));
+  const parts = stored.split(new RegExp(FILE_OR_BREAK, "gi"));
   const words = (i: number) => i % 2 === 0 && !/^(\s|&nbsp;)*$/.test(parts[i]);
   let first = 0;
   while (first < parts.length && !words(first)) first++;
@@ -77,19 +81,19 @@ function cutPictures(stored: string): { before: string[]; rest: string; after: s
   while (last < parts.length && !balanced(parts.slice(last))) last++;
   const rest = parts.slice(first, last).join("");
   if (parts.slice(first, last).some((p) => IMG.test(p))) return { before: [], rest: stored, after: [] };
-  const images = (list: string[]) => list.filter((p) => IMG.test(p));
-  const before = images(parts.slice(0, first));
-  const after = images(parts.slice(last));
+  const files = (list: string[]) => list.filter((p) => FILE.test(p));
+  const before = files(parts.slice(0, first));
+  const after = files(parts.slice(last));
   return before.length + after.length === 0 ? { before, rest: stored, after } : { before, rest, after };
 }
 
 /** What the editor shows for a stored field: plain text, or the source when it has formatting that a save must keep. */
 export function openField(stored: string): OpenField {
-  const { before, rest, after } = cutPictures(stored);
+  const { before, rest, after } = cutFiles(stored);
   const formatted = (rest.replace(new RegExp(SOUND, "g"), "").match(TAG) ?? []).some((tag) => !BREAK_TAG.test(tag));
   return { text: formatted ? rest : plainLines(rest).join("\n"), formatted, before, after };
 }
 
-/** The stored form of a field you typed, with its pictures, each on its own line. Source view text is stored as it is. */
+/** The stored form of a field you typed, with its pictures and sounds, each on its own line. Source view text is stored as it is. */
 export const saveField = (text: string, formatted: boolean, before: string[] = [], after: string[] = []): string =>
   [...before, formatted ? text : textToField(text), ...after].filter((part) => part !== "").join("<br>");

@@ -9,7 +9,7 @@ import { font, useTheme } from "./theme";
 const SRC = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 /**
  * The pictures of a field, small, from its `<img>` tags. They stay on the card: the phone cannot add or take off one
- * yet. One that is not stored, or that a phone cannot draw (SVG), has a box with its name.
+ * yet. One that is not stored, or that a phone cannot draw (SVG), has a box with its name. So has a sound.
  */
 export function Pictures({ tags }: { tags: string[] }) {
   const { c, s } = useTheme();
@@ -38,7 +38,7 @@ export function Pictures({ tags }: { tags: string[] }) {
           <Image key={i} source={{ uri }} accessibilityLabel="Picture" accessible resizeMode="contain" style={size} />
         ) : (
           <View key={i} style={[size, { justifyContent: "center", padding: s.space1 }]}>
-            <Text numberOfLines={3} style={{ fontFamily: font.ui, fontSize: s.textXs, textAlign: "center", color: c.textMuted }}>{mediaName(src) || "Picture"}</Text>
+            <Text numberOfLines={3} style={{ fontFamily: font.ui, fontSize: s.textXs, textAlign: "center", color: c.textMuted }}>{mediaName(src) || mediaRefs(tag).sounds[0] || "Picture"}</Text>
           </View>
         );
       })}

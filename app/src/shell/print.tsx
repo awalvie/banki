@@ -117,8 +117,8 @@ export function PrintScreen({ id }: { id: number }) {
             <tbody key={from}>
               {part.map((row, i) => (
                 <tr key={i}>
-                  <td><CardContent html={row.front} /></td>
-                  <td><CardContent html={row.back} /></td>
+                  <td><CardContent html={row.front} silent /></td>
+                  <td><CardContent html={row.back} silent /></td>
                 </tr>
               ))}
             </tbody>

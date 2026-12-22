@@ -12,7 +12,7 @@ import { speak, useVoices, voiceFor } from "./speech";
  */
 export function useReadAloud({ card, study, answerShown, shown }: { card: Card | null; study: StudyOptions | undefined; answerShown: boolean; shown: string }) {
   const voices = useVoices();
-  const play = useSound();
+  const { playAll } = useSound();
   // A cloze is one sentence, so one language. A card asked back to front has the languages the other way round.
   const front = (card?.mirrored ? study?.speakBack : study?.speakFront) ?? null;
   const back = card?.kind === "cloze" ? front : ((card?.mirrored ? study?.speakFront : study?.speakBack) ?? null);
@@ -30,12 +30,12 @@ export function useReadAloud({ card, study, answerShown, shown }: { card: Card |
   const done = useRef("");
   useEffect(() => {
     if (!card || !study?.speakAuto || done.current === shown) return;
-    const sound = soundNames(answerShown ? card.back : card.front)[0];
-    if (sound) void play(sound);
+    const sounds = soundNames(answerShown ? card.back : card.front);
+    if (sounds.length > 0) void playAll(sounds);
     else if (!now.say) return;
     else now.say();
     done.current = shown;
-  }, [card, study, shown, voices, play]);
+  }, [card, study, shown, voices, playAll]);
 
   const button = (label: string, say: (() => unknown) | null): ReactNode =>
     say && (

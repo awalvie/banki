@@ -285,7 +285,8 @@ The phone app uses the words above. It differs only here.
   - selecting many cards
   - moving cards and decks, and the **Deck** field of the card editor
   - **New sub-deck**
-  - adding a picture to a card and taking one off
+  - adding a picture or a sound to a card and taking one off, and recording
+  - a field of the card editor shows a sound as a small box with its file name
   - search in every deck: the phone searches one deck, on its own screen
 - A field of the card editor shows its pictures small under it. They stay on the card when you save. A picture that is not stored, or an SVG, is a small box with its file name.
 
@@ -357,3 +358,16 @@ All strings below are new. Web only.
 - Count line: "3 cards will change." ("1 card will change.") · "Nothing to change." Then, when it applies: "2 sides banki can't edit have it too. They stay." ("1 side banki can't edit has it too. It stays.") · "1 side would be empty. It stays." ("2 sides would be empty. They stay.")
 - Toast with **Undo**: "Changed 3 cards." Errors: "banki couldn't change the cards." · "banki couldn't change the cards back."
 - Shortcuts dialog, Print: Esc Back
+
+## 24. Sound and video (new)
+
+All strings below are new.
+
+- Card: a play button for each sound, **Play huske.mp3** / **Pause huske.mp3** for screen readers. Speed: **1×** · **0.75×** · **0.5×** ("Speed 1. Change to 0.75").
+- A file that cannot play: "banki can't play clip.avi here." A video that is not in the deck: "banki can't find clip.mp4 in the deck." Phone, big video: "clip.mp4 is over 10 MB, too big to play on the phone."
+- Card editor: a small sound button in the corner of each field. Screen reader: "Add a sound to the front" · "Add a sound to the back". A sound shows with its file name and ×: "Remove huske.mp3 from the front".
+- The box of the sound button: **Record** · **Choose a file**.
+- Recording: "Allow the microphone to record." **Cancel**. Then "Recording", "0:05 of 3:00", **Stop** · **Cancel**. Then a play button, **Keep** · **Throw away**.
+- Refused: "banki may not use the microphone. Allow it in your browser, then try again." No microphone: "No microphone found." Other: "banki couldn't record."
+- Plain http: "Recording needs https. You can still choose a file." A browser that cannot record: "This browser can't record sound."
+- A file that is no sound: "banki can't use that file as a sound." Too big: "That sound is over 10 MB. banki takes smaller ones." Error toast: "banki couldn't add the sound."

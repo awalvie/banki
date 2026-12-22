@@ -112,7 +112,8 @@ export function mediaRefs(field: string): { images: string[]; sounds: string[] }
   }
   const sounds = [...soundMarks(field)].map((m) => m.raw);
   const keep = (raw: string[]) => raw.filter((name) => !isRemote(name)).map(mediaName);
-  return { images: keep(images), sounds: keep(sounds) };
+  // Anki decodes the entities of a sound name too (rslib `card_rendering/writer.rs` L153-L155).
+  return { images: keep(images), sounds: keep(sounds.map(decodeEntities)) };
 }
 
 /** Every media name a field uses, images first. */
@@ -186,9 +187,9 @@ export function renameMediaIn(field: string, renames: Map<string, string>): stri
   let text = "";
   let from = 0;
   for (const { start, end, raw } of soundMarks(field)) {
-    const to = renames.get(mediaName(raw));
+    const to = renames.get(mediaName(decodeEntities(raw)));
     if (to === undefined) continue;
-    text += `${field.slice(from, start)}[sound:${to}]`;
+    text += `${field.slice(from, start)}[sound:${to.replaceAll("&", "&amp;")}]`;
     from = end;
   }
   text += field.slice(from);

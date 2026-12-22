@@ -7,7 +7,7 @@ import type { Exporter } from "./export/export-apkg";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import type { ImportOptions, ImportResult, Importer } from "./import/types";
-import { newPictureName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
+import { newPictureName, newSoundName, pictureStatements, purgeStatements, readMedia, type MediaFile, type NewPicture, type PictureExt } from "./media";
 import { readSides, shownText, type SideRow, type TypedAnswer } from "./sides";
 import { NO_STUDY_OPTIONS, readStudyOptions, sameStudyOptions, type StudyOptions } from "./study-options";
 import type { CardKind } from "./card-kind";
@@ -156,6 +156,8 @@ export interface Engine {
   addCard(deckId: number, text: CardText, more?: NewCard): Promise<Card>;
   /** The name to give a new picture in card text: by its content, and not the name of another file here. Stores nothing. */
   pictureName(bytes: Uint8Array, ext: PictureExt): Promise<string>;
+  /** The name for a new sound file. `pending` are files that are not saved yet. */
+  soundName(wanted: string, bytes: Uint8Array, pending?: NewPicture[]): Promise<string>;
   /** The cards of a list (see `parseList`), all or nothing, in one deck. A card the deck has already is not added. Throws like `addCard` and `createDeck`. */
   addList(input: ListInput): Promise<AddedList>;
   getCard(id: number): Promise<Card | null>;
@@ -578,6 +580,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     pictureName: (bytes, ext) => newPictureName(store, bytes, ext),
+    soundName: (wanted, bytes, pending) => newSoundName(store, wanted, bytes, pending),
 
     async addCard(deckId, rawText, { reversed = false, pictures = [], tags = [] } = {}) {
       const { front, back } = cleanText(rawText);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { canShow, flatDecks, RATINGS, type FlatDeck, type Run } from "../../app/src/engine";
+import { canShow, flatDecks, RATINGS, type FlatDeck, type Run, isVideoName } from "../../app/src/engine";
 import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
 import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
 import { CardEditor } from "../src/card-editor";
@@ -19,6 +19,11 @@ import { Pill } from "../src/ui";
 // The web's Review and Done at phone width (app/src/shell/review.tsx and done.tsx).
 
 const NONE = () => () => {};
+
+/** The largest video that goes to the card face, in bytes. */
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+/** A file of the type that the card face reads as "too big" (`TOO_BIG` there). */
+const TOO_BIG_URL = "data:banki/too-big;base64,";
 
 export default function Review() {
   const router = useRouter();
@@ -62,7 +67,7 @@ export default function Review() {
 
   if (!review || !state || !deck) return <Ground />;
   if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onStudy={(id, more) => void begin(id, more)} />;
-  return <Card session={review.session} deck={deck} onExit={() => router.back()} />;
+  return <Card session={review.session} deck={deck} flat={flat} onExit={() => router.back()} />;
 }
 
 function Ground({ children }: { children?: ReactNode }) {
@@ -70,7 +75,7 @@ function Ground({ children }: { children?: ReactNode }) {
   return <View style={{ flex: 1, backgroundColor: c.bgSunk }}>{children}</View>;
 }
 
-function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDeck; onExit: () => void }) {
+function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: FlatDeck; flat: FlatDeck[]; onExit: () => void }) {
   const { c, s, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -84,10 +89,14 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
   const [editing, setEditing] = useState<number | null>(null);
   if (!card) return null;
   const playable = canShow(card);
+  // The switch of the card's own deck, which can be a sub-deck of the one in review.
+  const autoPlay = flat.find((d) => d.id === card.deckId)?.study.speakAuto ?? false;
 
   const loadMedia = async (name: string) => {
     const file = (await engine!.media([name])).get(name);
-    return file ? dataUrl(file) : null;
+    if (!file) return null;
+    // A video crosses to the card face as one string, and a big one can close the app.
+    return isVideoName(name) && file.bytes.length > MAX_VIDEO_BYTES ? TOO_BIG_URL : dataUrl(file);
   };
 
   // At least this tall: large text makes a button taller.
@@ -139,6 +148,7 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
             cardKey={key}
             answerShown={flipped}
             quiet={editing !== null}
+            autoPlay={autoPlay}
             isDark={isDark}
             imageMax={Math.round(height * 0.4)}
             onShow={async () => session.show()}

@@ -12,15 +12,23 @@ export type MediaFile = { bytes: Uint8Array; type: string };
  */
 const TYPES: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml",
-  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac",
+  // Anki's audio endings (qt/aqt/sound.py `AUDIO_EXTENSIONS`), and aac.
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", spx: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac", "3gp": "audio/3gpp",
+  // Anki plays any other ending of a [sound:] mark as video (`VideoPlayer` there). These are the ones banki shows.
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg", mkv: "video/x-matroska", avi: "video/x-msvideo", mpg: "video/mpeg", mpeg: "video/mpeg",
 };
 
-const typeOf = (name: string) => TYPES[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+const extensionOf = (name: string) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+export const mediaType = (name: string) => TYPES[extensionOf(name)] ?? "application/octet-stream";
+export const isVideoName = (name: string) => mediaType(name).startsWith("video/");
+export const isAudioName = (name: string) => mediaType(name).startsWith("audio/");
+/** The mark that puts a stored sound in a field, as Anki writes it (`fnameToLink`). */
+export const soundMark = (name: string) => `[sound:${name.replaceAll("&", "&amp;")}]`;
 
 /** The kinds of picture banki takes in, by file ending. */
 export type PictureExt = "png" | "jpg" | "gif" | "webp" | "avif" | "svg";
 
-/** A picture to store, under the name that card text will use for it. */
+/** A file to store, a picture or a sound, under the name that card text will use for it. */
 export type NewPicture = { name: string; bytes: Uint8Array };
 
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -30,7 +38,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.e
  * So one picture is stored once. A file here with that name and other bytes keeps it, and the new one gets a number.
  */
 export async function newPictureName(store: Store, bytes: Uint8Array, ext: PictureExt): Promise<string> {
-  const hash = Array.from(await sha1(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hash = await hashOf(bytes);
   for (let n = 1; ; n++) {
     const name = `paste-${hash}${n === 1 ? "" : `-${n}`}.${ext}`;
     const [here] = await store.all<{ bytes: Uint8Array }>("SELECT bytes FROM media WHERE name = ?", [name]);
@@ -38,10 +46,49 @@ export async function newPictureName(store: Store, bytes: Uint8Array, ext: Pictu
   }
 }
 
-/** Writes the new pictures that `fields` name. A picture that no field names is not stored. */
+const hashOf = async (bytes: Uint8Array) => Array.from(await sha1(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Anki's limit for a file name, in bytes (rslib `sync/media/mod.rs`, `MAX_MEDIA_FILENAME_LENGTH`). */
+const NAME_BYTES = 120;
+
+/** `stem` cut so that `stem` and `tail` fit in the limit. */
+function cut(stem: string, tail: string): string {
+  const size = (text: string) => new TextEncoder().encode(text).length;
+  const chars = [...stem];
+  while (chars.length > 1 && size(chars.join("") + tail) > NAME_BYTES) chars.pop();
+  return chars.join("") + tail;
+}
+
+/**
+ * The name for a sound file that the user gives, as Anki makes it (rslib `media/files.rs`, `normalize_filename` and
+ * `add_data_to_folder_uniquely`): no signs that a system refuses, lower case, and its SHA-1 after the name when
+ * another file has that name. `..` and `%20` also go: banki would read such a name as another one.
+ * `pending` are files that are not saved yet.
+ */
+export async function newSoundName(store: Store, wanted: string, bytes: Uint8Array, pending: NewPicture[] = []): Promise<string> {
+  let name = wanted
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[[\]<>:"/?*^\\|\u0000-\u001f\u007f]/g, "")
+    .replace(/\u00a0/g, " ")
+    .replace(/%(?=[0-9a-f]{2})/g, "")
+    .replace(/\.{2,}/g, ".")
+    .trim()
+    .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])($|\..*$)/, "$1_$2")
+    .replace(/[ .]$/, "$&_");
+  const dot = name.lastIndexOf(".");
+  const stem = name.slice(0, dot) || "sound";
+  const ext = name.slice(dot);
+  name = cut(stem, ext);
+  const [here] = await store.all<{ bytes: Uint8Array }>("SELECT bytes FROM media WHERE name = ?", [name]);
+  const taken = [here, ...pending.filter((p) => p.name === name)].some((f) => f && !sameBytes(f.bytes, bytes));
+  return taken ? cut(stem, `-${await hashOf(bytes)}${ext}`) : name;
+}
+
+/** Writes the new pictures and sounds that `fields` name. A file that no field names is not stored. */
 export function pictureStatements(pictures: NewPicture[], fields: string[]): Statement[] {
   const named = new Set(fields.flatMap(mediaNamesIn));
-  if (pictures.some(({ name }) => safeMediaName(name) !== name || !typeOf(name).startsWith("image/"))) throw new Error("That is not a picture name.");
+  if (pictures.some(({ name }) => safeMediaName(name) !== name || !/^(image|audio)\//.test(mediaType(name)))) throw new Error("That is not a picture or sound name.");
   return pictures.filter((p) => named.has(p.name)).map(({ name, bytes }) => ({ sql: "INSERT OR IGNORE INTO media (name, bytes) VALUES (?, ?)", params: [name, bytes] }));
 }
 
@@ -50,7 +97,7 @@ export async function readMedia(store: Store, names: string[]): Promise<Map<stri
   const wanted = [...new Set(names.flatMap((n) => safeMediaName(n) ?? []))];
   if (wanted.length === 0) return new Map();
   const rows = await store.all<{ name: string; bytes: Uint8Array }>("SELECT name, bytes FROM media WHERE name IN (SELECT value FROM json_each(?))", [JSON.stringify(wanted)]);
-  return new Map(rows.map(({ name, bytes }) => [name, { bytes, type: typeOf(name) }]));
+  return new Map(rows.map(({ name, bytes }) => [name, { bytes, type: mediaType(name) }]));
 }
 
 /**

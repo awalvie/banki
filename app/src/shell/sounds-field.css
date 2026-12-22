@@ -1,0 +1,15 @@
+/* The sounds of a field in the card editor, and the box to record one. */
+.bk-form .bk-input:has(.bk-snd-add) textarea { padding-right: calc(var(--hit-min) * 2 + var(--space-2)); }
+.bk-form .bk-input .bk-icon.bk-pic-add.bk-snd-add { right: calc(var(--space-1) + var(--hit-min)); }
+.bk-snds { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.bk-snd { display: flex; align-items: center; gap: var(--space-2); }
+.bk-snd > div { min-width: 0; }
+.bk-snd .bk-sounds { margin: 0; }
+.bk-snd .bk-video { margin: 0; }
+.bk-snd .bk-speed, .bk-rec .bk-speed { display: none; }
+.bk-snd-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); font-size: var(--text-sm); }
+.bk-rec { display: grid; gap: var(--space-2); justify-items: start; }
+.bk-rec p { margin: 0; }
+.bk-rec .bk-sounds { margin: 0; }
+.bk-rec-time { font-variant-numeric: tabular-nums; }
+.bk-rec-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }

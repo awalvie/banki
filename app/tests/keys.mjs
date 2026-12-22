@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { build } from 'vite';
+import { soundSteps } from './sound.mjs';
 import { speechSteps } from './speech.mjs';
 
 const APP = path.resolve(import.meta.dirname, '..');
@@ -529,6 +530,7 @@ try {
   assert.deepEqual(errors, []);
 
   await speechSteps({ browser, base, step });
+  await soundSteps({ base, step });
 } finally {
   await browser?.close();
   server?.close();

@@ -16,6 +16,7 @@ import { defineKeys, useKeys } from "./keys";
 import { CardContent } from "./CardContent";
 import { openField, saveField } from "./field-text";
 import { openPictures, PictureButton, Pictures, NOT_A_PICTURE, usePictures, type EditedPicture, type Side } from "./pictures-field";
+import { isSoundFile, SoundButton, Sounds, useSounds } from "./sounds-field";
 import { Sheet } from "./Sheet";
 import { useStar } from "./star";
 import { TagsField } from "./tags-field";
@@ -204,7 +205,16 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   const [back, setBack] = useState(opened.back.text);
   // The pictures of each side, apart from the text.
   const [pictures, setPictures] = useState<Record<Side, EditedPicture[]>>(() => ({ front: openPictures(opened.front), back: openPictures(opened.back) }));
-  const adding = usePictures((side, picture) => setPictures((p) => ({ ...p, [side]: [...p[side], picture] })));
+  const addFile = (side: Side, picture: EditedPicture) => setPictures((p) => ({ ...p, [side]: [...p[side], picture] }));
+  const adding = usePictures(addFile);
+  const sounds = useSounds(addFile, [...pictures.front, ...pictures.back].flatMap((p) => p.added ?? []));
+  /** Files that were dropped or pasted: sounds to the sounds, all else to the pictures. */
+  const addFiles = (side: Side, files: File[]) => {
+    const audio = files.filter(isSoundFile);
+    const rest = files.filter((file) => !isSoundFile(file));
+    if (audio.length > 0) void sounds.take(side, audio);
+    if (rest.length > 0) void adding.take(side, rest);
+  };
   const removePicture = (side: Side) => (at: number) => setPictures((p) => ({ ...p, [side]: p[side].filter((_, i) => i !== at) }));
   // Kept for the next card while the editor is open.
   const [reversed, setReversed] = useState(false);
@@ -231,12 +241,12 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
   // A field of an old card that you did not touch is not checked: it is not written.
   const frontEmpty = empty("front", front) && (!card || frontChanged);
   const backEmpty = empty("back", back) && (!card || backChanged);
-  const canSave = !busy && !asking && !adding.busy && engine !== null;
+  const canSave = !busy && !asking && !adding.busy && !sounds.busy && !sounds.held && engine !== null;
   const showFront = frontEmpty && (passed.front || tried);
   const showBack = backEmpty && (passed.back || tried);
   // Any unsaved change asks before it is thrown away.
   const moving = card !== undefined && target !== home;
-  const dirty = frontChanged || backChanged || tagsChanged || moving || adding.busy;
+  const dirty = frontChanged || backChanged || tagsChanged || moving || adding.busy || sounds.busy || sounds.held;
   // The line goes under the last field that needs it, once.
   const formattedUnder = opened.back.formatted ? "back" : opened.front.formatted ? "front" : null;
   // A press on a button is not leaving the field: a line that appears then would move the button away.
@@ -256,12 +266,15 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     // In the place of this editor, so that closing the other card goes back to the deck, not to this one.
     const open = () => (location.hash.startsWith("#/deck/") ? replace : go)({ name: "deck", id: other.deckId, card: other.id });
     if (!dirty) return open();
+    sounds.stop();
     after.current = open;
     setAsking(true);
   };
 
   const close = () => {
     after.current = null;
+    // The microphone stops at once. What it recorded stays for Keep editing.
+    sounds.stop();
     if (asking) setAsking(false);
     else if (dirty) setAsking(true);
     else onClose();
@@ -307,6 +320,7 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
       setBack("");
       setPictures({ front: [], back: [] });
       adding.clear();
+      sounds.clear();
       setPassed({ front: false, back: false });
       setTried(false);
       setOpenedTags(parseTags(tagText).join(" "));
@@ -336,12 +350,12 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     }
   };
 
-  // A file dropped on the editor is a picture: for the side under it, else for the back. Never an import (see
+  // A file dropped on the editor is a picture or a sound: for the side under it, else for the back. Never an import (see
   // `ImportProvider`, which leaves a drop that is taken alone), so this listens before it does.
   const drop = useRef<(side: Side, files: File[]) => void>(() => {});
   drop.current = (side, files) => {
     if (asking || busy || fixed[side]) return;
-    void adding.take(side, files);
+    addFiles(side, files);
   };
   useEffect(() => {
     const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
@@ -360,12 +374,12 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
     };
   }, []);
 
-  // A picture on the clipboard, with no text beside it, goes on the card. Text pastes as always.
+  // A picture or a sound on the clipboard, with no text beside it, goes on the card. Text pastes as always.
   const paste = (side: Side) => (e: ClipboardEvent) => {
     const files = [...e.clipboardData.files];
     if (files.length === 0 || e.clipboardData.getData("text/plain") !== "") return;
     e.preventDefault();
-    void adding.take(side, files);
+    addFiles(side, files);
   };
 
   useKeys(
@@ -400,10 +414,12 @@ function CardForm({ deckId, card, onClose }: EditorProps) {
             <Label>{name === "front" ? "Front" : "Back"}</Label>
             <GrowingArea inputRef={name === "front" ? frontField : undefined} rows={name === "front" ? 1 : 3} onPaste={paste(name)} />
           </TextField>
+          <SoundButton side={name} adding={sounds} />
           <PictureButton side={name} onFiles={(files) => void adding.take(name, files)} />
         </div>
         {invalid && <span className="bk-err">Write something on the {name}.</span>}
         <Pictures side={name} pictures={pictures[name]} onRemove={removePicture(name)} />
+        <Sounds side={name} pictures={pictures[name]} adding={sounds} onRemove={removePicture(name)} />
         {adding.refused === name && <p className="bk-err" role="alert">{NOT_A_PICTURE}</p>}
         {opened[name].formatted && <FieldImages source={name === "front" ? front : back} />}
         {formattedUnder === name && <p className="bk-note">{FORMATTED_LINE}</p>}

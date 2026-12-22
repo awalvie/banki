@@ -1,0 +1,9 @@
+/* Sound and video on a card face. The phone app's card face loads this too. */
+.bk-video { position: relative; width: fit-content; max-width: 100%; margin: var(--space-3) auto 0; }
+.bk-video video { display: block; min-width: calc(var(--space-16) * 3); min-height: var(--space-16); max-width: 100%; max-height: var(--card-img-max); border-radius: var(--radius-sm); background: var(--bg-sunk); }
+.bk-video .bk-sound { position: absolute; left: var(--space-2); bottom: var(--space-2); }
+/* One quiet control, last in the row of play buttons. */
+.bk-speed { min-width: var(--hit-min); height: var(--hit-min); align-self: center; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-muted); font: 600 var(--text-sm) / 1 var(--font-ui); cursor: pointer; }
+.bk-speed:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* A card shows one speed control: the one under the question, when both sides have sound. */
+.bk-face:has(.bk-word .bk-speed) .bk-shown .bk-speed, .bk-face:has(.bk-word .bk-speed) > .bk-reserve .bk-speed { display: none; }

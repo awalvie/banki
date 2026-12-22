@@ -43,7 +43,7 @@ export function Review({ id }: { id: number }) {
   const { run, flat, status } = useEngine();
   const study = useStudy();
   const write = useWrite();
-  const play = useSound();
+  const { playAll } = useSound();
   const deck = flat.find((d) => d.id === id);
   const runIsHere = run !== null && run.deckId === id;
   const card = runIsHere ? run.current() : null;
@@ -122,6 +122,7 @@ export function Review({ id }: { id: number }) {
   const edit = () => {
     if (!playable) return;
     stopSpeech();
+    stopSound();
     setEditing(true);
   };
 
@@ -142,12 +143,11 @@ export function Review({ id }: { id: number }) {
     if (run.current()?.id !== card.id) next();
   };
 
-  /** R: the sound of the answer when it is shown and has one, else the sound of the question. */
+  /** R: the sounds of the answer when it is shown and has some, else those of the question. */
   const replay = () => {
     if (!card) return;
     const back = answerShown ? soundNames(card.back) : [];
-    const [name] = back.length > 0 ? back : soundNames(card.front);
-    if (name) void play(name);
+    void playAll(back.length > 0 ? back : soundNames(card.front));
   };
 
   useKeys(REVIEW_KEYS, {

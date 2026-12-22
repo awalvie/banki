@@ -53,7 +53,7 @@ describe("saveField", () => {
     "&amp; is not an ampersand",
     "one\ntwo\n\nthree",
     "a   b\n  indented",
-    "[sound:one.mp3] word\n[sound:two.mp3]",
+    "word [sound:one.mp3] [sound:two.mp3] more",
     "å bo\u00a0: leve",
   ])("round trips %j", (text) => {
     const stored = save(text);
@@ -98,6 +98,11 @@ describe("pictures at the start and end of a field", () => {
 });
 
 describe("a sound in a field", () => {
+  it("is taken out at the start and end, with pictures, and stays in the text between words", () => {
+    expect(openField(`[sound:a.mp3]<br>huske<br><img src="b.png">[sound:c.mp4]`)).toEqual({ text: "huske", formatted: false, before: ["[sound:a.mp3]"], after: ['<img src="b.png">', "[sound:c.mp4]"] });
+    expect(openField("a [sound:a.mp3] b")).toEqual({ text: "a [sound:a.mp3] b", formatted: false, before: [], after: [] });
+  });
+
   it.each(["huske [sound:huske.mp3]", "huske<br>[sound:huske.mp3]", '[sound:huske.mp3]<br><img src="hus.png">', '<div>huske [sound:huske.mp3]</div><div><img src="hus.png"></div>'])(
     "stays when the text of %s is edited",
     (stored) => {

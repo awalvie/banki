@@ -17,6 +17,7 @@ export const IconStar = ({ filled }: { filled?: boolean }) => (
   <Icon><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z" fill={filled ? "var(--progress)" : "none"} /></Icon>
 );
 export const IconPlay = () => <Icon><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></Icon>;
+export const IconPause = () => <Icon><path d="M9 6v12M15 6v12" strokeWidth="3" /></Icon>;
 export const IconPencil = () => <Icon><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></Icon>;
 export const IconChevron = () => <Icon><path d="M9 6l6 6-6 6" /></Icon>;
 export const IconDots = () => <Icon><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></Icon>;

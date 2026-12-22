@@ -23,7 +23,7 @@ function clearTop(face: HTMLElement, question: Element, top: number, max: number
         const middle = (r.top + r.bottom) / 2 - origin;
         boxes.push([middle - (line || r.height) / 2, middle + (line || r.height) / 2]);
       }
-    } else if (node instanceof HTMLImageElement || node instanceof HTMLButtonElement) {
+    } else if (node instanceof HTMLImageElement || node instanceof HTMLVideoElement || node instanceof HTMLButtonElement) {
       const r = node.getBoundingClientRect();
       boxes.push([r.top - origin, r.bottom - origin]);
     }
@@ -76,7 +76,7 @@ export function useCardFit(card: string, flipped: boolean) {
     const sizes = new ResizeObserver(() => fit(face));
     const watch = () => {
       sizes.disconnect();
-      for (const el of [face, ...face.querySelectorAll(".bk-word, .bk-answer, img")]) sizes.observe(el);
+      for (const el of [face, ...face.querySelectorAll(".bk-word, .bk-answer, img, video")]) sizes.observe(el);
     };
     watch();
     const content = new MutationObserver(watch);

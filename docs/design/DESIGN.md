@@ -88,6 +88,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
   - With a phone's keyboard open, the screen is as tall as what is left over it: no drawing, and the card scrolls between the header and the field.
   - Read aloud is a small button under each side, as a sound's play button, and the key S. A side with no voice or with its own sound has no button. The deck options say why there is no voice. With no voice on the device and no saved language they have no lists, only that line.
   - **Play sound by itself** reads each side, or plays the card's own sound. So it stays with no voice.
+- **Sound and video** (ADR 0014). A sound is a round play and pause button under its side. A video is a box the size of a picture, with the same button on its corner. After the buttons stands the speed (1×, 0.75×, 0.5×), quiet, one for a card. A file that cannot play is one short line in place of the button.
 - **Cards always fit.** The start of a card can always be reached.
   - Front size follows the length of its plain text: up to 20 characters the card word (56–88), 21–60 at 34–48, over 60 at 24 with line height 1.3. A short question over a picture uses 34–48; one word stays big. A long cloze sentence also drops to 24. The rule is `app/src/shell/card-size.ts`, shared with the phone app.
   - Short content sits in the middle. The hidden answer holds its room only when question and answer both fit. If not, the card starts at the top, and the flip scrolls the wavy rule up (no smooth scroll under reduced motion).
@@ -150,7 +151,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
     - A picture with a longest edge over 1600px, or over 1 MB, is made smaller on the device: JPEG at 85%, PNG when parts are see-through, and PNG also for a PNG that stays under 1 MB. Smaller pictures, GIF and other moving pictures, and SVG stay byte for byte.
     - The file is named `paste-<SHA-1>.<ext>`, as Anki names a pasted picture. It is stored only when the card is saved, in the same transaction, so a cancel leaves nothing.
     - A side with only a picture is not empty.
-  - A sound is a `[sound:…]` mark in the text, so an edit of the words keeps it. There is no recording.
+  - **Sounds** (ADR 0014). A second small button in the corner of a field opens a box under it: **Record** and **Choose a file**. A sound at the start or end of a field is a small player with its file name and ×, not its mark. **Save** waits while a recording is not kept or thrown away. A closed editor stops the microphone first.
 - **Import.** A large dashed drop zone with a small drawn box, "Drop your Anki deck (.apkg)" ("Choose…" on touch), **Choose a file**. Under it: "How do I export from Anki?" and "Find shared decks" (AnkiWeb). Errors show inside the zone. The result screen sits on the deck's scene: big counts, one short notes line, **Study now**.
 - **Lists** (paste a list, or open a CSV). The drop zone stays the main thing on Import. Under it, the first quiet link is "Paste a list or open a CSV". A `.csv`, `.tsv` or `.txt` file that you drop or choose goes to the same screen.
   - One screen: the text field, **Open a file**, the first four cards with **Swap**, the lines that make no card, then deck, name and **Add N cards** (one row on wide windows). A file puts its text in the field, so you can correct a line there.

@@ -68,13 +68,15 @@ export function PictureButton({ side, onFiles }: { side: Side; onFiles: (files: 
 
 /** The pictures of a side, small, each with a button that takes it off the card. */
 export function Pictures({ side, pictures, onRemove }: { side: Side; pictures: EditedPicture[]; onRemove: (at: number) => void }) {
-  if (pictures.length === 0) return null;
+  // The sounds of the side are in the same list: `Sounds` shows them.
+  const shown = pictures.flatMap((picture, at) => (picture.tag.startsWith("[sound:") ? [] : [{ ...picture, at }]));
+  if (shown.length === 0) return null;
   return (
     <ul className="bk-pics">
-      {pictures.map(({ tag, added }, i) => (
+      {shown.map(({ tag, added, at }, i) => (
         <li key={`${i}-${tag}`} className="bk-pic">
           {added ? <img src={added.url} alt="Picture" /> : <CardContent html={tag} />}
-          <RACButton className="bk-pic-remove" aria-label={`Remove picture ${i + 1} from the ${side}`} onPress={() => onRemove(i)}>
+          <RACButton className="bk-pic-remove" aria-label={`Remove picture ${i + 1} from the ${side}`} onPress={() => onRemove(at)}>
             <span><IconClose /></span>
           </RACButton>
         </li>

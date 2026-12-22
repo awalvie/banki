@@ -1,5 +1,5 @@
 "use dom";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ComponentProps } from "react";
 import temml from "temml";
 import "temml/dist/Temml-Local.css";
 // After the Temml sheet: its own font rule names a file that is not in the app.
@@ -8,12 +8,12 @@ import "../../app/src/styles/tokens.css";
 import "../../app/src/styles/base.css";
 import "../../app/src/shell/card.css";
 import { ankiMathjax, canShow, type Card, type Engine, type MediaFile } from "../../app/src/engine";
+import { CardMedia } from "../../app/src/shell/card-media";
 import { CardSides } from "../../app/src/shell/card-sides";
-import { cleanCardHtml, imageNames, takeSounds, withMedia } from "../../app/src/shell/card-html";
-import { IconSound } from "../../app/src/shell/icons";
+import { cleanCardHtml, imageNames, soundNames, takeSounds, withMedia } from "../../app/src/shell/card-html";
 import { useImageUrls } from "../../app/src/shell/image-urls";
 import { markMaths } from "../../app/src/shell/maths";
-import { playSound, soundFailedLine, stopSound } from "../../app/src/shell/sound-player";
+import { playSounds, soundFailedLine, stopSound, toggleSound } from "../../app/src/shell/sound-player";
 import { useCardFit } from "../../app/src/shell/use-card-fit";
 import { fromDataUrl } from "./data-url";
 
@@ -30,14 +30,18 @@ if (process.env.NODE_ENV === "production") {
   document.head.append(policy);
 }
 
-const Face = createContext<{ media: Engine["media"]; play: (name: string) => void }>(null!);
+const Face = createContext<{ media: Engine["media"]; toggle: (name: string) => void }>(null!);
+
+const Press = ({ className, label, onPress, children }: ComponentProps<Parameters<typeof CardMedia>[0]["Button"]>) => (
+  <button type="button" className={className} aria-label={label} onClick={onPress}>{children}</button>
+);
 
 /**
  * The only place the app turns card text into markup, and `cleanCardHtml` (DOMPurify) runs first. It does what
- * CardContent does on the web: stored pictures, a play button for each sound, and maths.
+ * CardContent does on the web: stored pictures, sound and video, and maths.
  */
 function Content({ html, className }: { html: string; className?: string }) {
-  const { media, play } = useContext(Face);
+  const { media, toggle } = useContext(Face);
   const { html: text, sounds } = useMemo(() => takeSounds(ankiMathjax(html)), [html]);
   const clean = useMemo(() => cleanCardHtml(text), [text]);
   const { urls, loaded } = useImageUrls(useMemo(() => imageNames(clean), [clean]), media);
@@ -53,13 +57,7 @@ function Content({ html, className }: { html: string; className?: string }) {
   return (
     <div className={className}>
       <div ref={body} />
-      {sounds.length > 0 && (
-        <div className="bk-sounds" onClick={(e) => e.stopPropagation()}>
-          {sounds.map((name, i) => (
-            <button type="button" key={`${i}-${name}`} className="bk-sound" aria-label={`Play ${name}`} onClick={() => play(name)}><IconSound /></button>
-          ))}
-        </div>
-      )}
+      <CardMedia names={sounds} media={media} onToggle={toggle} Button={Press} />
     </div>
   );
 }
@@ -73,6 +71,8 @@ type Props = {
   /** Something lies over the card: its sound stops. */
   quiet: boolean;
   isDark: boolean;
+  /** The deck says: play a side's sound by itself when it shows. */
+  autoPlay: boolean;
   /** The most a picture may be tall: 40% of the window. */
   imageMax: number;
   onShow: () => Promise<void>;
@@ -82,19 +82,32 @@ type Props = {
 };
 
 /** A card face in a web view: card text is Anki HTML, so it needs one. It looks and fits as the web's card face. */
-export default function CardFace({ card, cardKey, answerShown, quiet, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
+export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
   // The app's functions are new on each update of the props. The page keeps one of each.
   const app = useRef({ loadMedia, onSay });
   app.current = { loadMedia, onSay };
+  // Each file crosses from the app once for a card: the unseen copy of a side asks for it too.
+  const loaded = useRef({ card: "", files: new Map<string, Promise<string | null>>() });
+  if (loaded.current.card !== cardKey) loaded.current = { card: cardKey, files: new Map() };
   const media = useCallback(async (names: string[]) => {
-    const files = await Promise.all(names.map(async (name) => [name, await app.current.loadMedia(name)] as const));
+    const load = (name: string) => {
+      const { files } = loaded.current;
+      if (!files.has(name)) files.set(name, app.current.loadMedia(name));
+      return files.get(name)!;
+    };
+    const files = await Promise.all(names.map(async (name) => [name, await load(name)] as const));
     return new Map<string, MediaFile>(files.flatMap(([name, url]) => (url ? [[name, fromDataUrl(url)]] : [])));
   }, []);
-  const play = useCallback((name: string) => void playSound(media, name).catch((e) => app.current.onSay(soundFailedLine(e))), [media]);
-  const value = useMemo(() => ({ media, play }), [media, play]);
+  const say = useCallback((e: unknown) => void app.current.onSay(soundFailedLine(e)), []);
+  const toggle = useCallback((name: string) => void toggleSound(media, name).catch(say), [media, say]);
+  const value = useMemo(() => ({ media, toggle }), [media, toggle]);
   // As on the web: a sound ends with its card.
   useEffect(() => stopSound, [cardKey]);
   useEffect(() => void (quiet && stopSound()), [quiet]);
+  // Each side once, when it shows.
+  useEffect(() => {
+    if (autoPlay && !quiet) void playSounds(media, soundNames(answerShown ? card.back : card.front), say).catch(say);
+  }, [cardKey, answerShown, autoPlay]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = isDark ? "dark" : "light";

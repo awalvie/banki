@@ -2,6 +2,8 @@
 // uicheck calls the default export once per viewport, colour scheme and mode, in a fresh browser.
 // It calls `state(name)` at each screen; the audit checks the page then, the shots tool shoots it.
 // Decks come from app/tests/fixtures/apkg only, so CI has everything it needs.
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const FIXTURES = path.resolve(import.meta.dirname, 'fixtures/apkg');
@@ -9,6 +11,9 @@ const fx = (name) => path.join(FIXTURES, name);
 // Not an Anki deck, and not a list.
 const PICTURE = path.resolve(import.meta.dirname, '../public/icon-192.png');
 const WORDS_CSV = path.resolve(import.meta.dirname, 'fixtures/list/Norsk words.csv');
+// A second of silence: the editor stores it as it is.
+const SOUND_FILE = path.join(os.tmpdir(), 'huske.wav');
+fs.writeFileSync(SOUND_FILE, Buffer.concat([Buffer.from('UklGRmQfAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAfAAA=', 'base64'), Buffer.alloc(8000)]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The owner opens banki on a plain-http host name (a tailnet name, say). There the browser has
@@ -226,7 +231,14 @@ async function walkPictures({ page, base, state }) {
   await state('deck with picture cards');
   await openRow(page, 'Picture');
   await state('card editor with picture');
-  await pressDown(page, 'Escape');
+  await (await page.$('[aria-label="Add a sound to the front"]')).click();
+  await sleep(600);
+  await state('card editor sound box');
+  await (await page.$('[role=dialog] [data-side=front] .bk-rec input[type=file]')).uploadFile(SOUND_FILE);
+  await sleep(800);
+  await state('card editor with sound');
+  await ctrlEnter(page);
+  await toastsGone(page);
   await click(page, 'Study');
   await sleep(600);
   await state('picture card front');

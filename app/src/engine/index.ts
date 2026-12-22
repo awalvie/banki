@@ -22,6 +22,7 @@ export { readApkg } from "./apkg/read-apkg";
 export type { ReadOptions } from "./apkg/read-apkg";
 export type * from "./apkg/types";
 export { mediaName, mediaRefs, safeMediaName, stripSounds } from "./apkg/media";
+export { isAudioName, isVideoName, mediaType, soundMark } from "./media";
 export { BackupTooNew, BrokenBackup, NotABackup, isSqlite, makeBackup } from "./backup";
 export type { Backup } from "./backup";
 export { DeckNotFound } from "./export/export-apkg";

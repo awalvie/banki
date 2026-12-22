@@ -13,8 +13,6 @@
 .bk-sheet-table pre { white-space: pre-wrap; }
 .bk-sheet-table table { max-width: 100%; border-collapse: collapse; }
 .bk-sheet-table :is(ul, ol) { margin: 0; padding-left: var(--space-6); }
-/* Sounds do not print, and a page to print has nothing to press. */
-.bk-sheet-table .bk-sounds { display: none; }
 
 @media print {
   @page { margin: 12mm; }

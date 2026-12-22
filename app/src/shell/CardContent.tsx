@@ -1,20 +1,25 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, type ComponentProps } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { ankiMathjax } from "../engine";
 import { cleanCardHtml, imageNames, takeSounds, withMedia } from "./card-html";
+import { CardMedia } from "./card-media";
 import { useEngine } from "./engine-context";
-import { IconSound } from "./icons";
 import { useImageUrls } from "./image-urls";
 import { drawMaths } from "./load-maths";
 import { useSound } from "./sound";
 
+const MediaPress = ({ className, label, onPress, children }: ComponentProps<Parameters<typeof CardMedia>[0]["Button"]>) => (
+  <RACButton className={className} aria-label={label} onPress={onPress}>{children}</RACButton>
+);
+
 /**
  * The only place card text becomes markup. The text is cleaned first (see `cleanCardHtml`), and maths is drawn from
  * the cleaned text (see `drawMaths`).
- * A local image name shows the stored file, and `[sound:...]` becomes a small play button.
+ * A local image name shows the stored file, and `[sound:...]` becomes a small play button or a video box.
  */
-export function CardContent({ html, className }: { html: string; className?: string }) {
-  const play = useSound();
+/** `silent`: no play buttons and no video, and their files are not read (a page to print). */
+export function CardContent({ html, className, silent }: { html: string; className?: string; silent?: boolean }) {
+  const { toggle } = useSound();
   const { html: text, sounds } = useMemo(() => takeSounds(ankiMathjax(html)), [html]);
   const clean = useMemo(() => cleanCardHtml(text), [text]);
   const { engine } = useEngine();
@@ -29,13 +34,7 @@ export function CardContent({ html, className }: { html: string; className?: str
   return (
     <div className={className}>
       <div ref={body} />
-      {sounds.length > 0 && (
-        <div className="bk-sounds" onClick={(e) => e.stopPropagation()}>
-          {sounds.map((name, i) => (
-            <RACButton key={`${i}-${name}`} className="bk-icon bk-sound" aria-label={`Play ${name}`} onPress={() => void play(name)}><IconSound /></RACButton>
-          ))}
-        </div>
-      )}
+      <CardMedia names={silent ? [] : sounds} media={engine?.media} onToggle={(name) => void toggle(name)} Button={MediaPress} />
     </div>
   );
 }

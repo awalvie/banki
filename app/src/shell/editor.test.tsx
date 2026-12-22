@@ -105,15 +105,16 @@ describe("the card editor", () => {
 
   const remove = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
-  it("shows a picture apart from the text, and keeps it when the text changes", async () => {
+  it("shows a picture and a sound apart from the text, and keeps them when the text changes", async () => {
     const editCard = vi.fn();
     change.mockImplementation(async (run) => run({ editCard }));
     await show(card({ back: 'house [sound:hus.mp3]<br><img src="hus.png">' }));
-    expect(areas()[1].value).toBe("house [sound:hus.mp3]");
+    expect(areas()[1].value).toBe("house");
     expect(document.querySelectorAll(".bk-pic")).toHaveLength(1);
-    await type(areas()[1], "a house [sound:hus.mp3]");
+    expect(document.querySelectorAll(".bk-snd")).toHaveLength(1);
+    await type(areas()[1], "a house");
     await press({ key: "Enter", ctrlKey: true });
-    expect(editCard).toHaveBeenCalledWith(1, { back: 'a house [sound:hus.mp3]<br><img src="hus.png">' });
+    expect(editCard).toHaveBeenCalledWith(1, { back: 'a house<br>[sound:hus.mp3]<br><img src="hus.png">' });
   });
 
   it("removes a picture, and a side left with nothing is empty", async () => {
