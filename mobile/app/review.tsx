@@ -75,7 +75,7 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { engine } = useEngine();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const { card, flipped, key, left, progress, canUndo, intervals } = useSyncExternalStore(session.subscribe, session.state);
   // A web view that the system closed cannot draw again: a new one takes its place.
   const [face, setFace] = useState(0);
@@ -103,7 +103,7 @@ function Card({ session, deck, onExit }: { session: ReviewSession; deck: FlatDec
           </View>
           {/* As on the web at this width: the count under the name, so Undo does not cut the name. */}
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{deck.name}</Text>
+            <Text accessibilityRole="header" numberOfLines={fontScale > 1 ? 2 : 1} style={{ fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{deck.name}</Text>
             <Text style={{ fontFamily: font.uiBold, fontSize: s.textSm, color: c.textMutedStrong }}>{formatCount(left)} left</Text>
           </View>
           <View style={{ flexDirection: "row", gap: s.space2 }}>

@@ -173,6 +173,7 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
   - When the app comes back to the front, the card and the next times are read again. A study day can have started at 4 am.
   - **Done for today** is as on the web: the sun is down, the title and one line, and the buttons under them, full width.
   - The system's buttons at the bottom are light over dark grounds and dark over light grounds.
+  - A toast lies on the scene, clear of the header, as on the web. With large text the deck's name takes two lines, not a cut.
 - A tap on a deck opens its Deck screen: search, **Add card**, **Study**, the **Paused** chip and the card rows of the web at phone width. The list is virtual and reads 100 cards at a time. The play button on a deck row studies at once.
 - The card editor and the deck dialogs are bottom sheets. A sheet stands on the keyboard, and a toast shows over it. Android back closes the keyboard, then the sheet (which asks before it drops typed text), then the screen.
 - The keyboard comes up for a new card, a new deck, a new name and new cards a day. An old card opens without it, so the whole card is in view.

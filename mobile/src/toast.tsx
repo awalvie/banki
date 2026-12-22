@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,11 +14,12 @@ export const ToastHere = () => useContext(Shown);
 
 const SHOW_MS = 4000;
 
-/** One short line at the top, under the top bar, as the web does on a phone. A new one takes the place of the last. */
+/** One short line at the top, under the top bar, as the web does on a phone. Review has no top bar: there it lies on the scene, clear of the header. A new one takes the place of the last. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { c, s } = useTheme();
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<Toast | null>(null);
+  const top = insets.top + (usePathname().startsWith("/review") ? 0 : TOPBAR_H) + s.space2;
   const show = useCallback((text: string, action?: Toast["action"]) => setToast({ text, action, id: Date.now() }), []);
   useEffect(() => {
     if (!toast) return;
@@ -26,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const view = toast && (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: s.space4, right: s.space4, top: insets.top + TOPBAR_H + s.space2 }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: s.space4, right: s.space4, top }}>
           <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: s.controlH + s.space2, backgroundColor: c.text, borderRadius: s.radiusMd, paddingHorizontal: s.space4, paddingVertical: s.space2 }}>
             <Text style={{ flex: 1, fontFamily: font.uiMedium, fontSize: s.textSm, color: c.bg }}>{toast.text}</Text>
             {toast.action && (
