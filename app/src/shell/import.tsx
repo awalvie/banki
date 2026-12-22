@@ -55,7 +55,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
     <>
       <DropZone className={`bk-dz${error ? " is-error" : ""}`} aria-label="Drop your Anki deck" onDrop={onDrop}>
         <BoxArt />
-        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop an .apkg or .colpkg file here"}</p>
+        <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop your Anki file here"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
         <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>

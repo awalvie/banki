@@ -58,12 +58,12 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
 
 ## 4. Import
 - Title: **Import from Anki**
-- Drop zone: "Drop an .apkg file here, or **choose a file**."
+- Drop zone: "Drop your Anki file here, or **choose a file**."
 - Help line: "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress."
 - While working: "Reading Norsk ord.apkg… 820 of 1,240 cards"
 - Result: **Imported Norsk ord.** "1,240 cards · 1,103 with review history · 38 images." Buttons: **Study now** · **Back to decks**
 - Error: **This file isn't an Anki deck.** "Banki reads .apkg files exported from Anki." Button: **Try another file**
-- Drop zone (as built): "Drop an .apkg or .colpkg file here" (on a phone or touch screen: "Add an Anki deck") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
+- Drop zone (as built): "Drop your Anki file here" (on a phone or touch screen: "Add an Anki deck") · **Choose a file** · "How do I export from Anki?" (opens the help line above) · "Find shared decks" (AnkiWeb) _(new)_
 - Working (as built): "Reading Norsk ord.apkg… 820 of 1,240 cards" (media step: "files"), then "Preparing Norsk ord.apkg… 820 of 1,240 cards", then "Saving Norsk ord.apkg…" with a disabled **Saving…** in place of **Cancel** _(new)_. After the write starts, nothing can stop it.
 - Result (as built): **Norsk ord is in.** then "1,240 cards · progress kept". Several decks: **3 decks are in.** and one line each, "Norsk › Verb · 3 cards", then "Progress kept" when there was history. A taken name shows as **Norsk ord (2) is in.** Update: **Norsk ord updated.** with the three counts and "Your progress stays." Everything is centred. The nav keeps **Import** marked.
 - Result with no history: "1,240 cards · all new" and one link, **Keep your progress next time** (to the Anki export help).
