@@ -20,7 +20,8 @@ banki on phones runs the same engine as the web app (see ADR 0001). The first re
 - **Saving on Android:** backup and export use the system's save dialog (`ACTION_CREATE_DOCUMENT`). The share sheet does not say if anything was saved, and banki must never say "Backup saved." when nothing was. No Expo module has this dialog: `expo-file-system` can only pick a folder, so the user could not name the file and a closed dialog would look like any error. `mobile/modules/save-file` is a small Kotlin module of our own, with no new dependency. It writes the file, reads it back, compares, and deletes a file that did not come out whole.
 - **Saving on iOS:** the share sheet, which says when it was closed. The shared copy is deleted 10 minutes later, or at the next start.
 - **A database that cannot be opened:** the backup is checked in full on an empty database first. Only then does banki move the broken file away and restore into a new one.
-- **Version 1:** import, review, backup and restore, export. The card list and editor come later.
+- **Version 1:** import, review, backup and restore, export. The card list and editor came after it (issue #36).
+- **No DOM outside the card face.** The field rules of the editor (`field-text.ts`) are the web's. The phone gives them a reader for HTML entities from the `entities` package (plain JavaScript). The words of a card row are made by patterns, not by a parser (`mobile/src/card-text.ts`).
 - **Builds, no Expo account.** Android builds with nix and Gradle on Linux. iOS builds run on GitHub Actions macOS runners: `expo prebuild`, `xcodebuild`, then fastlane uploads to TestFlight. The signing keys live in GitHub secrets. No iOS build has run yet.
 
 ## Alternatives

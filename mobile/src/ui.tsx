@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { font, useTheme } from "./theme";
 
 /** The stand-alone pill button. `primary` is the one main action; the other style is an ink ring (components/Button.css). */
-export function Pill({ label, onPress, primary = true, disabled = false, style }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Pill({ label, onPress, primary = true, disabled = false, small = false, danger = false, style }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; /** The toolbar size (.btn-sm). */ small?: boolean; danger?: boolean; style?: StyleProp<ViewStyle> }) {
   const { c, s } = useTheme();
-  const look: ViewStyle = { minHeight: s.controlH, borderRadius: s.radiusPill, paddingHorizontal: s.space6, alignItems: "center", justifyContent: "center", backgroundColor: primary ? c.accent : "transparent", borderWidth: primary ? 0 : 2, borderColor: c.text, opacity: disabled ? 0.45 : 1 };
+  const look: ViewStyle = { minHeight: small ? 44 : s.controlH, borderRadius: s.radiusPill, paddingHorizontal: small ? s.space5 : s.space6, alignItems: "center", justifyContent: "center", backgroundColor: danger ? c.dangerFill : primary ? c.accent : "transparent", borderWidth: primary || danger ? 0 : 2, borderColor: c.text, opacity: disabled ? 0.45 : 1 };
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [look, style, pressed && { opacity: 0.85 }]}>
-      <Text style={{ fontFamily: font.display, fontSize: s.textMd, color: primary ? c.onAccent : c.text }}>{label}</Text>
+      <Text style={{ fontFamily: font.display, fontSize: small ? s.textSm : s.textMd, textAlign: "center", color: danger ? c.onDanger : primary ? c.onAccent : c.text }}>{label}</Text>
     </Pressable>
   );
 }

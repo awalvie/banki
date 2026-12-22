@@ -7,6 +7,9 @@ import { TOPBAR_H } from "./shell";
 type Toast = { text: string; action?: { label: string; onPress: () => void }; id: number };
 const Context = createContext<(text: string, action?: Toast["action"]) => void>(() => {});
 export const useToast = () => useContext(Context);
+const Shown = createContext<ReactNode>(null);
+/** The toast, for a sheet to draw again: a sheet is a window of its own, over the one here. */
+export const ToastHere = () => useContext(Shown);
 
 const SHOW_MS = 4000;
 
@@ -22,10 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  return (
-    <Context.Provider value={show}>
-      {children}
-      {toast && (
+  const view = toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: s.space4, right: s.space4, top: insets.top + TOPBAR_H + s.space2 }}>
           <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: s.controlH + s.space2, backgroundColor: c.text, borderRadius: s.radiusMd, paddingHorizontal: s.space4, paddingVertical: s.space2 }}>
             <Text style={{ flex: 1, fontFamily: font.uiMedium, fontSize: s.textSm, color: c.bg }}>{toast.text}</Text>
@@ -42,7 +42,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             )}
           </View>
         </View>
-      )}
+  );
+
+  return (
+    <Context.Provider value={show}>
+      <Shown.Provider value={view}>
+        {children}
+        {view}
+      </Shown.Provider>
     </Context.Provider>
   );
 }

@@ -4,8 +4,9 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import type { DeckNode } from "../../../app/src/engine";
 import { todayLine } from "../../../app/src/shell/format";
 import { BandLine, BandTitle } from "../../src/band-text";
+import { NewDeckSheet } from "../../src/deck-menu";
 import { useEngine } from "../../src/engine-context";
-import { IconChevron, IconPlay } from "../../src/icons";
+import { IconChevron, IconPlay, IconPlus } from "../../src/icons";
 import { RestoreConfirm, RestoreErrorLines, useRestore } from "../../src/restore";
 import { Band } from "../../src/scene";
 import { Sheet } from "../../src/sheet";
@@ -69,6 +70,7 @@ export default function Decks() {
   const { status, decks, refresh } = useEngine();
   const restore = useRestore(() => undefined);
   const [closed, setClosed] = useState(new Set<number>());
+  const [naming, setNaming] = useState(false);
   // Ratings and a new day change the counts. Read them again when the screen comes back.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
   const toggle = (id: number) =>
@@ -82,6 +84,7 @@ export default function Decks() {
   const heading = { fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text } as const;
 
   return (
+    <>
     <ScrollView contentContainerStyle={{ paddingBottom: s.space8 }}>
       <Band cover="sun">
         <BandTitle>Decks</BandTitle>
@@ -103,10 +106,20 @@ export default function Decks() {
             <Text style={heading}>No decks yet.</Text>
             <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.textMuted }}>Bring your Anki decks over, progress and all.</Text>
             <Pill label="Import from Anki" style={{ marginTop: s.space3 }} onPress={() => router.push("/import")} />
+            <Pill primary={false} label="Start a new deck" onPress={() => setNaming(true)} />
           </>
         )}
         {decks.map((d) => <Row key={d.id} deck={d} depth={0} closed={closed} toggle={toggle} />)}
+        {decks.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: s.space2, minHeight: s.controlH, borderRadius: s.radiusMd, borderWidth: 2, borderStyle: "dashed", borderColor: c.textMuted, opacity: pressed ? 0.7 : 1 })}>
+            <IconPlus color={c.text} />
+            <Text style={{ fontFamily: font.display, fontSize: s.textMd, color: c.text }}>New deck</Text>
+          </Pressable>
+        )}
       </View>
     </ScrollView>
+    {/* Outside the ScrollView: it would take the first press in the sheet to close the keyboard. Gone while closed, so the field starts empty. */}
+    {naming && <NewDeckSheet open onClose={() => setNaming(false)} onMade={(id) => router.push({ pathname: "/deck/[id]", params: { id: String(id) } })} />}
+    </>
   );
 }

@@ -1,46 +1,81 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { flatDecks, type DeckNode } from "../../../../app/src/engine";
+import { memo, useCallback, useRef, useState } from "react";
+import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { flatDecks, type Card } from "../../../../app/src/engine";
 import { failedLine } from "../../../../app/src/shell/failed";
-import { apkgFileName, deckLine } from "../../../../app/src/shell/format";
+import { backPreview, cardCount, cardTag, deckLine, formatCount } from "../../../../app/src/shell/format";
 import { BandLine, BandTitle } from "../../../src/band-text";
-import { Busy, painted } from "../../../src/busy";
+import { CardEditor } from "../../../src/card-editor";
+import { useCardList } from "../../../src/card-list";
+import { previewText } from "../../../src/card-text";
+import { DeckMenu } from "../../../src/deck-menu";
 import { useEngine } from "../../../src/engine-context";
-import { saveFile } from "../../../src/files";
-import { IconBack, IconDots } from "../../../src/icons";
+import { IconBack, IconClose, IconDots, IconSearch } from "../../../src/icons";
 import { Band } from "../../../src/scene";
-import { Sheet } from "../../../src/sheet";
+import { TOPBAR_H } from "../../../src/shell";
 import { font, useTheme } from "../../../src/theme";
 import { useToast } from "../../../src/toast";
 import { Link, Pill } from "../../../src/ui";
 
-/** One deck: Study, and the deck menu. The card list comes later. */
+/** One card: the front, the back, and when it comes next unless it is new. */
+const CardRow = memo(function CardRow({ card, onOpen }: { card: Card; onOpen: (id: number) => void }) {
+  const { c, s } = useTheme();
+  const front = previewText(card.front, 80);
+  const back = backPreview(previewText(card.front, 200), previewText(card.back, 200));
+  const tag = cardTag(card, Date.now());
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[front, back, tag].filter(Boolean).join(", ")}
+      onPress={() => onOpen(card.id)}
+      style={({ pressed }) => ({ marginHorizontal: s.space4, marginTop: s.space3, padding: s.space4, gap: s.space1, borderRadius: s.radiusMd, backgroundColor: c.bgSunk, opacity: pressed ? 0.75 : 1 })}
+    >
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: s.space3 }}>
+        <Text style={{ flex: 1, fontFamily: font.display, fontSize: s.textLg, color: c.text }}>{front}</Text>
+        {tag && <Text style={{ fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>{tag}</Text>}
+      </View>
+      <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{back}</Text>
+    </Pressable>
+  );
+});
+
+/** One deck: its cards, with search, Add card, Study and the deck menu (app/src/shell/deck.tsx on a phone). */
 export default function Deck() {
   const { c, s } = useTheme();
   const router = useRouter();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { status, engine, decks, refresh } = useEngine();
-  const deck = flatDecks(decks).find((d) => d.id === Number(id));
+  const deckId = Number(id);
+  const { status, decks, refresh, change } = useEngine();
+  const deck = flatDecks(decks).find((d) => d.id === deckId);
   const [menu, setMenu] = useState(false);
-  const [busy, setBusy] = useState(false);
+  /** The card in the editor, or "new". */
+  const [editing, setEditing] = useState<number | "new" | null>(null);
+  const [query, setQuery] = useState("");
+  const [onlyPaused, setOnlyPaused] = useState(false);
+  const { shown, loadMore } = useCardList(deckId, query, onlyPaused, () => setOnlyPaused(false));
+  const list = useRef<FlatList<Card>>(null);
+  // Where the search box is in the list, so it can go to the top while you type.
+  const searchAt = useRef(0);
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
+  const open = useCallback((cardId: number) => setEditing(cardId), []);
 
-  const exportDeck = async (deck: DeckNode) => {
-    if (!engine || busy) return;
-    setBusy(true);
+  const unpauseAll = async () => {
     try {
-      await painted();
-      if (!(await saveFile(apkgFileName(deck.name), await engine.exportApkg(deck.id)))) return;
-      setMenu(false);
-      toast(`Exported ${deck.name}.`);
+      const ids = await change((e) => e.unpauseAll(deckId));
+      toast(`${cardCount(ids.length)} unpaused`, {
+        label: "Undo",
+        onPress: () =>
+          void change((e) => e.setPaused(ids, true)).catch((e) => {
+            console.error(e);
+            toast(failedLine(e, "banki couldn't pause the cards."));
+          }),
+      });
     } catch (e) {
       console.error(e);
-      setMenu(false);
-      toast(failedLine(e, "banki couldn't export that deck."), { label: "Try again", onPress: () => void exportDeck(deck) });
-    } finally {
-      setBusy(false);
+      toast(failedLine(e, "banki couldn't unpause the cards."));
     }
   };
 
@@ -53,8 +88,10 @@ export default function Deck() {
     ) : null;
   }
 
-  return (
-    <ScrollView contentContainerStyle={{ paddingBottom: s.space8 }}>
+  const heading = { fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text } as const;
+  const empty = deck.cards === 0;
+  const head = (
+    <View>
       <Band cover={deck.cover}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: s.space2 }}>
           <Pressable accessibilityRole="link" onPress={() => router.dismissTo("/")} style={{ flexDirection: "row", alignItems: "center", gap: s.space1, minHeight: 44 }}>
@@ -66,20 +103,82 @@ export default function Deck() {
           </Pressable>
         </View>
         <BandTitle>{deck.emoji}  {deck.name}</BandTitle>
-        <BandLine>{deckLine(deck.cards, deck.due, deck.new)}</BandLine>
+        <BandLine>{deckLine(deck.cards, deck.due, deck.new, deck.cannotShow)}</BandLine>
       </Band>
-      <View style={{ paddingTop: s.space6, paddingHorizontal: s.space4 }}>
-        <Pill label="Study" onPress={() => router.push({ pathname: "/review", params: { deck: String(deck.id) } })} />
-      </View>
-      <Sheet open={menu} title={deck.name} onClose={() => !busy && setMenu(false)}>
-        {busy ? (
-          <Busy line={`Exporting ${deck.name}…`} />
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => void exportDeck(deck)} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent" })}>
-            <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>Export to Anki</Text>
-          </Pressable>
-        )}
-      </Sheet>
-    </ScrollView>
+      {!empty && (
+        <View onLayout={(e) => (searchAt.current = e.nativeEvent.layout.y)} style={{ paddingTop: s.space6, paddingHorizontal: s.space4, gap: s.space3 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: 48, paddingLeft: s.space4, paddingRight: s.space1, borderRadius: s.radiusMd, backgroundColor: c.bgSunk }}>
+            <IconSearch color={c.textMuted} />
+            <TextInput
+              accessibilityLabel="Search cards"
+              placeholder="Search cards"
+              placeholderTextColor={c.textMuted}
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => list.current?.scrollToOffset({ offset: searchAt.current, animated: false })}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              cursorColor={c.accent}
+              style={{ flex: 1, minHeight: 48, padding: 0, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}
+            />
+            {query !== "" && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery("")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <IconClose color={c.textMutedStrong} />
+              </Pressable>
+            )}
+          </View>
+          <View style={{ flexDirection: "row", gap: s.space3 }}>
+            <Pill small primary={false} label="Add card" onPress={() => setEditing("new")} style={{ flex: 1 }} />
+            <Pill small label="Study" onPress={() => router.push({ pathname: "/review", params: { deck: String(deck.id) } })} style={{ flex: 1 }} />
+          </View>
+          {shown !== null && shown.paused > 0 && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: s.space3 }}>
+              <Pressable accessibilityRole="togglebutton" accessibilityState={{ checked: onlyPaused }} onPress={() => setOnlyPaused((on) => !on)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: s.space4, borderRadius: s.radiusPill, backgroundColor: onlyPaused ? c.text : c.bgSunk }}>
+                <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: onlyPaused ? c.bg : c.text }}>Paused · {formatCount(shown.paused)}</Text>
+              </Pressable>
+              {onlyPaused && <Pill small primary={false} label={shown.paused === 1 ? "Unpause 1 card" : `Unpause all ${formatCount(shown.paused)}`} onPress={() => void unpauseAll()} />}
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+
+  return (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top + TOPBAR_H} style={{ flex: 1 }}>
+      <FlatList
+        ref={list}
+        data={empty ? [] : (shown?.cards ?? [])}
+        keyExtractor={(card) => String(card.id)}
+        renderItem={({ item }) => <CardRow card={item} onOpen={open} />}
+        ListHeaderComponent={head}
+        ListEmptyComponent={
+          empty ? (
+            <View style={{ paddingTop: s.space6, paddingHorizontal: s.space4, gap: s.space3, alignItems: "flex-start" }}>
+              <Text style={heading}>No cards yet.</Text>
+              <Pill label="Add card" onPress={() => setEditing("new")} />
+            </View>
+          ) : shown ? (
+            <Text style={[heading, { padding: s.space4, paddingTop: s.space8 }]}>No cards match ‘{shown.needle}’.</Text>
+          ) : undefined
+        }
+        ListFooterComponent={
+          shown && shown.needle !== "" && shown.total > 0 ? (
+            <Text style={{ padding: s.space4, fontFamily: font.ui, fontSize: s.textXs, color: c.textMutedStrong }}>{formatCount(shown.total)} of {cardCount(deck.cards)}</Text>
+          ) : undefined
+        }
+        contentContainerStyle={{ paddingBottom: s.space8 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onEndReached={loadMore}
+        onEndReachedThreshold={2}
+        initialNumToRender={8}
+        windowSize={7}
+      />
+      {menu && <DeckMenu deck={deck} onClose={() => setMenu(false)} onDeleted={() => router.dismissTo("/")} />}
+      {editing === "new" && <CardEditor deckId={deckId} onClose={() => setEditing(null)} />}
+      {typeof editing === "number" && <CardEditor key={editing} cardId={editing} onClose={() => setEditing(null)} />}
+    </KeyboardAvoidingView>
   );
 }

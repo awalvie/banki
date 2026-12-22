@@ -58,6 +58,12 @@ describe.skipIf(!dir)("files between the phone and the web", () => {
     const deck = await engine.createDeck("Big deck");
     for (let i = 0; i < 20_000; i++) await engine.addCard(deck.id, { front: `front ${i}`, back: `back ${i}` });
     writeFileSync(`${dir}/big.apkg`, await engine.exportApkg(deck.id));
+    // A deck to search with "å" and "Å".
+    const other = await setup();
+    const verbs = await other.engine.createDeck("Verb");
+    for (const front of ["å glede seg til", "Å glede seg til"]) await other.engine.addCard(verbs.id, { front, back: "to look forward to" });
+    await other.engine.addCard(verbs.id, { front: "huske", back: "to remember" });
+    writeFileSync(`${dir}/search.apkg`, await other.engine.exportApkg(verbs.id));
   }, 300_000);
 
   it.skipIf(step !== "fixtures")("makes a card with a big picture and a long sound", async () => {

@@ -277,7 +277,17 @@ The phone app uses the words above. It differs only here.
 - While a backup, a restore or an export runs, a spinner shows with: "Backing up…" _(new)_, "Restoring…" or "Exporting Norsk ord…" _(new)_
 - A closed save dialog (Android) or share sheet (iOS) says nothing and changes nothing. "Backup saved." shows only after the file is written.
 - Review and Done for today use the words of the web (section 9). The phone has no keys, so no key hints and no replay key. A failed rating, Skip or Undo has **Try again** on its toast.
-- Not in the phone app yet: **Review tomorrow's cards** on Done (study ahead), the backup dot after 200 ratings, the card editor in Review, **Start a new deck**, **New deck**, the theme button, the card list, **Paste a list or open a CSV**, and the other deck menu items. The deck menu holds **Export to Anki** only.
+- The deck screen, the card editor and the deck dialogs use the words of sections 7, 8 and 12. The deck menu holds **Rename** · **Change cover** · **New cards a day** · **Export to Anki** · **Delete deck**.
+- A card side that is read-only shows its text only, without pictures or formatting.
+- Not in the phone app yet:
+  - **Review tomorrow's cards** on Done (study ahead) and the backup dot after 200 ratings
+  - the theme button and **Paste a list or open a CSV**
+  - selecting many cards
+  - moving cards and decks, and the **Deck** field of the card editor
+  - **New sub-deck**
+  - adding a picture to a card and taking one off
+  - search in every deck: the phone searches one deck, on its own screen
+- A field of the card editor shows its pictures small under it. They stay on the card when you save. A picture that is not stored, or an SVG, is a small box with its file name.
 
 ## 18. Two-way cards and pictures (new)
 

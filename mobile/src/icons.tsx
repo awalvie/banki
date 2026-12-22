@@ -16,3 +16,7 @@ export const IconPlay = ({ color }: Props) => <Icon><Path d="M8 5.5v13l11-6.5z" 
 export const IconChevron = ({ color }: Props) => <Icon><Path d="M9 6l6 6-6 6" {...stroke(color)} /></Icon>;
 export const IconBack = ({ color }: Props) => <Icon size={18}><Path d="M15 6l-6 6 6 6" {...stroke(color)} strokeWidth={2.4} /></Icon>;
 export const IconDots = ({ color }: Props) => <Icon><Circle cx="5" cy="12" r="1.6" fill={color} /><Circle cx="12" cy="12" r="1.6" fill={color} /><Circle cx="19" cy="12" r="1.6" fill={color} /></Icon>;
+export const IconSearch = ({ color }: Props) => <Icon size={18}><Circle cx="11" cy="11" r="6.5" {...stroke(color)} /><Path d="M16 16l4.5 4.5" {...stroke(color)} /></Icon>;
+export const IconClose = ({ color }: Props) => <Icon size={18}><Path d="M5 5l14 14M19 5L5 19" {...stroke(color)} strokeWidth={2.4} /></Icon>;
+export const IconPlus = ({ color }: Props) => <Icon size={18}><Path d="M12 5v14M5 12h14" {...stroke(color)} strokeWidth={2.4} /></Icon>;
+export const IconCheck = ({ color }: Props) => <Icon size={14}><Path d="M5 12.5l4.5 4.5L19 7.5" {...stroke(color)} strokeWidth={3.4} /></Icon>;

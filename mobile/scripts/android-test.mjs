@@ -103,8 +103,7 @@ function openDownloads() {
 /** In the system's file picker: find the file in Downloads and take it. */
 function pick(name) {
   openDownloads();
-  // The list may be longer than the screen.
-  // A row behind the system's bottom bar is on the screen, but a tap on it hits the bar.
+  // The list may be longer than the screen. A name under the bar at the bottom cannot be tapped: that is Back.
   for (let i = 0; i < 6 && !(find(name)?.y < 2200); i++) {
     adb("shell", "input", "swipe", "540", "1800", "540", "700", "300");
     sleep(800);
@@ -313,6 +312,290 @@ function reviewSteps() {
   console.log("a rating is saved after a day in the background");
 }
 
+const key = (...codes) => adb("shell", "input", ...(codes.length > 1 ? ["keycombination", ...codes] : ["keyevent", codes[0]]));
+const type = (text) => adb("shell", "input", "text", `'${text.replaceAll(" ", "%s")}'`);
+const keyboardUp = () => adb("shell", "dumpsys input_method | grep -c 'mInputShown=true' || true").trim() !== "0";
+/** A text box, by its label. The label over it has the same words as text, so only the description counts. */
+const box = (label) => {
+  waitFor(label);
+  const node = nodes().find((n) => n.desc === label);
+  if (!node) throw new Error(`No text box "${label}".`);
+  return node;
+};
+/** Puts `text` after what the box holds. */
+const fill = (label, text) => {
+  tapAt(box(label));
+  sleep(500);
+  key("KEYCODE_MOVE_END");
+  type(text);
+  sleep(500);
+};
+const clear = (label) => {
+  tapAt(box(label));
+  sleep(500);
+  key("KEYCODE_CTRL_LEFT", "KEYCODE_A");
+  key("KEYCODE_DEL");
+};
+const gone = (want) => {
+  sleep(1000);
+  if (find(want)) throw new Error(`Still on screen: ${want}`);
+};
+/** A row of the card list, by its front. */
+const row = (front) => new RegExp(`^${front}, `);
+const seconds = (from) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
+
+/** The list of a deck with 20,000 cards: open it, scroll it, search it. The times include reading the screen. */
+function bigList() {
+  tap("Decks");
+  let from = Date.now();
+  tap("Big deck");
+  waitFor(row("front 0"));
+  console.log("20,000 cards: the list shows after", seconds(from), "(with a screen read)");
+  shot("list-big");
+  for (let i = 0; i < 12; i++) adb("shell", "input", "swipe", "540", "1900", "540", "300", "80");
+  sleep(1500);
+  shot("list-big-scrolled");
+  if (find(row("front 0"))) throw new Error("The list did not scroll.");
+  for (let i = 0; i < 40 && !find("Search cards"); i++) adb("shell", "input", "swipe", "540", "500", "540", "2100", "50");
+  tap("Search cards");
+  from = Date.now();
+  type("front 19999");
+  waitFor("1 of 20,000 cards", 120_000);
+  console.log("20,000 cards: the first search shows after", seconds(from), "(with typing and screen reads)");
+  shot("list-big-search");
+  tap("Clear search");
+  tap("Search cards");
+  from = Date.now();
+  type("back 123");
+  waitFor("front 1230, back 1230", 120_000);
+  console.log("20,000 cards: the next search shows after", seconds(from), "(with typing and screen reads)");
+  tap("Clear search");
+  back();
+  if (!find("Decks")) back();
+  tap("Decks");
+}
+
+/** New decks, the card list, the card editor and the deck menu, on an empty phone. */
+function cardsAndDecks() {
+  stop();
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+
+  tap("Start a new deck");
+  waitFor("Create");
+  sleep(800);
+  if (!keyboardUp()) throw new Error("The name field of a new deck must have the keyboard.");
+  shot("new-deck");
+  type("Norsk ord");
+  tap("Create");
+  waitFor("No cards yet.");
+  shot("deck-no-cards");
+
+  tap("Add card");
+  waitFor("Save and add another");
+  sleep(800);
+  if (!keyboardUp()) throw new Error("A new card must have the keyboard.");
+  shot("editor-add-keyboard");
+  tap("Save");
+  waitFor("Write something on the front.");
+  shot("editor-empty-fields");
+  fill("Front", "huske");
+  fill("Back", "to remember");
+  if (!keyboardUp()) throw new Error("The keyboard must be up for this check.");
+  shot("editor-typed-keyboard");
+  // The keyboard is up: a press on a covered button would not arrive.
+  tap("Save and add another");
+  waitFor("Card saved");
+  screencap(join(shots, "card-saved-toast.png"));
+  if (find(/^Write something/)) throw new Error("The next card must not start with an error.");
+  fill("Front", "kanskje");
+  fill("Back", "maybe");
+  tap("Save");
+  waitFor(row("huske"));
+  waitFor(row("kanskje"));
+
+  tap(row("kanskje"));
+  waitFor("Delete card");
+  shot("editor-edit");
+  fill("Back", " or so");
+  tap("Cancel");
+  waitFor("Discard this card?");
+  shot("editor-discard");
+  tap("Keep editing");
+  waitFor("Delete card");
+  // Android back asks too, after it closes the keyboard.
+  if (keyboardUp()) back();
+  back();
+  waitFor("Discard this card?");
+  tap("Discard");
+  waitFor(row("kanskje"));
+  if (!find("kanskje, maybe")) throw new Error("A discarded change must not be saved.");
+  tap(row("kanskje"));
+  clear("Back");
+  type("perhaps");
+  tap("Save");
+  waitFor("kanskje, perhaps");
+  // Back closes the sheet first, then leaves the screen.
+  tap(row("kanskje"));
+  waitFor("Delete card");
+  back();
+  waitFor("Add card");
+  gone("Delete card");
+
+  tap(row("huske"));
+  tap("Pause card");
+  waitFor("Paused · 1");
+  waitFor("huske, to remember, paused");
+  shot("list-paused");
+  tap("Paused · 1");
+  waitFor("Unpause 1 card");
+  gone(row("kanskje"));
+  shot("list-paused-filter");
+  tap("Unpause 1 card");
+  waitFor("1 card unpaused");
+  waitFor(row("kanskje"));
+  gone(/^Paused · /);
+
+  tap(row("huske"));
+  tap("Delete card");
+  waitFor("Card deleted");
+  screencap(join(shots, "card-deleted-toast.png"));
+  tap("Undo");
+  waitFor(row("huske"));
+
+  tap("Deck menu");
+  waitFor("Delete deck");
+  shot("deck-menu-all");
+  tap("Rename");
+  waitFor("Rename deck");
+  sleep(800);
+  shot("deck-rename-keyboard");
+  clear("Name");
+  type("Verb");
+  tap("Save");
+  waitFor(/Verb$/);
+  tap("Deck menu");
+  tap("Change cover");
+  waitFor("Norway");
+  shot("deck-cover");
+  tap("Peach");
+  tap("Norway");
+  tap("Save");
+  waitFor("🇳🇴  Verb");
+  tap("Deck menu");
+  tap("New cards a day");
+  sleep(800);
+  shot("deck-per-day-keyboard");
+  clear("New cards a day");
+  type("1");
+  tap("Save");
+  waitFor("2 cards · 1 new");
+  tap("Deck menu");
+  tap("Delete deck");
+  waitFor("Its 2 cards go too.");
+  shot("deck-delete");
+  tap("Delete");
+  waitFor("Deleted Verb.");
+  screencap(join(shots, "deck-deleted-toast.png"));
+  tap("Undo");
+  waitFor("Study Verb");
+  shot("decks-one");
+
+  tap("New deck");
+  waitFor("Create");
+  shot("new-deck-from-list");
+  if (keyboardUp()) back();
+  back();
+  gone("Create");
+
+  importFile("search.apkg");
+  waitFor(/(is|are) in\.$/);
+  tap("Back to decks");
+  tap("Verb (2)");
+  waitFor("Search cards");
+  // `input text` cannot type "å": take it from a card and paste it.
+  for (const letter of ["å", "Å"]) {
+    tap(row(`${letter} glede seg til`));
+    tapAt(box("Front"));
+    sleep(500);
+    key("KEYCODE_MOVE_HOME");
+    key("KEYCODE_SHIFT_LEFT", "KEYCODE_DPAD_RIGHT");
+    key("KEYCODE_COPY");
+    tap("Cancel");
+    tap("Search cards");
+    key("KEYCODE_PASTE");
+    // Both cards, the one with "å" and the one with "Å". The keyboard would hide a third row, so it goes first.
+    sleep(1000);
+    if (keyboardUp()) back();
+    gone(row("huske"));
+    waitFor(row("å glede seg til"));
+    waitFor(row("Å glede seg til"));
+    shot(letter === "å" ? "search-aring" : "search-aring-capital");
+    tap("Clear search");
+    if (keyboardUp()) back();
+    waitFor(row("huske"));
+  }
+  tap("Search cards");
+  type("zzz");
+  waitFor("No cards match ‘zzz’.");
+  shot("search-none");
+  tap("Clear search");
+  if (keyboardUp()) back();
+
+  // Two cards from one: back to front too.
+  tap("Add card");
+  tap("Also ask back to front");
+  fill("Front", "kanskje");
+  fill("Back", "maybe");
+  shot("editor-back-to-front");
+  tap("Save");
+  waitFor("5 cards · 5 new");
+  if (keyboardUp()) back();
+
+  // The text beside a picture changes, and the picture stays.
+  tap("Decks");
+  importFile("media.apkg");
+  waitFor(/(is|are) in\.$/);
+  tap("Back to decks");
+  tap("Norsk ord");
+  for (const text of ["hus", "hus a house"]) {
+    tap(row(text));
+    waitFor("Picture");
+    shot(text === "hus" ? "editor-picture" : "editor-picture-saved");
+    if (text === "hus") {
+      fill("Front", " a house");
+      tap("Save");
+    } else tap("Cancel");
+    waitFor(row("hus a house"));
+  }
+  tap("Decks");
+
+  // A large system font.
+  adb("shell", "settings", "put", "system", "font_scale", "1.5");
+  stop();
+  start();
+  waitFor("Study Verb", 60_000);
+  shot("large-decks");
+  tap("Verb (2)");
+  waitFor(row("å glede seg til"));
+  shot("large-list");
+  tap(row("å glede seg til"));
+  waitFor("Save");
+  shot("large-editor");
+  tapAt(box("Front"));
+  sleep(1500);
+  shot("large-editor-keyboard");
+  if (keyboardUp()) back();
+  back();
+  tap("Deck menu");
+  tap("Change cover");
+  shot("large-cover");
+  back();
+  adb("shell", "settings", "put", "system", "font_scale", "1.0");
+  console.log("cards and decks work");
+}
+
 let emulator;
 let stopped = false;
 function cleanUp() {
@@ -370,8 +653,11 @@ try {
   adb("wait-for-device");
   for (const scale of ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]) adb("shell", "settings", "put", "global", scale, "0");
   night(false);
+  // The emulator says it has a hard keyboard, so it would draw no keyboard over the app. A phone draws one.
+  adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
   adb("install", "-r", apk);
   for (const name of ["basic-new.apkg", "subdecks.apkg", "media.apkg", "not-a-deck.txt"]) push(join(fixtures, name), name);
+  push(join(work, "search.apkg"), "search.apkg");
   push(join(work, "big.apkg"), "big.apkg");
 
   start();
@@ -445,6 +731,7 @@ try {
   restoreFile(bigBackup.split("/").pop());
   timed("restore", "Restore", () => waitFor("Backup restored.", 600_000));
   for (const n of big()) adb("shell", `rm '/sdcard/Download/${n}'`);
+  bigList();
 
   // Start again, so the shots that follow hold the decks of the fixtures.
   stop();
@@ -607,6 +894,7 @@ try {
   sleep(2000);
   shot("maths-back");
   reviewSteps();
+  cardsAndDecks();
   console.log("done: shots in", shots);
 } finally {
   cleanUp();
