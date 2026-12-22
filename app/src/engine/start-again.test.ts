@@ -51,6 +51,18 @@ describe("start a card again", () => {
     expect(await log(huske)).toEqual(rows);
   });
 
+  it("saves no rating for the old schedule when the card starts again while it is on screen", async () => {
+    const { engine, clock, deck, huske, study, card, log } = await setup();
+    await study("easy");
+    clock.set(at(27, 10));
+    const run = await engine.startRun(deck.id);
+    expect(run.current()!.id).toBe(huske);
+    await engine.startAgain([huske]);
+    await run.rate("good");
+    expect(await card(huske)).toMatchObject({ state: "new", due: null });
+    expect((await log(huske)).at(-1)).toEqual({ rating: 0, kind: "reset" });
+  });
+
   it("leaves a card that is new as it is", async () => {
     const { engine, huske, kanskje, card, log } = await setup();
     const before = await card(huske);
