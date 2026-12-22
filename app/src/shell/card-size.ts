@@ -9,18 +9,37 @@ export type CardSize = "word" | "line" | "text";
 const WORD_MAX = 20;
 const LINE_MAX = 60;
 
-/** The text a person reads in card text, on one line. Tags, pictures and sounds do not count. */
-function plainText(html: string): string {
-  const text = stripSounds(ankiMathjax(html))
+/** The text of card text with no markup, entities still as written. */
+function untagged(html: string): string {
+  return stripSounds(ankiMathjax(html))
     .replace(/<!--[\s\S]*?-->/g, "")
     // Not shown, or small text above other text.
     .replace(/<(style|script|rt|rp)\b[\s\S]*?<\/\1>/gi, "")
     // A line break or a new block parts two words. Other tags do not: "<b>a</b>b" is one word.
     .replace(/<\/?(br|hr|p|div|ul|ol|li|table|tr|td|th|pre|blockquote|h[1-6])\b[^>]*>/gi, " ")
     .replace(/<[a-z/!][^>]*>/gi, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, "x");
-  return shortMaths(text).replace(/\s+/g, " ").trim();
+    .replace(/&nbsp;/gi, " ");
+}
+
+const ENTITY = /&(#\d+|#x[\da-f]+|[a-z]+);/gi;
+
+/** The text a person reads in card text, on one line. Tags, pictures and sounds do not count. */
+const plainText = (html: string): string => shortMaths(untagged(html).replace(ENTITY, "x")).replace(/\s+/g, " ").trim();
+
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/**
+ * The plain text of card text, cut to `max` characters, for the Undo toast of the phone app, which has no DOM
+ * (the web uses `previewText` in card-html.ts). An entity that is not common stays as written.
+ */
+export function previewLine(html: string, max = 40): string {
+  const decoded = untagged(html).replace(ENTITY, (all, code: string) => {
+    if (code[0] !== "#") return NAMED[code.toLowerCase()] ?? all;
+    const point = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return point <= 0x10ffff ? String.fromCodePoint(point) : all;
+  });
+  const text = plainMaths(decoded).replace(/\s+/g, " ").trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 /**

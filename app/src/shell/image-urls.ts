@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Engine } from "../engine";
-import { objectUrl } from "./sound";
+import { objectUrl } from "./sound-player";
 
 /**
  * Object URLs for stored images, by name. Names that are not stored have none.

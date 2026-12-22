@@ -5,7 +5,7 @@ import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { canShow, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
-import { cardSize } from "./card-size";
+import { CardSides } from "./card-sides";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
@@ -14,6 +14,7 @@ import { IconClose, IconPencil, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { leave, replace } from "./route";
 import { stopSound, useSound } from "./sound";
+import { CARD_GONE, FAILED } from "./review-text";
 import { useStudy } from "./study";
 import { useCardFit } from "./use-card-fit";
 import { useWrite } from "./use-write";
@@ -30,15 +31,6 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["r", ["R", "Replay sound"]],
   ["Escape", ["Esc", "Leave"]],
 ]);
-
-/** A wavy rule that draws itself between the question and the answer. */
-function Rule() {
-  return (
-    <svg className="bk-rule" viewBox="0 0 64 10" aria-hidden="true">
-      <path d="M3 6c8-5 12 3 20 0s12-4 19-1 12 2 19-1" stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" pathLength={80} />
-    </svg>
-  );
-}
 
 export function Review({ id }: { id: number }) {
   const { run, flat, status } = useEngine();
@@ -86,19 +78,19 @@ export function Review({ id }: { id: number }) {
     if (!run || !playable) return;
     // Before the answer is shown the number keys only show it: no blind rating.
     if (!answerShown) return show();
-    if ((await write(() => run.rate(rating).then(() => true), "banki couldn't save that rating.")) === true) next();
+    if ((await write(() => run.rate(rating).then(() => true), FAILED.rate)) === true) next();
   };
 
   const skip = async () => {
     if (!run) return;
-    if ((await write(() => run.skip().then(() => true), "banki couldn't skip that card.")) === true) next();
+    if ((await write(() => run.skip().then(() => true), FAILED.skip)) === true) next();
   };
 
   const undo = async () => {
     if (!run?.canUndo()) return;
-    const undone = await write(() => run.undo(), "banki couldn't take that back.");
+    const undone = await write(() => run.undo(), FAILED.undo);
     if (!undone) return;
-    if (!undone.card) return toast("That card is gone, so nothing was brought back.");
+    if (!undone.card) return toast(CARD_GONE);
     // A card paused since its rating does not come back: the card on screen keeps its question side.
     setAnswerShown(run.current()?.id === undone.card.id);
     toast(undoneText(undone.rating, previewText(undone.card.front)));
@@ -118,7 +110,7 @@ export function Review({ id }: { id: number }) {
   const closeEditor = async () => {
     setEditing(false);
     if (!run || !card) return;
-    await write(() => run.refresh(), "banki couldn't read the card.");
+    await write(() => run.refresh(), FAILED.read);
     if (run.current()?.id !== card.id) next();
   };
 
@@ -145,7 +137,6 @@ export function Review({ id }: { id: number }) {
   const face = useCardFit(card ? `${run?.summary().answers}-${card.id}` : "", answerShown && card?.kind !== "cloze");
 
   if (!deck || !run || !card) return null;
-  const size = `bk-size-${cardSize(card.front)}`;
   const left = run.cardsLeft();
   const { answers } = run.summary();
   const intervals = run.intervals();
@@ -168,27 +159,7 @@ export function Review({ id }: { id: number }) {
       </header>
 
       <div className="bk-face" ref={face} key={`${answers}-${card.id}`} onClick={show} data-uicheck-user>
-        {card.kind === "cloze" ? (
-          // One sentence: the blank turns into the answer.
-          <>
-            <div className="bk-stack">
-              <CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.back : card.front} />
-              {/* The other side, unseen: it holds its height. */}
-              <div className="bk-reserve" aria-hidden="true"><CardContent className={`bk-word bk-cloze ${size}`} html={answerShown ? card.front : card.back} /></div>
-            </div>
-            {answerShown ? <Rule /> : <div className="bk-reserve" aria-hidden="true"><Rule /></div>}
-          </>
-        ) : (
-          <CardContent className={`bk-word ${size}${playable ? "" : " bk-nope"}`} html={card.front} />
-        )}
-        {!playable && <p className="bk-note">banki can't show this card type yet.</p>}
-        {playable && card.kind !== "cloze" && (
-          // Before the flip this holds the answer's room, so the front does not move when the answer comes.
-          <div className={answerShown ? "bk-shown" : "bk-reserve"} aria-hidden={!answerShown}>
-            <Rule />
-            <CardContent className="bk-answer" html={card.back} />
-          </div>
-        )}
+        <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} />
       </div>
 
       {!playable ? (

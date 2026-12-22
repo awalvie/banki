@@ -30,7 +30,6 @@
 
 .bk-sub { margin: var(--space-2) 0 0; color: var(--text-muted); font-weight: 400; }
 
-.bk-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
 /* A message about the whole page: full width, so it never floats on its own. */
 .bk-notice {
@@ -43,9 +42,6 @@
 .bk-notice svg { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
 .bk-notice .btn { flex: none; }
 
-/* Cloze text, from engine/cloze.ts: a blank before the answer, the answer in the accent after it. */
-.cloze { color: var(--accent); }
-.cloze-blank { display: inline-block; min-width: 2.6em; padding: 0 0.3em; border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); text-align: center; letter-spacing: 0.08em; }
 .bk-readonly { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--bg); border-radius: var(--radius-lg); }
 .bk-ro-front { font: 700 var(--text-lg) / 1.3 var(--font-display); }
 .bk-ro-back { color: var(--text-muted); }
@@ -512,11 +508,3 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
   .bk-row-counts > * + *::before { margin-right: var(--space-2); }
 }
 
-/* Maths on cards. The formula's own style is in maths.css, which loads with the maths code. */
-.bk-maths-wait { visibility: hidden; }
-.bk-maths-joined { white-space: nowrap; }
-.bk-maths-block, .bk-maths-wide { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-block: var(--space-2); }
-/* What cannot be drawn: the source, small and quiet. */
-.bk-maths-source { color: var(--text-muted); font: 400 var(--text-md) / var(--leading) var(--font-ui); letter-spacing: 0; overflow-wrap: anywhere; }
-/* A blank in a formula: the box of the blank, without the layout of the one in a sentence. */
-math .cloze-blank { display: revert; min-width: 0; padding-block: 0.2em; letter-spacing: 0; }
