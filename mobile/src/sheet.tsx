@@ -1,3 +1,4 @@
+import { NavigationBar } from "expo-navigation-bar";
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +10,8 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      {/* The sheet's own ground is at the bottom now. */}
+      {open && <NavigationBar style={isDark ? "light" : "dark"} />}
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />
         <View accessibilityViewIsModal style={{ maxHeight: "92%", backgroundColor: c.surface, borderTopLeftRadius: s.radiusXl, borderTopRightRadius: s.radiusXl, borderTopWidth: isDark ? 1 : 0, borderColor: c.line }}>

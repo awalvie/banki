@@ -17,7 +17,8 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      ["expo-navigation-bar", { "enforceContrast": false }]
     ],
     "android": {
       "package": "org.workshop.banki"

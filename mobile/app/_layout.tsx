@@ -1,4 +1,5 @@
 import { useFonts } from "expo-font";
+import { NavigationBar } from "expo-navigation-bar";
 import { Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { EngineProvider } from "../src/engine-context";
@@ -17,6 +18,8 @@ export default function RootLayout() {
       <ToastProvider>
         <ImportProvider>
           <StatusBar style={onSky && !isDark ? "dark" : "light"} />
+          {/* The system's buttons at the bottom: dark over the paper of Review, light over the dark tab bar. */}
+          <NavigationBar style={onSky && !isDark ? "dark" : "light"} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
         </ImportProvider>
       </ToastProvider>
