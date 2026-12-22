@@ -83,16 +83,47 @@ async function importFile(page, file, { onAsk = 'Keep both', ask, state } = {}) 
 
 async function pressDown(page, key) { await page.keyboard.press(key); await sleep(500); }
 
+const toHash = async (page, hash) => {
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  await sleep(500);
+};
+
+// About is a button of the Settings page. Ends on Decks.
+async function aboutState(page, state, name) {
+  await toHash(page, '#/settings');
+  await click(page, 'About banki');
+  await state(name);
+  await pressDown(page, 'Escape');
+  await toHash(page, '#/decks');
+}
+
+// The Settings page, its list of hours and About. Leaves every choice as it was, and ends on Decks.
+async function walkSettings({ page, state }) {
+  await toHash(page, '#/settings');
+  await page.waitForSelector('.bk-set-hour');
+  await state('settings');
+  await (await page.$('.bk-set-hour .bk-select')).click();
+  await page.waitForSelector('[role=listbox]');
+  await sleep(300);
+  await state('settings day starts at');
+  await pressDown(page, 'Escape');
+  // On a phone a control can lie under the tab bar.
+  const press = async (text, sel) => {
+    await page.$$eval(sel, (all, t) => all.find((e) => e.textContent.trim() === t).scrollIntoView({ block: 'center' }), text);
+    await click(page, text, sel);
+  };
+  await press('85%', '.bk-chip');
+  await press('Play sound automatically', '.switch');
+  await state('settings changed');
+  await press('90%', '.bk-chip');
+  await press('Play sound automatically', '.switch');
+  await aboutState(page, state, 'about');
+}
+
 // The browser offers an install, a new version is ready, and the iPhone hint. A test browser
 // does none of these by itself, so fake what the app listens to.
 async function installStates(page, base, state) {
-  const about = async (name) => {
-    const button = (await page.$('[aria-label="About banki"]')) || (await byText(page, 'About banki'));
-    await button.click();
-    await sleep(500);
-    await state(name);
-    await pressDown(page, 'Escape');
-  };
+  const about = (name) => aboutState(page, state, name);
   const offer = () => page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {} })));
 
   await offer();
@@ -1211,8 +1242,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('backup');
   await pressDown(page, 'Escape');
 
-  const about = (await page.$('[aria-label="About banki"]')) || (await byText(page, 'About banki'));
-  if (about) { await about.click(); await sleep(500); await state('about'); await pressDown(page, 'Escape'); }
+  await walkSettings({ page, state });
 
   await page.keyboard.press('?');
   await sleep(500);
@@ -1265,6 +1295,8 @@ export default async function walk({ page, base, mode, vp, state }) {
   await load();
   await page.waitForFunction(() => document.body.innerText.includes('open in another tab'), { timeout: 15000 });
   await state('open in another tab');
+  await toHash(page, '#/settings');
+  await state('settings in another tab');
   await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
 
   await walkBigCollection({ page, base, vp, state });

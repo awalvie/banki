@@ -22,9 +22,12 @@ export function applyTheme(pref: ThemePref) {
   else delete document.documentElement.dataset.theme;
 }
 
-export type Theme = { pref: ThemePref; step: () => void };
+export type Theme = { pref: ThemePref; set: (pref: ThemePref) => void; step: () => void };
 
-/** The theme choice, and a way to step to the next one: system, light, dark. Call it once, in the Shell. */
+/**
+ * The theme choice, and ways to set it: any one, or the next of system, light, dark. Call it once, in the Shell.
+ * It stays in localStorage and not in the store: it belongs to one device, and the first paint needs it (ADR 0015).
+ */
 export function useTheme(): Theme {
   const [pref, setPref] = useState(readThemePref);
 
@@ -37,10 +40,9 @@ export function useTheme(): Theme {
     return () => query.removeEventListener("change", onChange);
   }, [pref]);
 
-  const step = () => {
-    const next = NEXT[pref];
+  const set = (next: ThemePref) => {
     localStorage.setItem(STORAGE_KEY, next);
     setPref(next);
   };
-  return { pref, step };
+  return { pref, set, step: () => set(NEXT[pref]) };
 }

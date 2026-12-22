@@ -15,6 +15,8 @@ The **Settings** button takes the place of the theme and About buttons: the foot
 
 Not on the page: accounts, colours, fonts, FSRS weights.
 
+In a tab that has no decks (another tab has them, or they did not open), the page shows the theme and the buttons, and not **Study**.
+
 A later "who is studying" row can go at the top of the page, over the Theme panel. It is not built.
 
 ## Where the choices are

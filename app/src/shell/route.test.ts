@@ -15,6 +15,7 @@ describe("parseRoute", () => {
     expect(parseRoute("#/deck/3")).toEqual({ name: "deck", id: 3 });
     expect(parseRoute("#/review/12")).toEqual({ name: "review", id: 12 });
     expect(parseRoute("#/done")).toEqual({ name: "done" });
+    expect(parseRoute("#/settings")).toEqual({ name: "settings" });
   });
 
   it("reads Progress, for all decks or one", () => {

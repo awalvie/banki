@@ -8,10 +8,8 @@ export const IconDecks = () => <Icon><rect x="4" y="7" width="16" height="12" rx
 export const IconImport = () => <Icon><path d="M12 4v10M8 10l4 4 4-4M5 19h14" /></Icon>;
 export const IconProgress = () => <Icon><path d="M5 20v-7M12 20V5M19 20v-11" /></Icon>;
 export const IconBackup = () => <Icon><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 0 9.5z" /></Icon>;
-export const IconSun = () => <Icon><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></Icon>;
-export const IconMoon = () => <Icon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Icon>;
-export const IconSystem = () => <Icon><rect x="3" y="4" width="18" height="12" rx="3" /><path d="M9 20h6M12 16v4" /></Icon>;
 export const IconInfo = () => <Icon><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Icon>;
+export const IconSettings = () => <Icon><path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="3" /><circle cx="8" cy="16" r="3" /></Icon>;
 export const IconSearch = () => <Icon><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Icon>;
 export const IconKeys = () => <Icon><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></Icon>;
 export const IconStar = ({ filled }: { filled?: boolean }) => (

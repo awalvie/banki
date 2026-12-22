@@ -415,10 +415,10 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 .bk-nav .bk-mark-text { font-size: min(var(--text-xl), 6vw); }
 
 
-.bk-nav-search, .bk-nav-theme, .bk-nav-about { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
+.bk-nav-search, .bk-nav-settings { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }
 
 /* The button has its own aria-label, so the visible label can go. */
-.bk-nav-search .bk-nav-label, .bk-nav-theme .bk-nav-label, .bk-nav-about .bk-nav-label { display: none; }
+.bk-nav-search .bk-nav-label, .bk-nav-settings .bk-nav-label { display: none; }
 
 /* It stands with the two buttons of the foot, with no gap. */
 .bk-nav-search { margin: 0 calc(-1 * var(--space-2)) 0 0; }

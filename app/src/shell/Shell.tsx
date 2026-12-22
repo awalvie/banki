@@ -16,6 +16,7 @@ import { ImportProvider } from "./import-context";
 import { useKeys } from "./keys";
 import { ListScreen } from "./list";
 import { ProgressScreen } from "./progress";
+import { SettingsScreen } from "./settings";
 import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
 import { useNarrow } from "./media";
 import { PrintScreen } from "./print";
@@ -23,11 +24,12 @@ import { usePwa, useUpdateToast } from "./pwa";
 import { Nav, type NavDialog } from "./nav";
 import { Review } from "./review";
 import { go, hidesNav, useRoute, type Route } from "./route";
-import { useTheme } from "./theme";
+import { useTheme, type Theme } from "./theme";
 import "./shell.css";
 
-function Screen({ route }: { route: Route }) {
+function Screen({ route, theme, onDialog }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void }) {
   switch (route.name) {
+    case "settings": return <SettingsScreen theme={theme} onDialog={onDialog} />;
     case "import": return <ImportScreen />;
     case "imported": return <ImportedScreen />;
     case "list": return <ListScreen />;
@@ -43,8 +45,8 @@ function Screen({ route }: { route: Route }) {
 function Frame() {
   const wanted = useRoute();
   const { flat, engine, status } = useEngine();
-  // Another tab has the decks: there is one screen to see, whatever the address says.
-  const route: Route = status === "locked" ? { name: "decks" } : wanted;
+  // Another tab has the decks: there is one screen to see, whatever the address says. Settings too, for theme and About.
+  const route: Route = status === "locked" && wanted.name !== "settings" ? { name: "decks" } : wanted;
   const focused = useFocusedDeck();
   const theme = useTheme();
   const [navDialog, setNavDialog] = useState<NavDialog>(null);
@@ -71,7 +73,7 @@ function Frame() {
   const toastsOnTop = narrow || hidesNav(route);
 
   // A new screen when the decks are taken away, so no dialog of the old one stays open.
-  const screen = <Screen key={status === "locked" ? "locked" : "open"} route={route} />;
+  const screen = <Screen key={status === "locked" ? "locked" : "open"} route={route} theme={theme} onDialog={setNavDialog} />;
 
   const run = ({ action }: MenuCommand) => {
     setMenuOpen(false);
@@ -89,7 +91,7 @@ function Frame() {
       <Toaster position={toastsOnTop ? "top-center" : "bottom-center"} offset={{ top: "var(--space-4)", bottom: "calc(var(--tabbar-h) + var(--space-4))" }} mobileOffset={toastsOnTop ? { top: hidesNav(route) ? "var(--space-4)" : "calc(56px + var(--space-2))", bottom: "calc(var(--tabbar-h) + var(--space-4))" } : { bottom: "calc(var(--tabbar-h) + var(--space-4))" }} />
       {hidesNav(route) ? screen : (
         <div className="bk-app">
-          <Nav route={route} theme={theme} onDialog={setNavDialog} onSearch={openMenu} />
+          <Nav route={route} onDialog={setNavDialog} onSearch={openMenu} />
           <div className="bk-content">{screen}</div>
         </div>
       )}

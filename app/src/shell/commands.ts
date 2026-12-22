@@ -72,6 +72,7 @@ export function buildCommands({ decks, targetId, theme, canInstall = false }: { 
       ? [{ id: "export", label: `Export ${pathLabel(current.path)} to Anki`, group: "do", keywords: ["apkg", "download", "save"], action: { kind: "export", deck: { id: current.id, name: current.name } } } satisfies MenuCommand]
       : []),
     { id: "backup", label: "Back up", group: "do", keywords: ["backup", "save", "restore", "export"], action: { kind: "backup" } },
+    { id: "settings", label: "Settings", group: "do", keywords: ["options", "about", "day", "sound", "new cards", "remember"], action: { kind: "go", route: { name: "settings" } } },
     { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },
     { id: "shortcuts", label: "Keyboard shortcuts", group: "do", keywords: ["keys"], action: { kind: "shortcuts" } },
     ...(canInstall ? [{ id: "install", label: "Install banki", group: "do", keywords: ["app", "offline", "home screen"], action: { kind: "install" } } satisfies MenuCommand] : []),

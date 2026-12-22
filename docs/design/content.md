@@ -404,3 +404,19 @@ Every toast ends with a full stop, also before its **Undo**: web and phone app.
 - Import result in memory mode: the line of Decks, "Decks aren't saved in this window. They're gone when you close it."
 - Page to print, back link: a chevron and the deck's name. With no deck: **Decks**.
 - Deck that is gone: **That deck isn't here.** and the button **Back to decks**.
+
+## 27. Settings
+
+All strings below are new. Web only.
+
+- Nav: **Settings**, at the foot of the sidebar and a round button in the phone's top bar. It takes the place of the theme and About buttons. Ctrl+K: **Settings**, and **Change theme** stays.
+- Band: title **Settings**.
+- **Theme:** **System** · **Light** · **Dark**.
+- **Study:**
+  - Field **New cards a day**, note "For new decks. A deck keeps its own number."
+  - **How well to remember:** **80%** · **85%** · **90%** · **95%**, note "Higher means more reviews, from your next rating."
+  - List **Day starts at:** Midnight · 1 am · 2 am · 3 am · 4 am · 5 am · 6 am.
+  - Switch **Play sound automatically**, note "For new decks."
+- Buttons: **Backup** · **About banki** · **Keyboard shortcuts** (wide windows). Each opens its dialog.
+- A failed save: toast "banki couldn't save that."
+- Shortcuts dialog, Settings: Esc Back to decks.

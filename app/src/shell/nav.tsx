@@ -1,17 +1,10 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { useBackupHint } from "./backup";
-import { IconBackup, IconDecks, IconImport, IconInfo, IconKeys, IconMoon, IconProgress, IconSearch, IconSun, IconSystem } from "./icons";
+import { IconBackup, IconDecks, IconImport, IconKeys, IconProgress, IconSearch, IconSettings } from "./icons";
 import { href, type Route } from "./route";
-import type { Theme, ThemePref } from "./theme";
 
 export type NavDialog = "backup" | "shortcuts" | "about" | null;
-
-const THEME: Record<ThemePref, { label: string; icon: ReactNode }> = {
-  system: { label: "System theme", icon: <IconSystem /> },
-  light: { label: "Light theme", icon: <IconSun /> },
-  dark: { label: "Dark theme", icon: <IconMoon /> },
-};
 
 function Mark() {
   return (
@@ -23,12 +16,12 @@ function Mark() {
 }
 
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
-export function Nav({ route, theme, onDialog, onSearch }: { route: Route; theme: Theme; onDialog: (d: NavDialog) => void; onSearch: () => void }) {
+export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d: NavDialog) => void; onSearch: () => void }) {
   const { dot } = useBackupHint();
-  const here = route.name === "import" || route.name === "imported" || route.name === "list" ? "import" : route.name === "progress" ? "progress" : "decks";
+  const here = route.name === "import" || route.name === "imported" || route.name === "list" ? "import" : route.name === "progress" || route.name === "settings" ? route.name : "decks";
 
-  const link = (id: "decks" | "progress" | "import", label: string, icon: ReactNode) => (
-    <a className="bk-nav-item" href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>
+  const link = (id: "decks" | "progress" | "import" | "settings", label: string, icon: ReactNode, className = "") => (
+    <a className={`bk-nav-item ${className}`} href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>
       {icon}<span className="bk-nav-label">{label}</span>
     </a>
   );
@@ -52,8 +45,7 @@ export function Nav({ route, theme, onDialog, onSearch }: { route: Route; theme:
           {action("Backup", <IconBackup />, () => onDialog("backup"), "", dot)}
         </div>
         <div className="bk-nav-foot">
-          {action(THEME[theme.pref].label, THEME[theme.pref].icon, theme.step, "bk-nav-theme")}
-          {action("About banki", <IconInfo />, () => onDialog("about"), "bk-nav-about")}
+          {link("settings", "Settings", <IconSettings />, "bk-nav-settings")}
           {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys")}
         </div>
       </nav>

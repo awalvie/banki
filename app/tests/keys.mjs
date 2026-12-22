@@ -495,11 +495,24 @@ try {
   // A dialog opens on its first control, and so does a bottom sheet on a phone.
   await open();
   await press('Tab');
+  await tabTo('Settings');
+  await press('Enter');
+  await at('^#/settings$');
+  await until('the choices', () => !!document.querySelector('.bk-set-hour'));
+  // Tab goes to the chosen one of a group, and the arrows pick another.
+  for (let i = 0; i < 20 && !(await page.evaluate(() => document.activeElement?.value === '90')); i++) await press('Tab');
+  await press('ArrowRight');
+  await until('95% is picked', () => document.querySelector('input[value="95"]')?.checked);
   await tabTo('About banki');
   await press('Enter');
   await until('focus inside the About dialog', () => document.activeElement?.matches('[role=dialog] a, [role=dialog] button'));
   await press('Escape');
   await noDialog();
+  await page.reload({ waitUntil: 'networkidle0' });
+  await until('95% after a reload', () => document.querySelector('input[value="95"]')?.checked);
+  await press('Escape');
+  await at('^#/decks$');
+  step('Settings by keyboard: a choice with the arrows, About, a reload, Esc back');
   await page.setViewport({ width: 390, height: 844 });
   await open();
   await press('ArrowDown');

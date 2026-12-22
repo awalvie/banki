@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 export type Route =
   | { name: "decks" }
   | { name: "import" }
+  /** The choices for the whole app. */
+  | { name: "settings" }
   /** Progress of one deck and its sub-decks, or of all decks. */
   | { name: "progress"; id?: number }
   /** Paste a list, or open a CSV. */
@@ -27,6 +29,8 @@ export function parseRoute(hash: string): Route {
       return { name: arg === "list" ? "list" : "import" };
     case "imported":
       return { name: "imported" };
+    case "settings":
+      return { name: "settings" };
     case "progress":
       return id === null ? { name } : { name, id };
     case "deck": {
@@ -65,6 +69,7 @@ export function href(route: Route): string {
     case "decks":
     case "import":
     case "imported":
+    case "settings":
     case "done":
       return `#/${route.name}`;
     case "list":

@@ -57,11 +57,15 @@ const click = async (page, label) => {
   const el = await page.waitForSelector(`::-p-xpath(//*[self::button or self::a][normalize-space(.)="${label}" or @aria-label="${label}"])`, { visible: true });
   await el.click();
 };
+/** About is on the Settings page. Ends where it began. */
 const version = async (page) => {
+  const from = await page.evaluate(() => location.hash);
+  await page.evaluate(() => { location.hash = '#/settings'; });
   await click(page, 'About banki');
   const found = await (await page.waitForSelector('.bk-about dd')).evaluate((e) => e.textContent);
   await click(page, 'Close');
   await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.evaluate((hash) => { location.hash = hash; }, from);
   return found;
 };
 const caches = (page) => page.evaluate(async () => {
@@ -190,7 +194,7 @@ try {
   step('no toast during a review, back after it');
 
   await pressReload(page);
-  await page.waitForSelector('[aria-label="About banki"]');
+  await page.waitForSelector('[aria-label="Settings"]');
   assert.equal(await version(page), '2.0.0');
   assert.ok(!(await text(page)).includes('New version ready.'));
   step('Reload: the new version');
@@ -201,7 +205,7 @@ try {
   assert.equal(await version(other), '1.0.0');
   assert.equal(await other.evaluate(async (url) => (await fetch(url)).ok && !!(await self.caches.match(url)), script), true, 'tab 2 keeps its old files');
   await pressReload(other);
-  await other.waitForSelector('[aria-label="About banki"]');
+  await other.waitForSelector('[aria-label="Settings"]');
   assert.equal(await version(other), '2.0.0');
   step('tab 2: stays on its version until its own Reload');
 
