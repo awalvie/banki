@@ -250,6 +250,10 @@ function reviewSteps() {
   for (let i = 0; i < 20 && soundsPlaying() === 0; i++) sleep(500);
   expect(soundsPlaying() > 0, "The big sound does not play.");
   console.log("a big picture shows and a big sound plays");
+  tap("Edit card");
+  waitFor("Cancel");
+  expect(soundsPlaying() === 0, "A sound must end when the card editor opens.");
+  tap("Cancel");
   tap("Exit");
   waitFor("Study Big files");
   expect(soundsPlaying() === 0, "A sound must end when Review is left.");
@@ -373,6 +377,105 @@ function bigList() {
   back();
   if (!find("Decks")) back();
   tap("Decks");
+}
+
+/** The pencil of Review: edit, pause and delete the card under it, then the same at 360 dp with large text. */
+function pencilSteps() {
+  stop();
+  adb("shell", "pm", "clear", PACKAGE);
+  start();
+  waitFor("No decks yet.", 60_000);
+  tap("Start a new deck");
+  waitFor("Create");
+  sleep(800);
+  type("Norsk ord");
+  tap("Create");
+  waitFor("No cards yet.");
+  tap("Add card");
+  waitFor("Save and add another");
+  sleep(800);
+  for (const [front, text, button] of [["huske", "to remember", "Save and add another"], ["kanskje", "maybe", "Save and add another"], ["hus", "house", "Save"]]) {
+    fill("Front", front);
+    fill("Back", text);
+    tap(button);
+    sleep(800);
+  }
+  tap("Study");
+  waitFor("Show answer");
+  sleep(2000);
+
+  // Before the answer: the question stays up.
+  tap("Edit card");
+  waitFor("Delete card");
+  fill("Back", " or so");
+  // The sheet on the keyboard, and the system's bar under it, in both themes.
+  shot("review-editor-keyboard");
+  tap("Save");
+  waitFor("Show answer");
+  sleep(1000);
+  expect(!find("Good"), "An edit must not show the answer.");
+  tap("Show answer");
+  waitFor("to remember or so");
+  // With the answer shown: it stays, with the new text.
+  tap("Edit card");
+  waitFor("Delete card");
+  shot("review-editor");
+  clear("Back");
+  type("to keep in mind");
+  tap("Save");
+  waitFor("to keep in mind");
+  waitFor("Good");
+  shot("review-edited");
+  console.log("an edit in review shows at once");
+
+  // A narrow phone with large text: the header, the toasts and the sheet.
+  adb("shell", "wm", "density", "480");
+  adb("shell", "settings", "put", "system", "font_scale", "1.5");
+  stop();
+  start();
+  tap("Study Norsk ord");
+  waitFor("Show answer", 60_000);
+  sleep(2000);
+  tap("Show answer");
+  sleep(600);
+  tap("Good");
+  waitFor("Undo");
+  sleep(1500);
+  shot("review-header-large");
+  /** A button at the end of the editor's sheet, which may have to scroll to it. */
+  const inSheet = (label) => {
+    tap("Edit card");
+    waitFor("Cancel");
+    sleep(800);
+    for (let i = 0; i < 4 && !(find(label)?.y < 2200); i++) {
+      adb("shell", "input", "swipe", "540", "1900", "540", "700", "300");
+      sleep(800);
+    }
+    tap(label);
+  };
+  /** The button of the toast. The header has an Undo too, with no text on it. */
+  const toastUndo = () => tapAt(nodes().find((n) => n.text === "Undo"));
+  inSheet("Pause card");
+  waitFor("Card paused");
+  screencap(join(shots, "review-paused-toast.png"));
+  toastUndo();
+  waitFor("kanskje");
+  for (let left = 3; left > 0; left--) {
+    waitFor("Show answer");
+    sleep(1000);
+    inSheet("Delete card");
+    waitFor("Card deleted");
+    sleep(500);
+  }
+  waitFor(/is done for today\.$/);
+  screencap(join(shots, "review-last-deleted.png"));
+  toastUndo();
+  waitFor("Show answer");
+  sleep(2000);
+  shot("review-undo-delete");
+  adb("shell", "wm", "density", "reset");
+  adb("shell", "settings", "put", "system", "font_scale", "1.0");
+  console.log("the pencil in review works");
 }
 
 /** New decks, the card list, the card editor and the deck menu, on an empty phone. */
@@ -895,6 +998,7 @@ try {
   shot("maths-back");
   reviewSteps();
   cardsAndDecks();
+  pencilSteps();
   console.log("done: shots in", shots);
 } finally {
   cleanUp();
