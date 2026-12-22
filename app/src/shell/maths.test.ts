@@ -3,7 +3,7 @@ import temml from "temml";
 import { describe, expect, it } from "vitest";
 import { revealCloze } from "../engine/cloze";
 import { cleanCardHtml } from "./card-html";
-import { markMaths } from "./maths";
+import { markMaths, needsChemistry } from "./maths";
 import { renderMaths } from "./maths-render";
 
 const card = (html: string) => {
@@ -53,6 +53,29 @@ describe("maths in card text", () => {
     const root = draw(String.raw`Sum to \(n\)? Yes`);
     expect(root.querySelector(".bk-maths")?.textContent).toBe("n?");
     expect(root.textContent).toBe("Sum to n? Yes");
+  });
+
+  // The test loads Temml's module build, which holds mhchem. The web app loads it as a file of its own (`load-maths.ts`).
+  it.each([
+    String.raw`\ce{2H2 + O2 -> 2H2O}`,
+    String.raw`\ce{SO4^2- + Ba^2+ -> BaSO4 v}`,
+    String.raw`\ce{CaCO3 ->[\Delta] CaO + CO2 ^}`,
+    String.raw`\ce{N2 + 3H2 <=> 2NH3}`,
+    String.raw`\ce{CH3-CH2-OH}`,
+    // `\bond{~}` needs a style on a MathML node, which jsdom does not give. A browser does.
+    String.raw`\ce{A\bond{...}B}`,
+    String.raw`\pu{123 kJ//mol}`,
+  ])("draws chemistry: %s", (tex) => {
+    expect(render(tex)).not.toBeNull();
+  });
+
+  it("draws a blank inside chemistry", () => {
+    const root = draw(revealCloze(String.raw`\(\ce{2H2 + O2 -> {{c1::2H2O}} }\)`, 1, true));
+    expect(root.querySelector("math .cloze-blank")).not.toBeNull();
+  });
+
+  it("knows a formula that needs the chemistry file", () => {
+    expect([String.raw`\ce{H2O}`, String.raw`x + \pu{1 m}`, String.raw`\cellcolor x`, String.raw`\pmod{5}`, "ce"].map(needsChemistry)).toEqual([true, true, false, false, false]);
   });
 
   it("shows what it cannot draw as its source, with no error colour", () => {

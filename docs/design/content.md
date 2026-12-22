@@ -27,7 +27,8 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
 | Area of a circle with radius \(r\)? | \(A = \pi r^2\) |
 | Expand \((a+b)^6\) | \[(a+b)^6 = a^6 + 6a^5b + ... + b^6\] |
 | Euler: \(e^{i\pi} + {{c1::1}} = {{c2::0}}\) (cloze) | Five constants |
-| Water from hydrogen and oxygen? | \(\ce{2H2 + O2 -> 2H2O}\) (banki cannot draw `\ce`) |
+| Water from hydrogen and oxygen? | \(\ce{2H2 + O2 -> 2H2O}\) |
+| A minus sign from another system | \(\unicode{x2212}\) (banki cannot draw `\unicode`) |
 
 ## 1. Decks (home)
 - Title: **Decks**

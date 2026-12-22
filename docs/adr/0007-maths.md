@@ -29,6 +29,15 @@ The web app is one classic script, so that it opens from `file://`. A dynamic `i
 - When a card has maths, `shell/load-maths.ts` adds a `<script>` and a `<link>`. This obeys the content security policy (`'self' file:`) with `base: './'`.
 - The build puts all files in the list of the service worker (ADR 0005). So maths works offline from the first visit. The download of the first visit is about 600 KB larger. The first page load is 4 KB (gzip) larger.
 
+## Chemistry
+
+`\ce{...}` and `\pu{...}` work, as in Anki. They come from **mhchem**, the add-on of Temml (`temml/contrib/mhchem/mhchem.min.js`, 35 KB, 10 KB gzip).
+
+- The web app copies the add-on as a file of its own. It loads it after Temml, and only for a card with `\ce` or `\pu`. The first page load does not change. The service worker keeps it, so it works offline.
+- The phone app needs no change: the module build of Temml, which its card face bundles, holds mhchem already.
+- Licence: the file is part of Temml (MIT). It is an adaptation of the mhchem extension of MathJax (Apache 2.0, copyright The MathJax Consortium and Martin Hensel). The minified file holds no licence text.
+- Card lists and search show the TeX source, as for all maths.
+
 ## Safety
 
 Card text is not trusted.

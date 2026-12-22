@@ -6,6 +6,9 @@
 import { findMaths, formulaOf, type Formula, type MathsMark } from "../engine";
 import { renderMaths, type Temml } from "./maths-render";
 
+/** `\ce` and `\pu` come from mhchem, Temml's add-on for chemistry. */
+export const needsChemistry = (tex: string): boolean => /\\(?:ce|pu)(?![a-zA-Z])/.test(tex);
+
 export type Maths = Formula & {
   /** Draws the formula in place of its source. False: the source stays. */
   draw: (temml: Temml) => boolean;

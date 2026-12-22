@@ -38,9 +38,9 @@ const NO_IDB = workerWithout('Object.defineProperty(self, "indexedDB", { value: 
 const NO_OPFS = workerWithout('Object.defineProperty(navigator.storage, "getDirectory", { value: undefined });');
 
 export const modes = [
-  { name: 'default' },
-  { name: 'http-idb', host: 'banki.test' },
-  { name: 'http-memory', host: 'banki.test', initScript: NO_IDB },
+  'default',
+  'http-idb', host: 'banki.test',
+  'http-memory', host: 'banki.test', initScript: NO_IDB },
 ];
 
 // The first visible, uncovered control whose text is `text` (or starts with it).
@@ -690,11 +690,11 @@ async function fitsOtherWindows(page, vp, where) {
 
 // Cards with maths, in the order Review shows them. The second card of the cloze note comes later. `drawn`: the side holds MathML; else it shows its source.
 const MATHS_CARDS = [
-  { name: 'maths inline', drawn: true },
-  { name: 'maths wide', drawn: true },
-  { name: 'maths cloze', drawn: true },
-  { name: 'maths not drawn', drawn: false },
-  { name: 'maths latex block', drawn: true },
+  'maths inline',
+  'maths wide',
+  'maths cloze',
+  'maths chemistry',
+  'maths latex block',
 ];
 
 async function walkMaths({ page, base, state }) {
@@ -705,12 +705,10 @@ async function walkMaths({ page, base, state }) {
   await sleep(600);
   await state('deck with maths');
   await click(page, 'Study');
-  for (const { name, drawn } of MATHS_CARDS) {
+  for (const name of MATHS_CARDS) {
     for (const side of ['front', 'back']) {
       if (side === 'back') await click(page, 'Show answer');
-      if (drawn) await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
-      // The not-drawn formula is on the back.
-      else if (side === 'back') await page.waitForSelector('.bk-answer .bk-maths-source', { timeout: 10000 });
+      await page.waitForSelector('.bk-shown math, .bk-face > .bk-word math, .bk-stack > .bk-word math', { timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
       await sleep(300);
       await state(`${name} ${side}`);
@@ -718,6 +716,23 @@ async function walkMaths({ page, base, state }) {
     }
     await click(page, 'Good');
   }
+  // A command that banki does not know shows as its source. New deck opens the card editor.
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /new deck/i.test(b.textContent)).scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  await click(page, 'New deck');
+  await page.keyboard.type('Maths');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  await retype(page, 0, 'A minus sign from another system');
+  await retype(page, 1, String.raw`\(\unicode{x2212}\)`);
+  await ctrlEnter(page);
+  await pressDown(page, 'Escape');
+  await click(page, 'Study');
+  await click(page, 'Show answer');
+  await page.waitForSelector('.bk-answer .bk-maths-source', { timeout: 10000 });
+  await state('maths not drawn back');
   await page.goto(base, { waitUntil: 'networkidle0' });
 }
 

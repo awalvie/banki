@@ -271,7 +271,7 @@ Anki sources at `fd8bcb46cefe` and the manual `src/math.md` (read 2026-12-22). C
 
 - It draws `\( \)`, `\[ \]`, `<anki-mathjax>`, `[$]` and `[$$]` from the source.
 - **The `[latex]` rule:** a block is shown only when the whole of it is one formula: `$..$`, `$$..$$`, `\(..\)`, `\[..\]`, or one of the environments `math`, `displaymath`, `equation`, `align`, `gather` (with or without `*`). `align` and `gather` are drawn with no numbers. All other blocks (text, two formulas, a drawing, a document) make the card "cannot show". The picture that Anki made is not used.
-- A formula that Temml cannot read shows as its source. `\ce` (mhchem) is one: Anki has it, banki does not load it.
+- A formula that Temml cannot read shows as its source. `\ce` and `\pu` work: they are from mhchem, the add-on of Temml.
 - MathJax macros that a template sets with a script are not read: such a template is "cannot show".
 
 - **Image occlusion** (stock kind 6) does not use this: its template draws with a script, so banki reads its fields (`docs/adr/0009-image-occlusion.md`). The export writes the field tags for it.
