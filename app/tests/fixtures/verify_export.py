@@ -4,8 +4,11 @@ Run it with `just verify-export` (needs nix). It exports every fixture through b
 Usage: verify_export.py FILE.apkg ...
 An export of `templates.apkg` or `maths.apkg` is also compared with that fixture, and a difference fails the run: Anki must see
 the same fields and templates, and render the same question and answer for each card.
+An export after moves (`moved.*`) is compared with the deck of each card in banki, and a difference fails the run.
 """
 
+import json
+import re
 import sys
 import tempfile
 import time
@@ -67,6 +70,20 @@ def compare_with_source(col, name):
     print(f"same fields, templates and rendered sides as {name}: {len(want)} cards")
 
 
+def compare_decks(col, path):
+    """Each card is in the deck banki had it in (`moved.*.json` beside the package)."""
+    want = sorted(map(tuple, json.loads(Path(path).with_suffix(".json").read_text())))
+    have = []
+    for cid in col.find_cards(""):
+        card = col.get_card(cid)
+        front = card.render_output().question_text
+        have.append((re.sub(r"<style>.*?</style>|<[^>]+>|\[\[type:[^]]*\]\]", "", front, flags=re.S).strip(), col.decks.name(card.did)))
+    have.sort()
+    if have != want:
+        sys.exit(f"FAIL: decks differ from banki.\nAnki:  {have}\nbanki: {want}")
+    print(f"each card in the deck banki had it in: {len(want)} cards")
+
+
 def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         col = Collection(f"{tmp}/collection.anki2")
@@ -74,6 +91,8 @@ def check(path):
         kind = Path(path).name.split(".")[0]
         if kind in COMPARED:
             compare_with_source(col, f"{kind}.apkg")
+        if kind == "moved":
+            compare_decks(col, path)
         decks = sorted(d.name for d in col.decks.all_names_and_ids() if d.name != "Default")
         cards = [col.get_card(c) for c in col.find_cards("")]
         types = sorted({col.get_note(c.nid).note_type()["name"] for c in cards})

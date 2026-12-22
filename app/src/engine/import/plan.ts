@@ -136,13 +136,14 @@ function placeDecks(flat: PlannedDeck[], cards: ReadCard[], notes: Map<number, R
   // Per deck of the file: how many of its cards each deck here holds, and whether it brings a new card.
   const hits = flat.map(() => new Map<number, number>());
   const brings = flat.map(() => false);
+  const own = flat.map(() => false);
   for (const card of cards) {
     const at = deckIndex.get(card.deckId);
     const guid = notes.get(card.noteId)?.guid;
     if (at === undefined || guid === undefined) continue;
     const here = existing.cards.get(cardKey(guid, card.template));
     if (here) hits[at].set(here.deckId, (hits[at].get(here.deckId) ?? 0) + 1);
-    else brings[at] = true;
+    else brings[at] = own[at] = true;
   }
   // Parents come first in the list, so from the end a child is done before its parent.
   for (let i = flat.length - 1; i >= 0; i--) {
@@ -151,6 +152,9 @@ function placeDecks(flat: PlannedDeck[], cards: ReadCard[], notes: Map<number, R
   }
 
   const known = flat.map(() => undefined as Existing["decks"][number] | undefined);
+  // A deck of the file that is not here and has no card to bring: it is not made. The value is the deck here
+  // that holds most of the cards of it and of its sub-decks, or none.
+  const gone = new Map<number, Existing["decks"][number] | undefined>();
   const claimed = new Set<number>();
   const claim = (i: number, deck: Existing["decks"][number]) => {
     known[i] = deck;
@@ -176,7 +180,23 @@ function placeDecks(flat: PlannedDeck[], cards: ReadCard[], notes: Map<number, R
     if (!claimed.has(deck.id)) claim(i, deck);
     else if (!brings[i]) known[i] = deck;
   }
-  return known;
+  // Children first. A deck with no card of its own, moved here or in Anki, is the parent of its moved sub-deck.
+  // It is made only when it brings a card or has a sub-deck to make. So a deck that was moved or deleted here
+  // does not come back empty, because its cards are now elsewhere.
+  const needed = [...own];
+  const below = flat.map((_, i) => new Map(hits[i]));
+  for (let i = flat.length - 1; i >= 0; i--) {
+    if (!known[i]) {
+      const parent = flat.map((d, c) => (d.parent === i && known[c] ? byId.get(known[c]!.parentId ?? -1) : undefined))
+        .find((x) => x && !claimed.has(x.id) && x.name === flat[i].name);
+      if (parent) claim(i, parent);
+    }
+    const up = flat[i].parent;
+    if (!known[i] && !needed[i]) gone.set(i, byId.get([...below[i]].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1));
+    else if (!known[i] && up !== null) needed[up] = true;
+    if (up !== null) for (const [deck, n] of below[i]) below[up].set(deck, (below[up].get(deck) ?? 0) + n);
+  }
+  return { known, gone };
 }
 
 /** The key of deck number `i` of this import. */
@@ -217,14 +237,14 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   const notes = new Map(col.notes.map((n) => [n.id, n]));
 
   // An update puts a deck of the file in the deck that is here for it, if there is one.
-  const known = existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : flat.map(() => undefined);
+  const { known, gone } = existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : { known: flat.map(() => undefined), gone: new Map<number, undefined>() };
   // Only the decks that are not here yet are made. They take the covers in order.
-  const made = flat.filter((_, i) => !known[i]);
+  const made = flat.filter((_, i) => !known[i] && !gone.has(i));
   const decks = flat.map((d, i) => {
-    const deck = known[i];
+    const deck = known[i] ?? gone.get(i);
     // Keep both renames the top deck only, so its sub-decks go under "Norsk (2)".
     const path = deck?.path ?? pathOf(d.path);
-    return { ...d, path, name: deck?.name ?? (d.parent === null ? path : d.name), known: deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
+    return { ...d, path, name: deck?.name ?? (d.parent === null ? path : d.name), known: deck, skip: gone.has(i) && !deck, cover: deck?.cover ?? COVERS[(ctx.existingDecks + made.indexOf(d)) % COVERS.length] };
   });
   const stats = decks.map(() => ({ cards: 0, withHistory: 0, cannotShow: 0, media: new Set<string>(), missingImages: new Set<string>(), missingSounds: new Set<string>() }));
 
@@ -343,10 +363,10 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   }
 
   const statements = [
-    ...insertRows("deck", decks.flatMap((d, i) => (d.known ? [] : [{ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now, import_key: deckKey(ctx.importKey, i) }]))),
+    ...insertRows("deck", decks.flatMap((d, i) => (d.known || d.skip ? [] : [{ name: d.name, emoji: DEFAULT_EMOJI, cover: d.cover, new_per_day: DEFAULT_NEW_PER_DAY, created_at: ctx.now, import_key: deckKey(ctx.importKey, i) }]))),
     // A new deck goes under its parent: a deck that was here, or one made just above, found by its key.
     ...decks.flatMap((d, i) => {
-      if (d.known || d.parent === null) return [];
+      if (d.known || d.skip || d.parent === null) return [];
       const above = decks[d.parent].known;
       return [{
         sql: `UPDATE deck SET parent_id = ${above ? "?" : "(SELECT id FROM deck WHERE import_key = ?)"} WHERE import_key = ?`,
@@ -365,10 +385,11 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     statements,
     noteDecks,
     update: existing && counts,
-    decks: decks.map((d, i) => ({
+    // The result names the decks that hold the file's cards. A deck that is gone gives its place to the deck with its cards, once.
+    decks: decks.flatMap((d, i) => (d.skip || (gone.has(i) && decks.some((o, j) => j !== i && o.known?.id === d.known!.id && (j < i || !gone.has(j)))) ? [] : [{
       id: d.known?.id, key: deckKey(ctx.importKey, i), name: d.path, emoji: d.known?.emoji ?? DEFAULT_EMOJI, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,
       media: stats[i].media.size, missingImages: stats[i].missingImages.size, missingSounds: stats[i].missingSounds.size, cannotShow: stats[i].cannotShow,
-    })),
+    }])),
   };
 }
 

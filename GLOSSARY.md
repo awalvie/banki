@@ -17,7 +17,7 @@ A named group of **Cards**. A **Deck** can hold **Sub-decks**; studying a **Deck
 _Avoid_: Collection, set
 
 **Sub-deck**:
-A **Deck** inside another **Deck**, from Anki's `Parent::Child` names.
+A **Deck** inside another **Deck**, from Anki's `Parent::Child` names or made in banki.
 _Avoid_: Child deck, folder
 
 **Review**:

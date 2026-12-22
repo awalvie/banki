@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { memoryStore, openFile, testBackup, testExporter } from "../test/memory-store";
-import { createEngine } from "./engine";
+import { createEngine, flatDecks } from "./engine";
 import type { Clock, Engine } from "./engine";
 import { DeckNotFound } from "./export/export-apkg";
 import { makeImporter } from "./import/import-apkg";
@@ -119,8 +119,35 @@ describe("export: a deck as an Anki package", () => {
       await engine.addCard(first.id, { front: "hei", back: "hello" });
       for (const deck of await engine.listDecks()) writeFileSync(`${dir}/${file.replace(/\.[a-z]+$/, "")}.${deck.name}.apkg`, await engine.exportApkg(deck.id));
     }
+    await writeMoved(dir);
   });
 });
+
+/**
+ * A deck tree after moves: a deck put under another, a new sub-deck, cards moved into it, and the two cards
+ * of one note in two decks. Beside the package goes the deck of each card, for the check in Anki.
+ */
+async function writeMoved(dir: string) {
+  const { engine } = await setup();
+  await engine.importApkg(bytesOf("subdecks.apkg"));
+  await engine.importApkg(bytesOf("reversed-and-typein.apkg"));
+  const at = async (path: string) => flatDecks(await engine.listDecks()).find((d) => d.path === path)!;
+  const languages = await engine.createDeck("Languages");
+  const [norsk, other] = (await engine.listDecks()).filter((d) => d.id !== languages.id);
+  await engine.moveDeck(norsk.id, languages.id);
+  await engine.moveDeck(other.id, languages.id);
+  const fresh = await engine.createDeck("Nye", (await at("Languages::Norsk::Verb")).id);
+  const verbs = await engine.cardIds((await at("Languages::Norsk::Verb")).id);
+  await engine.moveCards(verbs.slice(0, 2), fresh.id);
+  const linked = (await engine.listCards(other.id)).find((c) => c.linked)!;
+  await engine.moveCards([linked.id], languages.id);
+  const decks: [front: string, deck: string][] = [];
+  for (const deck of flatDecks(await engine.listDecks())) {
+    for (const card of await engine.listCards(deck.id)) if (card.deckId === deck.id) decks.push([card.front, deck.path]);
+  }
+  writeFileSync(`${dir}/moved.Languages.apkg`, await engine.exportApkg(languages.id));
+  writeFileSync(`${dir}/moved.Languages.json`, JSON.stringify(decks));
+}
 
 describe("export: review rows keep their meaning", () => {
   it("a reset stays a reset and a set-due row stays a set-due row", async () => {

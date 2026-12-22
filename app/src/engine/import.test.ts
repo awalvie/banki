@@ -717,7 +717,7 @@ describe("import: planning an update", () => {
     reviews: [], media: new Map(), missingMedia: [], hasScheduling: false, ...over,
   });
   const here = (kind = "basic", fields = '["old","back"]') => ({
-    decks: [{ id: 1, name: "A", path: "A", emoji: "📚" as const, cover: "sun" as const }],
+    decks: [{ id: 1, name: "A", path: "A", parentId: null, emoji: "📚" as const, cover: "sun" as const }],
     notes: new Map([["g", { kind, fields, mod: 1000 }]]),
     cards: new Map([["g#0", { deckId: 1, state: "new", scheduledAt: 5000, modifiedAt: 5000, latestReview: 0 }]]),
   });

@@ -8,7 +8,7 @@ import type { ImportOptions, ImportResult, Importer } from "./import/types";
 import { purgeStatements, readMedia, type MediaFile } from "./media";
 import { readSides, shownText, type SideRow } from "./sides";
 import type { CardKind } from "./card-kind";
-import { putCardBack } from "./put-card-back";
+import * as move from "./move";
 import { migrate } from "./schema";
 import { ancestors, subtree } from "./tree-sql";
 import type { SqlValue, Store } from "./store";
@@ -99,9 +99,23 @@ export type CardPage = CardFilter & { after?: number; limit?: number };
 
 /** A card that was just deleted. `undo` puts it back exactly as it was. */
 export type DeletedCard = { undo(): Promise<Card> };
+/** Cards that were just deleted. `undo` puts them back exactly as they were. */
+export type DeletedCards = { count: number; undo(): Promise<void> };
+/** Cards that were just moved: `ids` are the ones that were in another deck. `undo` puts each back where it was. */
+export type MovedCards = { ids: number[]; undo(): Promise<void> };
+/** A deck that was just moved. Its name has "(2)" or more when the old one was taken. `undo` puts it back, with its old name. */
+export type MovedDeck = { deck: Deck; undo(): Promise<void> };
 
 export interface Engine {
-  createDeck(name: string): Promise<DeckNode>;
+  /** With `parentId`, a sub-deck of that deck. A name that a sibling there has gets "(2)". */
+  createDeck(name: string, parentId?: number): Promise<DeckNode>;
+  /** Put a deck, with its sub-decks, in another deck, or at the top (`null`). Throws when the new place is the deck or below it. */
+  moveDeck(id: number, parentId: number | null): Promise<MovedDeck>;
+  /** Put cards in a deck. Schedules, history, pauses, flags and the order of new cards stay. */
+  moveCards(cardIds: number[], deckId: number): Promise<MovedCards>;
+  deleteCards(cardIds: number[]): Promise<DeletedCards>;
+  /** The ids of every card that `listCards` would find with no page. */
+  cardIds(deckId: number, query?: string, filter?: CardFilter): Promise<number[]>;
   /** The top decks, each with its `children`. A parent's counts include its sub-decks. */
   listDecks(): Promise<DeckNode[]>;
   renameDeck(id: number, name: string): Promise<Deck>;
@@ -119,8 +133,8 @@ export interface Engine {
   listCards(deckId: number, query?: string, page?: CardPage): Promise<Card[]>;
   /** How many cards `listCards` would find with no page. */
   countCards(deckId: number, query?: string, filter?: CardFilter): Promise<number>;
-  /** Pause or unpause these cards. A paused card stays out of review. Its schedule does not change, and its partner from the same note does not either. */
-  setPaused(cardIds: number[], paused: boolean): Promise<void>;
+  /** Pause or unpause these cards. A paused card stays out of review. Its schedule does not change, and its partner from the same note does not either. Gives the ids it changed. */
+  setPaused(cardIds: number[], paused: boolean): Promise<number[]>;
   /** Unpause every paused card of a deck and its sub-decks. Gives their ids, so it can be taken back. */
   unpauseAll(deckId: number): Promise<number[]>;
   /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
@@ -150,7 +164,7 @@ export interface Engine {
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "deleteCard", "importApkg", "restore"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "deleteDeck", "undeleteDeck", "addCard", "editCard", "setPaused", "unpauseAll", "deleteCard", "importApkg", "restore"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -252,7 +266,7 @@ const cleanText = ({ front, back }: CardText): CardText => ({ front: cleanSide("
 /** SQL that picks the next cover from the number of decks, so one INSERT does the whole job. */
 const NEXT_COVER = `CASE (SELECT COUNT(*) FROM live_deck) % ${COVERS.length} ${COVERS.map((c, i) => `WHEN ${i} THEN '${c}'`).join(" ")} END`;
 
-const NO_DECK = "There is no deck with that id.";
+const { NO_DECK } = move;
 const NO_CARD = "That card is not there.";
 
 /** A deck name: trimmed, not empty, not too long. */
@@ -323,19 +337,51 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     startRun: reviews.startRun,
     studyMore: reviews.studyMore,
 
-    async createDeck(rawName) {
-      const name = cleanName(rawName);
+    async createDeck(rawName, parentId) {
+      let name = cleanName(rawName);
+      if (parentId !== undefined) {
+        if (!(await store.all("SELECT 1 FROM live_deck WHERE id = ?", [parentId])).length) throw new Error(NO_DECK);
+        name = await move.freeName(store, name, parentId, MAX_NAME);
+      }
       // One statement: two decks made at the same time cannot mix up their rows.
       const [row] = await store.all<DeckRow>(
-        `INSERT INTO deck (name, emoji, cover, new_per_day, created_at)
-         VALUES (?, ?, ${NEXT_COVER}, ?, ?) RETURNING *`,
-        [name, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now()],
+        `INSERT INTO deck (name, parent_id, emoji, cover, new_per_day, created_at)
+         VALUES (?, ?, ?, ${NEXT_COVER}, ?, ?) RETURNING *`,
+        [name, parentId ?? null, DEFAULT_EMOJI, DEFAULT_NEW_PER_DAY, clock.now()],
       );
       if (!row) throw new Error("The deck was not saved.");
       return { ...toDeck(row), children: [] };
     },
 
-    renameDeck: async (id, name) => updateDeck(id, "name = ?", [cleanName(name)]),
+    // Two sub-decks of one deck cannot have one name: an export of the deck needs that.
+    async renameDeck(id, rawName) {
+      const name = cleanName(rawName);
+      const [row] = await store.all<{ parent_id: number | null }>("SELECT parent_id FROM live_deck WHERE id = ?", [id]);
+      return updateDeck(id, "name = ?", [row?.parent_id == null ? name : await move.freeName(store, name, row.parent_id, MAX_NAME, id)]);
+    },
+
+    async moveDeck(id, parentId) {
+      const moved = await move.moveDeck(store, id, parentId, MAX_NAME);
+      const [row] = await store.all<DeckRow>("SELECT * FROM live_deck WHERE id = ?", [id]);
+      return { deck: toDeck(row), undo: () => moved.undo().then(contentChanged) };
+    },
+
+    async moveCards(cardIds, deckId) {
+      const moved = await move.moveCards(store, cardIds, deckId);
+      return { ids: moved.ids, undo: () => moved.undo().then(contentChanged) };
+    },
+
+    async deleteCards(cardIds) {
+      const gone = await move.deleteCards(store, cardIds);
+      return { count: gone.count, undo: () => gone.undo().then(contentChanged) };
+    },
+
+    async cardIds(deckId, query = "", filter = {}) {
+      const needle = query.trim().toLowerCase();
+      if (needle) return search(deckId, needle, 0, filter);
+      const { where, params } = cardFilter(deckId, filter);
+      return (await store.all<{ id: number }>(`SELECT card.id FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${where} ORDER BY card.id`, params)).map((r) => r.id);
+    },
 
     async setCover(id, { cover, emoji }) {
       if (!COVERS.includes(cover)) throw new Error("That cover drawing is not built in.");
@@ -464,7 +510,9 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     // `modified_at` stays: it dates the progress, and pausing is not progress (see "Update it").
     async setPaused(cardIds, paused) {
-      await store.run("UPDATE card SET suspended = ? WHERE id IN (SELECT value FROM json_each(?))", [paused ? 1 : 0, JSON.stringify(cardIds)]);
+      const to = paused ? 1 : 0;
+      const rows = await store.all<{ id: number }>("UPDATE card SET suspended = ? WHERE suspended != ? AND id IN (SELECT value FROM json_each(?)) RETURNING id", [to, to, JSON.stringify(cardIds)]);
+      return rows.map((r) => r.id).sort((a, b) => a - b);
     },
 
     async unpauseAll(deckId) {
@@ -481,18 +529,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     media: (names) => readMedia(store, names),
 
     async deleteCard(id) {
-      // Every column of the card, its note and its review rows, so Undo puts back exactly what was there.
-      const [card] = await store.all<Record<string, SqlValue>>("SELECT card.* FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE card.id = ?", [id]);
-      if (!card) throw new Error(NO_CARD);
-      const [note] = await store.all<Record<string, SqlValue>>("SELECT * FROM note WHERE id = ?", [card.note_id]);
-      const reviews = await store.all<Record<string, SqlValue>>("SELECT * FROM review WHERE card_id = ?", [id]);
-      // A trigger removes the note when this was its last card, and the reviews go with the card.
-      const gone = await store.all<{ id: number }>("DELETE FROM card WHERE id = ? RETURNING id", [id]);
-      if (!gone[0]) throw new Error(NO_CARD);
+      const gone = await move.deleteCards(store, [id]);
+      if (gone.count === 0) throw new Error(NO_CARD);
       return {
         async undo() {
-          if (!(await store.all("SELECT 1 FROM live_deck WHERE id = ?", [card.deck_id])).length) throw new Error(NO_DECK);
-          const back = await putCardBack(store, card, note, reviews);
+          const [back] = await gone.undo();
           const [row] = await store.all<CardRow>(`${CARD_SQL} WHERE card.id = ?`, [back]);
           if (!row) throw new Error("The card was not put back.");
           contentChanged();

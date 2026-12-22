@@ -6,7 +6,7 @@ import type { Statement, Store } from "../store";
 /** What banki already holds of a file: the rows an update compares with. */
 export interface Existing {
   /** The live decks, oldest first. `name` is the deck's own part, `path` the full name ("Norsk::Verb"). */
-  decks: { id: number; name: string; path: string; emoji: EmojiId; cover: CoverId }[];
+  decks: { id: number; name: string; path: string; parentId: number | null; emoji: EmojiId; cover: CoverId }[];
   notes: Map<string, { kind: string; fields: string; mod: number }>;
   cards: Map<string, ExistingCard>;
 }
@@ -37,9 +37,9 @@ const BY_HAND = "'manual', 'reset', 'rescheduled'";
 
 /** Only cards in live decks count. A card in a deleted deck is not "here": see `setAside`. */
 export async function loadExisting(store: Store, col: ReadCollection): Promise<Existing> {
-  const rows = await store.all<Omit<Existing["decks"][number], "path"> & { parent_id: number | null }>("SELECT id, name, parent_id, emoji, cover FROM live_deck ORDER BY id");
+  const rows = await store.all<Omit<Existing["decks"][number], "path" | "parentId"> & { parent_id: number | null }>("SELECT id, name, parent_id, emoji, cover FROM live_deck ORDER BY id");
   const byId = new Map(rows.map((d) => [d.id, d]));
-  const decks = rows.map((d) => ({ id: d.id, name: d.name, path: deckPath(d, byId), emoji: d.emoji, cover: d.cover }));
+  const decks = rows.map((d) => ({ id: d.id, name: d.name, path: deckPath(d, byId), parentId: d.parent_id, emoji: d.emoji, cover: d.cover }));
   const existing: Existing = { decks, notes: new Map(), cards: new Map() };
   for (const [chunk, marks] of chunks(col.notes.map((n) => n.guid))) {
     for (const n of await store.all<{ guid: string; kind: string; fields: string; mod: number }>(`SELECT guid, kind, fields, mod FROM note WHERE guid IN (${marks})

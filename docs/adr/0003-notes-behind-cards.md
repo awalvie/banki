@@ -15,6 +15,18 @@ The user sees **Cards**: a front and a back. Anki keeps the text in a **note**, 
 - **The public engine talks in cards only.** The word "note" never shows in the app.
 - **Imported text is kept as it is.** The import stores note fields as Anki wrote them, HTML and all, because a later export needs them. Cleaning (no scripts, no remote content) happens at render time, in the review ticket. The import never runs a script.
 
+## Moves
+
+Decided 2026-12-22 (issue #33). Cards and decks can move, and a deck can have new sub-decks.
+
+- **A move changes `card.deck_id` only.** Schedule, history, pause, flags and the place in the line of new cards stay. So the two cards of a note can be in two decks. They still share the text: an edit changes both, and a delete or an export takes only the card in question.
+- **New cards a day counts by the deck the card is in now.** A new card that was studied today and then moved counts for the deck it moved to.
+- **A card that moves during a review stays in that run.**
+- **Each write is one transaction, and gives its own Undo.** Ids go to SQLite as one JSON array, so 5,000 cards are one parameter. Code: `engine/move.ts`. An Undo refuses when the deck it would put something back in is deleted.
+- **A name that is taken gets "(2)",** or the next free number, as an import does. This is for a deck that moves, a new sub-deck, and a new name for a sub-deck. Two sub-decks of one deck cannot have one name: Anki's file cannot hold that.
+- **"Update it" never moves a card.** A new card of the file goes to the deck here that holds that deck of the file (the same full name, else most of its cards). A deck with no card of its own takes the parent of its moved sub-deck, when the names are the same.
+- **"Update it" makes a deck only when it brings a new card,** in it or below it. So a deck that you moved or deleted does not come back empty because its cards are now elsewhere. The result names the deck that holds the cards.
+
 ## Sides from the templates
 
 Decided 2026-12-22 (issue #29). Before, field 0 was always the front. Many shared decks change their note type, so banki showed the wrong side or lost a field.
