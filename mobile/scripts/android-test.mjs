@@ -45,6 +45,8 @@ function nodes() {
     desc: unescape(m[2]),
     x: (Number(m[3]) + Number(m[5])) / 2,
     y: (Number(m[4]) + Number(m[6])) / 2,
+    top: Number(m[4]),
+    bottom: Number(m[6]),
   }));
 }
 const matches = (node, want) => [node.text, node.desc].some((v) => (want instanceof RegExp ? want.test(v) : v === want));
@@ -64,9 +66,17 @@ function waitFor(want, ms = 30_000) {
 }
 const tapAt = ({ x, y }) => adb("shell", "input", "tap", String(Math.round(x)), String(Math.round(y)));
 const tap = (want) => tapAt(waitFor(want));
-/** Scrolls a sheet until `want` is in view, clear of the system's bar. */
+/** In view: clear of the system's bar, and of the buttons that stay at the foot of a sheet. */
+function inView(want) {
+  const list = nodes();
+  const node = find(want, list);
+  if (!node || node.y >= 2200) return false;
+  const foot = Math.min(...list.filter((n) => matches(n, "Cancel") || matches(n, "Save and add another")).map((n) => n.top));
+  return matches(node, "Cancel") || matches(node, "Save") || matches(node, "Save and add another") || (node.bottom - node.top > 40 && node.bottom <= foot);
+}
+/** Scrolls a sheet until `want` is in view. */
 function reach(want) {
-  for (let i = 0; i < 6 && !(find(want)?.y < 2200); i++) {
+  for (let i = 0; i < 6 && !inView(want); i++) {
     adb("shell", "input", "swipe", "540", "1900", "540", "900", "300");
     sleep(800);
   }
@@ -480,11 +490,7 @@ function pencilSteps() {
     tap("Edit card");
     waitFor("Cancel");
     sleep(800);
-    for (let i = 0; i < 4 && !(find(label)?.y < 2200); i++) {
-      adb("shell", "input", "swipe", "540", "1900", "540", "700", "300");
-      sleep(800);
-    }
-    tap(label);
+    tapAt(reach(label));
   };
   /** The button of the toast. The header has an Undo too, with no text on it. */
   const toastUndo = () => tapAt(nodes().find((n) => n.text === "Undo"));
@@ -681,9 +687,12 @@ function cardsAndDecks() {
 
   // Two cards from one: back to front too.
   tap("Add card");
-  tap("Also ask back to front");
   fill("Front", "kanskje");
   fill("Back", "maybe");
+  // The checkbox is under the keyboard's part of the sheet.
+  if (keyboardUp()) back();
+  sleep(800);
+  tap("Also ask back to front");
   shot("editor-back-to-front");
   tap("Save");
   waitFor("5 cards · 5 new");
@@ -1375,17 +1384,19 @@ function paritySteps() {
     sleep(800);
   };
   addCard();
-  fill("Front", "to look forward to");
-  fill("Back", "å glede seg til");
+  fill("Front", "to remember");
+  fill("Back", "huske");
   putAway();
   tap("Save");
-  waitFor(row("to look forward to"));
+  waitFor(row("to remember"));
   addCard();
   fill("Front", "house");
   fill("Back", "hus");
   putAway();
   tap("Save");
   waitFor(row("house"));
+  // The toast lies over the button of the deck menu.
+  sleep(4500);
 
   tap("Deck menu");
   tap("Type the answer");
@@ -1405,7 +1416,7 @@ function paritySteps() {
   keyboardComes();
   sleep(1500);
   shot("type-keyboard");
-  type("to hus");
+  type("husk");
   tap("Show answer");
   waitFor("Good");
   sleep(800);
@@ -1467,7 +1478,8 @@ function paritySteps() {
   tapAt(reach("History"));
   tapAt(reach("Start this card again"));
   waitFor("Card starts again.");
-  shot("start-again-toast");
+  // One picture only: the toast is gone before a second theme is shot.
+  screencap(join(shots, "start-again-toast.png"));
   tap("Undo");
   waitFor("Deck menu");
 
@@ -1528,9 +1540,22 @@ function paritySteps() {
   adb("shell", "settings", "put", "system", "font_scale", "1.5");
   stop();
   start();
+  tap("Progress");
+  waitFor("How well you remember", 60_000);
+  reach(/of study in the last 30 days\.$/);
+  shot("large-progress");
+  tap("Decks");
   tap("Norsk ord");
   waitFor("Add card", 60_000);
   sleep(1000);
+  tap("Add card");
+  keyboardComes();
+  sleep(1500);
+  shot("large-add-keyboard");
+  back();
+  sleep(800);
+  back();
+  waitFor("Deck menu");
   tap("Deck menu");
   tap("Type the answer");
   waitFor("Play sound automatically");
@@ -1547,10 +1572,16 @@ function paritySteps() {
   shot("large-card-actions");
   back();
   sleep(800);
-  tap("Study");
-  waitFor("Show answer", 60_000);
-  sleep(2000);
-  if (find("Your answer")) {
+  // The list is scrolled, so the deck's Study button is gone: study from Decks.
+  study("Norsk ord", "Show answer");
+  // Only some cards ask for a typed answer: go on to one that does.
+  for (let i = 0; i < 4 && !find("Your answer"); i++) {
+    tap("Show answer");
+    sleep(600);
+    tap("Easy");
+    sleep(1500);
+  }
+  {
     tapAt(box("Your answer"));
     keyboardComes();
     sleep(1500);
@@ -1659,7 +1690,7 @@ try {
     fresh(90_000);
     shot("decks-empty");
     tap("Settings");
-    tap("About banki");
+    tapAt(reach("About banki"));
     waitFor("Close");
     shot("about");
     tap("Close");
