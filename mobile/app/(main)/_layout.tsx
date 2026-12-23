@@ -15,7 +15,7 @@ export default function Frame() {
   const { decks } = useEngine();
   const { state } = useBackupState();
   const [sheet, setSheet] = useState<"backup" | null>(null);
-  const here: Tab | null = path === "/import" || path === "/imported" ? "import" : path === "/progress" ? "progress" : path === "/settings" ? null : "decks";
+  const here: Tab | null = path === "/import" || path === "/imported" ? "import" : path === "/progress" ? "progress" : path === "/settings" || path === "/licences" ? null : "decks";
 
   const press = (tab: Tab) => {
     if (tab === "backup") return setSheet("backup");

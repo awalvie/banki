@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import { Linking, Text, View } from "react-native";
 import { Sheet, SheetText } from "./sheet";
 import { font, useTheme } from "./theme";
@@ -8,6 +9,7 @@ const SOURCE = "https://github.com/awalvie/banki";
 
 export function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { c, s } = useTheme();
+  const router = useRouter();
   const row = { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: s.space4 } as const;
   const name = { fontFamily: font.ui, fontSize: s.textMd, color: c.textMuted } as const;
   return (
@@ -21,6 +23,16 @@ export function AboutSheet({ open, onClose }: { open: boolean; onClose: () => vo
         <View style={row}>
           <Text style={name}>Source</Text>
           <Link label="github.com/awalvie/banki" onPress={() => void Linking.openURL(SOURCE)} />
+        </View>
+        <View style={row}>
+          <Text style={name}>Licences</Text>
+          <Link
+            label="Code and fonts"
+            onPress={() => {
+              onClose();
+              router.push("/licences");
+            }}
+          />
         </View>
       </View>
       <Pill primary={false} label="Close" onPress={onClose} />

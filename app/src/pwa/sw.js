@@ -60,8 +60,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || !request.url.startsWith(scope)) return;
   const path = request.url.split(/[?#]/)[0];
   if (request.mode === "navigate") {
-    // Only the app's own page. Any other address goes to the server.
+    // Only the app's own page and its licence texts. Any other address goes to the server.
     if (path === scope || path === `${scope}index.html`) event.respondWith(kept(INDEX).then((hit) => hit ?? fetch(request)));
+    if (path === `${scope}licences.txt`) event.respondWith(kept(path).then((hit) => hit ?? fetch(request)));
     return;
   }
   event.respondWith(kept(request.url).then((hit) => hit ?? fetch(request)));

@@ -14,7 +14,7 @@ import { build } from 'vite';
 const APP = path.resolve(import.meta.dirname, '..');
 const FIXTURE = path.join(APP, 'tests/fixtures/apkg/basic-new.apkg');
 const BASE = '/banki/';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain', '.webmanifest': 'application/manifest+json' };
 const MATHS = path.join(APP, 'tests/fixtures/apkg/maths.apkg');
 const step = (text) => console.log(`ok  ${text}`);
 
@@ -152,6 +152,14 @@ try {
   assert.equal(await version(page), '1.0.0');
   await page.evaluate(() => document.fonts.ready);
   step('server off, reload: the app opens and the deck is still there');
+
+  // About links to the licence texts in a new window, which the worker must answer by itself.
+  const texts = watch(await browser.newPage(), 'licences');
+  await texts.goto(`${base}licences.txt`);
+  assert.match(await text(texts), /SIL OPEN FONT LICENSE/);
+  await texts.close();
+  await page.bringToFront();
+  step('server off: the licence texts open');
 
   // The first card with maths, with the server off: its code and font came with the first visit.
   await drawsMaths(page);

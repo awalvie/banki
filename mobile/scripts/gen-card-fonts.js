@@ -6,6 +6,8 @@ const path = require("node:path");
 const modules = path.resolve(__dirname, "../node_modules");
 const out = path.resolve(__dirname, "../src/card-fonts.generated.css");
 
+const SHEETS = ["@fontsource/gabarito/800.css", "@fontsource/onest/400.css", "@fontsource/stix-two-math/400.css", "temml/dist/Temml-Local.css"];
+
 /** The rules of one stylesheet of a package, each with its woff2 file as a data URL. */
 function inline(sheet) {
   const file = path.join(modules, sheet);
@@ -20,6 +22,9 @@ function inline(sheet) {
 }
 
 module.exports = function writeCardFonts() {
-  const css = ["@fontsource/gabarito/800.css", "@fontsource/onest/400.css", "@fontsource/stix-two-math/400.css", "temml/dist/Temml-Local.css"].flatMap(inline).join("\n");
+  const css = SHEETS.flatMap(inline).join("\n");
   if (!fs.existsSync(out) || fs.readFileSync(out, "utf8") !== css) fs.writeFileSync(out, css);
 };
+
+// The licence texts of the app (gen-licences.mjs) need the packages of these fonts.
+module.exports.SHEETS = SHEETS;

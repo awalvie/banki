@@ -1693,7 +1693,10 @@ try {
     tapAt(reach("About banki"));
     waitFor("Close");
     shot("about");
-    tap("Close");
+    // The texts are made by `just android-release` from what the APK holds.
+    tap("Code and fonts");
+    waitFor("banki ships code and fonts of other people. Their licences follow.");
+    shot("licences");
     tap("Decks");
 
     tap("Import");

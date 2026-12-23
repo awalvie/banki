@@ -56,6 +56,8 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <dl className="bk-about">
           <div><dt>Version</dt><dd>{__VERSION__}</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/awalvie/banki">github.com/awalvie/banki</a></dd></div>
+          {/* A new window: an installed app has no Back button on a text file. */}
+          <div><dt>Licences</dt><dd><a href="./licences.txt" target="_blank" rel="noopener">Code and fonts</a></dd></div>
         </dl>
         <div className="bk-dialog-actions">
           <Button variant="secondary" onPress={onClose}>Close</Button>

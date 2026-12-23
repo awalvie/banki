@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { licences } from "./licences.mjs";
 
 // Make dist open from file:// : classic script, no crossorigin.
 const fileFriendly = (): Plugin => ({
@@ -71,6 +72,47 @@ const noWasmUrl = (): Plugin => ({
   },
 });
 
+// Writes dist/licences.txt: the licence texts of the packages whose files are in the build. The page's own build and
+// the store workers' builds each add their modules. The fonts come in through `url()` in CSS, so assets count too.
+const licenceFile = (): { main: Plugin; worker: () => Plugin } => {
+  const files = new Set<string>();
+  const add = (ids: Iterable<string>) => {
+    for (const id of ids) files.add(id);
+  };
+  let root = "";
+  return {
+    worker: () => ({
+      name: "licence-modules",
+      buildEnd() {
+        add(this.getModuleIds());
+      },
+    }),
+    main: {
+      name: "licence-file",
+      apply: "build",
+      // After Vite's own plugins, so their assets are in the bundle.
+      enforce: "post",
+      configResolved: (config) => {
+        root = config.root;
+      },
+      generateBundle(_, bundle) {
+        add(this.getModuleIds());
+        for (const out of Object.values(bundle)) {
+          if (out.type === "asset") add(out.originalFileNames.map((name) => resolve(root, name)));
+        }
+        const { text, names, bare } = licences(files);
+        // A dependency that the list misses would ship with no licence.
+        const { dependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+        const missed = Object.keys(dependencies).filter((name) => !names.includes(name));
+        if (missed.length) this.error(`licences: not in licences.txt: ${missed.join(", ")}`);
+        for (const name of bare) this.warn(`licences: no licence file: ${name}`);
+        // The mark at the start makes a browser read UTF-8, also from file://.
+        this.emitFile({ type: "asset", fileName: "licences.txt", source: `\uFEFF${text}` });
+      },
+    },
+  };
+};
+
 // Writes dist/sw.js: src/pwa/sw.js with every built file, its hash, and a version made from them.
 // SQLite's wasm and the store worker are inside the main script (both inlined), so they are in the list.
 const serviceWorker = (): Plugin => {
@@ -100,11 +142,13 @@ const serviceWorker = (): Plugin => {
   };
 };
 
+const licence = licenceFile();
+
 export default defineConfig({
   base: "./",
   define: { __VERSION__: JSON.stringify((JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8")) as { version: string }).version) },
-  plugins: [react(), contentPolicy(), fileFriendly(), inlineWasm(), noWasmUrl(), serviceWorker()],
-  worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl()] },
+  plugins: [react(), contentPolicy(), fileFriendly(), inlineWasm(), noWasmUrl(), licence.main, serviceWorker()],
+  worker: { format: "iife", plugins: () => [inlineWasm(), noWasmUrl(), licence.worker()] },
   build: {
     modulePreload: false,
     rollupOptions: { output: { format: "iife", inlineDynamicImports: true } },

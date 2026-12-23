@@ -29,3 +29,4 @@ mobile/.expo/
 mobile/.cache/
 mobile/modules/*/android/build/
 mobile/src/card-fonts.generated.css
+mobile/src/licences.generated.ts
