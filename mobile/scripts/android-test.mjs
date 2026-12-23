@@ -1042,13 +1042,14 @@ function fresh(ms = 60_000) {
 /** Progress, Settings, the filters and Study these, the order of new cards, Undo import and the selection bar. */
 function screenSteps() {
   fresh();
+  // Slow, so the list does not fly past what we look for.
   const swipeUp = () => {
-    adb("shell", "input", "swipe", "540", "1900", "540", "700", "300");
+    adb("shell", "input", "swipe", "540", "1700", "540", "1000", "1000");
     sleep(800);
   };
   /** Scrolls down until `want` is over the tab bar. */
   const reach = (want) => {
-    for (let i = 0; i < 6 && !(find(want)?.y < 1900); i++) swipeUp();
+    for (let i = 0; i < 10 && !(find(want)?.y < 1900); i++) swipeUp();
     return waitFor(want);
   };
   push(join(fixtures, "basic-new.apkg"), "basic-new.apkg");
@@ -1082,6 +1083,7 @@ function screenSteps() {
   reach("Where your cards are");
   swipeUp();
   shot("screens-progress-more");
+  reach("Time a day");
   swipeUp();
   swipeUp();
   shot("screens-progress-end");
@@ -1099,7 +1101,7 @@ function screenSteps() {
 
   // Settings. A theme of its own stays after a restart.
   tap("Settings");
-  waitFor("Day starts at, 4 am");
+  reach("Day starts at, 4 am");
   shot("screens-settings");
   tap("Dark");
   sleep(1500);
@@ -1121,14 +1123,14 @@ function screenSteps() {
   waitFor("Midnight");
   shot("screens-day-starts");
   tap("2 am");
-  waitFor("Day starts at, 2 am");
+  reach("Day starts at, 2 am");
   reach("Play sound automatically");
   tap("Play sound automatically");
   reach("About banki");
   shot("screens-settings-end");
   tap("Decks");
   tap("Settings");
-  waitFor("Day starts at, 2 am");
+  reach("Day starts at, 2 am");
   console.log("settings are saved");
 
   // Star and tag from the selection, then the filters.
