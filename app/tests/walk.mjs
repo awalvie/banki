@@ -705,6 +705,15 @@ async function walkMaths({ page, base, state }) {
   await page.evaluate(() => [...document.querySelectorAll('.bk-row-name')].find((a) => a.textContent.trim() === 'Maths').click());
   await sleep(600);
   await state('deck with maths');
+  // Hits with maths: "of" is in the fronts of the formula questions.
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await sleep(500);
+  await page.keyboard.type('of');
+  await page.waitForSelector('.bk-cmd-card', { timeout: 10000 });
+  await state('search with maths');
+  await pressDown(page, 'Escape');
   await click(page, 'Study');
   for (const name of MATHS_CARDS) {
     for (const side of ['front', 'back']) {

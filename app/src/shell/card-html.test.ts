@@ -160,7 +160,7 @@ describe("images from stored media", () => {
 });
 
 describe("previewText with maths", () => {
-  it("is the source with no marks", () => {
-    expect(previewText(String.raw`Area \(\pi r^2\) <anki-mathjax>x</anki-mathjax>`)).toBe(String.raw`Area \pi r^2 x`);
+  it("is plain signs, with no marks", () => {
+    expect(previewText(String.raw`Area \(\pi r^2\) <anki-mathjax>x</anki-mathjax>`)).toBe("Area πr² x");
   });
 });

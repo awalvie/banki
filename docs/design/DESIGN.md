@@ -211,6 +211,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - With a blank, the back is **Note on the answer**, and **Also ask back to front** and **Hide parts of a picture** go.
 - The pencil of a cloze card opens the card editor, with the fields that the card shows.
 - **Face:** as imported cloze cards.
+- **Maths in one line of text** (card rows, search hits, toasts) is in plain signs, in the font of the line: "A = πr²", "x = (−b ± √(b² − 4ac))/(2a)". It is not drawn: a fraction does not fit a row, and a cut formula reads as another one. A formula that signs cannot say stays as its source. See ADR 0007.
 - **A blank with a hint in plain text** (lists, search, CSV, print) has brackets, as Anki shows it: "Oslo is the capital of [country]." The card face shows the hint with no brackets.
 
 ## Phone app

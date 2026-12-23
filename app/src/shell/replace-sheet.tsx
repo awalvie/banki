@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Checkbox, Input, Label, TextField } from "react-aria-components";
 import { Button } from "../components/Button";
-import type { Replacement, ReplacePlan } from "../engine";
+import { plainMaths, type Replacement, type ReplacePlan } from "../engine";
 import { previewText } from "./card-html";
 import { useEngine } from "./engine-context";
 import { cardCount } from "./format";
@@ -12,7 +12,8 @@ import "./deck.css";
 
 /** The words of the field before and after, cut to the part around the first change. */
 export function around(before: string, after: string): [string, string] {
-  const [a, b] = [previewText(before, Infinity), previewText(after, Infinity)];
+  // Replace works on the source of a formula, so that is what this shows.
+  const [a, b] = [previewText(before, Infinity, plainMaths), previewText(after, Infinity, plainMaths)];
   let same = 0;
   while (same < a.length && a[same] === b[same]) same++;
   const start = same > 30 ? same - 20 : 0;

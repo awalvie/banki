@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { ankiMathjax, mediaName, mediaRefs, plainMaths, safeMediaName, stripSounds } from "../engine";
+import { ankiMathjax, mediaName, mediaRefs, safeMediaName, signMaths, stripSounds } from "../engine";
 
 /** An inline image. An `<img>` never runs the scripts of an SVG, and a data: address has no access to banki. */
 const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
@@ -91,12 +91,15 @@ export function withMedia(clean: string, urls: Map<string, string>, loaded = tru
   return body.innerHTML;
 }
 
-/** The plain text of card text, on one line, cut to `max` characters with an ellipsis. For toasts and labels. */
-export function previewText(html: string, max = 40): string {
+/**
+ * The plain text of card text, on one line, cut to `max` characters with an ellipsis. For rows, toasts and labels.
+ * Maths is in plain signs. `plainMaths` as `maths` keeps the source, where the source is what counts (Replace).
+ */
+export function previewText(html: string, max = 40, maths = signMaths): string {
   // A line break or a new block is a space between words.
   const spaced = stripSounds(ankiMathjax(html)).replace(/<\/?(br|div|p|li|tr|hr|ul|ol)\b[^>]*>/gi, " $&");
   const root = purify.sanitize(spaced, { ALLOWED_TAGS: [], RETURN_DOM: true });
   // A side with only a picture still has a name.
-  const text = plainMaths(root?.textContent ?? "").replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
+  const text = maths(root?.textContent ?? "").replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

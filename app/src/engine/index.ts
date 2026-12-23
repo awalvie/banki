@@ -1,6 +1,7 @@
 export { COVERS, EMOJI, MAX_NAME, createEngine, flatDecks, relatives } from "./engine";
 export { canEdit, canShow } from "./card-kind";
 export { ankiMathjax, findMaths, formulaOf, plainMaths, MAX_FORMULA } from "./maths";
+export { mathsSigns, signMaths } from "./maths-signs";
 export type { Formula, MathsMark } from "./maths";
 export type { CardKind } from "./card-kind";
 export { OFTEN_FORGOTTEN, parseTags } from "./organise";

@@ -36,7 +36,15 @@ The web app is one classic script, so that it opens from `file://`. A dynamic `i
 - The web app copies the add-on as a file of its own. It loads it after Temml, and only for a card with `\ce` or `\pu`. The first page load does not change. The service worker keeps it, so it works offline.
 - The phone app needs no change: the module build of Temml, which its card face bundles, holds mhchem already.
 - Licence: the file is part of Temml (MIT). It is an adaptation of the mhchem extension of MathJax (Apache 2.0, copyright The MathJax Consortium and Martin Hensel). The minified file holds no licence text.
-- Card lists and search show the TeX source, as for all maths.
+- Card lists and search show it as plain signs, as for all maths (see below).
+
+## Lists
+
+Card rows, search hits and toasts show a formula as one line of plain signs: `∑ₖ₌₁ⁿ k = (n(n+1))/2` (`engine/maths-signs.ts`). The web app and the phone app use the same code. It is text, so these screens do not load Temml.
+
+- Drawn maths was tried and looked at. A fraction is taller than the line of a row and goes into the next row. A row that cuts a long formula cuts it in the middle of a term, with no ellipsis, and it reads as another formula.
+- A formula with a command that the code does not know (a matrix, `cases`, `\binom`) shows as its source. So a row does not show a wrong formula.
+- Search matches the source, as before (`plainMaths`). Replace shows the source, because it changes the source.
 
 ## Safety
 

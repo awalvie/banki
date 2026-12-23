@@ -1,4 +1,4 @@
-import { ankiMathjax, findMaths, plainMaths, stripSounds } from "../engine";
+import { ankiMathjax, findMaths, plainMaths, signMaths, stripSounds } from "../engine";
 
 /**
  * How big the front of a card is, by the length of its plain text: a word, a line, or a long text.
@@ -42,7 +42,7 @@ export function previewLine(html: string, max = 40): string {
     return point <= 0x10ffff ? String.fromCodePoint(point) : all;
   });
   // A side with only a picture still has a name, as in `previewText`.
-  const text = plainMaths(decoded).replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
+  const text = signMaths(decoded).replace(/\s+/g, " ").trim() || (/<img\b/i.test(html) ? "Picture" : "");
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
