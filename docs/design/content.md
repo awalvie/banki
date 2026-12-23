@@ -302,7 +302,7 @@ All strings below are new.
 
 ## 19. Progress (new)
 
-All strings below are new. Web only.
+All strings below are new. The web and the phone app.
 
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
 - Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has a back link to that deck, with the deck's name.
@@ -408,7 +408,7 @@ Every toast ends with a full stop, also before its **Undo**: web and phone app.
 
 ## 27. Settings
 
-All strings below are new. Web only.
+All strings below are new. The web and the phone app, which has no Keyboard shortcuts button.
 
 - Nav: **Settings**, at the foot of the sidebar and a round button in the phone's top bar. It takes the place of the theme and About buttons. Ctrl+K: **Settings**, and **Change theme** stays.
 - Band: title **Settings**.

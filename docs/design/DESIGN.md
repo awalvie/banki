@@ -238,6 +238,12 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
 - **Pictures in the card editor:** two small buttons in the corner of a field, the photo picker and the camera. Two buttons, so there is no menu between. The rules of size, format and name are the web's (`app/src/shell/picture-rules.ts`), and the picture is stored with the card. Android's photo picker needs no permission. The camera permission is asked for on the first press of the camera button.
 - **Choosing a deck** is the same sheet with other content, not a sheet on a sheet. A search field shows with more than 8 decks, as on the web.
 - Backup is a sheet over the screen you are on, as on the web.
+- **Progress** is a tab, and **Settings** is the round button of the top bar, as on the web. Settings has no tab of its own.
+- **Theme:** the choice goes to `Appearance.setColorScheme`, so the app, its sheets and the card face follow it. It is kept by `expo-sqlite/kv-store`, outside the decks (ADR 0015).
+- **Selection bar:** quiet buttons, three to a row, and Delete in red, as on the web. It has no Replace.
+- **Filters:** the chips of the web, and **Study these**. The filters stay while the deck screen is open.
+- **Charts** on Progress take a finger: press or slide to pick a day.
+- **Drawings:** the sun is in front of the hills (behind them only when it is down), and no path dot shows under the moon. A drawing that is cut at its sides keeps the house on the left.
 
 ## Building
 

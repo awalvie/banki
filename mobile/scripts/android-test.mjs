@@ -1039,6 +1039,196 @@ function fresh(ms = 60_000) {
   waitFor("No decks yet.", ms);
 }
 
+/** Progress, Settings, the filters and Study these, the order of new cards, Undo import and the selection bar. */
+function screenSteps() {
+  fresh();
+  const swipeUp = () => {
+    adb("shell", "input", "swipe", "540", "1900", "540", "700", "300");
+    sleep(800);
+  };
+  /** Scrolls down until `want` is over the tab bar. */
+  const reach = (want) => {
+    for (let i = 0; i < 6 && !(find(want)?.y < 1900); i++) swipeUp();
+    return waitFor(want);
+  };
+  push(join(fixtures, "basic-new.apkg"), "basic-new.apkg");
+
+  // The result of an import has the house, and can be undone.
+  importFile("basic-new.apkg");
+  waitFor(/is in\.$/, 120_000);
+  waitFor("Undo import");
+  shot("screens-import-result");
+  tap("Undo import");
+  waitFor("Import removed.");
+  waitFor("No decks yet.");
+  console.log("an import can be undone");
+  tap("Progress");
+  waitFor("No cards yet.");
+  shot("screens-progress-empty");
+  importFile("basic-new.apkg");
+  waitFor(/is in\.$/, 120_000);
+  tap("Study now");
+  waitFor("Show answer");
+  sleep(1500);
+  tap("Show answer");
+  sleep(600);
+  tap("Good");
+  sleep(1000);
+  tap("Exit");
+
+  tap("Progress");
+  waitFor("How well you remember");
+  shot("screens-progress");
+  reach("Where your cards are");
+  swipeUp();
+  shot("screens-progress-more");
+  swipeUp();
+  swipeUp();
+  shot("screens-progress-end");
+  tap("Decks");
+  tap("Norsk ord");
+  tap("Deck menu");
+  tap("Progress");
+  waitFor("Back to Norsk ord");
+  tap("Deck: Norsk ord");
+  waitFor("All decks");
+  shot("screens-progress-decks");
+  tap("All decks");
+  waitFor("Deck: All decks");
+  console.log("progress of one deck and of all");
+
+  // Settings. A theme of its own stays after a restart.
+  tap("Settings");
+  waitFor("Day starts at, 4 am");
+  shot("screens-settings");
+  tap("Dark");
+  sleep(1500);
+  screencap(join(shots, "screens-theme-dark.png"));
+  stop();
+  start();
+  waitFor("Study Norsk ord", 60_000);
+  sleep(1500);
+  screencap(join(shots, "screens-theme-dark-restart.png"));
+  tap("Settings");
+  tap("Light");
+  sleep(1000);
+  night(true);
+  screencap(join(shots, "screens-theme-light-on-a-dark-phone.png"));
+  night(false);
+  tap("System");
+  tap("95%");
+  tap("Day starts at, 4 am");
+  waitFor("Midnight");
+  shot("screens-day-starts");
+  tap("2 am");
+  waitFor("Day starts at, 2 am");
+  reach("Play sound automatically");
+  tap("Play sound automatically");
+  reach("About banki");
+  shot("screens-settings-end");
+  tap("Decks");
+  tap("Settings");
+  waitFor("Day starts at, 2 am");
+  console.log("settings are saved");
+
+  // Star and tag from the selection, then the filters.
+  tap("Decks");
+  tap("Norsk ord");
+  waitFor("Add card");
+  hold(row("huske"));
+  waitFor("Start again");
+  shot("screens-selection");
+  tap("Star");
+  waitFor("Card starred.");
+  waitFor("Starred · 1");
+  hold(row("huske"));
+  tap("Tags");
+  waitFor("Add tags");
+  fill("Add tags", "verb norsk::a1");
+  shot("screens-tags-sheet");
+  tap("Add");
+  waitFor("Tags added to 1 card.");
+  sleep(4000);
+  tap("Starred · 1");
+  waitFor("Study these · 1");
+  waitFor("1 of 5 cards");
+  shot("screens-filtered");
+  tap("Tags");
+  waitFor(/^norsk › a1, /);
+  shot("screens-tags-list");
+  tap(/^verb, /);
+  waitFor("Clear tag verb");
+  shot("screens-filtered-tag");
+  tap("Study these · 1");
+  waitFor("Show answer");
+  sleep(1500);
+  tap("Show answer");
+  sleep(600);
+  tap("Good");
+  waitFor("That's all of them.");
+  shot("screens-done-these");
+  tap("Back to deck");
+  waitFor("Clear tag verb");
+  console.log("the filters and Study these work");
+  tap("Clear tag verb");
+  tap("Starred · 1");
+
+  // Start again, with Undo.
+  hold(row("huske"));
+  tap("Start again");
+  waitFor("1 card starts again.");
+  shot("screens-start-again");
+  tap("Undo");
+  sleep(1500);
+  console.log("start again and its undo work");
+
+  // The order of new cards.
+  tap("Deck menu");
+  tap("New cards a day");
+  waitFor("Order of new cards");
+  sleep(800);
+  tap("Mixed");
+  shot("screens-order");
+  tap("Save");
+  sleep(1000);
+  tap("Deck menu");
+  tap("New cards a day");
+  waitFor("Mixed");
+  tap("Cancel");
+
+  // Large text.
+  adb("shell", "wm", "density", "480");
+  adb("shell", "settings", "put", "system", "font_scale", "1.5");
+  stop();
+  start();
+  waitFor("Study Norsk ord", 60_000);
+  shot("large-tabs");
+  tap("Progress");
+  waitFor("How well you remember");
+  shot("large-progress");
+  swipeUp();
+  swipeUp();
+  shot("large-progress-more");
+  tap("Settings");
+  waitFor("Theme");
+  shot("large-settings");
+  swipeUp();
+  shot("large-settings-more");
+  swipeUp();
+  swipeUp();
+  shot("large-settings-end");
+  tap("Decks");
+  tap("Norsk ord");
+  reach("Starred · 1");
+  shot("large-filters");
+  reach(row("huske"));
+  hold(row("huske"));
+  waitFor("1 selected");
+  shot("large-selection");
+  adb("shell", "wm", "density", "reset");
+  adb("shell", "settings", "put", "system", "font_scale", "1.0");
+}
+
 /** Sound and video on a card: play, pause, the speed, and a video box that plays. */
 function soundSteps() {
   // A still screen gives a video of one frame, which is over at once: move something while it records.
@@ -1243,10 +1433,12 @@ try {
   part("start", () => {
     fresh(90_000);
     shot("decks-empty");
+    tap("Settings");
     tap("About banki");
     waitFor("Close");
     shot("about");
     tap("Close");
+    tap("Decks");
 
     tap("Import");
     waitFor("Add an Anki deck");
@@ -1486,6 +1678,7 @@ try {
   part("search", searchSelectAndStudy);
   part("sound", soundSteps);
   part("large", largeSteps);
+  part("screens", screenSteps);
   if (failures.length > 0) {
     console.log(`${failures.length} parts failed:\n${failures.join("\n")}`);
     process.exitCode = 1;

@@ -1,6 +1,6 @@
 # Progress: what is coming, and how well you remember
 
-Decided 2026-12-22 (issue #39). Web only. The phone app does not have the screen yet.
+Decided 2026-12-22 (issue #39). The web had it first; the phone app has it too (issue #47).
 
 ## The screen
 

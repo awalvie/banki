@@ -1,6 +1,6 @@
 # Settings
 
-Decided 2026-12-22 (issue #49). One short page for the choices that hold for the whole app: no tabs, no second level. The web has it. The phone app gets it later (issue #47). The engine part is in `app/src/engine`, so the phone can use it.
+Decided 2026-12-22 (issue #49). One short page for the choices that hold for the whole app: no tabs, no second level. The web and the phone app have it (issue #47). The engine part is in `app/src/engine`.
 
 ## The page
 
@@ -23,7 +23,7 @@ A later "who is studying" row can go at the top of the page, over the Theme pane
 
 - The table `setting` (one row per choice that was changed) holds all but the theme. So a backup carries them and a restore brings them back. A backup from before this page has no rows: after its restore, the choices are the start values.
 - A value that banki does not offer (a backup file can hold anything) counts as the start value.
-- **The theme stays in `localStorage`.** It is about one screen: a phone at night and a desk in daylight can differ. The page also needs it before the store is open, else the first paint has the wrong colours.
+- **The theme stays in `localStorage`** (on the phone: `expo-sqlite/kv-store`, a file of its own). It is about one screen: a phone at night and a desk in daylight can differ. The page also needs it before the store is open, else the first paint has the wrong colours.
 
 ## How well to remember
 
