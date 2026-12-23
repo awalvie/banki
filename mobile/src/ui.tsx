@@ -13,6 +13,34 @@ export function Pill({ label, onPress, primary = true, disabled = false, small =
   );
 }
 
+/** A quiet button on a toolbar (.btn-quiet). `danger`: red words. */
+export function Quiet({ label, onPress, disabled = false, danger = false, style }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { c, s, isDark } = useTheme();
+  const look: ViewStyle = { minHeight: 44, borderRadius: s.radiusMd, paddingHorizontal: s.space2, paddingVertical: s.space2, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "transparent" : c.bgSunk, borderWidth: isDark ? 1.5 : 0, borderColor: c.line, opacity: disabled ? 0.45 : 1 };
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [look, style, pressed && { opacity: 0.75 }]}>
+      <Text style={{ fontFamily: font.display, fontSize: s.textSm, textAlign: "center", color: danger ? c.dangerText : c.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A choice or a filter (.bk-chip). `raised`: it stands on a sunk panel. */
+export function Chip({ label, on, onPress, role = "togglebutton", raised = false, name, children }: { label: string; on: boolean; onPress: () => void; role?: "togglebutton" | "radio" | "button"; raised?: boolean; /** The screen reader's words, when they differ. */ name?: string; children?: ReactNode }) {
+  const { c, s } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={role === "button" ? undefined : { checked: on }}
+      accessibilityLabel={name ?? label}
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: s.space2, minHeight: 44, minWidth: 44, maxWidth: "100%", paddingHorizontal: s.space4, borderRadius: s.radiusPill, backgroundColor: on ? c.text : raised ? c.surface : c.bgSunk, opacity: pressed ? 0.75 : 1 })}
+    >
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.display, fontSize: s.textSm, color: on ? c.bg : c.text }}>{label}</Text>
+      {children}
+    </Pressable>
+  );
+}
+
 /** A quiet underlined link. */
 export function Link({ label, onPress }: { label: string; onPress: () => void }) {
   const { c, s } = useTheme();

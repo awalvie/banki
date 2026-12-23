@@ -1,7 +1,6 @@
 import { Stack, usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { AboutSheet } from "../../src/about-sheet";
 import { BackupSheet } from "../../src/backup-sheet";
 import { useBackupState } from "../../src/backup-state";
 import { useEngine } from "../../src/engine-context";
@@ -15,26 +14,32 @@ export default function Frame() {
   const path = usePathname();
   const { decks } = useEngine();
   const { state } = useBackupState();
-  const [sheet, setSheet] = useState<"backup" | "about" | null>(null);
-  const here: Tab = path === "/import" || path === "/imported" ? "import" : "decks";
+  const [sheet, setSheet] = useState<"backup" | null>(null);
+  const here: Tab | null = path === "/import" || path === "/imported" ? "import" : path === "/progress" ? "progress" : path === "/settings" ? null : "decks";
 
   const press = (tab: Tab) => {
     if (tab === "backup") return setSheet("backup");
     if (tab === "decks") return router.dismissTo("/");
-    if (path === "/import") return;
+    if (path === `/${tab}`) return;
     router.dismissTo("/");
-    router.push("/import");
+    router.push(`/${tab}`);
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar onAbout={() => setSheet("about")} />
+      <TopBar
+        here={path === "/settings"}
+        onSettings={() => {
+          if (path === "/settings") return;
+          router.dismissTo("/");
+          router.push("/settings");
+        }}
+      />
       <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: c.bg } }} />
       </View>
       <TabBar here={here} dot={decks.length > 0 && state !== "saved"} onPress={press} />
       <BackupSheet open={sheet === "backup"} onClose={() => setSheet(null)} />
-      <AboutSheet open={sheet === "about"} onClose={() => setSheet(null)} />
     </View>
   );
 }

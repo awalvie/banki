@@ -4,6 +4,8 @@ import { Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { EngineProvider } from "../src/engine-context";
 import { ImportProvider } from "../src/import-context";
+// The saved theme is set as this is read, before the first screen.
+import "../src/theme-pref";
 import { fontFiles, useTheme } from "../src/theme";
 import { ToastProvider } from "../src/toast";
 

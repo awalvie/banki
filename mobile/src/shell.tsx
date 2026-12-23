@@ -1,10 +1,10 @@
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { ClipPath, Defs, G, Circle, Path, Rect } from "react-native-svg";
-import { IconBackup, IconDecks, IconImport, IconInfo } from "./icons";
+import { IconBackup, IconDecks, IconImport, IconProgress, IconSettings } from "./icons";
 import { font, useTheme } from "./theme";
 
-// The phone frame of app/src/shell/nav.tsx: a top bar with the mark, and three tabs at the bottom.
+// The phone frame of app/src/shell/nav.tsx: a top bar with the mark, and four tabs at the bottom.
 
 export const TOPBAR_H = 56;
 
@@ -29,7 +29,7 @@ function Mark() {
   );
 }
 
-export function TopBar({ onAbout }: { onAbout: () => void }) {
+export function TopBar({ here, onSettings }: { here: boolean; onSettings: () => void }) {
   const { c, s } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -38,22 +38,23 @@ export function TopBar({ onAbout }: { onAbout: () => void }) {
         <Mark />
         <Text style={{ fontFamily: font.displayBlack, fontSize: s.textLg, color: c.sideText }}>banki</Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="About banki" onPress={onAbout} style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" }}>
-        <IconInfo color={c.sideText} />
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: here }} accessibilityLabel="Settings" onPress={onSettings} style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: here ? c.sideActive : "transparent" }}>
+        <IconSettings color={c.sideText} />
       </Pressable>
     </View>
   );
 }
 
-export type Tab = "decks" | "import" | "backup";
+export type Tab = "decks" | "progress" | "import" | "backup";
 const TABS = [
   { id: "decks", label: "Decks", Icon: IconDecks },
+  { id: "progress", label: "Progress", Icon: IconProgress },
   { id: "import", label: "Import", Icon: IconImport },
   { id: "backup", label: "Backup", Icon: IconBackup },
 ] as const;
 
 /** `dot` marks Backup while no backup holds the latest decks and cards. */
-export function TabBar({ here, dot, onPress }: { here: Tab; dot: boolean; onPress: (tab: Tab) => void }) {
+export function TabBar({ here, dot, onPress }: { /** null on a page with no tab: Settings. */ here: Tab | null; dot: boolean; onPress: (tab: Tab) => void }) {
   const { c, s, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   return (

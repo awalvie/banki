@@ -40,16 +40,17 @@ export function DeckRow({ emoji, path, chosen = false, label, onPress }: { emoji
   );
 }
 
-/** `top`: a first row, "Top level", which picks null. */
-export function DeckList({ decks, top, chosen, onPick }: { decks: FlatDeck[]; top?: boolean; chosen?: number; onPick: (deck: FlatDeck | null) => void }) {
+/** `top`: a first row that picks null: "Top level", or the words given. */
+export function DeckList({ decks, top, chosen, onPick }: { decks: FlatDeck[]; top?: boolean | string; chosen?: number; onPick: (deck: FlatDeck | null) => void }) {
   const [query, setQuery] = useState("");
   const found = decks.filter((d) => plain(pathLabel(d.path)).includes(plain(query.trim())));
-  const showTop = top && plain("Top level").includes(plain(query.trim()));
+  const topName = typeof top === "string" ? top : "Top level";
+  const showTop = !!top && plain(topName).includes(plain(query.trim()));
   return (
     <>
       {decks.length > SEARCH_FROM && <Field label="Search decks" value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" />}
       <View>
-        {showTop && <DeckRow emoji="" path="Top level" onPress={() => onPick(null)} />}
+        {showTop && <DeckRow emoji="" path={topName} onPress={() => onPick(null)} />}
         {found.map((d) => <DeckRow key={d.id} emoji={d.emoji} path={d.path} chosen={d.id === chosen} onPress={() => onPick(d)} />)}
       </View>
       {found.length === 0 && !showTop && <SheetText>Nothing found.</SheetText>}
