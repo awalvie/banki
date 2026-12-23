@@ -235,6 +235,8 @@ Native screens that copy the web at phone width: top bar, bottom tabs, landscape
 - **Card editor on the phone.** It does what the web editor does with stars, tags, blanks, picture cards, history and Start again. **Hide this** hides the selected words. In a picture card a finger draws a box or moves one. There are no arrow keys, and as on the web no handles to size a box: remove it and draw it again.
 - A tap on a deck opens its Deck screen: search, **Add card**, **Study**, the **Paused** chip and the card rows of the web at phone width. The list is virtual and reads 100 cards at a time. The play button on a deck row studies at once.
 - The card editor and the deck dialogs are bottom sheets. A sheet stands on the keyboard, and a toast shows over it. Android back closes the keyboard, then the sheet (which asks before it drops typed text), then the screen.
+- **Cancel** and **Save** of the card editor stay at the bottom of the sheet, over the keyboard, and **Save and add another** over them. On a screen under 640 px high, large text counted, only **Cancel** and **Save** stay, and **Save and add another** scrolls with the fields, as on the web.
+- A tab label is one line. Large text grows it only as far as a quarter of the bar holds.
 - The keyboard comes up for a new card, a new deck, a new name and new cards a day. An old card opens without it, so the whole card is in view.
 - The emoji of a cover are four in a row, as on the web at phone width.
 - **Search in every deck** is a field on Decks, under the band. The web has Ctrl+K for this. The phone shows the decks and cards of the command menu in place of the deck list, and a card opens in the editor over Decks. A field, not a button: one press less, and it says what it finds.

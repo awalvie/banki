@@ -33,6 +33,10 @@ export const tooFewLine = (reviews: number) => `Not enough reviews yet: ${format
 export const NOTHING_COMING = "Nothing due in the next 30 days.";
 export const COMING_NOTE = "Today includes overdue cards. New cards are not counted.";
 export const NOTHING_DONE = "No reviews in the last 30 days.";
-export const studyTimeLine = (ms: number) => `${timeText(ms)} of study in the last 30 days.`;
+export const studyTimeLine = (ms: number) => {
+  const line = `${timeText(ms)} of study in the last 30 days.`;
+  // "under 1 min" starts a sentence here, and only here.
+  return line[0]!.toUpperCase() + line.slice(1);
+};
 
 export const comingLine = (total: number) => `${cardCount(total)} due in the next 30 days.`;

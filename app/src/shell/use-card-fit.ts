@@ -89,6 +89,14 @@ function fitWords(face: HTMLElement) {
     word.style.overflowWrap = "normal";
   }
   const floor = FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  // Large text on an Android phone: a computed size has the phone's factor in it, and a size that is set gets the
+  // factor again. Without this the word comes out larger, not smaller.
+  let zoom = 1;
+  if (words[0]) {
+    words[0].style.fontSize = "100px";
+    zoom = parseFloat(getComputedStyle(words[0]).fontSize) / 100 || 1;
+    words[0].style.removeProperty("font-size");
+  }
   let least = Infinity;
   let shrunk = false;
   for (const word of words) {
@@ -100,7 +108,7 @@ function fitWords(face: HTMLElement) {
   }
   for (const word of words) {
     word.style.removeProperty("overflow-wrap");
-    if (shrunk) word.style.fontSize = `${least}px`;
+    if (shrunk) word.style.fontSize = `${least / zoom}px`;
   }
   for (const el of unseen) el.style.removeProperty("display");
 }

@@ -15,6 +15,8 @@ export function Field({ ref, label, hideLabel = false, error, note, style, multi
       {!hideLabel && <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: c.text }}>{label}</Text>}
       <View>
       <TextInput
+        // The phone's own colour is too faint to read in dark.
+        placeholderTextColor={c.textMuted}
         {...props}
         ref={ref}
         multiline={multiline}

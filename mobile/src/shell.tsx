@@ -72,7 +72,8 @@ export function TabBar({ here, dot, onPress }: { /** null on a page with no tab:
             <Icon color={c.sideText} />
             {id === "backup" && dot && <View style={{ position: "absolute", top: -1, right: -3, width: 9, height: 9, borderRadius: 5, backgroundColor: c.progress }} />}
           </View>
-          <Text style={{ fontFamily: font.uiMedium, fontSize: s.textXs, color: c.sideText }}>{label}</Text>
+          {/* One line, never a cut word: large text grows the label only as far as its quarter of the bar holds. */}
+          <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={{ fontFamily: font.uiMedium, fontSize: s.textXs, color: c.sideText }}>{label}</Text>
         </Pressable>
       ))}
     </View>

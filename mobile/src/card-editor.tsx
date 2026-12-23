@@ -17,7 +17,7 @@ import { Check, Field, TagsField, TextAction, type Input } from "./field";
 import { IconPicture } from "./icons";
 import { OcclusionEditor, type HideStart } from "./occlusion-editor";
 import { PictureButtons, Pictures, usePictures } from "./pictures";
-import { Sheet } from "./sheet";
+import { Sheet, useCramped } from "./sheet";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
 import { ButtonRow, Pill } from "./ui";
@@ -84,6 +84,7 @@ function CardForm({ deckId, card, note, onClose, onRestored, onHide }: { deckId?
   const { engine, change, decks } = useEngine();
   const toast = useToast();
   const offer = useOffer();
+  const cramped = useCramped();
   const flat = flatDecks(decks);
   // The fields of the form: front and back, or the fields of a fill-the-blank note.
   const [fields] = useState(() => formFields(card, note));
@@ -276,9 +277,21 @@ function CardForm({ deckId, card, note, onClose, onRestored, onHide }: { deckId?
     );
   }
 
+  // Always in view, over the keyboard too, so adding many cards is quick.
+  const another = !card && <Pill primary={false} label="Save and add another" disabled={!canSave} onPress={() => void save(true)} />;
+  const footer = (
+    <>
+      {!cramped && another}
+      <ButtonRow>
+        <Pill primary={false} label="Cancel" onPress={close} style={{ flex: 1 }} />
+        <Pill label="Save" disabled={!canSave} onPress={() => void save(false)} style={{ flex: 1 }} />
+      </ButtonRow>
+    </>
+  );
+
   return (
     // A new card starts with the keyboard up. An old one waits for a touch, so the whole card is in view.
-    <Sheet open title={card ? "Edit card" : "Add card"} onClose={close} onShow={card ? undefined : focus}>
+    <Sheet open title={card ? "Edit card" : "Add card"} onClose={close} onShow={card ? undefined : focus} footer={footer}>
       <DeckField decks={flat} value={target} onPress={() => setChoosing(true)} />
       {fields.map(side)}
       {!card && !blanked && <Check label="Also ask back to front" checked={reversed} onChange={setReversed} />}
@@ -294,11 +307,7 @@ function CardForm({ deckId, card, note, onClose, onRestored, onHide }: { deckId?
       )}
       {card?.linked && !note && <Note>{card.cardsChanged > 2 ? `All ${card.cardsChanged} cards change when you save.` : "Both cards change when you save."}</Note>}
       {card && state.formattedUnder === null && <Note>{nextNote({ ...card, ...(restart.isNew && { state: "new" as const, due: null }), paused: pause.paused }, Date.now())}</Note>}
-      {!card && <Pill primary={false} label="Save and add another" disabled={!canSave} onPress={() => void save(true)} />}
-      <ButtonRow>
-        <Pill primary={false} label="Cancel" onPress={close} style={{ flex: 1 }} />
-        <Pill label="Save" disabled={!canSave} onPress={() => void save(false)} style={{ flex: 1 }} />
-      </ButtonRow>
+      {cramped && another}
       {card && <CardActions card={card} pause={pause} restart={restart} remove={deleting} />}
     </Sheet>
   );

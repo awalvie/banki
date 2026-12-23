@@ -312,7 +312,7 @@ All strings below are new. The web and the phone app.
 - **Coming:** "124 cards due in the next 30 days." Under the chart: "Today includes overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
 - **Where your cards are:** New · Learning · Known, under 21 days · Known, 21 days or more · Paused (only when there are some).
 - **What you did:** "1 h 20 min of study in the last 30 days.", then **Cards a day** and **Time a day**. Nothing: "No reviews in the last 30 days."
-- The line over a chart: "Today · 37 cards" · "Tue 23 Dec · 6 min". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
+- The line over a chart: "Today · 37 cards" · "Tue 23 Dec · 6 min". Times: "0 min", "under 1 min", "6 min", "1 h 20 min". The line that starts with a time has a capital: "Under 1 min of study in the last 30 days."
 - No cards: **No cards yet.** With no decks also the button **Import from Anki**. A deck that is gone: **That deck isn't here.** **Back to decks**.
 - Shortcuts dialog, Progress: ← / → Move along a chart · Esc Back
 

@@ -18,7 +18,7 @@ import { Check, Field, TagsField } from "./field";
 import { BoxPicture } from "./occlusion-boxes";
 import { NoCamera, pickPictures, preparePicture, type Source } from "./picture";
 import { ReadOnlyCard } from "./read-only-card";
-import { Sheet } from "./sheet";
+import { Sheet, useCramped } from "./sheet";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
 import { ButtonRow, Pill, Quiet } from "./ui";
@@ -66,6 +66,7 @@ function Boxes({ card, onClose, onRestored, startDeck, header: typedHeader = "",
   const { engine, change, decks } = useEngine();
   const toast = useToast();
   const offer = useOffer();
+  const cramped = useCramped();
   const flat = flatDecks(decks);
   const [opened] = useState(() => ({ header: openField(note?.header ?? ""), extra: openField(note?.extra ?? ""), hideAll: note ? hidesAll(note.masks) : true }));
   const [header, setHeader] = useState(note ? opened.header.text : typedHeader);
@@ -240,10 +241,21 @@ function Boxes({ card, onClose, onRestored, startDeck, header: typedHeader = "",
     );
   }
 
+  // Always in view, over the keyboard too, so adding many cards is quick.
+  const another = !card && <Pill primary={false} label="Save and add another" disabled={!uri || busy} onPress={() => void save(true)} />;
+  const footer = (
+    <>
+      {!cramped && another}
+      <ButtonRow>
+        <Pill primary={false} label="Cancel" onPress={close} style={{ flex: 1 }} />
+        <Pill label="Save" disabled={!uri || busy} onPress={() => void save(false)} style={{ flex: 1 }} />
+      </ButtonRow>
+    </>
+  );
   const quietText = { fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted } as const;
   const error = { fontFamily: font.ui, fontSize: s.textSm, color: c.dangerText } as const;
   return (
-    <Sheet open title={card ? "Edit card" : "Hide parts of a picture"} onClose={close}>
+    <Sheet open title={card ? "Edit card" : "Hide parts of a picture"} onClose={close} footer={footer}>
       <DeckField decks={flat} value={target} onPress={() => setChoosing(true)} />
       {!uri ? (
         <View style={{ gap: s.space3 }}>
@@ -272,11 +284,7 @@ function Boxes({ card, onClose, onRestored, startDeck, header: typedHeader = "",
           <TagsField value={tagText} onChange={setTagText} />
         </>
       )}
-      {!card && <Pill primary={false} label="Save and add another" disabled={!uri || busy} onPress={() => void save(true)} />}
-      <ButtonRow>
-        <Pill primary={false} label="Cancel" onPress={close} style={{ flex: 1 }} />
-        <Pill label="Save" disabled={!uri || busy} onPress={() => void save(false)} style={{ flex: 1 }} />
-      </ButtonRow>
+      {cramped && another}
       {card && <CardActions card={card} pause={pause} restart={restart} remove={deleting} />}
     </Sheet>
   );
