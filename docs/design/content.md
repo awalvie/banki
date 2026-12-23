@@ -282,10 +282,8 @@ The phone app uses the words above. It differs only here.
 - The deck screen, the card editor and the deck dialogs use the words of sections 7, 8, 12 and 16. _(new)_
 - A card side that is read-only shows its text only, without pictures or formatting.
 - Not in the phone app yet:
-  - the theme button and **Paste a list or open a CSV**
+  - **Paste a list or open a CSV**
   - adding a sound to a card, and recording
-  - Progress (section 19)
-  - filters and **Study these**, and stars and tags in the selection bar (section 20)
   - read aloud (section 21)
   - Export as CSV, Print, find and replace, and the line that a card is here already (section 22)
 - **Type the answer** _(new)_ is the deck menu item and dialog title, where the web says **Type and read aloud**: the phone cannot read aloud yet. The dialog has the switches **Type the answer** and **Play sound automatically**.
