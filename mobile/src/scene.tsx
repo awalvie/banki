@@ -25,27 +25,46 @@ export function Scene({ cover, height, progress, sunDown = false, fill = false }
   const k = sceneColors(c, isDark, cover);
   const [sx, sy] = sunDown ? [PATH[8]![0], 96] : progress === undefined ? [173, 44] : sunAt(progress);
   const done = progress === undefined ? -1 : clamp(progress) * (PATH.length - 1) + 0.001;
+  const sky = (
+    <G>
+      {PATH.map(([x, y], i) => (
+        // A dot under the moon would show through its bite, so it is not drawn.
+        !(isDark && !sunDown && Math.hypot(x - sx, y - sy) < 30) && <Circle key={i} cx={x} cy={y} r={i <= done ? 5.5 : 4.5} fill={k.dot} opacity={i <= done ? 0.95 : 0.55} />
+      ))}
+      <Circle cx={sx} cy={sy} r={19} fill={k.sun} />
+      {/* night: a disc of sky colour bites the sun into a moon */}
+      {isDark && <Circle cx={sx + 11} cy={sy - 7} r={17} fill={k.sky} />}
+    </G>
+  );
+  const shore = (
+    <G>
+      <Path d="M-20 108c40-12 96-12 134 0 16 5 24 14 30 32H-20z" fill={k.land} />
+      <Path d="M44 110l1-19 14-12 14 12 1 19z" fill={k.cabin} />
+      <Path d="M40 93l19-17 19 17" fill="none" strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" stroke={k.roof} />
+      <Rect x={54} y={94} width={10} height={9} rx={2} fill={k.win} />
+    </G>
+  );
   return (
     // The drawing keeps its shape (5 to 1) at the bottom. The sky colour fills the space above it, under the status bar.
     <View style={{ height, backgroundColor: k.sky, justifyContent: "flex-end" }}>
     <Svg width="100%" height={fill ? "100%" : undefined} style={fill ? undefined : { aspectRatio: 5 }} viewBox="0 0 600 120" preserveAspectRatio={fill ? "xMidYMid slice" : undefined}>
       <Rect x={-20} y={-20} width={640} height={160} fill={k.sky} />
-      {PATH.map(([x, y], i) => (
-        <Circle key={i} cx={x} cy={y} r={i <= done ? 5.5 : 4.5} fill={k.dot} opacity={i <= done ? 0.95 : 0.55} />
-      ))}
-      <Circle cx={sx} cy={sy} r={19} fill={k.sun} />
-      {/* night: a disc of sky colour bites the sun into a moon */}
-      {isDark && <Circle cx={sx + 11} cy={sy - 7} r={17} fill={k.sky} />}
+      {/* A sun that is down is behind the hills. Else it is in front of them, as on the web. */}
+      {sunDown && sky}
       <G>
         <Path d="M-20 98C40 72 70 54 96 52c20-1 34 16 54 26 40 18 80 4 112-16 18-11 34-8 50 6 38 30 88 18 128-4 18-9 34-4 50 10 40 28 90 24 130 18v50H-20z" fill={k.far} />
         <Path d="M300 140c40-40 72-56 92-56 18 0 32 12 52 20 56 20 116 6 176-4v40z" fill={k.near} />
         <Path d="M-20 104c170-6 420-4 640 2v34H-20z" fill={k.water} />
-        <Path d="M-20 108c40-12 96-12 134 0 16 5 24 14 30 32H-20z" fill={k.land} />
-        <Path d="M44 110l1-19 14-12 14 12 1 19z" fill={k.cabin} />
-        <Path d="M40 93l19-17 19 17" fill="none" strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" stroke={k.roof} />
-        <Rect x={54} y={94} width={10} height={9} rx={2} fill={k.win} />
+        {!fill && shore}
       </G>
+      {!sunDown && sky}
     </Svg>
+    {/* The sides of a filled drawing are cut. The house keeps to the left edge, so it is never cut off. */}
+    {fill && (
+      <Svg width="100%" height="100%" viewBox="0 0 600 120" preserveAspectRatio="xMinYMid slice" style={{ position: "absolute" }}>
+        {shore}
+      </Svg>
+    )}
     </View>
   );
 }

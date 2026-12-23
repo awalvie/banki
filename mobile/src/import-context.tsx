@@ -22,6 +22,8 @@ type ImportState = {
   /** The answer to "already here". */
   answer: (ifHere: NonNullable<ImportOptions["ifHere"]>) => void;
   cancel: () => void;
+  /** Drops the result: its import was taken back. */
+  forget: () => void;
   /** Clears a failure or the question. A running import goes on. */
   reset: () => void;
 };
@@ -119,6 +121,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       if (!writing.current) running.current?.abort();
     },
     reset,
+    forget: () => setResult(null),
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

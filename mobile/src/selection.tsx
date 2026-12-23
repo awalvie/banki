@@ -1,15 +1,16 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, Pressable, Text, View } from "react-native";
-import { flatDecks } from "../../app/src/engine";
-import { deleteAction, moveAction, pauseAction, type CardAction } from "../../app/src/shell/card-actions";
+import { flatDecks, type CardFilter } from "../../app/src/engine";
+import { deleteAction, moveAction, pauseAction, startAgainAction, type CardAction } from "../../app/src/shell/card-actions";
 import { failedLine } from "../../app/src/shell/failed";
 import { formatCount } from "../../app/src/shell/format";
+import { starredText, STAR_FAILED, taggedText, TAGS_FAILED } from "../../app/src/shell/organise-words";
 import { useEngine } from "./engine-context";
 import { IconClose } from "./icons";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
-import { Pill } from "./ui";
+import { Quiet } from "./ui";
 
 // Selecting cards on the deck screen (app/src/shell/selection.tsx), started by a long press.
 
@@ -19,14 +20,15 @@ const NONE: ReadonlySet<number> = new Set();
  * The selected cards of the deck screen. It holds only cards that the search and the filter match: a new search
  * or filter starts with nothing selected. Android back clears it before it leaves the screen.
  */
-export function useSelection(deckId: number, needle: string, paused: boolean) {
+export function useSelection(deckId: number, needle: string, filter: CardFilter) {
   const { engine, decks, change } = useEngine();
   const toast = useToast();
-  const key = `${deckId}|${needle}|${paused}`;
+  const key = `${deckId}|${needle}|${JSON.stringify(filter)}`;
   const [state, setState] = useState<{ key: string; ids: ReadonlySet<number> }>({ key, ids: NONE });
   const ids = state.key === key ? state.ids : NONE;
   const active = ids.size > 0;
   const [pausedIds, setPausedIds] = useState<ReadonlySet<number>>(NONE);
+  const [starredIds, setStarredIds] = useState<ReadonlySet<number>>(NONE);
   const [busy, setBusy] = useState(false);
   const [changes, setChanges] = useState(0);
   useEffect(() => engine?.onContentChange(() => setChanges((n) => n + 1)), [engine]);
@@ -45,24 +47,25 @@ export function useSelection(deckId: number, needle: string, paused: boolean) {
   const selectAll = async () => {
     if (!engine) return;
     try {
-      setState({ key, ids: new Set(await engine.cardIds(deckId, needle, { paused })) });
+      setState({ key, ids: new Set(await engine.cardIds(deckId, needle, filter)) });
     } catch (e) {
       console.error(e);
     }
   };
 
-  // After a write, a card that is gone or left the deck is not selected. The paused ones say what the Pause button does.
+  // After a write, a card that is gone or left the deck is not selected. The paused and starred ones say what the Pause and Star buttons do.
   useEffect(() => {
     if (!engine || !active) return;
     let live = true;
-    Promise.all([engine.cardIds(deckId, needle, { paused }), engine.cardIds(deckId, needle, { paused: true })]).then(([all, inPause]) => {
+    Promise.all([engine.cardIds(deckId, needle, filter), engine.cardIds(deckId, needle, { paused: true }), engine.cardIds(deckId, needle, { starred: true })]).then(([all, inPause, starred]) => {
       if (!live) return;
       setPausedIds(new Set(inPause));
+      setStarredIds(new Set(starred));
       const here = new Set(all);
       setState((s) => ([...s.ids].every((id) => here.has(id)) ? s : { key: s.key, ids: new Set([...s.ids].filter((id) => here.has(id))) }));
     }, (e) => console.error(e));
     return () => void (live = false);
-    // `needle` and `paused` are in `key`.
+    // `needle` and `filter` are in `key`.
   }, [engine, key, active, changes]);
 
   useFocusEffect(
@@ -74,6 +77,7 @@ export function useSelection(deckId: number, needle: string, paused: boolean) {
   );
 
   const allPaused = active && [...ids].every((id) => pausedIds.has(id));
+  const allStarred = active && [...ids].every((id) => starredIds.has(id));
 
   /** One write on the selected cards, then a toast with Undo, and nothing is selected. */
   const act = async ({ run, failed, undoFailed }: CardAction) => {
@@ -96,11 +100,37 @@ export function useSelection(deckId: number, needle: string, paused: boolean) {
     setBusy(false);
   };
 
+  const star = () => {
+    const to = !allStarred;
+    return act({
+      async run(cards) {
+        const done = await change((e) => e.setStarred(cards, to));
+        return { text: starredText(done.ids.length, to), undo: done.ids.length > 0 ? () => change(() => done.undo()) : undefined };
+      },
+      failed: STAR_FAILED,
+      undoFailed: STAR_FAILED,
+    });
+  };
+
+  const tag = (tags: { add?: string[]; remove?: string[] }) =>
+    act({
+      async run(cards) {
+        const done = await change((e) => e.changeTags(cards, tags));
+        return { text: taggedText(done.count, !!tags.add), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
+      },
+      failed: TAGS_FAILED,
+      undoFailed: TAGS_FAILED,
+    });
+
   return {
     ids,
     active,
     busy,
     allPaused,
+    allStarred,
+    star,
+    tag,
+    restart: () => act(startAgainAction(change)),
     clear,
     toggle,
     selectAll,
@@ -110,11 +140,12 @@ export function useSelection(deckId: number, needle: string, paused: boolean) {
   };
 }
 
-/** The one quiet bar for the selected cards. It takes the place of the search and the buttons, at their height. */
-export function SelectionBar({ selection, total, onMove }: { selection: ReturnType<typeof useSelection>; total: number; onMove: () => void }) {
+/** The one quiet bar for the selected cards. It takes the place of the search and the buttons. */
+export function SelectionBar({ selection, total, onMove, onTags }: { selection: ReturnType<typeof useSelection>; total: number; onMove: () => void; onTags: () => void }) {
   const { c, s } = useTheme();
-  const { ids, busy, allPaused } = selection;
-  const button = (label: string, onPress: () => void) => <Pill small primary={false} label={label} disabled={busy} onPress={onPress} style={{ flexGrow: 1, flexBasis: 0, paddingHorizontal: s.space2 }} />;
+  const { ids, busy, allPaused, allStarred } = selection;
+  // Three to a row, as on the web at phone width.
+  const button = (label: string, onPress: () => void, danger = false) => <Quiet danger={danger} label={label} disabled={busy} onPress={onPress} style={{ flexGrow: 1, flexBasis: "28%" }} />;
   return (
     <View accessibilityRole="toolbar" accessibilityLabel="Selected cards" style={{ gap: s.space3 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: 52 }}>
@@ -128,10 +159,13 @@ export function SelectionBar({ selection, total, onMove }: { selection: ReturnTy
           </Pressable>
         )}
       </View>
-      <View style={{ flexDirection: "row", gap: s.space3 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: s.space3 }}>
+        {button(allStarred ? "Unstar" : "Star", () => void selection.star())}
+        {button("Tags", onTags)}
         {button("Move", onMove)}
         {button(allPaused ? "Unpause" : "Pause", () => void selection.pause())}
-        {button("Delete", () => void selection.remove())}
+        {button("Start again", () => void selection.restart())}
+        {button("Delete", () => void selection.remove(), true)}
       </View>
     </View>
   );

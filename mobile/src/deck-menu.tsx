@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { COVERS, EMOJI, flatDecks, MAX_NAME, type CoverId, type DeckNode, type EmojiId, type FlatDeck } from "../../app/src/engine";
+import { COVERS, EMOJI, flatDecks, MAX_NAME, type CoverId, type DeckNode, type EmojiId, type FlatDeck, type NewOrder } from "../../app/src/engine";
 import { deckPlaces, madeSubDeckText, movedDeckText } from "../../app/src/shell/card-actions";
 import { COVER_LABEL, DECK_MENU, deleteDeckLine, EMOJI_LABEL, type DeckDialog } from "../../app/src/shell/deck-words";
 import { failedLine } from "../../app/src/shell/failed";
@@ -15,11 +15,12 @@ import { Scene } from "./scene";
 import { Sheet, SheetText } from "./sheet";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
-import { ButtonRow, Pill } from "./ui";
+import { ButtonRow, Chip, Pill } from "./ui";
 
 // The deck menu and its dialogs (app/src/shell/deck-menu.tsx and deck-dialogs.tsx), all in one sheet.
 
 type Dialog = "menu" | DeckDialog;
+const ORDERS: [NewOrder, string][] = [["added", "As added"], ["mixed", "Mixed"]];
 
 function Actions({ onClose, cta, onPress, disabled, danger }: { onClose: () => void; cta: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
@@ -104,12 +105,18 @@ function CoverForm({ deck, onSave, onClose }: { deck: DeckNode; onSave: (c: { co
   );
 }
 
-function PerDayForm({ ref, deck, onSave, onClose }: { ref: React.Ref<Input>; deck: DeckNode; onSave: (count: number) => void; onClose: () => void }) {
+function PerDayForm({ ref, deck, onSave, onClose }: { ref: React.Ref<Input>; deck: DeckNode; onSave: (count: number, order: NewOrder) => void; onClose: () => void }) {
+  const { c, s } = useTheme();
   const [count, setCount] = useState(String(deck.newPerDay));
-  const save = () => count !== "" && onSave(Number(count));
+  const [order, setOrder] = useState(deck.newOrder);
+  const save = () => count !== "" && onSave(Number(count), order);
   return (
     <>
       <Field ref={ref} label="New cards a day" value={count} onChangeText={(text) => setCount(text.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={5} selectTextOnFocus returnKeyType="done" onSubmitEditing={save} style={{ width: 120 }} />
+      <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: c.text }}>Order of new cards</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: s.space2 }}>
+        {ORDERS.map(([id, label]) => <Chip key={id} role="radio" label={label} on={order === id} onPress={() => setOrder(id)} />)}
+      </View>
       <Actions onClose={onClose} cta="Save" disabled={count === ""} onPress={save} />
     </>
   );
@@ -125,7 +132,7 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
   const targets = deckPlaces(flat, deck);
   const atTop = deck.parentId === null;
   // Type and read aloud is not on the phone yet. Move deck shows only when the deck has a place to go.
-  const menu = DECK_MENU.map((group) => group.filter((item) => item.id !== "study" && (item.id !== "move" || targets.length > 0 || !atTop))).filter((group) => group.length > 0);
+  const menu = DECK_MENU.map((group) => group.filter((item) => item.id !== "study" && (item.id !== "move" || targets.length > 0 || !atTop))).filter((group) => group.length > 0).map((group) => (group.some((item) => item.id === "export") ? [{ id: "progress", label: "Progress", danger: false }, ...group] : group));
   const [dialog, setDialog] = useState<Dialog>("menu");
   const [exporting, setExporting] = useState(false);
   const field = useRef<Input>(null);
@@ -173,6 +180,11 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
       }, "banki couldn't undo that.");
     });
 
+  const openProgress = () => {
+    onClose();
+    router.push({ pathname: "/progress", params: { deck: String(deck.id) } });
+  };
+
   const exportDeck = async () => {
     if (!engine || exporting) return;
     setExporting(true);
@@ -201,7 +213,7 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
             <View key={group[0]!.id}>
               {i > 0 && <View style={{ height: 1, marginVertical: s.space2, marginHorizontal: s.space1, backgroundColor: c.line }} />}
               {group.map((item) => (
-                <Pressable key={item.id} accessibilityRole="button" onPress={() => (item.id === "export" ? void exportDeck() : setDialog(item.id as Dialog))} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent" })}>
+                <Pressable key={item.id} accessibilityRole="button" onPress={() => (item.id === "progress" ? openProgress() : item.id === "export" ? void exportDeck() : setDialog(item.id as Dialog))} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent" })}>
                   <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: item.danger ? c.dangerText : c.text }}>{item.label}</Text>
                 </Pressable>
               ))}
@@ -217,7 +229,10 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
       ) : dialog === "cover" ? (
         <CoverForm deck={deck} onClose={close} onSave={(cover) => save(() => change((e) => e.setCover(deck.id, cover)))} />
       ) : dialog === "perDay" ? (
-        <Focused field={field}><PerDayForm ref={field} deck={deck} onClose={close} onSave={(n) => save(() => change((e) => e.setNewPerDay(deck.id, n)))} /></Focused>
+        <Focused field={field}><PerDayForm ref={field} deck={deck} onClose={close} onSave={(n, order) => save(() => change(async (e) => {
+          await e.setNewPerDay(deck.id, n);
+          await e.setNewOrder(deck.id, order);
+        }))} /></Focused>
       ) : (
         <>
           {deleteDeckLine(deck) !== "" && <SheetText>{deleteDeckLine(deck)}</SheetText>}

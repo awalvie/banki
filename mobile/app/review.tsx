@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { canShow, flatDecks, RATINGS, type FlatDeck, type Run, isVideoName } from "../../app/src/engine";
+import { canShow, flatDecks, RATINGS, type CardFilter, type FlatDeck, type Run, isVideoName } from "../../app/src/engine";
 import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
 import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
 import { CardEditor } from "../src/card-editor";
@@ -26,13 +26,14 @@ const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 const TOO_BIG_URL = "data:banki/too-big;base64,";
 
 /** `more`: that many new cards past today's limit. `ahead`: the reviews due tomorrow. */
-type RunKind = { more?: number; ahead?: boolean };
+/** `these`: the cards that the search and the filters of the deck screen show ("Study these"). */
+type RunKind = { more?: number; ahead?: boolean; these?: { query: string; filter: CardFilter } };
 
 export default function Review() {
   const router = useRouter();
   const toast = useToast();
   const { engine, decks, change } = useEngine();
-  const { deck: deckParam } = useLocalSearchParams<{ deck: string }>();
+  const { deck: deckParam, these: theseParam } = useLocalSearchParams<{ deck: string; these?: string }>();
   // Done can go on with another deck, on this same screen.
   const [deckId, setDeckId] = useState(Number(deckParam));
   const [review, setReview] = useState<{ run: Run; session: ReviewSession } | null>(null);
@@ -41,10 +42,10 @@ export default function Review() {
   const deck = flat.find((d) => d.id === deckId);
 
   const begin = useCallback(
-    async (id: number, { more, ahead }: RunKind = {}) => {
+    async (id: number, { more, ahead, these }: RunKind = {}) => {
       if (!engine) return;
       try {
-        const run = await (more ? engine.studyMore(id, more) : ahead ? engine.studyAhead(id) : engine.startRun(id));
+        const run = await (these ? engine.studyThese(id, these.query, these.filter) : more ? engine.studyMore(id, more) : ahead ? engine.studyAhead(id) : engine.startRun(id));
         setDeckId(id);
         setReview({ run, session: reviewSession(run, { write: change, toast }) });
       } catch (e) {
@@ -55,7 +56,7 @@ export default function Review() {
     },
     [engine, change, toast, router],
   );
-  useEffect(() => void begin(Number(deckParam)), [begin, deckParam]);
+  useEffect(() => void begin(Number(deckParam), theseParam ? { these: JSON.parse(theseParam) } : undefined), [begin, deckParam, theseParam]);
 
   // Back in front, maybe on a new study day (it starts at 4 am): the card, its next times and Done are read again.
   const [woken, setWoken] = useState(0);
@@ -69,7 +70,7 @@ export default function Review() {
   }, [review]);
 
   if (!review || !state || !deck) return <Ground />;
-  if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onStudy={(id, kind) => void begin(id, kind)} />;
+  if (!state.card) return <Done key={woken} run={review.run} deck={deck} flat={flat} onBack={() => router.back()} onDecks={() => router.dismissTo("/")} onStudy={(id, kind) => void begin(id, kind)} />;
   return <Card session={review.session} deck={deck} flat={flat} onExit={() => router.back()} />;
 }
 
@@ -207,7 +208,7 @@ function Round({ label, disabled, onPress, children }: { label: string; disabled
   );
 }
 
-function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; flat: FlatDeck[]; onBack: () => void; onStudy: (deckId: number, kind?: RunKind) => void }) {
+function Done({ run, deck, flat, onBack, onDecks, onStudy }: { run: Run; deck: FlatDeck; flat: FlatDeck[]; onBack: () => void; onDecks: () => void; onStudy: (deckId: number, kind?: RunKind) => void }) {
   const { c, s } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -233,7 +234,7 @@ function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; 
     };
   }, [engine, deck.id]);
 
-  const { title, line, other, otherName, more, ahead: early } = doneView(flat, deck, run.summary(), nextDue, false, ahead);
+  const { title, line, other, otherName, more, ahead: early } = doneView(flat, deck, run.summary(), nextDue, run.picked, ahead);
   return (
     <Ground>
       {/* The web's strip here is 5 to 2: the sun is seen to set. */}
@@ -245,7 +246,9 @@ function Done({ run, deck, flat, onBack, onStudy }: { run: Run; deck: FlatDeck; 
         </View>
         <View style={{ gap: s.space3 }}>
           {other && <Pill label={`Study ${otherName} next`} onPress={() => onStudy(other.id)} />}
-          <Pill primary={!other} label="Back to decks" onPress={onBack} />
+          {/* "Study these" started on the deck screen, which is under this one. */}
+          {run.picked && <Pill label="Back to deck" onPress={onBack} />}
+          <Pill primary={!other && !run.picked} label="Back to decks" onPress={run.picked ? onDecks : onBack} />
           {more && <Pill primary={false} label={`Study ${STUDY_MORE} more`} onPress={() => onStudy(deck.id, { more: STUDY_MORE })} />}
           {early && <Pill primary={false} label={early} onPress={() => onStudy(deck.id, { ahead: true })} />}
         </View>

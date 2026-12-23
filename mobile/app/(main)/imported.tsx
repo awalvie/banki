@@ -7,6 +7,7 @@ import { useImport } from "../../src/import-context";
 import { Scene } from "../../src/scene";
 import { font, useTheme } from "../../src/theme";
 import { Link, Pill } from "../../src/ui";
+import { UndoImport } from "../../src/undo-import";
 
 /** What the import brought in: a calm arrival on the deck's scene. */
 export default function Imported() {
@@ -69,6 +70,7 @@ export default function Imported() {
           {study && <Pill label="Study now" onPress={() => studyNow(study.id)} />}
           <Pill primary={!study} label="Back to decks" onPress={() => router.dismissTo("/")} />
         </View>
+        {result.made && <UndoImport made={result.made} />}
       </View>
     </ScrollView>
   );
