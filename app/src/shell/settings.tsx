@@ -10,14 +10,12 @@ import { defineKeys, useKeys } from "./keys";
 import { useNarrow } from "./media";
 import type { NavDialog } from "./nav";
 import { go } from "./route";
+import { AIM_NOTE, hourName, THEMES } from "./settings-words";
 import type { Theme, ThemePref } from "./theme";
 import { useWrite } from "./use-write";
 import "./settings.css";
 
 export const SETTINGS_KEYS = defineKeys("Settings", [["Escape", ["Esc", "Back to decks"]]]);
-
-const THEMES: [ThemePref, string][] = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
-const hourName = (hour: number) => (hour === 0 ? "Midnight" : `${hour} am`);
 
 function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -39,7 +37,7 @@ function Study({ saved, save }: Choices) {
         <div className="bk-set-choices">
           {AIMS.map((aim) => <Radio key={aim} value={String(aim)} className="bk-chip">{aim}%</Radio>)}
         </div>
-        <Text slot="description" className="bk-set-note">Higher means more reviews, from your next rating.</Text>
+        <Text slot="description" className="bk-set-note">{AIM_NOTE}</Text>
       </RadioGroup>
       <Select className="bk-field bk-set-hour" selectedKey={saved.dayStartsAt} onSelectionChange={(key) => save({ dayStartsAt: Number(key) })}>
         <Label className="bk-label">Day starts at</Label>

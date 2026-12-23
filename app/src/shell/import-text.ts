@@ -2,6 +2,8 @@
 import type { ImportProgress, ImportResult, ImportedDeck } from "../engine";
 import { cardCount, formatCount, pathLabel } from "./format";
 
+export const UNDO_IMPORT = { label: "Undo import", busy: "Removing…", done: "Import removed.", reviewed: "You reviewed a card of this import, so it stays.", failed: "banki couldn't undo the import." };
+
 export const EXPORT_HELP_TEXT = "In Anki: File → Export → Anki Deck Package. Tick 'Include scheduling information' to keep your progress.";
 export const EXPORT_HELP_URL = "https://docs.ankiweb.net/exporting.html";
 export const SHARED_DECKS_URL = "https://ankiweb.net/shared/decks";

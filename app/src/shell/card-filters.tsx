@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Autocomplete, Button as RACButton, Input, ListBox, ListBoxItem, SearchField, ToggleButton, useFilter } from "react-aria-components";
 import type { CardFilter, DeckFilters } from "../engine";
+import { CHIPS } from "./filter-words";
 import { formatCount, pathLabel } from "./format";
 import { IconChevron, IconClose } from "./icons";
 import { Sheet } from "./Sheet";
@@ -8,18 +9,6 @@ import "./deck-picker.css";
 
 /** With more tags than this, the list has a search field. */
 const SEARCH_FROM = 8;
-
-/** The same filter, without the parts that find nothing now. null when every part still finds something. */
-export function stale(filter: CardFilter, found: DeckFilters): CardFilter | null {
-  const tag = filter.tag?.toLowerCase();
-  const gone = (["paused", "starred", "forgotten"] as const).filter((k) => filter[k] && found[k] === 0);
-  const noTag = tag !== undefined && !found.tags.some((t) => t.name.toLowerCase() === tag);
-  if (gone.length === 0 && !noTag) return null;
-  const next = { ...filter };
-  for (const key of gone) delete next[key];
-  if (noTag) delete next.tag;
-  return next;
-}
 
 function TagSheet({ tags, onPick, onClose }: { tags: DeckFilters["tags"]; onPick: (tag: string) => void; onClose: () => void }) {
   const { contains } = useFilter({ sensitivity: "base" });
@@ -49,8 +38,6 @@ function TagSheet({ tags, onPick, onClose }: { tags: DeckFilters["tags"]; onPick
     </Sheet>
   );
 }
-
-const CHIPS = [["starred", "Starred"], ["forgotten", "Often forgotten"], ["paused", "Paused"]] as const;
 
 /** The filter chips of the deck page. A chip shows only when it finds something. */
 export function FilterChips({ found, filter, onChange }: { found: DeckFilters; filter: CardFilter; onChange: (filter: CardFilter) => void }) {

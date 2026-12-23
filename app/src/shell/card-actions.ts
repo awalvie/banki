@@ -48,6 +48,20 @@ export const deleteAction = (change: Change): CardAction => ({
   undoFailed: "banki couldn't bring the cards back.",
 });
 
+export const START_AGAIN_FAILED = "banki couldn't start the card again.";
+
+/** The toast after Start again, for `count` cards that changed. */
+export const startAgainText = (count: number) => (count === 0 ? "Those cards are new already." : `${cardCount(count)} ${count === 1 ? "starts" : "start"} again.`);
+
+export const startAgainAction = (change: Change): CardAction => ({
+  async run(cards) {
+    const done = await change((e) => e.startAgain(cards));
+    return { text: startAgainText(done.count), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
+  },
+  failed: START_AGAIN_FAILED,
+  undoFailed: "banki couldn't put the cards back.",
+});
+
 /** The decks that `deck` can go into: not itself, not below it, and not where it is now. */
 export function deckPlaces(decks: FlatDeck[], deck: DeckNode): FlatDeck[] {
   const below = (d: DeckNode): number[] => [d.id, ...d.children.flatMap(below)];

@@ -3,8 +3,7 @@ import { Button as RACButton, Checkbox, type Selection } from "react-aria-compon
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import type { CardFilter, Replacement } from "../engine";
-import { START_AGAIN_FAILED, startAgainText } from "./card-history";
-import { deleteAction, moveAction, pauseAction, type CardAction } from "./card-actions";
+import { deleteAction, moveAction, pauseAction, startAgainAction, type CardAction } from "./card-actions";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, formatCount } from "./format";
@@ -108,15 +107,7 @@ export function useSelection(deckId: number, query: string, filter: CardFilter, 
       undoFailed: TAGS_FAILED,
     });
 
-  const restart = () =>
-    act({
-      async run(cards) {
-        const done = await change((e) => e.startAgain(cards));
-        return { text: startAgainText(done.count), undo: done.count > 0 ? () => change(() => done.undo()) : undefined };
-      },
-      failed: START_AGAIN_FAILED,
-      undoFailed: "banki couldn't put the cards back.",
-    });
+  const restart = () => act(startAgainAction(change));
 
   const remove = () => act(deleteAction(change));
 

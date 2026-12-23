@@ -6,7 +6,7 @@ import {
 import { Button } from "../components/Button";
 import type { Card, CardFilter, DeckFilters, DeckNode } from "../engine";
 import { Band } from "./Band";
-import { FilterChips, stale } from "./card-filters";
+import { FilterChips } from "./card-filters";
 import { DeckGone } from "./deck-gone";
 import { DeckMenu } from "./deck-menu";
 import { previewText } from "./card-html";
@@ -14,6 +14,7 @@ import { MoveSheet } from "./deck-picker";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
+import { stale } from "./filter-words";
 import { IconStar, IconBack, IconClose, IconSearchSmall } from "./icons";
 import { useStar } from "./star";
 import { TagsSheet } from "./tags-sheet";

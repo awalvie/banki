@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { Button } from "../components/Button";
-import { MIN_REVIEWS, type Progress } from "../engine";
+import type { Progress } from "../engine";
 import { Band } from "./Band";
 import { DeckGone } from "./deck-gone";
 import { DeckPath } from "./deck-path";
@@ -11,7 +11,7 @@ import { useEngine } from "./engine-context";
 import { cardCount, formatCount, pathLabel } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { Bars } from "./progress-chart";
-import { comingLine, dayName, recallPercent, reviewCount, STAGE_LABEL, timeText } from "./progress-words";
+import { COMING_NOTE, comingLine, dayName, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, studyTimeLine, timeText, tooFewLine } from "./progress-words";
 import { go, href, replace } from "./route";
 import "./progress.css";
 import { IconBack, IconCaret } from "./icons";
@@ -34,11 +34,11 @@ function Recall({ recall }: { recall: Progress["recall"] }) {
   return (
     <Block id="prog-recall" title="How well you remember">
       {percent === null ? (
-        <p className="bk-prog-line">Not enough reviews yet: {formatCount(recall.reviews)} of the {MIN_REVIEWS} needed, in the last 30 days.</p>
+        <p className="bk-prog-line">{tooFewLine(recall.reviews)}</p>
       ) : (
         <>
           <p className="bk-prog-big">{percent}%</p>
-          <p className="bk-prog-line">remembered, in {reviewCount(recall.reviews)} of known cards in the last 30 days.</p>
+          <p className="bk-prog-line">{recallLine(recall.reviews)}</p>
         </>
       )}
     </Block>
@@ -49,14 +49,14 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
   const total = coming.reduce((sum, d) => sum + d.cards, 0);
   return (
     <Block id="prog-coming" title="Coming">
-      {total === 0 ? <p className="bk-prog-line">Nothing due in the next 30 days.</p> : (
+      {total === 0 ? <p className="bk-prog-line">{NOTHING_COMING}</p> : (
         <>
           <p className="bk-prog-line">{comingLine(total)}</p>
           <Bars
             label="Cards due, by day" unit="Cards" start={0} from="Today" to={dayName(coming.at(-1)!.day)}
             bars={coming.map((d, i) => ({ value: d.cards, name: i === 0 ? "Today" : dayName(d.day), text: cardCount(d.cards) }))}
           />
-          <p className="bk-note">Today includes overdue cards. New cards are not counted.</p>
+          <p className="bk-note">{COMING_NOTE}</p>
         </>
       )}
     </Block>
@@ -93,9 +93,9 @@ function Done({ done }: { done: Progress["done"] }) {
   );
   return (
     <Block id="prog-done" title="What you did">
-      {!any ? <p className="bk-prog-line">No reviews in the last 30 days.</p> : (
+      {!any ? <p className="bk-prog-line">{NOTHING_DONE}</p> : (
         <>
-          <p className="bk-prog-line">{timeText(ms)} of study in the last 30 days.</p>
+          <p className="bk-prog-line">{studyTimeLine(ms)}</p>
           {chart("Cards a day", "Cards", (d) => d.cards, (d) => cardCount(d.cards))}
           {chart("Time a day", "Time", (d) => d.ms, (d) => timeText(d.ms))}
         </>

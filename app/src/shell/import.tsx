@@ -6,7 +6,7 @@ import { Stage } from "../components/Stage";
 import { Band } from "./Band";
 import { Clamp } from "./clamp";
 import { cardCount, formatCount, pathLabel } from "./format";
-import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL } from "./import-text";
+import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL, UNDO_IMPORT } from "./import-text";
 import { useEngine } from "./engine-context";
 import { useImport, type ImportPhase } from "./import-context";
 import { failedLine } from "./failed";
@@ -149,17 +149,17 @@ function UndoImport({ made }: { made: ImportMade }) {
     setBusy(true);
     try {
       if (await change((e) => e.undoImport(made))) {
-        toast("Import removed.");
+        toast(UNDO_IMPORT.done);
         go({ name: "decks" });
         forget();
-      } else toast("You reviewed a card of this import, so it stays.");
+      } else toast(UNDO_IMPORT.reviewed);
     } catch (e) {
       console.error(e);
-      toast.error(failedLine(e, "banki couldn't undo the import."));
+      toast.error(failedLine(e, UNDO_IMPORT.failed));
     }
     setBusy(false);
   };
-  return <RACButton className="bk-textaction bk-undo-import" isDisabled={busy} onPress={() => void undo()}>{busy ? "Removing…" : "Undo import"}</RACButton>;
+  return <RACButton className="bk-textaction bk-undo-import" isDisabled={busy} onPress={() => void undo()}>{busy ? UNDO_IMPORT.busy : UNDO_IMPORT.label}</RACButton>;
 }
 
 /** How many decks the result names. The others are one line: "and 28 more". */

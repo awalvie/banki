@@ -27,4 +27,12 @@ export const STAGE_LABEL: Record<keyof Progress["stages"], string> = {
   new: "New", learning: "Learning", short: `Known, under ${LONG_DAYS} days`, long: `Known, ${LONG_DAYS} days or more`, paused: "Paused",
 };
 
+/** Under the number of "How well you remember". */
+export const recallLine = (reviews: number) => `remembered, in ${reviewCount(reviews)} of known cards in the last 30 days.`;
+export const tooFewLine = (reviews: number) => `Not enough reviews yet: ${formatCount(reviews)} of the ${MIN_REVIEWS} needed, in the last 30 days.`;
+export const NOTHING_COMING = "Nothing due in the next 30 days.";
+export const COMING_NOTE = "Today includes overdue cards. New cards are not counted.";
+export const NOTHING_DONE = "No reviews in the last 30 days.";
+export const studyTimeLine = (ms: number) => `${timeText(ms)} of study in the last 30 days.`;
+
 export const comingLine = (total: number) => `${cardCount(total)} due in the next 30 days.`;

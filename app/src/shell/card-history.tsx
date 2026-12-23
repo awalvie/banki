@@ -6,14 +6,10 @@ import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { cardCount, RATING_LABEL } from "./format";
 import "./card-history.css";
+import { START_AGAIN_FAILED, startAgainText } from "./card-actions";
 
 /** The newest entries that show before "Show all". */
 const FIRST = 5;
-
-export const START_AGAIN_FAILED = "banki couldn't start the card again.";
-
-/** The toast after Start again, for `count` cards that changed. */
-export const startAgainText = (count: number) => (count === 0 ? "Those cards are new already." : `${cardCount(count)} ${count === 1 ? "starts" : "start"} again.`);
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
