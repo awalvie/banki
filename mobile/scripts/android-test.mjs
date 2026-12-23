@@ -64,6 +64,14 @@ function waitFor(want, ms = 30_000) {
 }
 const tapAt = ({ x, y }) => adb("shell", "input", "tap", String(Math.round(x)), String(Math.round(y)));
 const tap = (want) => tapAt(waitFor(want));
+/** Scrolls a sheet until `want` is in view, clear of the system's bar. */
+function reach(want) {
+  for (let i = 0; i < 6 && !(find(want)?.y < 2200); i++) {
+    adb("shell", "input", "swipe", "540", "1900", "540", "900", "300");
+    sleep(800);
+  }
+  return waitFor(want);
+}
 const back = () => adb("shell", "input", "keyevent", "KEYCODE_BACK");
 
 function screencap(path) {
@@ -431,7 +439,7 @@ function pencilSteps() {
 
   // Before the answer: the question stays up.
   tap("Edit card");
-  waitFor("Delete card");
+  waitFor("Cancel");
   fill("Back", " or so");
   // The sheet on the keyboard, and the system's bar under it, in both themes.
   shot("review-editor-keyboard");
@@ -443,7 +451,7 @@ function pencilSteps() {
   waitFor("to remember or so");
   // With the answer shown: it stays, with the new text.
   tap("Edit card");
-  waitFor("Delete card");
+  waitFor("Cancel");
   shot("review-editor");
   clear("Back");
   type("to keep in mind");
@@ -544,14 +552,14 @@ function cardsAndDecks() {
   waitFor(row("kanskje"));
 
   tap(row("kanskje"));
-  waitFor("Delete card");
+  waitFor("Cancel");
   shot("editor-edit");
   fill("Back", " or so");
   tap("Cancel");
   waitFor("Discard your changes?");
   shot("editor-discard");
   tap("Keep editing");
-  waitFor("Delete card");
+  waitFor("Cancel");
   // Android back asks too, after it closes the keyboard.
   if (keyboardUp()) back();
   back();
@@ -566,10 +574,10 @@ function cardsAndDecks() {
   waitFor("kanskje, perhaps");
   // Back closes the sheet first, then leaves the screen.
   tap(row("kanskje"));
-  waitFor("Delete card");
+  waitFor("Cancel");
   back();
   waitFor("Add card");
-  gone("Delete card");
+  gone("Cancel");
 
   tap(row("huske"));
   tap("Pause card");
@@ -586,7 +594,7 @@ function cardsAndDecks() {
   gone(/^Paused · /);
 
   tap(row("huske"));
-  tap("Delete card");
+  tapAt(reach("Delete card"));
   waitFor("Card deleted.");
   screencap(join(shots, "card-deleted-toast.png"));
   tap("Undo");
@@ -788,7 +796,7 @@ function searchSelectAndStudy() {
   clearSearch();
   type("kanskje");
   tap("kanskje, maybe, Norsk ord");
-  waitFor("Delete card");
+  waitFor("Cancel");
   tap("Cancel");
   waitFor("kanskje, maybe, Norsk ord");
   if (keyboardUp()) back();
@@ -853,7 +861,7 @@ function searchSelectAndStudy() {
   waitFor("Deck");
   shot("editor-deck-list");
   tap("Norsk ord › Verb");
-  waitFor("Delete card");
+  waitFor("Cancel");
   shot("editor-deck-field");
   tap("Save");
   waitFor("Card moved to Verb.");
@@ -1016,7 +1024,7 @@ function pictureSteps() {
   console.log("pictures from the library and the camera are stored:", stored.join(", "));
 
   tap(row("hus"));
-  waitFor("Delete card");
+  waitFor("Cancel");
   tap("Remove picture 1 from the back");
   gone("Remove picture 1 from the back");
   putKeyboardAway();
@@ -1341,6 +1349,221 @@ function largeSteps() {
   console.log("the new screens show with large text");
   adb("shell", "wm", "density", "reset");
   adb("shell", "settings", "put", "system", "font_scale", "1.0");
+}
+
+/** Type the answer, the star, tags, blanks, a picture with hidden parts and card history. */
+function paritySteps() {
+  fresh();
+  tap("Start a new deck");
+  waitFor("Create");
+  keyboardComes();
+  sleep(800);
+  type("Norsk ord");
+  tap("Create");
+  sleep(1500);
+  if (find("Create")) tap("Create");
+  waitFor("No cards yet.");
+  const addCard = () => {
+    tap("Add card");
+    waitFor("Save and add another");
+    keyboardComes();
+    sleep(800);
+  };
+  const putAway = () => {
+    sleep(800);
+    if (keyboardUp()) back();
+    sleep(800);
+  };
+  addCard();
+  fill("Front", "to look forward to");
+  fill("Back", "å glede seg til");
+  putAway();
+  tap("Save");
+  waitFor(row("to look forward to"));
+  addCard();
+  fill("Front", "house");
+  fill("Back", "hus");
+  putAway();
+  tap("Save");
+  waitFor(row("house"));
+
+  tap("Deck menu");
+  tap("Type the answer");
+  waitFor("Play sound automatically");
+  // The title has the same words as the switch. Only the switch has them as its description.
+  tapAt(box("Type the answer"));
+  sleep(600);
+  shot("type-dialog");
+  tap("Save");
+  waitFor("Add card");
+
+  tap("Study");
+  waitFor("Your answer");
+  sleep(2000);
+  shot("type-front");
+  tapAt(box("Your answer"));
+  keyboardComes();
+  sleep(1500);
+  shot("type-keyboard");
+  type("to hus");
+  tap("Show answer");
+  waitFor("Good");
+  sleep(800);
+  shot("type-wrong");
+  tap("Star");
+  waitFor("Card starred.");
+  shot("type-starred");
+  sleep(9000);
+  tap("Good");
+  waitFor("Your answer");
+  tapAt(box("Your answer"));
+  keyboardComes();
+  type("hus");
+  key("KEYCODE_ENTER");
+  waitFor("Good");
+  sleep(800);
+  shot("type-right");
+  tap("Good");
+  sleep(1000);
+  tap("Exit");
+
+  // A list shows the blank with its hint.
+  const oslo = /is the capital of Norway\./;
+  // Blanks: select "Oslo" with the keys, then Hide this.
+  waitFor("Add card");
+  addCard();
+  fill("Front", "Oslo is the capital of Norway.");
+  key("KEYCODE_MOVE_HOME");
+  for (let i = 0; i < 4; i++) key("KEYCODE_SHIFT_LEFT", "KEYCODE_DPAD_RIGHT");
+  sleep(800);
+  tap("Hide this");
+  waitFor("Remove blank 1: Oslo");
+  fill("Hint for blank 1", "city");
+  putAway();
+  fill("Tags", "city");
+  putAway();
+  shot("editor-blank");
+  tapAt(reach("Save"));
+  waitFor("1 card saved.");
+  waitFor(oslo);
+  tap(oslo);
+  waitFor("Remove blank 1: Oslo");
+  shot("editor-blank-edit");
+  tapAt(reach("Cancel"));
+  tap("Study");
+  waitFor("Show answer");
+  sleep(2000);
+  shot("cloze-front");
+  tap("Show answer");
+  sleep(1500);
+  shot("cloze-back");
+  tap("Good");
+  sleep(1000);
+  tap("Exit");
+
+  // History and Start again on the card that was rated.
+  tap(row("house"));
+  waitFor("Cancel");
+  tapAt(reach("History"));
+  tapAt(reach("Start this card again"));
+  waitFor("Card starts again.");
+  shot("start-again-toast");
+  tap("Undo");
+  waitFor("Deck menu");
+
+  tap(row("house"));
+  waitFor("Cancel");
+  tapAt(reach("History"));
+  reach("Start this card again");
+  shot("editor-history");
+  back();
+  waitFor("Add card");
+
+  // A picture with hidden parts.
+  adb("shell", "mkdir", "-p", "/sdcard/Pictures");
+  adb("push", join(work, "big-photo.png"), "/sdcard/Pictures/big-photo.png");
+  adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/big-photo.png");
+  sleep(2000);
+  addCard();
+  putAway();
+  tapAt(reach("Hide parts of a picture"));
+  tap("Choose a picture");
+  tapAt(waitFor(/^Photo taken on /));
+  tap("Add (1)");
+  waitFor("Add box", 60_000);
+  const picture = waitFor("Boxes on the picture");
+  const drag = (x1, y1, x2, y2) => adb("shell", "input", "swipe", `${Math.round(x1)}`, `${Math.round(y1)}`, `${Math.round(x2)}`, `${Math.round(y2)}`, "600");
+  drag(picture.x - 250, picture.y - 150, picture.x - 50, picture.y - 50);
+  waitFor("Box 1");
+  drag(picture.x + 50, picture.y + 20, picture.x + 250, picture.y + 120);
+  waitFor("Box 2");
+  // A drag on a box moves it, and the sheet does not scroll.
+  const before = waitFor("Box 2");
+  drag(before.x, before.y, before.x, before.y - 120);
+  sleep(800);
+  const after = waitFor("Box 2");
+  expect(before.y - after.y > 60, `The box did not move: ${before.y} to ${after.y}.`);
+  shot("occlusion-editor");
+  tapAt(reach("Save"));
+  waitFor("2 cards saved.");
+  tap("Study");
+  waitFor("Show answer");
+  sleep(2000);
+  for (let i = 0; i < 4 && !find(/^Box 1 of 2/); i++) {
+    tap("Show answer");
+    sleep(600);
+    tap("Easy");
+    sleep(1500);
+  }
+  shot("occlusion-front");
+  tap("Edit card");
+  waitFor("Add box");
+  sleep(1500);
+  shot("occlusion-edit");
+  tapAt(reach("Cancel"));
+  tap("Exit");
+
+  // Large text.
+  adb("shell", "wm", "density", "480");
+  adb("shell", "settings", "put", "system", "font_scale", "1.5");
+  stop();
+  start();
+  tap("Norsk ord");
+  waitFor("Add card", 60_000);
+  sleep(1000);
+  tap("Deck menu");
+  tap("Type the answer");
+  waitFor("Play sound automatically");
+  shot("large-type-dialog");
+  back();
+  sleep(800);
+  tapAt(reach(oslo));
+  waitFor("Cancel");
+  sleep(800);
+  shot("large-editor-blank");
+  reach("Remove blank 1: Oslo");
+  shot("large-blanks");
+  reach("Delete card");
+  shot("large-card-actions");
+  back();
+  sleep(800);
+  tap("Study");
+  waitFor("Show answer", 60_000);
+  sleep(2000);
+  if (find("Your answer")) {
+    tapAt(box("Your answer"));
+    keyboardComes();
+    sleep(1500);
+    type("hux");
+    shot("large-type-keyboard");
+    tap("Show answer");
+    waitFor("Good");
+    sleep(800);
+    shot("large-type-wrong");
+  }
+  adb("shell", "wm", "density", "reset");
+  adb("shell", "settings", "put", "system", "font_scale", "1.0");
+  console.log("parity works");
 }
 
 const failures = [];
@@ -1681,6 +1904,7 @@ try {
   part("sound", soundSteps);
   part("large", largeSteps);
   part("screens", screenSteps);
+  part("parity", paritySteps);
   if (failures.length > 0) {
     console.log(`${failures.length} parts failed:\n${failures.join("\n")}`);
     process.exitCode = 1;
