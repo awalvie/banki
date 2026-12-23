@@ -13,6 +13,7 @@ import { Field, type Input } from "./field";
 import { saveFile } from "./files";
 import { Scene } from "./scene";
 import { Sheet, SheetText } from "./sheet";
+import { StudyForm } from "./study-form";
 import { font, useTheme } from "./theme";
 import { useToast } from "./toast";
 import { ButtonRow, Chip, Pill } from "./ui";
@@ -21,6 +22,8 @@ import { ButtonRow, Chip, Pill } from "./ui";
 
 type Dialog = "menu" | DeckDialog;
 const ORDERS: [NewOrder, string][] = [["added", "As added"], ["mixed", "Mixed"]];
+/** The web says "Type and read aloud". The phone cannot read aloud yet. */
+const STUDY_LABEL = "Type the answer";
 
 function Actions({ onClose, cta, onPress, disabled, danger }: { onClose: () => void; cta: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
@@ -131,8 +134,8 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
   const flat = flatDecks(decks);
   const targets = deckPlaces(flat, deck);
   const atTop = deck.parentId === null;
-  // Type and read aloud is not on the phone yet. Move deck shows only when the deck has a place to go.
-  const menu = DECK_MENU.map((group) => group.filter((item) => item.id !== "study" && (item.id !== "move" || targets.length > 0 || !atTop))).filter((group) => group.length > 0).map((group) => (group.some((item) => item.id === "export") ? [{ id: "progress", label: "Progress", danger: false }, ...group] : group));
+  // Move deck shows only when the deck has a place to go.
+  const menu = DECK_MENU.map((group) => group.filter((item) => item.id !== "move" || targets.length > 0 || !atTop)).filter((group) => group.length > 0).map((group) => (group.some((item) => item.id === "export") ? [{ id: "progress", label: "Progress", danger: false }, ...group] : group));
   const [dialog, setDialog] = useState<Dialog>("menu");
   const [exporting, setExporting] = useState(false);
   const field = useRef<Input>(null);
@@ -202,7 +205,7 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
     }
   };
 
-  const title = { menu: deck.name, subDeck: "New sub-deck", move: `Move ${deck.name}`, rename: "Rename deck", cover: "Change cover", perDay: deck.name, study: "Type and read aloud", delete: `Delete ${deck.name}?` }[dialog];
+  const title = { menu: deck.name, subDeck: "New sub-deck", move: `Move ${deck.name}`, rename: "Rename deck", cover: "Change cover", perDay: deck.name, study: STUDY_LABEL, delete: `Delete ${deck.name}?` }[dialog];
   return (
     <Sheet open title={title} onClose={close}>
       {exporting ? (
@@ -214,7 +217,7 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
               {i > 0 && <View style={{ height: 1, marginVertical: s.space2, marginHorizontal: s.space1, backgroundColor: c.line }} />}
               {group.map((item) => (
                 <Pressable key={item.id} accessibilityRole="button" onPress={() => (item.id === "progress" ? openProgress() : item.id === "export" ? void exportDeck() : setDialog(item.id as Dialog))} style={({ pressed }) => ({ minHeight: 52, justifyContent: "center", paddingHorizontal: s.space3, borderRadius: s.radiusSm, backgroundColor: pressed ? c.bgSunk : "transparent" })}>
-                  <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: item.danger ? c.dangerText : c.text }}>{item.label}</Text>
+                  <Text style={{ fontFamily: font.ui, fontSize: s.textMd, color: item.danger ? c.dangerText : c.text }}>{item.id === "study" ? STUDY_LABEL : item.label}</Text>
                 </Pressable>
               ))}
             </View>
@@ -228,6 +231,8 @@ export function DeckMenu({ deck, onClose, onDeleted }: { deck: DeckNode; onClose
         <Focused field={field}><NameForm ref={field} start={deck.name} cta="Save" onClose={close} onSave={(name) => save(() => change((e) => e.renameDeck(deck.id, name)))} /></Focused>
       ) : dialog === "cover" ? (
         <CoverForm deck={deck} onClose={close} onSave={(cover) => save(() => change((e) => e.setCover(deck.id, cover)))} />
+      ) : dialog === "study" ? (
+        <StudyForm deck={deck} onClose={close} onSave={(o) => save(() => change((e) => e.setStudyOptions(deck.id, o)))} />
       ) : dialog === "perDay" ? (
         <Focused field={field}><PerDayForm ref={field} deck={deck} onClose={close} onSave={(n, order) => save(() => change(async (e) => {
           await e.setNewPerDay(deck.id, n);

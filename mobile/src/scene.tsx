@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Mask, Path, Rect } from "react-native-svg";
 import { sceneColors, useTheme, type Cover } from "./theme";
 
 // The phone strip of components/Drawings.tsx (a 600x120 box), without the grain. The sun walks the dotted path.
@@ -31,9 +31,12 @@ export function Scene({ cover, height, progress, sunDown = false, fill = false }
         // A dot under the moon would show through its bite, so it is not drawn.
         !(isDark && !sunDown && Math.hypot(x - sx, y - sy) < 30) && <Circle key={i} cx={x} cy={y} r={i <= done ? 5.5 : 4.5} fill={k.dot} opacity={i <= done ? 0.95 : 0.55} />
       ))}
-      <Circle cx={sx} cy={sy} r={19} fill={k.sun} />
-      {/* night: a disc of sky colour bites the sun into a moon */}
-      {isDark && <Circle cx={sx + 11} cy={sy - 7} r={17} fill={k.sky} />}
+      {/* night: a bite out of the sun makes a moon. A hole, not a disc of sky colour, which would show on a hill. */}
+      <Mask id="bite" maskUnits="userSpaceOnUse" x={sx - 20} y={sy - 20} width={40} height={40}>
+        <Rect x={sx - 20} y={sy - 20} width={40} height={40} fill="#fff" />
+        {isDark && <Circle cx={sx + 11} cy={sy - 7} r={17} fill="#000" />}
+      </Mask>
+      <Circle cx={sx} cy={sy} r={19} fill={k.sun} mask="url(#bite)" />
     </G>
   );
   const shore = (

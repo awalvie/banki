@@ -1,19 +1,22 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { canShow, flatDecks, RATINGS, type CardFilter, type FlatDeck, type Run, isVideoName } from "../../app/src/engine";
+import { answerToType, canShow, compareAnswer, flatDecks, isVideoName, RATINGS, showsAnswer, type CardFilter, type FlatDeck, type Run } from "../../app/src/engine";
 import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
 import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
 import { CardEditor } from "../src/card-editor";
 import CardFace from "../src/card-face";
+import { useStar } from "../src/card-more";
 import { dataUrl } from "../src/data-url";
 import { useEngine } from "../src/engine-context";
 import { reviewSession, type ReviewSession } from "../src/review-session";
+import { IconStar } from "../src/icons";
 import { Scene } from "../src/scene";
 import { font, useTheme } from "../src/theme";
 import { useToast } from "../src/toast";
+import { Compared, TypeAnswer } from "../src/type-answer";
 import { Pill } from "../src/ui";
 
 // The web's Review and Done at phone width (app/src/shell/review.tsx and done.tsx).
@@ -91,10 +94,24 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
   const replaceFace = () => setFace((n) => n + 1);
   // The id of the card in the editor. It can stay open when its card is paused under it.
   const [editing, setEditing] = useState<number | null>(null);
+  // What you type is not stored, and it goes with its card.
+  const [typing, setTyping] = useState({ card: "", text: "" });
+  const keyboard = useKeyboardOpen();
+  const star = useStar(() => session.refresh());
   if (!card) return null;
   const playable = canShow(card);
-  // The switch of the card's own deck, which can be a sub-deck of the one in review.
-  const autoPlay = flat.find((d) => d.id === card.deckId)?.study.speakAuto ?? false;
+  // The switches of the card's own deck, which can be a sub-deck of the one in review.
+  const options = flat.find((d) => d.id === card.deckId)?.study;
+  const autoPlay = options?.speakAuto ?? false;
+  const toType = options ? answerToType(card, options.typeAnswer) : null;
+  const typed = typing.card === key ? typing.text : "";
+  const result = flipped && toType ? compareAnswer(toType.answer, typed, toType) : null;
+  // With the keyboard open there is no drawing, and the card takes what room there is.
+  const low = keyboard && editing === null && !flipped && toType !== null;
+  const show = () => {
+    Keyboard.dismiss();
+    session.show();
+  };
 
   const loadMedia = async (name: string) => {
     const file = (await engine!.media([name])).get(name);
@@ -108,8 +125,9 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
   const label = { fontFamily: font.display, fontSize: s.textLg } as const;
   return (
     <Ground>
-      <Scene cover={deck.cover} height={insets.top + 90} progress={progress} />
-      <View style={{ flex: 1, padding: s.space4, paddingBottom: s.space4 + insets.bottom, gap: s.space4 }}>
+      <KeyboardAvoidingView behavior="padding" enabled={editing === null} style={{ flex: 1 }}>
+      {!low && <Scene cover={deck.cover} height={insets.top + 90} progress={progress} />}
+      <View style={{ flex: 1, padding: s.space4, paddingTop: low ? insets.top + s.space2 : s.space4, paddingBottom: s.space4 + (low ? 0 : insets.bottom), gap: low ? s.space2 : s.space4 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: s.space3 }}>
           <View importantForAccessibility="no-hide-descendants" style={{ width: 44, height: 44, borderRadius: s.radiusSm, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
             <Text style={{ fontSize: s.textXl }}>{deck.emoji}</Text>
@@ -135,6 +153,12 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
         </View>
 
         <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: s.radiusLg, overflow: "hidden", borderWidth: isDark ? 1 : 0, borderColor: c.line }}>
+          {/* The star has a strip of its own, so text never goes under it. A press beside it shows the answer too. */}
+          <Pressable accessible={false} onPress={show} style={{ height: 48, alignItems: "flex-end", paddingHorizontal: s.space1, paddingTop: s.space1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Star" accessibilityState={{ selected: card.starred }} onPress={() => void star(card.id, !card.starred)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "transparent" })}>
+              <IconStar size={22} color={card.starred ? c.text : c.textMuted} fill={card.starred ? c.progress : "none"} />
+            </Pressable>
+          </Pressable>
           <CardFace
             key={face}
             // Expo's own web view. Not react-native-webview: it writes the first props into the page as a JavaScript
@@ -155,7 +179,8 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
             autoPlay={autoPlay}
             isDark={isDark}
             imageMax={Math.round(height * 0.4)}
-            onShow={async () => session.show()}
+            low={low}
+            onShow={async () => show()}
             loadMedia={loadMedia}
             onSay={async (line) => toast(line)}
           />
@@ -166,6 +191,8 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
             <Text style={[label, { color: c.text }]}>Skip</Text>
           </Pressable>
         ) : flipped && intervals ? (
+          <View style={{ gap: s.space3 }}>
+          {result && <Compared result={result} typed={typed} expected={toType!.answer} answer={showsAnswer(card, toType!.answer) ? undefined : toType!.answer} />}
           <View style={{ flexDirection: "row", gap: s.space3 }}>
             {RATINGS.map((r) => {
               const good = r === "good";
@@ -177,12 +204,17 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
               );
             })}
           </View>
+          </View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => session.show()} style={({ pressed }) => [big, { backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
-            <Text style={[label, { color: c.onAccent }]}>Show answer</Text>
-          </Pressable>
+          <View style={{ gap: low ? s.space2 : s.space3 }}>
+            {toType && <TypeAnswer key={key} value={typed} onChange={(text) => setTyping({ card: key, text })} onShow={show} />}
+            <Pressable accessibilityRole="button" onPress={show} style={({ pressed }) => [big, low && { minHeight: s.controlH }, { backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
+              <Text style={[label, { color: c.onAccent }]}>Show answer</Text>
+            </Pressable>
+          </View>
         )}
       </View>
+      </KeyboardAvoidingView>
       {editing !== null && (
         <CardEditor
           key={editing}
@@ -196,6 +228,15 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
       )}
     </Ground>
   );
+}
+
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const subs = [Keyboard.addListener("keyboardDidShow", () => setOpen(true)), Keyboard.addListener("keyboardDidHide", () => setOpen(false))];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+  return open;
 }
 
 /** A round button of the header, with its icon drawn in lines. */

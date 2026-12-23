@@ -75,6 +75,8 @@ type Props = {
   autoPlay: boolean;
   /** The most a picture may be tall: 40% of the window. */
   imageMax: number;
+  /** The keyboard is open: the card has little room. */
+  low: boolean;
   onShow: () => Promise<void>;
   /** A stored file as a data URL, or null when the deck does not have it. */
   loadMedia: (name: string) => Promise<string | null>;
@@ -82,7 +84,7 @@ type Props = {
 };
 
 /** A card face in a web view: card text is Anki HTML, so it needs one. It looks and fits as the web's card face. */
-export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, isDark, imageMax, onShow, loadMedia, onSay }: Props) {
+export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, isDark, imageMax, low, onShow, loadMedia, onSay }: Props) {
   // The app's functions are new on each update of the props. The page keeps one of each.
   const app = useRef({ loadMedia, onSay });
   app.current = { loadMedia, onSay };
@@ -121,7 +123,7 @@ export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, 
       {/* The face fills the web view, which the app has cut to shape. */}
       <style>{`
         body { background: var(--surface); overflow: hidden; }
-        .bk-face { flex: 1; min-width: 0; height: 100vh; padding: var(--space-6) var(--space-4); border-radius: 0; user-select: none; -webkit-tap-highlight-color: transparent; --card-img-max: ${imageMax}px; }
+        .bk-face { flex: 1; min-width: 0; height: 100vh; padding: ${low ? "var(--space-2) var(--space-4) var(--space-3)" : "var(--space-2) var(--space-4) var(--space-6)"}; border-radius: 0; user-select: none; -webkit-tap-highlight-color: transparent; --card-img-max: ${imageMax}px; }
         .bk-rule { margin-top: var(--space-3); }
         .bk-sound { display: grid; place-items: center; width: var(--hit-min); height: var(--hit-min); padding: 0; border: 0; border-radius: 50%; background: var(--bg); color: var(--text); }
         :root[data-theme="dark"] .bk-sound { box-shadow: inset 0 0 0 1.5px var(--line); }

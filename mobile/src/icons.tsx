@@ -24,4 +24,4 @@ export const IconCamera = ({ color }: Props) => <Icon><Path d="M4 8h3l2-2.5h6L17
 export const IconCheck = ({ color }: Props) => <Icon size={14}><Path d="M5 12.5l4.5 4.5L19 7.5" {...stroke(color)} strokeWidth={3.4} /></Icon>;
 export const IconProgress = ({ color }: Props) => <Icon><Path d="M5 20v-7M12 20V5M19 20v-11" {...stroke(color)} /></Icon>;
 export const IconSettings = ({ color }: Props) => <Icon><Path d="M4 8h9M19 8h1M4 16h1M11 16h9" {...stroke(color)} /><Circle cx="16" cy="8" r="3" {...stroke(color)} /><Circle cx="8" cy="16" r="3" {...stroke(color)} /></Icon>;
-export const IconStar = ({ color, fill }: Props & { fill: string }) => <Icon size={18}><Path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z" {...stroke(color)} fill={fill} /></Icon>;
+export const IconStar = ({ color, fill = "none", size = 18 }: Props & { fill?: string }) => <Icon size={size}><Path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z" {...stroke(color)} fill={fill} /></Icon>;

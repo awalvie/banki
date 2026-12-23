@@ -7,12 +7,12 @@ import { font, useTheme } from "./theme";
 export type Input = ComponentRef<typeof TextInput>;
 
 /** A labelled text box of a sheet (.bk-field). */
-export function Field({ ref, label, error, note, style, multiline, corner, onFocus, onBlur, ...props }: TextInputProps & { ref?: Ref<Input>; label: string; error?: string; note?: string; /** Buttons in the corner of the box, 88 wide. */ corner?: ReactNode }) {
+export function Field({ ref, label, hideLabel = false, error, note, style, multiline, corner, onFocus, onBlur, ...props }: TextInputProps & { ref?: Ref<Input>; label: string; /** The label is for screen readers only. */ hideLabel?: boolean; error?: string; note?: string; /** Buttons in the corner of the box, 88 wide. */ corner?: ReactNode }) {
   const { c, s, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: s.space2 }}>
-      <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: c.text }}>{label}</Text>
+      {!hideLabel && <Text style={{ fontFamily: font.display, fontSize: s.textSm, color: c.text }}>{label}</Text>}
       <View>
       <TextInput
         {...props}
@@ -46,11 +46,12 @@ export function Field({ ref, label, error, note, style, multiline, corner, onFoc
 }
 
 /** A quiet text button (.bk-textaction). */
-export function TextAction({ label, onPress, danger = false, disabled = false }: { label: string; onPress: () => void; danger?: boolean; disabled?: boolean }) {
+export function TextAction({ label, onPress, danger = false, disabled = false, expanded, icon }: { label: string; onPress: () => void; danger?: boolean; disabled?: boolean; /** The button opens a part under it. */ expanded?: boolean; icon?: ReactNode }) {
   const { c, s } = useTheme();
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.45 : pressed ? 0.7 : 1 })}>
-      <Text style={{ fontFamily: font.uiBold, fontSize: s.textMd, color: danger ? c.dangerText : c.text }}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", gap: s.space2, opacity: disabled ? 0.45 : pressed ? 0.7 : 1 })}>
+      {icon}
+      <Text style={{ flexShrink: 1, fontFamily: font.uiBold, fontSize: s.textMd, color: danger ? c.dangerText : c.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -64,6 +65,24 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
         {checked && <IconCheck color={c.onAccent} />}
       </View>
       <Text style={{ flex: 1, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The tags of a card as text, spaces between them, as in Anki (app/src/shell/tags-field.tsx). */
+export function TagsField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return <Field label="Tags" value={value} onChangeText={onChange} placeholder="Spaces between tags" autoCapitalize="none" autoCorrect={false} spellCheck={false} />;
+}
+
+/** A switch with its words (components/Switch.tsx). The whole row is the switch. */
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+  const { c, s } = useTheme();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} style={{ flexDirection: "row", alignItems: "center", gap: s.space3, minHeight: 48 }}>
+      <View style={{ width: s.space12, height: s.space8, borderRadius: s.radiusPill, padding: value ? s.space1 : s.space1 - 2, borderWidth: value ? 0 : 2, borderColor: c.text, alignItems: value ? "flex-end" : "flex-start", backgroundColor: value ? c.accent : "transparent" }}>
+        <View style={{ width: s.space6, height: s.space6, borderRadius: s.space3, backgroundColor: value ? c.onAccent : c.text }} />
+      </View>
+      <Text style={{ flex: 1, fontFamily: font.display, fontSize: s.textMd, color: c.text }}>{label}</Text>
     </Pressable>
   );
 }
