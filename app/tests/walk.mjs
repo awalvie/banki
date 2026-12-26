@@ -929,6 +929,8 @@ async function walkBigCollection({ page, base, vp, state }) {
   await page.keyboard.press('?');
   await sleep(500);
   await large('shortcuts');
+  await click(page, 'All shortcuts');
+  await large('shortcuts all');
   await pressDown(page, 'Escape');
 }
 
@@ -1363,6 +1365,8 @@ export default async function walk({ page, base, mode, vp, state }) {
   await page.keyboard.press('?');
   await sleep(500);
   await state('shortcuts');
+  await click(page, 'All shortcuts');
+  await state('shortcuts all');
   await pressDown(page, 'Escape');
 
   // Cards that are hard to fit: the start of each must be in reach.

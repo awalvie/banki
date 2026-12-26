@@ -186,33 +186,56 @@
 
 .bk-field [data-invalid] { box-shadow: inset 0 0 0 2px var(--danger); }
 
-.bk-keys { outline: none; columns: 2; column-gap: var(--space-8); padding-bottom: var(--space-8); }
+.bk-keys { outline: none; margin-top: var(--space-2); }
 
-.bk-keys section { break-inside: avoid; margin-bottom: var(--space-4); }
+.bk-keys.is-all { columns: 2; column-gap: var(--space-12); padding-bottom: var(--space-8); }
 
-.bk-keys h3 { margin: 0 0 var(--space-2); font: 700 var(--text-sm) / 1 var(--font-display); color: var(--text-muted); }
+.bk-keys section { break-inside: avoid; margin-bottom: var(--space-6); }
 
-.bk-keys dl { margin: 0; display: grid; gap: var(--space-1); }
+.bk-keys:not(.is-all) section:last-child { margin-bottom: 0; }
 
-.bk-keys dl div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.bk-keys h3 { margin: 0 0 var(--space-3); font: 700 var(--text-lg) / 1 var(--font-display); }
 
-.bk-keys dt { min-width: 0; }
+.bk-keys dl { margin: 0; display: grid; gap: var(--space-2); }
 
-.bk-keys dd { margin: 0; font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+/* Every screen at once: tighter, so that all of it fits a 1280x800 window. */
+.bk-keys.is-all dl { gap: 2px; }
 
-.bk-modal:has(.bk-keys) { width: min(820px, 100%); padding-block: var(--space-6) 0; }
+.bk-keys.is-all section { margin-bottom: var(--space-4); }
+
+.bk-keys.is-all h3 { margin-bottom: var(--space-2); font-size: var(--text-md); }
+
+.bk-keys.is-all .bk-cap { min-width: 1.5rem; height: 1.5rem; }
+
+/* What it does, then its keys at the right edge. In the page the key comes first, for a screen reader. */
+.bk-keys dl div { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+
+.bk-keys dt { display: flex; min-width: 0; }
+
+.bk-keys dd { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+
+.bk-keys:not(.is-all) dd { font-size: var(--text-md); color: var(--text); }
+
+.bk-modal:has(.bk-keys.is-all) { width: min(820px, 100%); padding-block: var(--space-6) 0; }
 
 /* Three columns, so that every key fits a 1280x800 window. */
 @media (min-width: 1200px) {
-  .bk-keys { columns: 3; }
+  .bk-keys.is-all { columns: 3; }
 
-  .bk-modal:has(.bk-keys) { width: min(1140px, 100%); }
+  .bk-modal:has(.bk-keys.is-all) { width: min(1140px, 100%); }
 }
 
 /* If the list is taller than the window, it fades out at the bottom edge. */
-.bk-modal:has(.bk-keys)::after { content: ""; position: sticky; bottom: 0; display: block; height: var(--space-8); margin-top: calc(-1 * var(--space-8)); background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.bk-modal:has(.bk-keys.is-all)::after { content: ""; position: sticky; bottom: 0; display: block; height: var(--space-8); margin-top: calc(-1 * var(--space-8)); background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
 
-.bk-keys kbd { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--space-2); background: var(--bg-sunk); font: 600 var(--text-xs) / 1.2 var(--font-ui); }
+/* A key as on a keyboard: a flat top and a thicker lower edge. */
+.bk-caps { display: inline-flex; align-items: center; gap: var(--space-1); }
+.bk-cap {
+  display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 var(--space-2) 2px; border-radius: var(--space-2);
+  background: var(--bg-sunk); color: var(--text); font: 600 var(--text-xs) / 1 var(--font-ui); white-space: nowrap;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--text) 18%, transparent);
+}
+.bk-caps-or { padding: 0 var(--space-1); color: var(--text-muted); font-size: var(--text-xs); }
 
 .bk-about { margin: 0; display: grid; gap: var(--space-2); }
 
@@ -311,7 +334,7 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-study-icon { display: grid; }
 
-.bk-keys { columns: 1; }
+.bk-keys.is-all { columns: 1; }
 
 .bk-actions { flex-direction: column; }
 
@@ -529,7 +552,6 @@ html [data-focus-visible]:not(:focus-visible) { outline: none; }
 @media (max-width: 759px) {
   .bk-cmd-item { min-height: 52px; }
   .bk-cmd-list { max-height: calc(92dvh - 160px); }
-  .bk-keys dd { white-space: normal; }
 }
 
 /* A lead line belongs to the list under it: closer than the page gap. */

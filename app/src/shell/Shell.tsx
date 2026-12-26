@@ -17,7 +17,7 @@ import { useKeys } from "./keys";
 import { ListScreen } from "./list";
 import { ProgressScreen } from "./progress";
 import { SettingsScreen } from "./settings";
-import { EVERYWHERE_KEYS, SHORTCUTS } from "./shortcuts";
+import { EVERYWHERE_KEYS, SHORTCUTS, shortcutsHere } from "./shortcuts";
 import { PrintScreen } from "./print";
 import { usePwa, useUpdateToast } from "./pwa";
 import { Nav, type NavDialog } from "./nav";
@@ -97,7 +97,7 @@ function Frame() {
       )}
       <BackupDialog isOpen={navDialog === "backup"} onClose={() => setNavDialog(null)} />
       {navDialog === "about" && <AboutDialog onClose={() => setNavDialog(null)} />}
-      <ShortcutsDialog groups={SHORTCUTS} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
+      <ShortcutsDialog groups={SHORTCUTS} here={shortcutsHere(route)} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
       <CommandMenu isOpen={menuOpen} commands={commands} onRun={run} onClose={() => setMenuOpen(false)} />
     </div>
   );
