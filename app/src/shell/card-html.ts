@@ -1,5 +1,6 @@
 import DOMPurify from "dompurify";
 import { ankiMathjax, mediaName, mediaRefs, safeMediaName, signMaths, stripSounds } from "../engine";
+import { markPronunciations } from "./pronunciation";
 
 /** An inline image. An `<img>` never runs the scripts of an SVG, and a data: address has no access to banki. */
 const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i;
@@ -75,10 +76,11 @@ const IMAGE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" s
 /**
  * Cleaned card text with each stored image name swapped for its object URL. A local image that is not stored becomes a
  * small placeholder, "Image missing: " and its alt text or file name, so nothing is fetched. `loaded` is false while the
- * store has not answered yet: such an image only loses its source.
+ * store has not answered yet: such an image only loses its source. Pronunciations are marked too.
  */
 export function withMedia(clean: string, urls: Map<string, string>, loaded = true): string {
   const body = parse(clean);
+  markPronunciations(body);
   for (const img of body.querySelectorAll("img[src]")) {
     const named = img.getAttribute("alt")?.trim();
     // Anki decks rarely name their pictures. A screen reader still has to hear that one is there.

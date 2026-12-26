@@ -50,6 +50,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 ## Type
 
 - **Gabarito** (700–800): the word on a card, titles, button labels.
+- **STIX Two Math**: a pronunciation on a card, "/¹dʉː/" or "[hʉːs]" (2026-12-26). It has every phonetic sign; Gabarito and Onest do not. It is smaller than the word, muted, and takes only its own line height. A 1 or 2 at the start is a small raised tone number. Alone on a side, it is as big as a word.
 - **Onest** (400–600): everything else.
 - Sizes: 13 · 15 · 17 (body) · 20 · 24 · 34 · 48, and the card word at 56–88. These are px at the usual 16px. The tokens are in rem, so text follows the browser's text size setting. Emoji in tiles are icons and keep their size.
 - **Tab labels** stop at 4.4% of the window width, so four tabs fit with large text.

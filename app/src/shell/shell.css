@@ -134,6 +134,13 @@
 
 .bk-empty .bk-actions { margin-top: var(--space-3); }
 
+/* The font of a pronunciation (card.css). The browser gets it when a card has one. */
+@font-face {
+  font-family: "banki say";
+  src: url("@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
 .bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Dark: a thin edge, so a sheet stands off the page. */
