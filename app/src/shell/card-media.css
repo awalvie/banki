@@ -2,8 +2,23 @@
 .bk-video { position: relative; width: fit-content; max-width: 100%; margin: var(--space-3) auto 0; }
 .bk-video video { display: block; min-width: calc(var(--space-16) * 3); min-height: var(--space-16); max-width: 100%; max-height: var(--card-img-max); border-radius: var(--radius-sm); background: var(--bg-sunk); }
 .bk-video .bk-sound { position: absolute; left: var(--space-2); bottom: var(--space-2); }
-/* One quiet control, last in the row of play buttons. */
-.bk-speed { min-width: var(--hit-min); height: var(--hit-min); align-self: center; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-muted); font: 600 var(--text-sm) / 1 var(--font-ui); cursor: pointer; }
+/* Review: a play button with its word, and the speed beside it, both as tall as a main button. */
+.bk-play {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-h); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+  background: var(--control); color: var(--text); font: 700 var(--text-md) / 1 var(--font-display); letter-spacing: 0; white-space: nowrap; cursor: pointer; outline: none;
+}
+:root[data-theme="dark"] .bk-play { box-shadow: inset 0 0 0 1.5px var(--line); }
+.bk-play:is([data-hovered], [data-pressed], :active) { background: var(--control-hover); }
+.bk-play:is([data-focus-visible], :focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bk-play svg { flex: none; }
+/* "Pause" is wider than "Play", and "0.75×" than "1×": the row holds still. */
+.bk-play-word { min-width: 2.8em; margin-right: calc(var(--space-1) * -1); text-align: left; }
+.bk-play .bk-speed-now { min-width: 2.9em; text-align: center; font-variant-numeric: tabular-nums; }
+.bk-play .bk-keyhint { position: static; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+/* R plays the answer when it has sound, so only that button names the key. */
+.bk-face:has(.bk-shown .bk-play:not(.bk-speed)) .bk-word .bk-play:not(.bk-speed) .bk-keyhint { display: none; }
+/* Elsewhere one quiet control, last in the row of play buttons. */
+.bk-speed:not(.bk-play) { min-width: var(--hit-min); height: var(--hit-min); align-self: center; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-muted); font: 600 var(--text-sm) / 1 var(--font-ui); cursor: pointer; }
 .bk-speed:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A card shows one speed control: the one under the question, when both sides have sound. */
 .bk-face:has(.bk-word .bk-speed) .bk-shown .bk-speed, .bk-face:has(.bk-word .bk-speed) > .bk-reserve .bk-speed { display: none; }

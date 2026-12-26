@@ -9,11 +9,12 @@ export type StudyOptions = {
   /** The language of a voice for each side, such as "nb-NO". null: do not read that side. */
   speakFront: string | null;
   speakBack: string | null;
-  /** Read each side when it shows. */
+  /** Play the sound of each side, or read it, when it shows. */
   speakAuto: boolean;
 };
 
-export const NO_STUDY_OPTIONS: StudyOptions = { typeAnswer: false, speakFront: null, speakBack: null, speakAuto: false };
+/** What a deck does with no options stored. Sound plays, as in Anki. */
+export const NO_STUDY_OPTIONS: StudyOptions = { typeAnswer: false, speakFront: null, speakBack: null, speakAuto: true };
 
 const language = (value: unknown) => (typeof value === "string" && /^[A-Za-z0-9_-]{2,35}$/.test(value) ? value : null);
 

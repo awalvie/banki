@@ -108,7 +108,8 @@ describe("previewText", () => {
 
 describe("sounds", () => {
   it("takes [sound:] out of the text and lists the names", () => {
-    expect(takeSounds("<b>huske</b> [sound:huske.wav]")).toEqual({ html: "<b>huske</b> ", sounds: ["huske.wav"] });
+    expect(takeSounds("<b>huske</b> [sound:huske.wav]")).toEqual({ html: "<b>huske</b>", sounds: ["huske.wav"] });
+    expect(takeSounds("huske<br>[sound:a.mp3]<br>&nbsp;[sound:b.mp3]").html).toBe("huske");
     expect(soundNames("a [sound:one.mp3] b [sound:caf%C3%A9.mp3]")).toEqual(["one.mp3", "caf\u00e9.mp3"]);
   });
 

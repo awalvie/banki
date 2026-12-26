@@ -24,7 +24,7 @@ export type Settings = {
   speakAuto: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { newPerDay: 10, aim: 90, dayStartsAt: DEFAULT_DAY_START, speakAuto: false };
+export const DEFAULT_SETTINGS: Settings = { newPerDay: 10, aim: 90, dayStartsAt: DEFAULT_DAY_START, speakAuto: NO_STUDY_OPTIONS.speakAuto };
 
 /** The name of each choice in the table. */
 const NAME: Record<keyof Settings, string> = { newPerDay: "new_per_day", aim: "aim", dayStartsAt: "day_starts_at", speakAuto: "speak_auto" };
@@ -83,5 +83,6 @@ export async function saveSettings(store: Store, change: Partial<Settings>): Pro
   if (writes.length > 0) await store.batch(writes);
 }
 
-/** The stored study options of a new top deck. null: none, so nothing plays. */
-export const newDeckOptions = ({ speakAuto }: Settings): string | null => (speakAuto ? JSON.stringify({ ...NO_STUDY_OPTIONS, speakAuto }) : null);
+/** The stored study options of a new top deck. null: none, so it does what `NO_STUDY_OPTIONS` says. */
+export const newDeckOptions = ({ speakAuto }: Settings): string | null =>
+  speakAuto === NO_STUDY_OPTIONS.speakAuto ? null : JSON.stringify({ ...NO_STUDY_OPTIONS, speakAuto });

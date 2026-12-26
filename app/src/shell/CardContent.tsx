@@ -17,8 +17,8 @@ const MediaPress = ({ className, label, onPress, children }: ComponentProps<Para
  * the cleaned text (see `drawMaths`).
  * A local image name shows the stored file, and `[sound:...]` becomes a small play button or a video box.
  */
-/** `silent`: no play buttons and no video, and their files are not read (a page to print). */
-export function CardContent({ html, className, silent }: { html: string; className?: string; silent?: boolean }) {
+/** `silent`: no play buttons and no video, and their files are not read (a page to print). `inReview`: large play buttons that name their keys. */
+export function CardContent({ html, className, silent, inReview = false }: { html: string; className?: string; silent?: boolean; inReview?: boolean }) {
   const { toggle } = useSound();
   const { html: text, sounds } = useMemo(() => takeSounds(ankiMathjax(html)), [html]);
   const clean = useMemo(() => cleanCardHtml(text), [text]);
@@ -34,7 +34,7 @@ export function CardContent({ html, className, silent }: { html: string; classNa
   return (
     <div className={className}>
       <div ref={body} />
-      <CardMedia names={silent ? [] : sounds} media={engine?.media} onToggle={(name) => void toggle(name)} Button={MediaPress} />
+      <CardMedia names={silent ? [] : sounds} media={engine?.media} onToggle={(name) => void toggle(name)} Button={MediaPress} big={inReview} keys={inReview} />
     </div>
   );
 }

@@ -173,25 +173,25 @@ export async function soundSteps({ base, step, shots }) {
 
     await click('button', 'Study');
     await has('.bk-face [aria-label^="Play rec"]');
-    await click('.bk-face [aria-label^="Play rec"]');
-    await until('the recording plays', () => window.plays.length === 1);
+    await until('the recording plays by itself', () => window.plays.length === 1);
     await click('.bk-speed');
-    await click('.bk-speed');
-    assert.equal(await page.$eval('.bk-speed', (e) => e.textContent), '0.5×');
+    await page.keyboard.press('x');
+    assert.equal(await page.$eval('.bk-speed-now', (e) => e.textContent), '0.5×');
     // The speed button has focus, so Space would press it.
     await click('.bk-show', 'Show answer');
     await has('.rate');
-    await page.keyboard.press('r');
-    await until('both sounds of the back play, one after the other', () => window.plays.length === 3);
+    await until('both sounds of the back play by themselves, one after the other', () => window.plays.length === 3);
     await has('[aria-label="Pause to.wav"]');
     assert.deepEqual(await page.evaluate(() => window.plays.at(-1)), ['AUDIO', 0.5, true]);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('.bk-speed')].filter((e) => e.checkVisibility({ visibilityProperty: true })).length), 1, 'one speed control');
     await shoot('review-sounds');
     await click('[aria-label="Pause to.wav"]');
     await has('[aria-label="Play to.wav"]');
+    await page.keyboard.press('r');
+    await until('R plays both again', () => window.plays.length === 5);
     await page.reload({ waitUntil: 'networkidle0' });
     await has('.bk-speed');
-    assert.equal(await page.$eval('.bk-speed', (e) => e.textContent), '0.5×', 'the speed is remembered');
+    assert.equal(await page.$eval('.bk-speed-now', (e) => e.textContent), '0.5×', 'the speed is remembered');
     step('record with a microphone, keep, choose files, play in order at half speed');
 
     // A video from a deck file. Record a short one here, so no file is added to the repo.
@@ -217,7 +217,8 @@ export async function soundSteps({ base, step, shots }) {
     await sleep(500);
     await page.keyboard.press('Space');
     await until('the video has its picture', () => [...document.querySelectorAll('.bk-face video')].some((v) => !v.closest('.bk-reserve') && v.videoWidth === 320));
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused && v.playsInline)), true, 'no play by itself');
+    await until('the video plays by itself', () => window.plays.at(-1)?.[0] === 'VIDEO');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.playsInline)), true, 'in its place');
     await shoot('review-video');
     const played = await page.evaluate(() => window.plays.length);
     await click('.bk-face [aria-label="Play clip.mp4"]');

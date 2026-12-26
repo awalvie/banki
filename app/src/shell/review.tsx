@@ -14,7 +14,7 @@ import { IconClose, IconPencil, IconStar, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { useReadAloud } from "./read-aloud";
 import { leave, replace } from "./route";
-import { stopSound, useSound } from "./sound";
+import { setSpeed, soundState, speedAfter, stopSound } from "./sound";
 import { stopSpeech } from "./speech";
 import { CARD_GONE, FAILED } from "./review-text";
 import { useStar } from "./star";
@@ -34,17 +34,19 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["z", ["Z", "Undo"]],
   ["e", ["E", "Edit card"]],
   ["f", ["F", "Star card"]],
-  ["r", ["R", "Replay sound"]],
+  ["r", ["R", "Play again"]],
+  ["x", ["X", "Sound speed"]],
   ["s", ["S", "Read aloud"]],
   ["Ctrl+z", ["Ctrl+Z", "Undo, while typing"]],
   ["Escape", ["Esc", "Leave"]],
 ]);
 
+const ReviewContent = (props: { html: string; className?: string }) => <CardContent {...props} inReview />;
+
 export function Review({ id }: { id: number }) {
   const { run, flat, status } = useEngine();
   const study = useStudy();
   const write = useWrite();
-  const { playAll } = useSound();
   const deck = flat.find((d) => d.id === id);
   const runIsHere = run !== null && run.deckId === id;
   const card = runIsHere ? run.current() : null;
@@ -144,11 +146,9 @@ export function Review({ id }: { id: number }) {
     if (run.current()?.id !== card.id) next();
   };
 
-  /** R: the sounds of the answer when it is shown and has some, else those of the question. */
-  const replay = () => {
-    if (!card) return;
-    const back = answerShown ? soundNames(card.back) : [];
-    void playAll(back.length > 0 ? back : soundNames(card.front));
+  /** X: the next speed, on a card whose sides on screen have sound. */
+  const changeSpeed = () => {
+    if (card && soundNames(card.front + (answerShown ? card.back : "")).length > 0) setSpeed(speedAfter(soundState().speed));
   };
 
   useKeys(REVIEW_KEYS, {
@@ -160,7 +160,8 @@ export function Review({ id }: { id: number }) {
     z: () => void undo(),
     e: edit,
     f: star,
-    r: replay,
+    r: aloud.replay,
+    x: changeSpeed,
     s: aloud.readAloud,
     // In a field with text, Ctrl+Z stays the field's own.
     "Ctrl+z": (e) => {
@@ -198,7 +199,7 @@ export function Review({ id }: { id: number }) {
       {/* The key makes each card come in anew. A press on the strip beside the star shows the answer too. */}
       <div className="bk-card" key={`${answers}-${card.id}`} onClick={(e) => { if (e.target === e.currentTarget) show(); }}>
         <div className="bk-face" ref={face} onClick={show} data-uicheck-user>
-          <CardSides card={card} answerShown={answerShown} playable={playable} Content={CardContent} tools={aloud.tools} />
+          <CardSides card={card} answerShown={answerShown} playable={playable} Content={ReviewContent} tools={aloud.tools} />
         </div>
         {/* On the card, as Anki's flag: it belongs to the card, and the header is full. */}
         <ToggleButton className="bk-icon bk-star" aria-label="Star" isSelected={card.starred} onChange={star}><IconStar filled={card.starred} /></ToggleButton>

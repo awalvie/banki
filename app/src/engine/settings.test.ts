@@ -27,17 +27,17 @@ const setup = async (start = oslo(12, 18, 10)) => {
 };
 
 describe("the choices for the whole app", () => {
-  it("start at 10 new cards, 90%, 4 am and no sound", async () => {
+  it("start at 10 new cards, 90%, 4 am and sound that plays", async () => {
     const { engine } = await setup();
-    expect(await engine.getSettings()).toEqual({ newPerDay: 10, aim: 90, dayStartsAt: 4, speakAuto: false });
+    expect(await engine.getSettings()).toEqual({ newPerDay: 10, aim: 90, dayStartsAt: 4, speakAuto: true });
   });
 
   it("are saved one by one, and are there after a reload", async () => {
     const { engine, make } = await setup();
     await engine.setSettings({ aim: 85 });
-    await engine.setSettings({ newPerDay: 0, speakAuto: true });
+    await engine.setSettings({ newPerDay: 0, speakAuto: false });
     setDayStartHour(DEFAULT_DAY_START);
-    expect(await (await make()).getSettings()).toEqual({ newPerDay: 0, aim: 85, dayStartsAt: 4, speakAuto: true });
+    expect(await (await make()).getSettings()).toEqual({ newPerDay: 0, aim: 85, dayStartsAt: 4, speakAuto: false });
   });
 
   it("refuse a value that banki does not offer, and save nothing of that call", async () => {
@@ -68,24 +68,24 @@ describe("new decks start with the choices", () => {
   it("for a deck, a sub-deck and a list; a deck that is here keeps its own", async () => {
     const { engine } = await setup();
     const old = await engine.createDeck("Old");
-    await engine.setSettings({ newPerDay: 25, speakAuto: true });
+    await engine.setSettings({ newPerDay: 25, speakAuto: false });
     const top = await engine.createDeck("New");
     const sub = await engine.createDeck("Sub", top.id);
     await engine.addList({ cards: [{ front: "a", back: "b", tags: [] }], deck: { name: "List" } });
     const decks = await engine.listDecks();
     const by = (name: string) => decks.find((d) => d.name === name)!;
-    expect(by("Old")).toMatchObject({ id: old.id, newPerDay: 10, study: { speakAuto: false } });
-    expect(by("New")).toMatchObject({ newPerDay: 25, study: { speakAuto: true }, studyFrom: top.id });
+    expect(by("Old")).toMatchObject({ id: old.id, newPerDay: 10, study: { speakAuto: true } });
+    expect(by("New")).toMatchObject({ newPerDay: 25, study: { speakAuto: false }, studyFrom: top.id });
     // It has no options of its own, so it follows the deck above.
     expect(by("New").children[0]).toMatchObject({ id: sub.id, newPerDay: 25, studyFrom: top.id });
-    expect(by("List")).toMatchObject({ newPerDay: 25, study: { speakAuto: true } });
+    expect(by("List")).toMatchObject({ newPerDay: 25, study: { speakAuto: false } });
   });
 
   it("for an imported deck with no number of its own", async () => {
     const { engine } = await setup();
-    await engine.setSettings({ newPerDay: 25, speakAuto: true });
+    await engine.setSettings({ newPerDay: 25, speakAuto: false });
     await engine.importApkg(await apkg({ cards: [{}] }));
-    expect((await engine.listDecks())[0]).toMatchObject({ newPerDay: 25, study: { speakAuto: true } });
+    expect((await engine.listDecks())[0]).toMatchObject({ newPerDay: 25, study: { speakAuto: false } });
   });
 });
 
@@ -325,12 +325,12 @@ describe.each([
 describe("the choices in a backup", () => {
   it("come back with a restore", async () => {
     const { engine } = await setup();
-    await engine.setSettings({ aim: 95, dayStartsAt: 2, newPerDay: 30, speakAuto: true });
+    await engine.setSettings({ aim: 95, dayStartsAt: 2, newPerDay: 30, speakAuto: false });
     const file = await engine.backup();
     const other = await setup();
     await other.engine.setSettings({ aim: 80 });
     await other.engine.restore(file);
-    expect(await other.engine.getSettings()).toEqual({ aim: 95, dayStartsAt: 2, newPerDay: 30, speakAuto: true });
+    expect(await other.engine.getSettings()).toEqual({ aim: 95, dayStartsAt: 2, newPerDay: 30, speakAuto: false });
     expect(dayStart(oslo(12, 18, 3))).toBe(oslo(12, 18, 2));
   });
 

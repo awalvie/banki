@@ -45,7 +45,7 @@
 .bk-face :is(th, td) { padding: var(--space-1) var(--space-3); vertical-align: top; text-align: left; }
 .bk-missing { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); font: 400 var(--text-sm) / var(--leading-tight) var(--font-ui); overflow-wrap: anywhere; }
 .bk-missing svg { flex: none; }
-.bk-sounds { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
+.bk-sounds { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .bk-sound { background: var(--control); }
 .bk-rule { display: block; width: var(--space-16); height: var(--space-3); margin: var(--space-4) auto 0; color: var(--progress); }
 .bk-rule path { stroke-dasharray: 80; animation: bk-draw var(--dur) var(--ease) both; }

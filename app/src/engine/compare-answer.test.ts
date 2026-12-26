@@ -170,9 +170,9 @@ describe("study options", () => {
     return { ...app, top, sub, read };
   };
 
-  it("are off at first", async () => {
+  it("at first only play sound", async () => {
     const { read } = await tree();
-    expect((await read())[1]).toEqual({ study: { typeAnswer: false, speakFront: null, speakBack: null, speakAuto: false }, from: null });
+    expect((await read())[1]).toEqual({ study: { typeAnswer: false, speakFront: null, speakBack: null, speakAuto: true }, from: null });
   });
 
   it("go to sub-decks that have none of their own", async () => {

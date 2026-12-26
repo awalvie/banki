@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { answerToType, canShow, compareAnswer, flatDecks, isVideoName, RATINGS, showsAnswer, type CardFilter, type FlatDeck, type Run } from "../../app/src/engine";
+import { answerToType, canShow, compareAnswer, flatDecks, isVideoName, NO_STUDY_OPTIONS, RATINGS, showsAnswer, type CardFilter, type FlatDeck, type Run } from "../../app/src/engine";
 import { formatCount, formatInterval, nextDueLine, RATING_LABEL } from "../../app/src/shell/format";
 import { doneView, FAILED, STUDY_MORE } from "../../app/src/shell/review-text";
 import { CardEditor } from "../src/card-editor";
@@ -102,7 +102,7 @@ function Card({ session, deck, flat, onExit }: { session: ReviewSession; deck: F
   const playable = canShow(card);
   // The switches of the card's own deck, which can be a sub-deck of the one in review.
   const options = flat.find((d) => d.id === card.deckId)?.study;
-  const autoPlay = options?.speakAuto ?? false;
+  const autoPlay = options?.speakAuto ?? NO_STUDY_OPTIONS.speakAuto;
   const toType = options ? answerToType(card, options.typeAnswer) : null;
   const typed = typing.card === key ? typing.text : "";
   const result = flipped && toType ? compareAnswer(toType.answer, typed, toType) : null;

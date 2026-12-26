@@ -53,6 +53,9 @@ export function setSpeed(speed: number) {
   set({ speed });
 }
 
+/** The speed after this one: the button and its key go round. */
+export const speedAfter = (speed: number): number => SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+
 /** Can this device play a sound of that name? A test browser that cannot tell counts as yes. */
 export function canPlaySound(name: string): boolean {
   if (typeof document === "undefined") return true;
@@ -159,6 +162,14 @@ export async function toggleSound(media: Engine["media"], name: string): Promise
     set({ playing: name });
     await current.el.play();
   }
+}
+
+/**
+ * For a sound that starts by itself: a missing, blocked or unknown file gives no message on each card. The play button
+ * gives the reason when it is pressed.
+ */
+export function reportQuietly(e: unknown) {
+  if (!(e instanceof SoundNotFound || e instanceof SoundBlocked || e instanceof SoundUnsupported)) console.error(e);
 }
 
 /** What to tell the user when a play throws. */

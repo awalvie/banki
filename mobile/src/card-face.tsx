@@ -13,7 +13,7 @@ import { CardSides } from "../../app/src/shell/card-sides";
 import { cleanCardHtml, imageNames, soundNames, takeSounds, withMedia } from "../../app/src/shell/card-html";
 import { useImageUrls } from "../../app/src/shell/image-urls";
 import { markMaths } from "../../app/src/shell/maths";
-import { playSounds, soundFailedLine, stopSound, toggleSound } from "../../app/src/shell/sound-player";
+import { playSounds, reportQuietly, soundFailedLine, stopSound, toggleSound } from "../../app/src/shell/sound-player";
 import { useCardFit } from "../../app/src/shell/use-card-fit";
 import { fromDataUrl } from "./data-url";
 
@@ -57,7 +57,7 @@ function Content({ html, className }: { html: string; className?: string }) {
   return (
     <div className={className}>
       <div ref={body} />
-      <CardMedia names={sounds} media={media} onToggle={toggle} Button={Press} />
+      <CardMedia names={sounds} media={media} onToggle={toggle} Button={Press} big />
     </div>
   );
 }
@@ -108,7 +108,7 @@ export default function CardFace({ card, cardKey, answerShown, quiet, autoPlay, 
   useEffect(() => void (quiet && stopSound()), [quiet]);
   // Each side once, when it shows.
   useEffect(() => {
-    if (autoPlay && !quiet) void playSounds(media, soundNames(answerShown ? card.back : card.front), say).catch(say);
+    if (autoPlay && !quiet) void playSounds(media, soundNames(answerShown ? card.back : card.front), reportQuietly).catch(reportQuietly);
   }, [cardKey, answerShown, autoPlay]);
 
   useLayoutEffect(() => {

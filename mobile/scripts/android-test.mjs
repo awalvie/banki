@@ -233,9 +233,7 @@ function reviewSteps() {
   console.log("a double tap rates one card");
   shot("review-sound");
   tap("Show answer");
-  waitFor("Play huske.wav");
-  sleep(600);
-  expect(soundsPlaying() === 0, "A sound must not start by itself.");
+  waitFor(/^(Play|Pause) huske\.wav$/);
   shot("review-sound-back");
   tap("Play huske.wav");
   sleep(300);
@@ -266,7 +264,8 @@ function reviewSteps() {
   study("Big files");
   sleep(3000);
   shot("review-big-picture");
-  tap("Play big.wav");
+  // It starts by itself.
+  waitFor("Pause big.wav");
   for (let i = 0; i < 20 && soundsPlaying() === 0; i++) sleep(500);
   expect(soundsPlaying() > 0, "The big sound does not play.");
   console.log("a big picture shows and a big sound plays");
@@ -1259,12 +1258,9 @@ function soundSteps() {
   importFile("sound-video.apkg");
   waitFor(/(is|are) in\.$/, 120_000);
   tap("Study now");
-  waitFor("Play long.wav");
-  sleep(3000);
-  shot("sound-and-video");
-  expect(soundsPlaying() === 0, "A sound must not start by itself.");
-  tap("Play long.wav");
+  // It starts by itself.
   waitFor("Pause long.wav");
+  shot("sound-and-video");
   for (let i = 0; i < 20 && soundsPlaying() === 0; i++) sleep(500);
   expect(soundsPlaying() > 0, "The sound does not play.");
   tap("Pause long.wav");

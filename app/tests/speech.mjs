@@ -96,10 +96,12 @@ export async function speechSteps({ browser, base, step }) {
     await click('[role=option]', language);
     await until('the list closes', () => !document.querySelector('[role=listbox]'));
   }
+  // It is on at first.
+  await click('[role=dialog] .switch', 'automatically');
   await click('[role=dialog] button', 'Save');
   await until('the dialog closes', () => !document.querySelector('[role=dialog]'));
 
-  // It is off at first: nothing is said until asked. Then it stops with each thing that takes the card away.
+  // With the switch off nothing is said until asked. Then it stops with each thing that takes the card away.
   await load('');
   await front('hus');
   await sleep(500);
@@ -112,7 +114,8 @@ export async function speechSteps({ browser, base, step }) {
   await until('the editor', () => !!document.querySelector('[role=dialog] textarea'));
   await press('Escape');
   await until('the editor closes', () => !document.querySelector('[role=dialog]'));
-  await press('s');
+  // R plays what the card has: here a voice.
+  await press('r');
   await speaks('hus');
   await flip();
   await press('4');

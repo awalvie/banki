@@ -41,7 +41,7 @@ Alternative: the deck in review decides. Then one card could ask in two ways, an
 - The language of a voice is what you choose, from the voices on the device. **banki suggests none:** no card says its language for sure.
 - A side gets a button when it has a language, a voice for it, words to say, and no sound file of its own. Maths and pictures are not said. A blank is a pause.
 - A card asked back to front (the second card of a two-way note) has the two languages the other way round. A cloze card is one sentence: both its sides use the language of the front.
-- **Play sound automatically** (off at first): each side once when it shows. A side with sound files plays them instead, in order (ADR 0014), also with no language or no voice. So the switch is there with no voice.
+- **Play sound automatically** (on at first since 2026-12-26, as in Anki; before that it was off): each side once when it shows. A deck where the options were saved keeps its own choice. A failure of a sound that starts by itself gives no message: the play button gives it. A side with sound files plays them instead, in order (ADR 0014), also with no language or no voice. So the switch is there with no voice.
 - With no voice on the device and no saved language, the dialog has no language lists: they would hold "Off" only.
 - Speech stops on the next card, on leaving Review, for the editor, and when a sound plays.
 - Voices can load late (Chromium): the screen listens for `voiceschanged`.

@@ -10,7 +10,7 @@ The **Settings** button takes the place of the theme and About buttons: the foot
 - **New cards a day:** the start value of a new deck (10). A deck keeps its own number.
 - **How well to remember:** 80, 85, 90 (start) or 95 percent, for every deck.
 - **Day starts at:** midnight to 6 am (start: 4 am).
-- **Play sound automatically:** the start value of a new top deck (off).
+- **Play sound automatically:** the start value of a new top deck (on).
 - Buttons: **Backup**, **About banki**, and on a wide window **Keyboard shortcuts**.
 
 Not on the page: accounts, colours, fonts, FSRS weights.
@@ -50,5 +50,5 @@ An export writes the hour as Anki's `rollover`.
 
 - **New cards a day** is the start value for a deck that you make, a deck from a list and a deck from an import.
 - An imported deck keeps the number that the person chose in Anki: the deck's own limit, or the number of its preset. Anki's default (20) is not a choice, and a file that was exported without presets says 20 for every deck (`docs/research-apkg.md` section 15). Thus 20 gives the start value of banki.
-- **Play sound automatically** is saved as the study options of a new top deck (ADR 0012). A sub-deck has no options of its own, so it follows its parent.
+- **Play sound automatically** is saved as the study options of a new top deck when it is off (ADR 0012). A sub-deck has no options of its own, so it follows its parent.
 - Decks that are there do not change.

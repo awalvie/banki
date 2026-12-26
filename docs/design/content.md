@@ -170,8 +170,8 @@ All strings below are new. They were not in the design flow.
 - A card picture with no text of its own is read out as "Picture" (screen readers only). _(new)_
 - Image the deck does not hold: a small muted box with an image-off icon and "Image missing: house.png" (the image's alt text, else its file name) _(new)_
 - Toast errors: "banki couldn't start the review." · "banki couldn't save that rating." · "banki couldn't skip that card." · "banki couldn't take that back." · "banki couldn't read the card."
-- Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. No autoplay. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
-- Shortcuts dialog, Review: Space Show answer, or Skip · 1–4 Rate · Z Undo · E Edit card · R Replay sound _(new)_ · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
+- Sound in a card: one small play button, label "Play huske.wav". R plays the sound of the answer when it is shown and has one, else the question's. A new sound stops the one before. It plays by itself when its side shows, unless the deck says no (**Play sound automatically**), and then a failure gives no toast. A sound ends with its card: on the next card, after a rating, on leaving. Toasts: "banki can't find that sound in the deck." · "Your browser blocked the sound. Press play again." · "banki can't play that kind of sound file." · "banki couldn't play that sound." _(new)_
+- Shortcuts dialog, Review: Space Show answer, or Skip · 1–4 Rate · Z Undo · E Edit card · R Play again · Esc Leave. Done for today: Enter Back to decks · Z Undo · Esc Back to decks
 
 ## 10. Command menu and keys (new)
 
@@ -346,8 +346,8 @@ All strings below are new.
 - Review, before the answer: field placeholder **Type the answer** (name for screen readers: "Your answer"), then **Show answer** with the key hint **Enter**. Sample: card "to look forward to", answer "å glede seg til".
 - Review, after the answer, when something was typed: "✓ Right", or the line of what you typed. Wrong letters are struck through, and a hyphen stands for each missing letter. The card shows the answer.
 - A screen reader hears "Right: huske." or "Not the same. You typed kansje. The answer is kanskje. Missed: k." ("Wrong: e." for letters too many; "a space" for a space).
-- Read aloud buttons (screen readers): **Read the front aloud** · **Read the back aloud** · on a cloze card **Read aloud**.
-- Shortcuts dialog, Review: S Read aloud · Ctrl+Z Undo, while typing
+- Read aloud buttons (screen readers): **Read the front aloud** · **Read the back aloud** · on a cloze card **Read aloud**. On the button: **Read**, with the key hint R.
+- Shortcuts dialog, Review: R Play again (the sound, or the voice when there is none) · X Sound speed · S Read aloud · Ctrl+Z Undo, while typing
 
 ## 22. Export, print, doubles, find and replace (new)
 
@@ -379,7 +379,7 @@ All strings below are new. Sample: title "Huset", note "house".
 
 All strings below are new.
 
-- Card: a play button for each sound, **Play huske.mp3** / **Pause huske.mp3** for screen readers. Speed: **1×** · **0.75×** · **0.5×** ("Speed 1. Change to 0.75").
+- Card: a play button for each sound, **Play huske.mp3** / **Pause huske.mp3** for screen readers. In Review the button is wide and says **Play** / **Pause**, with the key hint R. Speed, as tall and beside it: **1×** · **0.75×** · **0.5×** ("Speed 1. Change to 0.75"), with the key hint X.
 - A file that cannot play: "banki can't play clip.avi here." A video that is not in the deck: "banki can't find clip.mp4 in the deck." Phone, big video: "clip.mp4 is over 10 MB, too big to play on the phone."
 - Card editor: a small sound button in the corner of each field. Screen reader: "Add a sound to the front" · "Add a sound to the back". A sound shows with its file name and ×: "Remove huske.mp3 from the front".
 - The box of the sound button: **Record** · **Choose a file**.

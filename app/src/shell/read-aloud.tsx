@@ -12,7 +12,7 @@ import { speak, useVoices, voiceFor } from "./speech";
  */
 export function useReadAloud({ card, study, answerShown, shown }: { card: Card | null; study: StudyOptions | undefined; answerShown: boolean; shown: string }) {
   const voices = useVoices();
-  const { playAll } = useSound();
+  const { playAll, playByItself } = useSound();
   // A cloze is one sentence, so one language. A card asked back to front has the languages the other way round.
   const front = (card?.mirrored ? study?.speakBack : study?.speakFront) ?? null;
   const back = card?.kind === "cloze" ? front : ((card?.mirrored ? study?.speakFront : study?.speakBack) ?? null);
@@ -31,16 +31,16 @@ export function useReadAloud({ card, study, answerShown, shown }: { card: Card |
   useEffect(() => {
     if (!card || !study?.speakAuto || done.current === shown) return;
     const sounds = soundNames(answerShown ? card.back : card.front);
-    if (sounds.length > 0) void playAll(sounds);
+    if (sounds.length > 0) void playByItself(sounds);
     else if (!now.say) return;
     else now.say();
     done.current = shown;
-  }, [card, study, shown, voices, playAll]);
+  }, [card, study, shown, voices, playByItself]);
 
   const button = (label: string, say: (() => unknown) | null): ReactNode =>
     say && (
       <div className="bk-sounds" onClick={(e) => e.stopPropagation()}>
-        <RACButton className="bk-icon bk-sound" aria-label={label} onPress={() => void say()}><IconSpeak /></RACButton>
+        <RACButton className="bk-play" aria-label={label} onPress={() => void say()}><IconSpeak />Read<kbd className="bk-keyhint" aria-hidden="true">R</kbd></RACButton>
       </div>
     );
 
@@ -49,5 +49,16 @@ export function useReadAloud({ card, study, answerShown, shown }: { card: Card |
     tools: card?.kind === "cloze" ? { front: button("Read aloud", now.say) } : { front: button("Read the front aloud", asked.say), back: button("Read the back aloud", answered.say) },
     /** The key: the answer when it shows and can be read, else the question. */
     readAloud: () => void ((answerShown && answered.say) || asked.say)?.(),
+    /** R: what the answer has when it shows, its sounds or a voice, else what the question has. */
+    replay: () => {
+      if (!card) return;
+      const sides = [{ html: card.front, say: asked.say }];
+      if (answerShown) sides.unshift({ html: card.back, say: answered.say });
+      for (const { html, say } of sides) {
+        const sounds = soundNames(html);
+        if (sounds.length > 0) return void playAll(sounds);
+        if (say) return void say();
+      }
+    },
   };
 }

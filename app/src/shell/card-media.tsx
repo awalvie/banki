@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { isVideoName, type Engine } from "../engine";
 import { IconPause, IconPlay } from "./icons";
-import { canPlaySound, objectUrl, setSpeed, soundState, SPEEDS, watchSound } from "./sound-player";
+import { canPlaySound, objectUrl, setSpeed, soundState, speedAfter, watchSound } from "./sound-player";
 import "./card-media.css";
 
 /** A file type that says: the app did not send this file to the card face, because it is too big. */
@@ -50,14 +50,26 @@ function Video({ name, media, playing, onToggle, Button }: VideoProps) {
   );
 }
 
+type MediaProps = {
+  names: string[];
+  media: Engine["media"] | undefined;
+  onToggle: (name: string) => void;
+  Button: MediaButton;
+  /** In Review: play buttons with a word on them, big enough to hit without a look. */
+  big?: boolean;
+  /** Show the keys of Review on the buttons. */
+  keys?: boolean;
+};
+
 /** What `[sound:...]` marks become: a video box for each video, a play button for each sound, and the speed. */
-export function CardMedia({ names, media, onToggle, Button }: { names: string[]; media: Engine["media"] | undefined; onToggle: (name: string) => void; Button: MediaButton }) {
+export function CardMedia({ names, media, onToggle, Button, big = false, keys = false }: MediaProps) {
   const { playing, speed, failed } = useSyncExternalStore(watchSound, soundState);
   if (names.length === 0) return null;
   const videos = names.filter(isVideoName);
   const sounds = names.filter((name) => !isVideoName(name));
   const playable = sounds.filter((name) => canPlaySound(name) && !failed.has(name));
-  const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+  const next = speedAfter(speed);
+  const hint = (key: string) => keys && <kbd className="bk-keyhint" aria-hidden="true">{key}</kbd>;
   return (
     // A press here must not show the answer.
     <div onClick={(e) => e.stopPropagation()}>
@@ -66,11 +78,14 @@ export function CardMedia({ names, media, onToggle, Button }: { names: string[];
       {playable.length + videos.length > 0 && (
         <div className="bk-sounds">
           {playable.map((name, i) => (
-            <Button key={`${i}-${name}`} className="bk-icon bk-sound" label={`${playing === name ? "Pause" : "Play"} ${name}`} onPress={() => onToggle(name)}>
+            <Button key={`${i}-${name}`} className={big ? "bk-play" : "bk-icon bk-sound"} label={`${playing === name ? "Pause" : "Play"} ${name}`} onPress={() => onToggle(name)}>
               {playing === name ? <IconPause /> : <IconPlay />}
+              {big && <span className="bk-play-word">{playing === name ? "Pause" : "Play"}</span>}
+              {/* The key plays all of them, from the first. */}
+              {big && i === 0 && hint("R")}
             </Button>
           ))}
-          <Button className="bk-speed" label={`Speed ${speed}. Change to ${next}`} onPress={() => setSpeed(next)}>{speed}×</Button>
+          <Button className={big ? "bk-play bk-speed" : "bk-speed"} label={`Speed ${speed}. Change to ${next}`} onPress={() => setSpeed(next)}><span className="bk-speed-now">{speed}×</span>{big && hint("X")}</Button>
         </div>
       )}
     </div>

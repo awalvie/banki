@@ -45,8 +45,17 @@ export const cleanCardHtml = (html: string): string =>
     ALLOW_DATA_ATTR: false,
   });
 
-/** `[sound:file.mp3]` marks are not markup. This takes them out of the text and lists the file names. */
-export const takeSounds = (html: string): { html: string; sounds: string[] } => ({ html: stripSounds(html), sounds: soundNames(html) });
+/** Empty lines and spaces at the end of card text. */
+const EMPTY_END = /(?:\s|&nbsp;|<br\s*\/?>)+$/i;
+
+/**
+ * `[sound:file.mp3]` marks are not markup. This takes them out of the text and lists the file names. A mark often has
+ * a line of its own at the end: that line goes too, or it is a hole over the play button.
+ */
+export const takeSounds = (html: string): { html: string; sounds: string[] } => {
+  const sounds = soundNames(html);
+  return { html: sounds.length > 0 ? stripSounds(html).replace(EMPTY_END, "") : html, sounds };
+};
 
 /** The sound file names in card text, in order. */
 export const soundNames = (html: string): string[] => mediaRefs(html).sounds;
