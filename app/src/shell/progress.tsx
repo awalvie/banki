@@ -29,11 +29,24 @@ function Block({ id, title, className = "", children }: { id: string; title: str
   );
 }
 
+/** A bar of parts, in SVG as the other charts. A small part is still 2% wide, so it shows. */
+function PartsBar({ parts }: { parts: { key: string; share: number }[] }) {
+  const widths = parts.map(({ share }) => Math.max(share * 100, share > 0 ? 2 : 0));
+  const scale = Math.min(1, 100 / widths.reduce((sum, w) => sum + w, 0));
+  const starts = widths.map((_, i) => widths.slice(0, i).reduce((sum, w) => sum + w, 0) * scale);
+  return (
+    <svg className="bk-stage-bar" width="100%" height="16" aria-hidden="true">
+      {parts.map(({ key }, i) => <rect key={key} className={`is-${key}`} x={`${starts[i]}%`} width={`${widths[i] * scale}%`} height="16" />)}
+      {starts.slice(1).map((x) => <rect key={x} className="bk-stage-gap" x={`${x}%`} width="3" height="16" />)}
+    </svg>
+  );
+}
+
 function Recall({ percent, reviews }: { percent: number; reviews: number }) {
   return (
     <Block id="prog-recall" title="Remembered">
       <p className="bk-prog-big">{percent}% <span>{recallLine(reviews)}</span></p>
-      <div className="bk-stage-bar" aria-hidden="true"><span className="is-long" style={{ width: `${percent}%` }} /></div>
+      <PartsBar parts={[{ key: "long", share: percent / 100 }]} />
     </Block>
   );
 }
@@ -60,7 +73,7 @@ function Stages({ stages, className }: { stages: Progress["stages"]; className?:
   const { bar, numbers } = stageParts(stages);
   return (
     <Block id="prog-stages" title="Cards" className={className}>
-      {bar.length > 0 && <div className="bk-stage-bar" aria-hidden="true">{bar.map(({ key, share }) => <span key={key} className={`is-${key}`} style={{ width: `${share * 100}%` }} />)}</div>}
+      {bar.length > 0 && <PartsBar parts={bar} />}
       <dl className={`bk-today ${bar.length > 0 ? "bk-stages" : ""}`}>
         {numbers.map(({ key, cards }) => <div key={key} className={`is-${key}`}><dt>{STAGE_LABEL[key]}</dt><dd>{formatCount(cards)}</dd></div>)}
       </dl>

@@ -60,9 +60,11 @@
 .bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
 /* One bar for the started cards. Each word under it has a dot in the colour of its part. */
-.bk-stage-bar { display: flex; gap: 3px; height: var(--space-4); border-radius: var(--radius-pill); overflow: hidden; }
+.bk-stage-bar { display: block; border-radius: var(--radius-pill); }
 
-.bk-stage-bar span { min-width: var(--space-2); }
+.bk-stage-bar rect { fill: var(--stage); }
+
+.bk-stage-bar .bk-stage-gap { fill: var(--bg-sunk); }
 
 /* A share of the whole, so the rest shows too. */
 .bk-prog-big + .bk-stage-bar { background: var(--bg); }
@@ -72,8 +74,6 @@
 .is-short { --stage: var(--stage-short); }
 
 .is-long { --stage: var(--stage-long); }
-
-.bk-stage-bar span { background: var(--stage); }
 
 .bk-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
 
