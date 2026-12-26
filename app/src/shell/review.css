@@ -3,23 +3,14 @@
 @import "./card.css";
 
 .bk-top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.bk-top-text { flex: 1 1 0; display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
-.bk-root .bk-top .bk-title { text-wrap: nowrap; margin: 0; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
+/* The count is under the name, so that a long name has the room. */
+.bk-top-text { flex: 1 1 0; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.bk-root .bk-top .bk-title { text-wrap: nowrap; margin: 0; min-width: 0; flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-lg) / var(--leading-tight) var(--font-display); }
 .bk-left { color: var(--text-muted-strong); font-size: var(--text-sm); font-weight: 600; line-height: var(--leading-tight); white-space: nowrap; }
 .bk-top-tools { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
-.bk-undo {
-  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); padding: 0 var(--space-4) 0 var(--space-3); border: 0; border-radius: var(--radius-pill);
-  background: var(--control); color: var(--text); cursor: pointer; outline: none; font: 700 var(--text-sm) / 1 var(--font-display);
-}
-:root[data-theme="dark"] .bk-undo { box-shadow: inset 0 0 0 1.5px var(--line); }
-.bk-undo[data-hovered] { background: var(--control-hover); }
-.bk-undo[data-focus-visible] { outline: 2px solid var(--text); outline-offset: 2px; }
-.bk-undo svg { width: 18px; height: 18px; }
-.bk-to-keys { padding-left: var(--space-4); padding-right: var(--space-2); }
-.bk-to-keys .bk-keyhint { position: static; }
 .bk-top .bk-icon[data-disabled] { opacity: 0.45; cursor: default; }
 .bk-top .bk-icon svg { flex: none; }
-.bk-edit svg { width: 20px; height: 20px; }
+.bk-undo svg, .bk-edit svg, .bk-to-keys svg { width: 20px; height: 20px; }
 
 /*
  * The card: the surface, with its star on the corner, and the face under the star. The face is what scrolls, so
@@ -89,7 +80,7 @@
 }
 
 /* key hints are for a keyboard */
-@media (max-width: 899px) { .bk-keyhint, .bk-to-keys { display: none; } }
+@media (max-width: 899px) { .bk-keyhint, .bk-top .bk-to-keys { display: none; } }
 
 @media (max-width: 759px) {
   /* The window holds the screen: the face scrolls inside, and Show answer or the rate buttons stay at the bottom. */
@@ -97,12 +88,6 @@
   .bk-review { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   /* Grid items default to their content width; a long word must not widen the screen. */
   .bk-review > * { min-width: 0; }
-  /* Undo is icon only on phones, so the top row fits. */
-  .bk-undo { width: var(--control-h-sm); padding: 0; justify-content: center; }
-  .bk-undo-label { display: none; }
-  /* The count goes under the name, so Undo does not cut the name. */
-  .bk-top-text { flex-direction: column; gap: 0; }
-  .bk-root .bk-top .bk-title { max-width: 100%; }
   .bk-card > .bk-face { height: auto; min-height: calc(260px - var(--star-row)); padding: var(--space-2) var(--space-4) var(--space-6); }
   .bk-rule { margin-top: var(--space-3); }
   .bk-panel.bk-done { width: 100%; }

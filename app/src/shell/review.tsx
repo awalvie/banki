@@ -5,13 +5,12 @@ import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { answerToType, canShow, compareAnswer, showsAnswer, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
-import { KeyHint } from "./card-media";
 import { CardSides } from "./card-sides";
 import { previewText, soundNames } from "./card-html";
 import { CardEditor } from "./editor";
 import { useEngine } from "./engine-context";
 import { formatCount, rowFront, undoneText } from "./format";
-import { IconClose, IconPencil, IconStar, IconUndo } from "./icons";
+import { IconClose, IconKeys, IconPencil, IconStar, IconUndo } from "./icons";
 import { defineKeys, useKeys } from "./keys";
 import { useReadAloud } from "./read-aloud";
 import { leave, replace } from "./route";
@@ -190,10 +189,10 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
         </div>
         <div className="bk-top-tools">
           {run.canUndo() && (
-            <RACButton className="bk-undo" aria-label="Undo" onPress={() => void undo()}><IconUndo /><span className="bk-undo-label">Undo</span></RACButton>
+            <RACButton className="bk-icon bk-undo" aria-label="Undo" onPress={() => void undo()}><IconUndo /></RACButton>
           )}
           {/* Review has no sidebar, so the way to the keys is here. Only where there is a keyboard. */}
-          <RACButton className="bk-undo bk-to-keys" aria-label="Keyboard shortcuts" onPress={onShortcuts}>Shortcuts<KeyHint name="?" /></RACButton>
+          <RACButton className="bk-icon bk-to-keys" aria-label="Keyboard shortcuts" onPress={onShortcuts}><IconKeys /></RACButton>
           <RACButton className="bk-icon bk-edit" aria-label="Edit card" isDisabled={!playable} onPress={edit}><IconPencil /></RACButton>
           <RACButton className="bk-icon" aria-label="Exit" onPress={exit}><IconClose /></RACButton>
         </div>

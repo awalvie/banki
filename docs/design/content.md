@@ -104,7 +104,7 @@ All strings below are new. They were not in the design flow.
 - Theme button (cycles): **System theme** · **Light theme** · **Dark theme**
 - Backup dialog (as built): title **Backup**, a small drawing, then the state line (below). Buttons **Back up everything** · **Restore from backup**. File name: `banki-backup-2026-12-18.banki`
 - Placeholder screens (until built): "Not built yet." Link **Back to decks**
-- Sidebar and Review header, wide windows: **Shortcuts** with the key **?** (screen readers: "Keyboard shortcuts"). Shortcuts dialog: the button **All shortcuts** _(new)_; between two ways to do a thing: "or". Everywhere: ? This list. Decks: Up / Down Move · Enter Open deck · S Study _(new)_ (with no row in focus: the first deck with cards due, else the first with new cards) · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
+- Sidebar, wide windows: **Shortcuts** with the key **?** (screen readers: "Keyboard shortcuts"). In the Review header it is an icon. Shortcuts dialog: the button **All shortcuts** _(new)_; between two ways to do a thing: "or". Everywhere: ? This list. Decks: Up / Down Move · Enter Open deck · S Study _(new)_ (with no row in focus: the first deck with cards due, else the first with new cards) · → Open deck, or its sub-decks _(new)_ · ← Close the sub-decks _(new)_ · I Import
 
 ## 7. Deck options (new)
 

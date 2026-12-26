@@ -77,7 +77,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **Scrim:** the dim behind a dialog or sheet is `--scrim`, 80% ink (85% in dark). Nothing behind it reads. When a question needs the whole page, the page behind it shows nothing else (the import "already here" question hides the drop zone).
 - **The house is whole.** On the scene and on the strip, the house and its shore keep to the left edge, so a narrow frame cuts the hills and not the house.
 - **Deck rows:** a long name takes two lines on a phone. The name link covers the whole row (a stretched `::after`), so the row is one hit area; the buttons sit above it.
-- **Shortcuts dialog** (2026-12-26): the way to it is always in view on a wide window: **Shortcuts** with its key **?** at the foot of the sidebar and in the header of Review, and Search shows Ctrl K. It opens on the keys of the screen you are on and the ones for everywhere, in one column: what it does at the left, its keys at the right. **All shortcuts** shows every screen. Settings and Print have only Esc, so there it opens on all. Each key is a cap of its own (Ctrl, then Z), and the key hints on buttons have the same shape. In the full list groups flow in three columns from 1200px, else two (CSS columns, a group never splits), one column on phones. It fits a 1280x800 window; if the window is shorter, the list scrolls and fades at the bottom edge.
+- **Shortcuts dialog** (2026-12-26): the way to it is always in view on a wide window: **Shortcuts** with its key **?** at the foot of the sidebar, a keyboard icon in the header of Review (all its buttons are icons and the count is under the name, because a deck name can be long), and Search shows Ctrl K. It opens on the keys of the screen you are on and the ones for everywhere, in one column: what it does at the left, its keys at the right. **All shortcuts** shows every screen. Settings and Print have only Esc, so there it opens on all. Each key is a cap of its own (Ctrl, then Z), and the key hints on buttons have the same shape. In the full list groups flow in three columns from 1200px, else two (CSS columns, a group never splits), one column on phones. It fits a 1280x800 window; if the window is shorter, the list scrolls and fades at the bottom edge.
 
 ## Motion
 
@@ -193,7 +193,7 @@ The clickable flow prototype shows every screen and state (branch `prototype/flo
 - **A file with no progress** says so on its result: "6 cards · all new", then **Keep your progress next time**.
 - **A deck that is gone** (an old link) has the band of Decks, "That deck isn't here." and **Back to decks**.
 - **Cards banki cannot show** are in no due or new count and in no review (ADR 0003). The deck lists them and its sub-line says how many. A file with only such cards gets **Back to decks** as the main button.
-- **Review on a phone:** the count sits under the deck name, so Undo does not cut the name.
+- **Review header:** the count sits under the deck name, and every button is an icon, so the name has the room.
 - **Wide band:** the drawing keeps its scale and shows more land to the left, so the sun is whole and the title sits on plain sky.
 - **Review order and days.** As Anki: a learning card that is due comes first, then the other cards, then a learning card that is due within 20 minutes. A study day starts at 4 am local time (a choice in Settings), for due days, intervals and the FSRS memory. A rating button for a review shows whole study days.
 - **Dialogs on phones** are bottom sheets with one 50/50 button row.
