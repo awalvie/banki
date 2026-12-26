@@ -222,7 +222,10 @@
 
 .bk-about dd { margin: 0; }
 
-.bk-about a { color: var(--accent); }
+.bk-about a, .bk-about-more a { color: var(--accent); }
+/* A link on a line of its own: as tall as a finger. It takes back the gap that its height adds. */
+.bk-about-more { margin: calc(var(--space-2) * -1) 0; }
+.bk-about-more a { display: inline-flex; align-items: center; min-height: var(--hit-min); }
 
 .bk-drawer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; gap: var(--space-3); align-content: start;

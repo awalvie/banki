@@ -214,7 +214,7 @@ All strings below are new.
 - Import result, any file: inside the app frame (top bar and tabs stay). The deck's emoji, the title, one line, the buttons. With no history, the one link **Keep your progress next time**.
 - A file that is not a backup: the error shows at once ("This is not a banki backup."), before any question.
 - About: the version is the one in `package.json`. Text: "Anki decks and progress, free and open source. No account: your data stays on your device."
-- About: row **Licences**, link **Code and fonts**. It opens the licence texts: on the web the file `licences.txt` in a new window, on the phone the page **Licences**. The file starts with "banki ships code and fonts of other people. Their licences follow." A package with no licence file has the line "This package has no licence file." A debug build of the phone app shows "This build has no licence texts."
+- About: on the web the link **Licences of code and fonts** under the rows, on the phone the row **Licences** with the link **Code and fonts**. It opens the licence texts: on the web the file `licences.txt` in a new window, on the phone the page **Licences**. The file starts with "banki ships code and fonts of other people. Their licences follow." A package with no licence file has the line "This package has no licence file." A debug build of the phone app shows "This build has no licence texts."
 
 ## 13. Install and offline (new)
 

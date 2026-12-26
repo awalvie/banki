@@ -50,6 +50,9 @@ function Video({ name, media, playing, onToggle, Button }: VideoProps) {
   );
 }
 
+/** The key of a button that has a name of its own for screen readers. The letter comes from the style, so it is not in that name. */
+export const KeyHint = ({ name }: { name: string }) => <span className="bk-keyhint" data-key={name} aria-hidden="true" />;
+
 type MediaProps = {
   names: string[];
   media: Engine["media"] | undefined;
@@ -69,7 +72,7 @@ export function CardMedia({ names, media, onToggle, Button, big = false, keys = 
   const sounds = names.filter((name) => !isVideoName(name));
   const playable = sounds.filter((name) => canPlaySound(name) && !failed.has(name));
   const next = speedAfter(speed);
-  const hint = (key: string) => keys && <kbd className="bk-keyhint" aria-hidden="true">{key}</kbd>;
+  const hint = (key: string) => keys && <KeyHint name={key} />;
   return (
     // A press here must not show the answer.
     <div onClick={(e) => e.stopPropagation()}>

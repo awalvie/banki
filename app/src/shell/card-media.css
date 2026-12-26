@@ -15,6 +15,7 @@
 .bk-play-word { min-width: 2.8em; margin-right: calc(var(--space-1) * -1); text-align: left; }
 .bk-play .bk-speed-now { min-width: 2.9em; text-align: center; font-variant-numeric: tabular-nums; }
 .bk-play .bk-keyhint { position: static; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.bk-keyhint[data-key]::after { content: attr(data-key); }
 /* R plays the answer when it has sound, so only that button names the key. */
 .bk-face:has(.bk-shown .bk-play:not(.bk-speed)) .bk-word .bk-play:not(.bk-speed) .bk-keyhint { display: none; }
 /* Elsewhere one quiet control, last in the row of play buttons. */

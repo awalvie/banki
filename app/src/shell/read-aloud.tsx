@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { speechText, type Card, type StudyOptions } from "../engine";
 import { soundNames } from "./card-html";
+import { KeyHint } from "./card-media";
 import { IconSpeak } from "./icons";
 import { stopSound, useSound } from "./sound";
 import { speak, useVoices, voiceFor } from "./speech";
@@ -40,7 +41,7 @@ export function useReadAloud({ card, study, answerShown, shown }: { card: Card |
   const button = (label: string, say: (() => unknown) | null): ReactNode =>
     say && (
       <div className="bk-sounds" onClick={(e) => e.stopPropagation()}>
-        <RACButton className="bk-play" aria-label={label} onPress={() => void say()}><IconSpeak />Read<kbd className="bk-keyhint" aria-hidden="true">R</kbd></RACButton>
+        <RACButton className="bk-play" aria-label={label} onPress={() => void say()}><IconSpeak />Read<KeyHint name="R" /></RACButton>
       </div>
     );
 
