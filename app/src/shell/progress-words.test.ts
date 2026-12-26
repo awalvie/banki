@@ -55,6 +55,6 @@ describe("where the cards are", () => {
 
 describe("today", () => {
   it("has cards, time and what is still due", () => {
-    expect(todayNumbers({ done: days({ 29: 1 }), coming: days({ 0: 4 }) })).toEqual([{ value: "1", label: "card done" }, { value: "< 1 min", label: "of study" }, { value: "4", label: "still due" }]);
+    expect(todayNumbers({ done: days({ 29: 1 }), coming: days({ 0: 4 }) })).toEqual([{ value: "1", label: "done" }, { value: "< 1 min", label: "studied" }, { value: "4", label: "due" }]);
   });
 });

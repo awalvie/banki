@@ -31,7 +31,9 @@
 .bk-chart-read { margin: 0; font: 700 var(--text-md) / var(--leading) var(--font-display); }
 
 /* A finger can drag along the bars, and still scroll the page up and down. */
-.bk-bars { border-radius: var(--space-1); cursor: pointer; touch-action: pan-y; outline: none; }
+.bk-bars { border-radius: var(--space-1); outline: none; }
+
+.bk-bars[role] { cursor: pointer; touch-action: pan-y; }
 
 .bk-bars svg { display: block; }
 
@@ -53,7 +55,7 @@
 
 .bk-chart-days span { flex: 1 1 0; width: 0; display: flex; justify-content: center; padding-right: 1.8%; white-space: nowrap; }
 
-.bk-chart-days .is-picked { color: var(--text); font-weight: 600; }
+.bk-chart-days .is-today { color: var(--text); font-weight: 600; }
 
 .bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 

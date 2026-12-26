@@ -36,7 +36,7 @@ export const NOTHING_DONE = "Nothing yet.";
 type Stages = Progress["stages"];
 export type StageKey = keyof Stages;
 
-/** "Where your cards are": the parts of the bar, and a number for each stage that has cards. */
+/** "Cards": the parts of the bar, and a number for each stage that has cards. */
 export function stageParts(stages: Stages): { bar: { key: StageKey; share: number }[]; numbers: { key: StageKey; cards: number }[] } {
   const started = IN_BAR.reduce((sum, k) => sum + stages[k], 0);
   return {
@@ -49,9 +49,9 @@ export function stageParts(stages: Stages): { bar: { key: StageKey; share: numbe
 export function todayNumbers({ done, coming }: Pick<Progress, "done" | "coming">): { value: string; label: string }[] {
   const today = done.at(-1)!;
   return [
-    { value: formatCount(today.cards), label: today.cards === 1 ? "card done" : "cards done" },
-    { value: today.ms > 0 && today.ms < 60_000 ? "< 1 min" : timeText(today.ms), label: "of study" },
-    { value: formatCount(coming[0]!.cards), label: "still due" },
+    { value: formatCount(today.cards), label: "done" },
+    { value: today.ms > 0 && today.ms < 60_000 ? "< 1 min" : timeText(today.ms), label: "studied" },
+    { value: formatCount(coming[0]!.cards), label: "due" },
   ];
 }
 

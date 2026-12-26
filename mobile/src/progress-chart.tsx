@@ -30,7 +30,8 @@ export function Bars({ label, bars, start }: { label: string; bars: Bar[]; /** T
 
   return (
     <View style={{ gap: s.space2 }}>
-      <Text importantForAccessibility="no" style={{ fontFamily: font.display, fontSize: s.textMd, color: c.text }}>{read}</Text>
+      {/* A few bars have their numbers and days on them. */}
+      {!few && <Text importantForAccessibility="no" style={{ fontFamily: font.display, fontSize: s.textMd, color: c.text }}>{read}</Text>}
       <View
         accessible
         accessibilityRole="adjustable"
@@ -39,7 +40,7 @@ export function Bars({ label, bars, start }: { label: string; bars: Bar[]; /** T
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => pick(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => true}
+        onStartShouldSetResponder={() => !few}
         onResponderGrant={point}
         onResponderMove={point}
         style={{ height: base + BELOW }}
@@ -51,7 +52,7 @@ export function Bars({ label, bars, start }: { label: string; bars: Bar[]; /** T
               const x = i * step;
               const w = step * 0.82;
               const h = b.value > 0 ? Math.max(LOWEST, (b.value / max) * HEIGHT) : 0;
-              const on = i === at;
+              const on = !few && i === at;
               return (
                 <G key={i}>
                   {h > 0 && <Rect x={x} y={base - h} width={w} height={h} rx={2} fill={on ? c.text : c.accent} />}
@@ -68,7 +69,7 @@ export function Bars({ label, bars, start }: { label: string; bars: Bar[]; /** T
       {few ? (
         <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row" }}>
           {bars.map((b, i) => (
-            <Text key={i} numberOfLines={1} allowFontScaling={false} style={{ width: step * 0.82, marginRight: step * 0.18, textAlign: "center", fontFamily: font.ui, fontSize: small, color: i === at ? c.text : c.textMuted }}>{b.short}</Text>
+            <Text key={i} numberOfLines={1} allowFontScaling={false} style={{ width: step * 0.82, marginRight: step * 0.18, textAlign: "center", fontFamily: font.ui, fontSize: small, color: b.name === "Today" ? c.text : c.textMuted }}>{b.short}</Text>
           ))}
         </View>
       ) : (

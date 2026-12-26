@@ -31,7 +31,7 @@ function Block({ id, title, className = "", children }: { id: string; title: str
 
 function Recall({ percent, reviews }: { percent: number; reviews: number }) {
   return (
-    <Block id="prog-recall" title="How well you remember">
+    <Block id="prog-recall" title="Remembered">
       <p className="bk-prog-big">{percent}% <span>{recallLine(reviews)}</span></p>
       <div className="bk-stage-bar" aria-hidden="true"><span className="is-long" style={{ width: `${percent}%` }} /></div>
     </Block>
@@ -50,7 +50,7 @@ function Today({ progress }: { progress: Progress }) {
 
 function Coming({ coming }: { coming: Progress["coming"] }) {
   return (
-    <Block id="prog-coming" title="Coming">
+    <Block id="prog-coming" title="Due">
       {coming.some((d) => d.cards > 0) ? <Bars label="Cards due, by day" unit="Cards" {...comingBars(coming)} /> : <p className="bk-prog-line">{NOTHING_COMING}</p>}
     </Block>
   );
@@ -59,7 +59,7 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
 function Stages({ stages, className }: { stages: Progress["stages"]; className?: string }) {
   const { bar, numbers } = stageParts(stages);
   return (
-    <Block id="prog-stages" title="Where your cards are" className={className}>
+    <Block id="prog-stages" title="Cards" className={className}>
       <div className="bk-stage-bar" aria-hidden="true">{bar.map(({ key, share }) => <span key={key} className={`is-${key}`} style={{ width: `${share * 100}%` }} />)}</div>
       <dl className="bk-stages">
         {numbers.map(({ key, cards }) => <div key={key} className={`is-${key}`}><dt>{STAGE_LABEL[key]}</dt><dd>{formatCount(cards)}</dd></div>)}
@@ -70,7 +70,7 @@ function Stages({ stages, className }: { stages: Progress["stages"]; className?:
 
 function Done({ done }: { done: Progress["done"] }) {
   return (
-    <Block id="prog-done" title="What you did">
+    <Block id="prog-done" title="Done">
       {done.some((d) => d.cards > 0) ? <Bars label="Cards done, by day" unit="Cards and time" {...doneBars(done)} /> : <p className="bk-prog-line">{NOTHING_DONE}</p>}
     </Block>
   );

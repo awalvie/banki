@@ -1212,7 +1212,7 @@ async function walkProgress({ page, base, vp, state }) {
   await click(page, 'Back to decks');
   await click(page, 'Progress', 'nav a, a');
   await state('progress');
-  await page.focus('.bk-bars');
+  await page.focus('.bk-bars[role]');
   await pressDown(page, 'ArrowRight');
   await pressDown(page, 'ArrowRight');
   await state('progress chart with a picked day');

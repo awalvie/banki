@@ -1094,9 +1094,9 @@ function screenSteps() {
   tap("Exit");
 
   tap("Progress");
-  waitFor("What you did");
+  waitFor("Today");
   shot("screens-progress");
-  reach("Where your cards are");
+  reach("Cards");
   swipeUp();
   shot("screens-progress-more");
   swipeUp();
@@ -1221,7 +1221,7 @@ function screenSteps() {
   waitFor("Study Norsk ord", 60_000);
   shot("large-tabs");
   tap("Progress");
-  waitFor("What you did");
+  waitFor("Today");
   shot("large-progress");
   swipeUp();
   swipeUp();
@@ -1536,8 +1536,8 @@ function paritySteps() {
   stop();
   start();
   tap("Progress");
-  waitFor("What you did", 60_000);
-  reach("Coming");
+  waitFor("Today", 60_000);
+  reach("Due");
   shot("large-progress");
   tap("Decks");
   tap("Norsk ord");

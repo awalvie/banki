@@ -309,11 +309,11 @@ All strings below are new. The web and the phone app.
 
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
 - Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has a back link to that deck, with the deck's name.
-- **Today:** three numbers, each over its words: "30" cards done · "6 min" of study · "0" still due. Less than a minute: "< 1 min".
-- **What you did** and **Coming:** one chart each, no sentence. Nothing: "Nothing yet." and "Nothing due."
-- **Where your cards are:** a bar, then a number over each word: Learning · Known · Known well (21 days or more) · Paused · New. One with no cards is not there.
-- **How well you remember:** "87% of 240 reviews". Under 20 reviews the panel is not there.
-- The line over a chart: "Today · 37 cards · 6 min" · "Tue 23 Dec · 37 cards". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
+- **Today:** three numbers, each over its words: "30" done · "6 min" studied · "0" due. Less than a minute: "< 1 min".
+- **Done** and **Due:** one chart each, no sentence. Nothing: "Nothing yet." and "Nothing due."
+- **Cards:** a bar, then a number over each word: Learning · Known · Known well (21 days or more) · Paused · New. One with no cards is not there.
+- **Remembered:** "87% of 240 reviews". Under 20 reviews the panel is not there.
+- The line over a chart of more than 10 days: "Today · 37 cards · 6 min" · "Tue 23 Dec · 37 cards". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
 - No cards: **No cards yet.** With no decks also the button **Import from Anki**. A deck that is gone: **That deck isn't here.** **Back to decks**.
 - Shortcuts dialog, Progress: ← / → Move along a chart · Esc Back
 

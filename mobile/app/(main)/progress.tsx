@@ -56,7 +56,7 @@ function PartsBar({ parts }: { parts: { key: string; share: number; color: strin
 function Recall({ percent, reviews }: { percent: number; reviews: number }) {
   const { c, s } = useTheme();
   return (
-    <Block title="How well you remember">
+    <Block title="Remembered">
       <Text style={{ fontFamily: font.displayBlack, fontSize: s.text3xl, color: c.text }}>
         {percent}% <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{recallLine(reviews)}</Text>
       </Text>
@@ -83,7 +83,7 @@ function Today({ progress }: { progress: Progress }) {
 
 function Coming({ coming }: { coming: Progress["coming"] }) {
   return (
-    <Block title="Coming">
+    <Block title="Due">
       {coming.some((d) => d.cards > 0) ? <Bars label="Cards due, by day" {...comingBars(coming)} /> : <Line>{NOTHING_COMING}</Line>}
     </Block>
   );
@@ -94,7 +94,7 @@ function Stages({ stages }: { stages: Progress["stages"] }) {
   const colors = useStageColors();
   const { bar, numbers } = stageParts(stages);
   return (
-    <Block title="Where your cards are">
+    <Block title="Cards">
       <PartsBar parts={bar.map((part) => ({ ...part, color: colors[part.key] }))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: s.space3, columnGap: s.space4 }}>
         {numbers.map(({ key, cards }) => (
@@ -113,7 +113,7 @@ function Stages({ stages }: { stages: Progress["stages"] }) {
 
 function Done({ done }: { done: Progress["done"] }) {
   return (
-    <Block title="What you did">
+    <Block title="Done">
       {done.some((d) => d.cards > 0) ? <Bars label="Cards done, by day" {...doneBars(done)} /> : <Line>{NOTHING_DONE}</Line>}
     </Block>
   );
