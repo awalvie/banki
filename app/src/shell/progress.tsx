@@ -60,8 +60,8 @@ function Stages({ stages, className }: { stages: Progress["stages"]; className?:
   const { bar, numbers } = stageParts(stages);
   return (
     <Block id="prog-stages" title="Cards" className={className}>
-      <div className="bk-stage-bar" aria-hidden="true">{bar.map(({ key, share }) => <span key={key} className={`is-${key}`} style={{ width: `${share * 100}%` }} />)}</div>
-      <dl className="bk-stages">
+      {bar.length > 0 && <div className="bk-stage-bar" aria-hidden="true">{bar.map(({ key, share }) => <span key={key} className={`is-${key}`} style={{ width: `${share * 100}%` }} />)}</div>}
+      <dl className={`bk-today ${bar.length > 0 ? "bk-stages" : ""}`}>
         {numbers.map(({ key, cards }) => <div key={key} className={`is-${key}`}><dt>{STAGE_LABEL[key]}</dt><dd>{formatCount(cards)}</dd></div>)}
       </dl>
     </Block>

@@ -34,20 +34,16 @@ function Line({ children, quiet = false }: { children: ReactNode; quiet?: boolea
   return <Text style={{ fontFamily: font.ui, fontSize: quiet ? s.textSm : s.textMd, color: quiet ? c.textMuted : c.text }}>{children}</Text>;
 }
 
-/** A mix of two `#rrggbb` colours, as `color-mix` on the web. */
-const mix = (a: string, b: string, part: number) =>
-  `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
-
-/** The better known, the stronger the colour. New and paused cards are not in the bar, so they have none. */
+/** New and paused cards are not in the bar, so they have no colour. */
 function useStageColors(): Partial<Record<keyof Progress["stages"], string>> {
   const { c } = useTheme();
-  return { learning: mix(c.accent, c.bgSunk, 0.35), short: mix(c.accent, c.bgSunk, 0.65), long: c.accent };
+  return { learning: c.stageLearning, short: c.stageShort, long: c.stageLong };
 }
 
 function PartsBar({ parts }: { parts: { key: string; share: number; color: string | undefined }[] }) {
   const { c, s } = useTheme();
   return (
-    <View style={{ flexDirection: "row", gap: 2, height: s.space4, borderRadius: s.radiusPill, overflow: "hidden", backgroundColor: c.bg }}>
+    <View style={{ flexDirection: "row", gap: 3, height: s.space4, borderRadius: s.radiusPill, overflow: "hidden", backgroundColor: parts.length === 1 ? c.bg : undefined }}>
       {parts.map(({ key, share, color }) => <View key={key} style={{ width: `${share * 100}%`, minWidth: s.space2, flexShrink: 1, backgroundColor: color }} />)}
     </View>
   );
@@ -60,7 +56,7 @@ function Recall({ percent, reviews }: { percent: number; reviews: number }) {
       <Text style={{ fontFamily: font.displayBlack, fontSize: s.text3xl, color: c.text }}>
         {percent}% <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{recallLine(reviews)}</Text>
       </Text>
-      <PartsBar parts={[{ key: "known", share: percent / 100, color: c.accent }]} />
+      <PartsBar parts={[{ key: "known", share: percent / 100, color: c.stageLong }]} />
     </Block>
   );
 }
@@ -95,14 +91,14 @@ function Stages({ stages }: { stages: Progress["stages"] }) {
   const { bar, numbers } = stageParts(stages);
   return (
     <Block title="Cards">
-      <PartsBar parts={bar.map((part) => ({ ...part, color: colors[part.key] }))} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: s.space3, columnGap: s.space4 }}>
+      {bar.length > 0 && <PartsBar parts={bar.map((part) => ({ ...part, color: colors[part.key] }))} />}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: s.space4 }}>
         {numbers.map(({ key, cards }) => (
-          <View key={key} accessible accessibilityLabel={`${STAGE_LABEL[key]}, ${formatCount(cards)}`}>
+          <View key={key} accessible accessibilityLabel={`${STAGE_LABEL[key]}, ${formatCount(cards)}`} style={{ flexGrow: 1, flexBasis: bar.length > 0 ? "40%" : undefined }}>
             <Text style={{ fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text }}>{formatCount(cards)}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: s.space2 }}>
-              {colors[key] && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors[key] }} />}
               <Line quiet>{STAGE_LABEL[key]}</Line>
+              {bar.length > 0 && colors[key] && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors[key] }} />}
             </View>
           </View>
         ))}

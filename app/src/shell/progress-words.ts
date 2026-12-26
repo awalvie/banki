@@ -36,11 +36,12 @@ export const NOTHING_DONE = "Nothing yet.";
 type Stages = Progress["stages"];
 export type StageKey = keyof Stages;
 
-/** "Cards": the parts of the bar, and a number for each stage that has cards. */
+/** "Cards": a number for each stage that has cards, and the parts of the bar. One part alone says nothing, so then there is no bar. */
 export function stageParts(stages: Stages): { bar: { key: StageKey; share: number }[]; numbers: { key: StageKey; cards: number }[] } {
   const started = IN_BAR.reduce((sum, k) => sum + stages[k], 0);
+  const parts = IN_BAR.filter((k) => stages[k] > 0);
   return {
-    bar: IN_BAR.filter((k) => stages[k] > 0).map((key) => ({ key, share: stages[key] / started })),
+    bar: parts.length < 2 ? [] : parts.map((key) => ({ key, share: stages[key] / started })),
     numbers: (Object.keys(STAGE_LABEL) as StageKey[]).filter((k) => stages[k] > 0).map((key) => ({ key, cards: stages[key] })),
   };
 }

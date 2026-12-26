@@ -29,6 +29,9 @@
   --accent: var(--fjord);      /* the one main action, "Good" */
   --on-accent: var(--paper);
   --progress: var(--sun);      /* bars, the sun, the wavy rule */
+  --stage-learning: var(--peach); /* Progress: how well cards are known. The same in both themes. */
+  --stage-short: var(--sun);
+  --stage-long: var(--fjord-soft);
   --danger: var(--cabin);
   --danger-text: #b23d1c;       /* small danger text on light grounds: 6:1 */
   --danger-fill: #b23d1c;       /* behind a danger button: cream on it is 5.9:1, in both themes */

@@ -59,33 +59,26 @@
 
 .bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
-/* One bar for the started cards: the better known, the stronger the colour. The numbers under it have the same colours. */
-.bk-prog { --known-1: color-mix(in srgb, var(--accent) 35%, var(--bg-sunk)); --known-2: color-mix(in srgb, var(--accent) 65%, var(--bg-sunk)); }
+/* One bar for the started cards. Each word under it has a dot in the colour of its part. */
+.bk-stage-bar { display: flex; gap: 3px; height: var(--space-4); border-radius: var(--radius-pill); overflow: hidden; }
 
-.bk-stage-bar { display: flex; gap: 2px; height: var(--space-4); border-radius: var(--radius-pill); overflow: hidden; background: var(--bg); }
+.bk-stage-bar span { min-width: var(--space-2); }
 
-.bk-stage-bar span { min-width: var(--space-2); background: var(--accent); }
+/* A share of the whole, so the rest shows too. */
+.bk-prog-big + .bk-stage-bar { background: var(--bg); }
 
-.bk-stage-bar .is-learning { background: var(--known-1); }
+.is-learning { --stage: var(--stage-learning); }
 
-.bk-stage-bar .is-short { background: var(--known-2); }
+.is-short { --stage: var(--stage-short); }
 
-.bk-stages { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin: 0; }
+.is-long { --stage: var(--stage-long); }
 
-.bk-stages > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.bk-stage-bar span { background: var(--stage); }
 
-.bk-stages dt { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted-strong); font-size: var(--text-sm); }
+.bk-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
 
-.bk-stages dt::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-
-.bk-stages .is-learning dt::before { background: var(--known-1); }
-
-.bk-stages .is-short dt::before { background: var(--known-2); }
-
-/* Not in the bar, so no colour. */
-.bk-stages :is(.is-new, .is-paused) dt::before { display: none; }
-
-.bk-stages dd { margin: 0; font: 800 var(--text-xl) / var(--leading-tight) var(--font-display); }
+/* After the word, so the words and numbers keep one left edge. */
+.bk-stages > [class] dt::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: var(--space-2); border-radius: 50%; background: var(--stage, transparent); }
 
 @media (max-width: 759px) {
   .bk-prog { padding: var(--space-4); }

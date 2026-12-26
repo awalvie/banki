@@ -49,7 +49,7 @@ describe("where the cards are", () => {
     expect(bar).toEqual([{ key: "learning", share: 0.25 }, { key: "short", share: 0.75 }]);
     expect(numbers.map((n) => [n.key, n.cards])).toEqual([["learning", 10], ["short", 30], ["new", 10_190]]);
     expect(stageParts({ ...stages, paused: 2 }).numbers).toContainEqual({ key: "paused", cards: 2 });
-    expect(stageParts({ ...stages, learning: 0, short: 0 }).bar).toEqual([]);
+    expect(stageParts({ ...stages, learning: 0 }).bar).toEqual([]);
   });
 });
 
