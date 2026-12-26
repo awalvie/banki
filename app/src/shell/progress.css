@@ -1,11 +1,22 @@
-/* One idea per block. The blocks share the title's left edge. */
-.bk-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-6); background: var(--bg-sunk); border-radius: var(--radius-md); }
+/* One idea per block. Two in a row where there is room, Today over both. */
+.bk-progs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--space-4); }
+
+.bk-prog-wide { grid-column: 1 / -1; }
+
+.bk-prog { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); padding: var(--space-6); background: var(--bg-sunk); border-radius: var(--radius-md); }
 
 .bk-prog-big { margin: 0; font: 800 var(--text-3xl) / var(--leading-tight) var(--font-display); }
 
 .bk-prog-line { margin: 0; }
 
-.bk-prog-sub { margin: var(--space-3) 0 0; font: 700 var(--text-md) / var(--leading-tight) var(--font-display); }
+/* The number over its word. The word is first in the HTML, as a list of terms needs it. */
+.bk-today { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; container-type: inline-size; }
+
+.bk-today > div { flex: 1 0 auto; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+
+.bk-today dt { color: var(--text-muted-strong); font-size: var(--text-sm); }
+
+.bk-today dd { margin: 0; white-space: nowrap; font: 800 clamp(var(--text-xl), 7cqw, var(--text-2xl)) / var(--leading-tight) var(--font-display); }
 
 .bk-band-in .bk-back + .bk-h1 { margin-top: var(--space-4); }
 
@@ -30,6 +41,17 @@
 
 /* The picked day: another colour, and a mark under the line. */
 .bk-bars .is-picked rect, .bk-col-mark { fill: var(--text); }
+
+/* The number over a bar, and the weekday under it. They stop growing where they would touch. */
+.bk-chart { container-type: inline-size; }
+
+.bk-col-top { fill: var(--text); font: 700 min(var(--text-xs), 4cqw) / 1 var(--font-display); }
+
+.bk-chart-days { display: flex; margin: 0; color: var(--text-muted); font-size: min(var(--text-xs), 4cqw); line-height: var(--leading); }
+
+.bk-chart-days span { flex: 1 1 0; width: 0; display: flex; justify-content: center; padding-right: 1.8%; white-space: nowrap; }
+
+.bk-chart-days .is-picked { color: var(--text); font-weight: 600; }
 
 .bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 

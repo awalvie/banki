@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { flatDecks, type Progress } from "../../../app/src/engine";
-import { cardCount, formatCount, pathLabel } from "../../../app/src/shell/format";
-import { COMING_NOTE, comingLine, dayName, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, studyTimeLine, timeText, tooFewLine } from "../../../app/src/shell/progress-words";
+import { formatCount, pathLabel } from "../../../app/src/shell/format";
+import { COMING_NOTE, comingBars, comingLine, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageRows, startedLine, studyTimeLine, todayNumbers, tooFewLine } from "../../../app/src/shell/progress-words";
 import { BandTitle } from "../../src/band-text";
 import { DeckList, DeckPath } from "../../src/deck-picker";
 import { useEngine } from "../../src/engine-context";
@@ -51,6 +51,22 @@ function Recall({ recall }: { recall: Progress["recall"] }) {
   );
 }
 
+function Today({ progress }: { progress: Progress }) {
+  const { c, s } = useTheme();
+  return (
+    <Block title="Today">
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: s.space4 }}>
+        {todayNumbers(progress).map(({ value, label }) => (
+          <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={{ flexGrow: 1 }}>
+            <Text style={{ fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text }}>{value}</Text>
+            <Line quiet>{label}</Line>
+          </View>
+        ))}
+      </View>
+    </Block>
+  );
+}
+
 function Coming({ coming }: { coming: Progress["coming"] }) {
   const total = coming.reduce((sum, d) => sum + d.cards, 0);
   return (
@@ -58,7 +74,7 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
       {total === 0 ? <Line>{NOTHING_COMING}</Line> : (
         <>
           <Line>{comingLine(total)}</Line>
-          <Bars label="Cards due, by day" start={0} from="Today" to={dayName(coming.at(-1)!.day)} bars={coming.map((d, i) => ({ value: d.cards, name: i === 0 ? "Today" : dayName(d.day), text: cardCount(d.cards) }))} />
+          <Bars label="Cards due, by day" {...comingBars(coming)} />
           <Line quiet>{COMING_NOTE}</Line>
         </>
       )}
@@ -68,19 +84,18 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
 
 function Stages({ stages }: { stages: Progress["stages"] }) {
   const { c, s } = useTheme();
-  const rows = (Object.keys(STAGE_LABEL) as (keyof Progress["stages"])[]).filter((k) => k !== "paused" || stages.paused > 0);
-  const max = Math.max(1, ...rows.map((k) => stages[k]));
   const number = { fontFamily: font.display, fontSize: s.textMd, color: c.text } as const;
   return (
     <Block title="Where your cards are">
-      {rows.map((k) => (
-        <View key={k} accessible accessibilityLabel={`${STAGE_LABEL[k]}, ${formatCount(stages[k])}`} style={{ gap: s.space1 }}>
+      <Line>{startedLine(stages)}</Line>
+      {stageRows(stages).map(({ key, cards, share }) => (
+        <View key={key} accessible accessibilityLabel={`${STAGE_LABEL[key]}, ${formatCount(cards)}`} style={{ gap: s.space1 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: s.space4 }}>
-            <Text style={{ flexShrink: 1, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>{STAGE_LABEL[k]}</Text>
-            <Text style={number}>{formatCount(stages[k])}</Text>
+            <Text style={{ flexShrink: 1, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>{STAGE_LABEL[key]}</Text>
+            <Text style={number}>{formatCount(cards)}</Text>
           </View>
           <View style={{ height: s.space2, borderRadius: s.radiusPill, backgroundColor: c.bg }}>
-            {stages[k] > 0 && <View style={{ height: "100%", minWidth: s.space2, width: `${(stages[k] / max) * 100}%`, borderRadius: s.radiusPill, backgroundColor: c.accent }} />}
+            {cards > 0 && <View style={{ height: "100%", minWidth: s.space2, width: `${share * 100}%`, borderRadius: s.radiusPill, backgroundColor: c.accent }} />}
           </View>
         </View>
       ))}
@@ -89,23 +104,13 @@ function Stages({ stages }: { stages: Progress["stages"] }) {
 }
 
 function Done({ done }: { done: Progress["done"] }) {
-  const { c, s } = useTheme();
   const ms = done.reduce((sum, d) => sum + d.ms, 0);
-  const any = done.some((d) => d.cards > 0);
-  const name = (i: number) => (i === done.length - 1 ? "Today" : dayName(done[i]!.day));
-  const chart = (label: string, value: (d: Progress["done"][number]) => number, text: (d: Progress["done"][number]) => string) => (
-    <>
-      <Text accessibilityRole="header" style={{ fontFamily: font.display, fontSize: s.textMd, color: c.text, marginTop: s.space3 }}>{label}</Text>
-      <Bars label={`${label}, by day`} start={done.length - 1} from={dayName(done[0]!.day)} to="Today" bars={done.map((d, i) => ({ value: value(d), name: name(i), text: text(d) }))} />
-    </>
-  );
   return (
     <Block title="What you did">
-      {!any ? <Line>{NOTHING_DONE}</Line> : (
+      {!done.some((d) => d.cards > 0) ? <Line>{NOTHING_DONE}</Line> : (
         <>
           <Line>{studyTimeLine(ms)}</Line>
-          {chart("Cards a day", (d) => d.cards, (d) => cardCount(d.cards))}
-          {chart("Time a day", (d) => d.ms, (d) => timeText(d.ms))}
+          <Bars label="Cards done, by day" {...doneBars(done)} />
         </>
       )}
     </Block>
@@ -186,10 +191,11 @@ export default function ProgressScreen() {
         ) : progress && (
           // A new deck starts its charts at their own first bar.
           <View key={id ?? "all"} style={{ gap: s.space4 }}>
-            <Recall recall={progress.recall} />
+            <Today progress={progress} />
+            <Done done={progress.done} />
             <Coming coming={progress.coming} />
             <Stages stages={progress.stages} />
-            <Done done={progress.done} />
+            <Recall recall={progress.recall} />
           </View>
         )}
       </View>

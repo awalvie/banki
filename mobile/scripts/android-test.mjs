@@ -1094,12 +1094,12 @@ function screenSteps() {
   tap("Exit");
 
   tap("Progress");
-  waitFor("How well you remember");
+  waitFor("What you did");
   shot("screens-progress");
   reach("Where your cards are");
   swipeUp();
   shot("screens-progress-more");
-  reach("Time a day");
+  reach("How well you remember");
   swipeUp();
   swipeUp();
   shot("screens-progress-end");

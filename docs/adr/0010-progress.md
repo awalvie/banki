@@ -35,13 +35,15 @@ banki counts a history row when its button is 1 to 4 and its kind is `review` or
 
 ## Where the cards are
 
-New, learning (also relearning), known under 21 days, known 21 days or more. The 21 days are Anki's line between young and mature cards (`rslib/src/stats/graphs/card_counts.rs`). The interval is the number of study days from the last review to the due date. A paused card is only in **Paused**, as Anki counts suspended cards apart. The row shows only when there are paused cards.
+Learning (also relearning), known under 21 days, known 21 days or more. The 21 days are Anki's line between young and mature cards (`rslib/src/stats/graphs/card_counts.rs`). The interval is the number of study days from the last review to the due date. A paused card is only in **Paused**, as Anki counts suspended cards apart. The row shows only when there are paused cards. New cards are only in the line above the rows ("30 cards started · 10,190 new"). As a bar, 10,000 new cards make all others a dot (2026-12-26). That line leaves out paused cards.
 
 ## What you did
 
 For each of the last 30 study days: the cards answered (each card one time a day) and the sum of the answer times. History from an Anki import counts. A row with no button is not an answer. A cram answer counts here, because you did the work.
 
 ## Charts
+
+The engine gives 30 days. A chart shows from the first day with an answer, or to the last day with cards due, and at least 7 days (`shell/progress-words.ts`). Cards and time are one chart: the bar is cards, and the line above says both.
 
 Made by hand in SVG and CSS, with no chart library (`shell/progress-chart.tsx`). Each chart is one tab stop with the role `slider`: a pointer, a finger or the arrow keys pick a day, and a line above the chart says it. A table that only a screen reader sees holds all days. The picked bar has another colour and a mark under it. A day with no cards is a plain piece of the base line, with no colour.
 

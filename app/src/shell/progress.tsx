@@ -8,10 +8,10 @@ import { DeckPath } from "./deck-path";
 import { MoveSheet } from "./deck-picker";
 import { Decks } from "./decks";
 import { useEngine } from "./engine-context";
-import { cardCount, formatCount, pathLabel } from "./format";
+import { formatCount, pathLabel } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { Bars } from "./progress-chart";
-import { COMING_NOTE, comingLine, dayName, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, studyTimeLine, timeText, tooFewLine } from "./progress-words";
+import { COMING_NOTE, comingBars, comingLine, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageRows, startedLine, studyTimeLine, todayNumbers, tooFewLine } from "./progress-words";
 import { go, href, replace } from "./route";
 import "./progress.css";
 import { IconBack, IconCaret } from "./icons";
@@ -20,9 +20,9 @@ export const PROGRESS_KEYS = defineKeys("Progress", [["Escape", ["Esc", "Back"]]
 
 const ALL = "All decks";
 
-function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Block({ id, title, className = "", children }: { id: string; title: string; className?: string; children: ReactNode }) {
   return (
-    <section className="bk-prog" aria-labelledby={id}>
+    <section className={`bk-prog ${className}`} aria-labelledby={id}>
       <h2 id={id} className="bk-h2">{title}</h2>
       {children}
     </section>
@@ -45,6 +45,16 @@ function Recall({ recall }: { recall: Progress["recall"] }) {
   );
 }
 
+function Today({ progress }: { progress: Progress }) {
+  return (
+    <Block id="prog-today" title="Today" className="bk-prog-wide">
+      <dl className="bk-today">
+        {todayNumbers(progress).map(({ value, label }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </Block>
+  );
+}
+
 function Coming({ coming }: { coming: Progress["coming"] }) {
   const total = coming.reduce((sum, d) => sum + d.cards, 0);
   return (
@@ -52,10 +62,7 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
       {total === 0 ? <p className="bk-prog-line">{NOTHING_COMING}</p> : (
         <>
           <p className="bk-prog-line">{comingLine(total)}</p>
-          <Bars
-            label="Cards due, by day" unit="Cards" start={0} from="Today" to={dayName(coming.at(-1)!.day)}
-            bars={coming.map((d, i) => ({ value: d.cards, name: i === 0 ? "Today" : dayName(d.day), text: cardCount(d.cards) }))}
-          />
+          <Bars label="Cards due, by day" unit="Cards" {...comingBars(coming)} />
           <p className="bk-note">{COMING_NOTE}</p>
         </>
       )}
@@ -64,40 +71,33 @@ function Coming({ coming }: { coming: Progress["coming"] }) {
 }
 
 function Stages({ stages }: { stages: Progress["stages"] }) {
-  const rows = (Object.keys(STAGE_LABEL) as (keyof Progress["stages"])[]).filter((k) => k !== "paused" || stages.paused > 0);
-  const max = Math.max(1, ...rows.map((k) => stages[k]));
+  const rows = stageRows(stages);
   return (
     <Block id="prog-stages" title="Where your cards are">
-      <dl className="bk-stages">
-        {rows.map((k) => (
-          <div key={k}>
-            <dt>{STAGE_LABEL[k]}</dt>
-            <dd>{formatCount(stages[k])}</dd>
-            <dd className="bk-stage-track" aria-hidden="true">{stages[k] > 0 && <span style={{ width: `${(stages[k] / max) * 100}%` }} />}</dd>
-          </div>
-        ))}
-      </dl>
+      <p className="bk-prog-line">{startedLine(stages)}</p>
+      {rows.length > 0 && (
+        <dl className="bk-stages">
+          {rows.map(({ key, cards, share }) => (
+            <div key={key}>
+              <dt>{STAGE_LABEL[key]}</dt>
+              <dd>{formatCount(cards)}</dd>
+              <dd className="bk-stage-track" aria-hidden="true">{cards > 0 && <span style={{ width: `${share * 100}%` }} />}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </Block>
   );
 }
 
 function Done({ done }: { done: Progress["done"] }) {
   const ms = done.reduce((sum, d) => sum + d.ms, 0);
-  const any = done.some((d) => d.cards > 0);
-  const name = (i: number) => (i === done.length - 1 ? "Today" : dayName(done[i].day));
-  const chart = (label: string, unit: string, value: (d: Progress["done"][number]) => number, text: (d: Progress["done"][number]) => string) => (
-    <>
-      <h3 className="bk-prog-sub">{label}</h3>
-      <Bars label={`${label}, by day`} unit={unit} start={done.length - 1} from={dayName(done[0].day)} to="Today" bars={done.map((d, i) => ({ value: value(d), name: name(i), text: text(d) }))} />
-    </>
-  );
   return (
     <Block id="prog-done" title="What you did">
-      {!any ? <p className="bk-prog-line">{NOTHING_DONE}</p> : (
+      {!done.some((d) => d.cards > 0) ? <p className="bk-prog-line">{NOTHING_DONE}</p> : (
         <>
           <p className="bk-prog-line">{studyTimeLine(ms)}</p>
-          {chart("Cards a day", "Cards", (d) => d.cards, (d) => cardCount(d.cards))}
-          {chart("Time a day", "Time", (d) => d.ms, (d) => timeText(d.ms))}
+          <Bars label="Cards done, by day" unit="Cards and time" {...doneBars(done)} />
         </>
       )}
     </Block>
@@ -160,12 +160,13 @@ export function ProgressScreen({ id }: { id?: number }) {
             {flat.length === 0 && <div className="bk-actions"><Button onPress={() => go({ name: "import" })}>Import from Anki</Button></div>}
           </section>
         ) : progress && (
-          <>
-            <Recall recall={progress.recall} />
+          <div className="bk-progs" key={id ?? "all"}>
+            <Today progress={progress} />
+            <Done done={progress.done} />
             <Coming coming={progress.coming} />
             <Stages stages={progress.stages} />
-            <Done done={progress.done} />
-          </>
+            <Recall recall={progress.recall} />
+          </div>
         )}
       </main>
     </>
