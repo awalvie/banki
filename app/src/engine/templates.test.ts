@@ -34,6 +34,30 @@ const one = async (front: string, back: string, fields: Record<string, string>, 
   return { ...app, card };
 };
 
+describe("lines that the deck shows small", () => {
+  const css = ".card { font-size: 20px; }\n.front { font-weight: bold }\n.gender { font-size: 16px; color: gray; }";
+  const front = async (template: string, style = css) => {
+    const app = await testApp(NOW);
+    const file = await apkg({ cards: [{}], model: { fields: ["Front", "Back", "Notes"], front: template, back: "{{Back}}", css: style }, values: ["er", "is", "verb"] });
+    await app.engine.importApkg(file);
+    return (await allCards(app.engine))[0].front;
+  };
+  const marked = '<div>er</div><div class="card-small">verb</div>';
+
+  it("marks a line that is smaller than the word", async () => {
+    expect(await front('<div class="front">{{Front}}</div>\n<div class="gender">{{Notes}}</div>')).toBe(marked);
+    expect(await front('{{Front}}<br><span style="font-size: 60%">{{Notes}}</span>', "")).toBe(marked);
+    expect(await front("<h1>{{Front}}</h1>{{Notes}}", "")).toBe(marked);
+  });
+
+  it("marks nothing when the lines are about as big, or all small", async () => {
+    const plain = "<div>er</div><div>verb</div>";
+    expect(await front("{{Front}}<br>{{Notes}}")).toBe(plain);
+    expect(await front('<div class="gender">{{Front}}<br>{{Notes}}</div>')).toBe(plain);
+    expect(await front('<div class="gender"></div>{{Front}}<br>{{Notes}}')).toBe(plain);
+  });
+});
+
 describe("sides from the template", () => {
   it("puts the field the front template names on the front", async () => {
     const { card } = await load();

@@ -1342,7 +1342,8 @@ export default async function walk({ page, base, mode, vp, state }) {
   await click(page, 'Show answer');
   await state('card back');
   await click(page, 'Good');
-  await click(page, 'Undo');
+  await page.click('.bk-undo');
+  await sleep(600);
   await state('card undo toast');
   for (let i = 0; i < 30; i++) {
     const good = await byText(page, 'Good');

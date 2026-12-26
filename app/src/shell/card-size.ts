@@ -13,6 +13,8 @@ const LINE_MAX = 60;
 function untagged(html: string): string {
   return stripSounds(ankiMathjax(html))
     .replace(/<!--[\s\S]*?-->/g, "")
+    // A label under the word (engine/sides.ts) does not make the word smaller.
+    .replace(/<div class="card-small">[\s\S]*?<\/div>/g, " ")
     // Not shown, or small text above other text.
     .replace(/<(style|script|rt|rp)\b[\s\S]*?<\/\1>/gi, "")
     // A line break or a new block parts two words. Other tags do not: "<b>a</b>b" is one word.

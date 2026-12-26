@@ -19,7 +19,7 @@ export type TestPackage = {
   rollover?: number;
   cards: TestCard[];
   /** A note type of your own for every note, in place of Basic. `second` adds a second template and its card. */
-  model?: { fields: string[]; front: string; back: string; type?: number; more?: [front: string, back: string][]; second?: [front: string, back: string] };
+  model?: { fields: string[]; front: string; back: string; type?: number; css?: string; more?: [front: string, back: string][]; second?: [front: string, back: string] };
   /** The field values of every note. */
   values?: string[];
   media?: Record<string, Uint8Array>;
@@ -43,6 +43,7 @@ export async function apkg({ crt = CRT, creationOffset = -120, rollover = 4, car
     ? {
         ...MODEL,
         type: model.type ?? 0,
+        css: model.css ?? "",
         flds: model.fields.map((name, ord) => ({ name, ord })),
         tmpls: [[model.front, model.back], ...(model.second ? [model.second] : []), ...(model.more ?? [])].map(([qfmt, afmt], ord) => ({ name: `Card ${ord + 1}`, ord, qfmt, afmt })),
       }

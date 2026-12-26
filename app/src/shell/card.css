@@ -57,6 +57,9 @@
 .cloze-mark { display: none; }
 .cloze-blank { display: inline-block; min-width: 2.6em; padding: 0 0.3em; border-radius: var(--radius-sm); background: var(--bg-sunk); color: var(--text-muted); text-align: center; letter-spacing: 0.08em; }
 
+/* A line that the deck itself shows small, such as "verb" (engine/sides.ts). */
+.bk-word .card-small { margin-top: var(--space-2); font: 400 var(--text-xl) / var(--leading) var(--font-ui); letter-spacing: 0; color: var(--text-muted); }
+
 /* A pronunciation (pronunciation.ts), as in a dictionary. "banki say" is the web's name of the font, the other one is the phone app's. */
 .bk-say { color: var(--text-muted); font: 400 var(--text-xl) / var(--leading) "banki say", "STIX Two Math", var(--font-ui); letter-spacing: 0; }
 .bk-say.is-line { display: block; }

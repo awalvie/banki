@@ -13,6 +13,7 @@ import { cardNumbers, faceShapes, readMasks, type FaceShapes } from "./occlusion
 import { IMAGE_OCCLUSION_KIND, occlusionFields } from "./occlusion-type";
 import { ankiMathjax, latexCannotShow, plainMaths } from "./maths";
 import { fieldIsEmpty, parseTemplate, templateIsEmpty, type TemplateNode } from "./template";
+import { textSizes, type TextSizes } from "./text-size";
 
 /** What banki needs of a note type to make the sides of its cards. */
 export interface SideType {
@@ -20,6 +21,8 @@ export interface SideType {
   fields: string[];
   templates: { front: string; back: string }[];
   originalStockKind: number;
+  /** Only for the size of the lines of a front. */
+  css?: string;
 }
 
 export interface Sides {
@@ -99,7 +102,8 @@ const canApply = (filters: string[], cloze: boolean) =>
     ? filters.slice(0, -1).every((f) => TYPE_OPTIONS.has(f))
     : filters.every((f) => PLAIN_FILTERS.has(f) || (f === "cloze" && cloze));
 
-type Piece = { field: number; html: string; hint: boolean; cloze: boolean };
+/** `size`: how big the template shows it (`text-size.ts`). */
+type Piece = { field: number; html: string; hint: boolean; cloze: boolean; size: number };
 
 /** Part of a line of a side: words of the template, a field value, or the place of something that is not shown. */
 type Part = { words: string } | Piece | { gone: true };
@@ -129,6 +133,13 @@ function readTemplate(type: SideType, template: { front: string; back: string } 
       return at >= 0 || SPECIAL.has(node.name);
     });
   return known(front, names.front) && known(back, names.back) ? { front, back, names } : null;
+}
+
+const sizes = new WeakMap<SideType, TextSizes>();
+function sizesOf(type: SideType): TextSizes {
+  let found = sizes.get(type);
+  if (!found) sizes.set(type, (found = textSizes(type.css ?? "")));
+  return found;
 }
 
 const cache = new WeakMap<SideType, Map<number, Template | null>>();
@@ -176,6 +187,8 @@ function filtered(value: string, filters: string[], ord: number, question: boole
 
 /** Tags that start a new line. A table cell only puts a space. */
 const BLOCK = new Set("address article aside blockquote br caption center dd details dialog div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section summary table tbody tfoot thead tr ul".split(" "));
+/** Elements with no end tag. */
+const VOID = new Set(["br", "hr", "img", "input", "wbr", "link", "meta"]);
 /** Elements whose text is not on the screen. */
 const UNSEEN = new Set(["style", "title", "template"]);
 
@@ -194,12 +207,20 @@ function linesOf(nodes: TemplateNode[], context: Context, question: boolean, fro
   let quote = "";
   /** The element whose text is skipped, or null. */
   let unseen: string | null = null;
+  const { base, inside } = sizesOf(context.type);
+  /** The elements that are open, with the size of their text. */
+  const open: { name: string; size: number }[] = [];
+  const size = () => open.at(-1)?.size ?? base;
   /** The end of the text between tags, to see an open `[sound:`. */
   let tail = "";
 
-  const closeTag = (open: string) => {
-    const [, slash, name = ""] = /^<(\/?)([a-z0-9-]*)/i.exec(open)!;
+  const closeTag = (text: string) => {
+    const [, slash, name = ""] = /^<(\/?)([a-z0-9-]*)/i.exec(text)!;
     const element = name.toLowerCase();
+    if (slash) {
+      const at = open.map((o) => o.name).lastIndexOf(element);
+      if (at >= 0) open.length = at;
+    } else if (!VOID.has(element) && !text.endsWith("/")) open.push({ name: element, size: inside(text, size()) });
     if (unseen) {
       if (slash && element === unseen) unseen = null;
     } else if (!slash && UNSEEN.has(element)) unseen = element;
@@ -260,7 +281,7 @@ function linesOf(nodes: TemplateNode[], context: Context, question: boolean, fro
         add({ gone: true });
         return true;
       }
-      const piece = { field, ...filtered(context.values[field] ?? "", node.filters, context.ord, question) };
+      const piece = { field, ...filtered(context.values[field] ?? "", node.filters, context.ord, question), size: size() };
       if (!fieldIsEmpty(piece.html)) add(piece);
       // An empty hint and a type box show nothing, so the words that point at them go too.
       else if (piece.hint || (question && isType(node.filters))) add({ gone: true });
@@ -351,6 +372,17 @@ function unique(lines: Line[], said: { lines: Set<string>; pieces: Piece[] } = {
     said.pieces.push(...kept.filter(isPiece));
     return [kept];
   });
+}
+
+/** The size of a line's largest text. 0: it has only sounds, or words of the template. */
+const lineSize = (line: Line) => Math.max(0, ...line.filter(isPiece).filter((p) => stripSounds(p.html).trim() !== "").map((p) => p.size));
+
+/** A front of more lines, where the template shows some clearly smaller than the largest: those are labels, such as "verb". */
+function joinFront(lines: Line[]): string {
+  const largest = Math.max(...lines.map(lineSize));
+  const small = (line: Line) => lineSize(line) > 0 && lineSize(line) <= largest * 0.85;
+  if (!lines.some(small)) return join(lines);
+  return lines.map((line) => `<div${small(line) ? ' class="card-small"' : ""}>${render(line)}</div>`).join("");
 }
 
 /**
@@ -444,7 +476,7 @@ export function cardSides(type: SideType, ord: number, values: string[], hasTags
     if (edit.front === edit.back) edit.front = edit.back = null;
   }
   const typed = typedAnswer(context, template.front, asks);
-  const sides = { shown: true, front: join(front), back: join(back), edit, ...(typed && { typed }), ...(type.cloze && { words: clozeWords(asks, piecesOf(back)) }) };
+  const sides = { shown: true, front: type.cloze ? join(front) : joinFront(front), back: join(back), edit, ...(typed && { typed }), ...(type.cloze && { words: clozeWords(asks, piecesOf(back)) }) };
   return needsLatex(sides.front, sides.back) ? cannotShow(values) : sides;
 }
 
@@ -458,6 +490,8 @@ export type SideRow = {
   tags: string;
   /** `[kind, originalStockKind, templates]` of Anki's note type, as JSON. null for a note that banki made. */
   note_type: string | null;
+  /** The CSS of the note type, when the size of the lines matters (a card on the screen). */
+  css?: string | null;
   /** The numbers of all cards of the note, "0,1". */
   ords: string;
 };
@@ -465,12 +499,12 @@ export type SideRow = {
 /** The note types read so far, by their text. There are only a few, and many cards share one. */
 const types = new Map<string, SideType>();
 
-function typeOf(noteType: string, fieldNames: string): SideType {
-  const key = noteType + fieldNames;
+function typeOf(noteType: string, fieldNames: string, css = ""): SideType {
+  const key = noteType + fieldNames + css;
   let type = types.get(key);
   if (!type) {
     const [kind, originalStockKind, templates] = JSON.parse(noteType);
-    types.set(key, (type = { cloze: kind === "cloze", originalStockKind, templates, fields: JSON.parse(fieldNames) }));
+    types.set(key, (type = { cloze: kind === "cloze", originalStockKind, templates, fields: JSON.parse(fieldNames), css }));
   }
   return type;
 }
@@ -490,7 +524,7 @@ export function readSides(r: SideRow): Sides & { cardKind: CardKind; cardsChange
     const sides = r.kind === "other" ? cannotShow(values) : { shown: true, front: values[front] ?? "", back: values[1 - front] ?? "", edit };
     return { ...sides, cardKind: r.kind, cardsChanged: ords.length };
   }
-  const type = typeOf(r.note_type, r.field_names);
+  const type = typeOf(r.note_type, r.field_names, r.css ?? "");
   const sides = cardSides(type, r.ord, values, r.tags !== "[]");
   const cardKind = !sides.shown ? "other" : sides.occlusion ? "occlusion" : type.cloze ? "cloze" : r.kind === "reversed" ? "reversed" : "basic";
   // Another card changes too when it shows a field that an edit of this one changes. All cloze cards share their text.

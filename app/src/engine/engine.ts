@@ -368,6 +368,7 @@ const toCard = (r: CardRow): Card => {
 /** A card with what its sides are made of. Only cards in a deck that is not deleted. */
 const CARD_SQL = `SELECT card.id, card.deck_id, card.ord, card.state, card.due, card.created_at, card.suspended, card.flags, note.kind, note.fields, note.field_names, note.tags,
     json_extract(note.source, '$.kind', '$.originalStockKind', '$.templates') AS note_type,
+    substr(json_extract(note.source, '$.css'), 1, 8000) AS css,
     (SELECT group_concat(sibling.ord) FROM card sibling WHERE sibling.note_id = card.note_id) AS ords
   FROM card JOIN note ON note.id = card.note_id JOIN live_deck ON live_deck.id = card.deck_id`;
 
