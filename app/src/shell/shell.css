@@ -389,6 +389,11 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 
 .bk-nav-icon { position: relative; display: inline-flex; }
 
+/* The key of an item, at the right edge. */
+.bk-nav-hint { display: inline-flex; gap: var(--space-1); margin-left: auto; }
+
+.bk-nav-hint .bk-keyhint { position: static; }
+
 .bk-nav-dot { position: absolute; top: -0.1em; right: -0.2em; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--progress); box-shadow: 0 0 0 0.12em var(--side-bg); }
 
 .bk-nav-item[data-focus-visible], a.bk-nav-item:focus-visible { outline: 2px solid var(--side-focus); outline-offset: -3px; }

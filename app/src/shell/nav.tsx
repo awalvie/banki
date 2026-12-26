@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { useBackupHint } from "./backup";
+import { KeyHint } from "./card-media";
 import { IconBackup, IconDecks, IconImport, IconKeys, IconProgress, IconSearch, IconSettings } from "./icons";
 import { href, type Route } from "./route";
 
@@ -25,10 +26,11 @@ export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d:
       {icon}<span className="bk-nav-label">{label}</span>
     </a>
   );
-  const action = (label: string, icon: ReactNode, onPress: () => void, className = "", hint = false) => (
+  const action = (label: string, icon: ReactNode, onPress: () => void, className = "", hint = false, keys: string[] = [], text = label) => (
     <RACButton className={`bk-nav-item ${className}`} aria-label={hint ? `${label}, not saved yet` : label} onPress={onPress}>
       <span className="bk-nav-icon">{icon}{hint && <span className="bk-nav-dot" role="img" aria-label="Changes not backed up" title="Changes not backed up" />}</span>
-      <span className="bk-nav-label">{label}</span>
+      <span className="bk-nav-label">{text}</span>
+      {keys.length > 0 && <span className="bk-nav-hint">{keys.map((key) => <KeyHint key={key} name={key} />)}</span>}
     </RACButton>
   );
 
@@ -37,7 +39,7 @@ export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d:
       <nav className="bk-nav" aria-label="Main">
         <a className="bk-nav-home" href={href({ name: "decks" })} aria-label="banki, all decks"><Mark /></a>
         {/* The command menu, for those with no Ctrl+K. */}
-        {action("Search", <IconSearch />, onSearch, "bk-nav-search")}
+        {action("Search", <IconSearch />, onSearch, "bk-nav-search", false, ["Ctrl", "K"])}
         <div className="bk-nav-main">
           {link("decks", "Decks", <IconDecks />)}
           {link("progress", "Progress", <IconProgress />)}
@@ -46,7 +48,7 @@ export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d:
         </div>
         <div className="bk-nav-foot">
           {link("settings", "Settings", <IconSettings />, "bk-nav-settings")}
-          {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys")}
+          {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys", false, ["?"], "Shortcuts")}
         </div>
       </nav>
     </>

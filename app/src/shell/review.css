@@ -15,6 +15,8 @@
 .bk-undo[data-hovered] { background: var(--control-hover); }
 .bk-undo[data-focus-visible] { outline: 2px solid var(--text); outline-offset: 2px; }
 .bk-undo svg { width: 18px; height: 18px; }
+.bk-to-keys { padding-left: var(--space-4); padding-right: var(--space-2); }
+.bk-to-keys .bk-keyhint { position: static; }
 .bk-top .bk-icon[data-disabled] { opacity: 0.45; cursor: default; }
 .bk-top .bk-icon svg { flex: none; }
 .bk-edit svg { width: 20px; height: 20px; }
@@ -87,7 +89,7 @@
 }
 
 /* key hints are for a keyboard */
-@media (max-width: 899px) { .bk-keyhint { display: none; } }
+@media (max-width: 899px) { .bk-keyhint, .bk-to-keys { display: none; } }
 
 @media (max-width: 759px) {
   /* The window holds the screen: the face scrolls inside, and Show answer or the rate buttons stay at the bottom. */
