@@ -310,11 +310,10 @@ All strings below are new. The web and the phone app.
 - Nav item and tab: **Progress**, between Decks and Import. Deck menu: **Progress**. Ctrl+K: **Progress**, and **Progress of Norsk ord** for the current deck.
 - Band: title **Progress**, then a button with the choice of deck: **All decks** (screen reader: "Deck: All decks"). It opens the deck list in a sheet titled **Deck**. One deck also has a back link to that deck, with the deck's name.
 - **Today:** three numbers, each over its words: "30" cards done · "6 min" of study · "0" still due. Less than a minute: "< 1 min".
-- **What you did:** "1 h 20 min of study in the last 30 days.", then one chart. Nothing: "No reviews in the last 30 days."
-- **Coming:** "124 cards due in the next 30 days." Under the chart: "Today includes overdue cards. New cards are not counted." Nothing: "Nothing due in the next 30 days."
-- **Where your cards are:** "30 cards started · 10,190 new", then Learning · Known, under 21 days · Known, 21 days or more · Paused (only when there are some). No rows before the first card is started.
-- **How well you remember:** "87%", then "remembered, in 240 reviews of known cards in the last 30 days." An answer other than Again counts as remembered. Under 20 reviews: "Shows after 20 reviews of cards you already know. So far: 12."
-- The line over a chart: "Today · 37 cards · 6 min" · "Tue 23 Dec · 37 cards". Times: "0 min", "under 1 min", "6 min", "1 h 20 min". The line that starts with a time has a capital: "Under 1 min of study in the last 30 days."
+- **What you did** and **Coming:** one chart each, no sentence. Nothing: "Nothing yet." and "Nothing due."
+- **Where your cards are:** a bar, then a number over each word: Learning · Known · Known well (21 days or more) · Paused · New. One with no cards is not there.
+- **How well you remember:** "87% of 240 reviews". Under 20 reviews the panel is not there.
+- The line over a chart: "Today · 37 cards · 6 min" · "Tue 23 Dec · 37 cards". Times: "0 min", "under 1 min", "6 min", "1 h 20 min".
 - No cards: **No cards yet.** With no decks also the button **Import from Anki**. A deck that is gone: **That deck isn't here.** **Back to decks**.
 - Shortcuts dialog, Progress: ← / → Move along a chart · Esc Back
 

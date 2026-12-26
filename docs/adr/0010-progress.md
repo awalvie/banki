@@ -31,11 +31,11 @@ banki counts a history row when its button is 1 to 4 and its kind is `review` or
 
 **One difference.** banki does not keep the interval of a history row. Thus a `learn` or `relearn` row from Anki with a last interval of 1 day or more is not counted. Anki counts it. Such a row occurs only with learning steps of 1 day or more.
 
-**Fewer than 20 reviews: no percentage.** The screen says how many there are. banki does not say if a number is good or bad. A percentage does not round to 100 or to 0 when it is not exactly that.
+**Fewer than 20 reviews: no percentage.** The screen does not show the panel. banki does not say if a number is good or bad. A percentage does not round to 100 or to 0 when it is not exactly that.
 
 ## Where the cards are
 
-Learning (also relearning), known under 21 days, known 21 days or more. The 21 days are Anki's line between young and mature cards (`rslib/src/stats/graphs/card_counts.rs`). The interval is the number of study days from the last review to the due date. A paused card is only in **Paused**, as Anki counts suspended cards apart. The row shows only when there are paused cards. New cards are only in the line above the rows ("30 cards started · 10,190 new"). As a bar, 10,000 new cards make all others a dot (2026-12-26). That line leaves out paused cards.
+Learning (also relearning), known under 21 days, known 21 days or more. The 21 days are Anki's line between young and mature cards (`rslib/src/stats/graphs/card_counts.rs`). The interval is the number of study days from the last review to the due date. A paused card is only in **Paused**, as Anki counts suspended cards apart. The row shows only when there are paused cards. On the screen they are "Learning", "Known" and "Known well", the parts of one bar. New and paused cards are only a number: in the bar, 10,000 new cards make all others a dot (2026-12-26).
 
 ## What you did
 

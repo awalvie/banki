@@ -7,6 +7,8 @@
 
 .bk-prog-big { margin: 0; font: 800 var(--text-3xl) / var(--leading-tight) var(--font-display); }
 
+.bk-prog-big span { color: var(--text-muted-strong); font: 400 var(--text-sm) / var(--leading) var(--font-ui); }
+
 .bk-prog-line { margin: 0; }
 
 /* The number over its word. The word is first in the HTML, as a list of terms needs it. */
@@ -55,15 +57,33 @@
 
 .bk-chart-ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
-.bk-stages { display: grid; gap: var(--space-3); margin: 0; }
+/* One bar for the started cards: the better known, the stronger the colour. The numbers under it have the same colours. */
+.bk-prog { --known-1: color-mix(in srgb, var(--accent) 35%, var(--bg-sunk)); --known-2: color-mix(in srgb, var(--accent) 65%, var(--bg-sunk)); }
 
-.bk-stages > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: baseline; }
+.bk-stage-bar { display: flex; gap: 2px; height: var(--space-4); border-radius: var(--radius-pill); overflow: hidden; background: var(--bg); }
 
-.bk-stages dd { margin: 0; font: 700 var(--text-md) / var(--leading) var(--font-display); }
+.bk-stage-bar span { min-width: var(--space-2); background: var(--accent); }
 
-.bk-stages .bk-stage-track { grid-column: 1 / -1; height: var(--space-2); border-radius: var(--radius-pill); background: var(--bg); }
+.bk-stage-bar .is-learning { background: var(--known-1); }
 
-.bk-stage-track span { display: block; height: 100%; min-width: var(--space-2); border-radius: var(--radius-pill); background: var(--accent); }
+.bk-stage-bar .is-short { background: var(--known-2); }
+
+.bk-stages { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin: 0; }
+
+.bk-stages > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+
+.bk-stages dt { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted-strong); font-size: var(--text-sm); }
+
+.bk-stages dt::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+.bk-stages .is-learning dt::before { background: var(--known-1); }
+
+.bk-stages .is-short dt::before { background: var(--known-2); }
+
+/* Not in the bar, so no colour. */
+.bk-stages :is(.is-new, .is-paused) dt::before { display: none; }
+
+.bk-stages dd { margin: 0; font: 800 var(--text-xl) / var(--leading-tight) var(--font-display); }
 
 @media (max-width: 759px) {
   .bk-prog { padding: var(--space-4); }

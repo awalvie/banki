@@ -1099,7 +1099,6 @@ function screenSteps() {
   reach("Where your cards are");
   swipeUp();
   shot("screens-progress-more");
-  reach("How well you remember");
   swipeUp();
   swipeUp();
   shot("screens-progress-end");
@@ -1222,7 +1221,7 @@ function screenSteps() {
   waitFor("Study Norsk ord", 60_000);
   shot("large-tabs");
   tap("Progress");
-  waitFor("How well you remember");
+  waitFor("What you did");
   shot("large-progress");
   swipeUp();
   swipeUp();
@@ -1537,8 +1536,8 @@ function paritySteps() {
   stop();
   start();
   tap("Progress");
-  waitFor("How well you remember", 60_000);
-  reach(/of study in the last 30 days\.$/);
+  waitFor("What you did", 60_000);
+  reach("Coming");
   shot("large-progress");
   tap("Decks");
   tap("Norsk ord");

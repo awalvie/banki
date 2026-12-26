@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingBars, doneBars, recallPercent, stageRows, startedLine, studyTimeLine, timeText, todayNumbers } from "./progress-words";
+import { comingBars, doneBars, recallPercent, stageParts, timeText, todayNumbers } from "./progress-words";
 
 describe("recallPercent", () => {
   it("says nothing with fewer than 20 reviews", () => {
@@ -17,12 +17,6 @@ describe("recallPercent", () => {
 describe("timeText", () => {
   it("says minutes and hours", () => {
     expect([0, 20_000, 6 * 60_000, 60 * 60_000, 80 * 60_000].map(timeText)).toEqual(["0 min", "under 1 min", "6 min", "1 h", "1 h 20 min"]);
-  });
-});
-
-describe("studyTimeLine", () => {
-  it("starts with a capital", () => {
-    expect([20_000, 6 * 60_000].map(studyTimeLine)).toEqual(["Under 1 min of study in the last 30 days.", "6 min of study in the last 30 days."]);
   });
 });
 
@@ -49,12 +43,13 @@ describe("the days of a chart", () => {
 });
 
 describe("where the cards are", () => {
-  const stages = { new: 10_190, learning: 0, short: 30, long: 0, paused: 0 };
-  it("compares only the cards you started", () => {
-    expect(startedLine(stages)).toBe("30 cards started · 10,190 new");
-    expect(stageRows(stages)).toEqual([{ key: "learning", cards: 0, share: 0 }, { key: "short", cards: 30, share: 1 }, { key: "long", cards: 0, share: 0 }]);
-    expect(stageRows({ ...stages, short: 0 })).toEqual([]);
-    expect(stageRows({ ...stages, paused: 15 }).at(-1)).toEqual({ key: "paused", cards: 15, share: 0.5 });
+  const stages = { new: 10_190, learning: 10, short: 30, long: 0, paused: 0 };
+  it("has only the started cards in the bar", () => {
+    const { bar, numbers } = stageParts(stages);
+    expect(bar).toEqual([{ key: "learning", share: 0.25 }, { key: "short", share: 0.75 }]);
+    expect(numbers.map((n) => [n.key, n.cards])).toEqual([["learning", 10], ["short", 30], ["new", 10_190]]);
+    expect(stageParts({ ...stages, paused: 2 }).numbers).toContainEqual({ key: "paused", cards: 2 });
+    expect(stageParts({ ...stages, learning: 0, short: 0 }).bar).toEqual([]);
   });
 });
 

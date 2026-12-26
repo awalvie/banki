@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { flatDecks, type Progress } from "../../../app/src/engine";
 import { formatCount, pathLabel } from "../../../app/src/shell/format";
-import { COMING_NOTE, comingBars, comingLine, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageRows, startedLine, studyTimeLine, todayNumbers, tooFewLine } from "../../../app/src/shell/progress-words";
+import { comingBars, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageParts, todayNumbers } from "../../../app/src/shell/progress-words";
 import { BandTitle } from "../../src/band-text";
 import { DeckList, DeckPath } from "../../src/deck-picker";
 import { useEngine } from "../../src/engine-context";
@@ -34,19 +34,33 @@ function Line({ children, quiet = false }: { children: ReactNode; quiet?: boolea
   return <Text style={{ fontFamily: font.ui, fontSize: quiet ? s.textSm : s.textMd, color: quiet ? c.textMuted : c.text }}>{children}</Text>;
 }
 
-function Recall({ recall }: { recall: Progress["recall"] }) {
+/** A mix of two `#rrggbb` colours, as `color-mix` on the web. */
+const mix = (a: string, b: string, part: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
+
+/** The better known, the stronger the colour. New and paused cards are not in the bar, so they have none. */
+function useStageColors(): Partial<Record<keyof Progress["stages"], string>> {
+  const { c } = useTheme();
+  return { learning: mix(c.accent, c.bgSunk, 0.35), short: mix(c.accent, c.bgSunk, 0.65), long: c.accent };
+}
+
+function PartsBar({ parts }: { parts: { key: string; share: number; color: string | undefined }[] }) {
   const { c, s } = useTheme();
-  const percent = recallPercent(recall);
+  return (
+    <View style={{ flexDirection: "row", gap: 2, height: s.space4, borderRadius: s.radiusPill, overflow: "hidden", backgroundColor: c.bg }}>
+      {parts.map(({ key, share, color }) => <View key={key} style={{ width: `${share * 100}%`, minWidth: s.space2, flexShrink: 1, backgroundColor: color }} />)}
+    </View>
+  );
+}
+
+function Recall({ percent, reviews }: { percent: number; reviews: number }) {
+  const { c, s } = useTheme();
   return (
     <Block title="How well you remember">
-      {percent === null ? (
-        <Line>{tooFewLine(recall.reviews)}</Line>
-      ) : (
-        <>
-          <Text style={{ fontFamily: font.displayBlack, fontSize: s.text3xl, color: c.text }}>{percent}%</Text>
-          <Line>{recallLine(recall.reviews)}</Line>
-        </>
-      )}
+      <Text style={{ fontFamily: font.displayBlack, fontSize: s.text3xl, color: c.text }}>
+        {percent}% <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMuted }}>{recallLine(reviews)}</Text>
+      </Text>
+      <PartsBar parts={[{ key: "known", share: percent / 100, color: c.accent }]} />
     </Block>
   );
 }
@@ -68,51 +82,39 @@ function Today({ progress }: { progress: Progress }) {
 }
 
 function Coming({ coming }: { coming: Progress["coming"] }) {
-  const total = coming.reduce((sum, d) => sum + d.cards, 0);
   return (
     <Block title="Coming">
-      {total === 0 ? <Line>{NOTHING_COMING}</Line> : (
-        <>
-          <Line>{comingLine(total)}</Line>
-          <Bars label="Cards due, by day" {...comingBars(coming)} />
-          <Line quiet>{COMING_NOTE}</Line>
-        </>
-      )}
+      {coming.some((d) => d.cards > 0) ? <Bars label="Cards due, by day" {...comingBars(coming)} /> : <Line>{NOTHING_COMING}</Line>}
     </Block>
   );
 }
 
 function Stages({ stages }: { stages: Progress["stages"] }) {
   const { c, s } = useTheme();
-  const number = { fontFamily: font.display, fontSize: s.textMd, color: c.text } as const;
+  const colors = useStageColors();
+  const { bar, numbers } = stageParts(stages);
   return (
     <Block title="Where your cards are">
-      <Line>{startedLine(stages)}</Line>
-      {stageRows(stages).map(({ key, cards, share }) => (
-        <View key={key} accessible accessibilityLabel={`${STAGE_LABEL[key]}, ${formatCount(cards)}`} style={{ gap: s.space1 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: s.space4 }}>
-            <Text style={{ flexShrink: 1, fontFamily: font.ui, fontSize: s.textMd, color: c.text }}>{STAGE_LABEL[key]}</Text>
-            <Text style={number}>{formatCount(cards)}</Text>
+      <PartsBar parts={bar.map((part) => ({ ...part, color: colors[part.key] }))} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: s.space3, columnGap: s.space4 }}>
+        {numbers.map(({ key, cards }) => (
+          <View key={key} accessible accessibilityLabel={`${STAGE_LABEL[key]}, ${formatCount(cards)}`}>
+            <Text style={{ fontFamily: font.displayBlack, fontSize: s.textXl, color: c.text }}>{formatCount(cards)}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: s.space2 }}>
+              {colors[key] && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors[key] }} />}
+              <Line quiet>{STAGE_LABEL[key]}</Line>
+            </View>
           </View>
-          <View style={{ height: s.space2, borderRadius: s.radiusPill, backgroundColor: c.bg }}>
-            {cards > 0 && <View style={{ height: "100%", minWidth: s.space2, width: `${share * 100}%`, borderRadius: s.radiusPill, backgroundColor: c.accent }} />}
-          </View>
-        </View>
-      ))}
+        ))}
+      </View>
     </Block>
   );
 }
 
 function Done({ done }: { done: Progress["done"] }) {
-  const ms = done.reduce((sum, d) => sum + d.ms, 0);
   return (
     <Block title="What you did">
-      {!done.some((d) => d.cards > 0) ? <Line>{NOTHING_DONE}</Line> : (
-        <>
-          <Line>{studyTimeLine(ms)}</Line>
-          <Bars label="Cards done, by day" {...doneBars(done)} />
-        </>
-      )}
+      {done.some((d) => d.cards > 0) ? <Bars label="Cards done, by day" {...doneBars(done)} /> : <Line>{NOTHING_DONE}</Line>}
     </Block>
   );
 }
@@ -158,6 +160,7 @@ export default function ProgressScreen() {
 
   const cards = deck ? deck.cards : decks.reduce((sum, d) => sum + d.cards, 0);
   const progress = shown && shown.id === id ? shown.progress : null;
+  const percent = progress && recallPercent(progress.recall);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: s.space8 }}>
       <Band cover={deck?.cover ?? "mist"}>
@@ -195,7 +198,8 @@ export default function ProgressScreen() {
             <Done done={progress.done} />
             <Coming coming={progress.coming} />
             <Stages stages={progress.stages} />
-            <Recall recall={progress.recall} />
+            {/* With too few reviews a percentage says nothing, so it is not there. */}
+            {percent !== null && <Recall percent={percent} reviews={progress.recall.reviews} />}
           </View>
         )}
       </View>

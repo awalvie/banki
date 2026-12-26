@@ -1,4 +1,4 @@
-import { LONG_DAYS, MIN_REVIEWS, type Progress } from "../engine";
+import { MIN_REVIEWS, type Progress } from "../engine";
 import { cardCount, formatCount } from "./format";
 import type { Bar } from "./progress-chart";
 
@@ -24,36 +24,25 @@ export function recallPercent({ reviews, passed }: Progress["recall"]): number |
 
 export const reviewCount = (n: number) => `${formatCount(n)} ${n === 1 ? "review" : "reviews"}`;
 
-/** Where the cards you started are. New cards are in the line above: there can be thousands, and next to them all else is a dot. */
-export const STAGE_LABEL: Record<Exclude<keyof Progress["stages"], "new">, string> = {
-  learning: "Learning", short: `Known, under ${LONG_DAYS} days`, long: `Known, ${LONG_DAYS} days or more`, paused: "Paused",
-};
+/** From the least known to the best known, then the ones that are not in the bar. */
+export const STAGE_LABEL: Record<keyof Progress["stages"], string> = { learning: "Learning", short: "Known", long: "Known well", paused: "Paused", new: "New" };
+/** The stages in the bar. There can be thousands of new cards, and next to them all else is a dot. */
+const IN_BAR = ["learning", "short", "long"] as const;
 
-/** Under the number of "How well you remember". */
-export const recallLine = (reviews: number) => `remembered, in ${reviewCount(reviews)} of known cards in the last 30 days.`;
-export const tooFewLine = (reviews: number) => `Shows after ${MIN_REVIEWS} reviews of cards you already know. So far: ${formatCount(reviews)}.`;
-export const NOTHING_COMING = "Nothing due in the next 30 days.";
-export const COMING_NOTE = "Today includes overdue cards. New cards are not counted.";
-export const NOTHING_DONE = "No reviews in the last 30 days.";
-export const studyTimeLine = (ms: number) => {
-  const line = `${timeText(ms)} of study in the last 30 days.`;
-  // "under 1 min" starts a sentence here, and only here.
-  return line[0]!.toUpperCase() + line.slice(1);
-};
-
-export const comingLine = (total: number) => `${cardCount(total)} due in the next 30 days.`;
+export const recallLine = (reviews: number) => `of ${reviewCount(reviews)}`;
+export const NOTHING_COMING = "Nothing due.";
+export const NOTHING_DONE = "Nothing yet.";
 
 type Stages = Progress["stages"];
-export type StageKey = keyof typeof STAGE_LABEL;
+export type StageKey = keyof Stages;
 
-/** "30 cards started · 10,190 new". A paused card can be of either kind, so it is only in its own row. */
-export const startedLine = (s: Stages) => `${cardCount(s.learning + s.short + s.long)} started · ${formatCount(s.new)} new`;
-
-/** The rows of "Where your cards are", each with its share of the largest one. None before the first card is started. */
-export function stageRows(stages: Stages): { key: StageKey; cards: number; share: number }[] {
-  const keys = (Object.keys(STAGE_LABEL) as StageKey[]).filter((k) => k !== "paused" || stages.paused > 0);
-  const max = Math.max(...keys.map((k) => stages[k]));
-  return max === 0 ? [] : keys.map((key) => ({ key, cards: stages[key], share: stages[key] / max }));
+/** "Where your cards are": the parts of the bar, and a number for each stage that has cards. */
+export function stageParts(stages: Stages): { bar: { key: StageKey; share: number }[]; numbers: { key: StageKey; cards: number }[] } {
+  const started = IN_BAR.reduce((sum, k) => sum + stages[k], 0);
+  return {
+    bar: IN_BAR.filter((k) => stages[k] > 0).map((key) => ({ key, share: stages[key] / started })),
+    numbers: (Object.keys(STAGE_LABEL) as StageKey[]).filter((k) => stages[k] > 0).map((key) => ({ key, cards: stages[key] })),
+  };
 }
 
 /** The big numbers of Today: cards answered, study time and cards still due. */

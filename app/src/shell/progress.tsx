@@ -11,7 +11,7 @@ import { useEngine } from "./engine-context";
 import { formatCount, pathLabel } from "./format";
 import { defineKeys, useKeys } from "./keys";
 import { Bars } from "./progress-chart";
-import { COMING_NOTE, comingBars, comingLine, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageRows, startedLine, studyTimeLine, todayNumbers, tooFewLine } from "./progress-words";
+import { comingBars, doneBars, NOTHING_COMING, NOTHING_DONE, recallLine, recallPercent, STAGE_LABEL, stageParts, todayNumbers } from "./progress-words";
 import { go, href, replace } from "./route";
 import "./progress.css";
 import { IconBack, IconCaret } from "./icons";
@@ -29,18 +29,11 @@ function Block({ id, title, className = "", children }: { id: string; title: str
   );
 }
 
-function Recall({ recall }: { recall: Progress["recall"] }) {
-  const percent = recallPercent(recall);
+function Recall({ percent, reviews }: { percent: number; reviews: number }) {
   return (
     <Block id="prog-recall" title="How well you remember">
-      {percent === null ? (
-        <p className="bk-prog-line">{tooFewLine(recall.reviews)}</p>
-      ) : (
-        <>
-          <p className="bk-prog-big">{percent}%</p>
-          <p className="bk-prog-line">{recallLine(recall.reviews)}</p>
-        </>
-      )}
+      <p className="bk-prog-big">{percent}% <span>{recallLine(reviews)}</span></p>
+      <div className="bk-stage-bar" aria-hidden="true"><span className="is-long" style={{ width: `${percent}%` }} /></div>
     </Block>
   );
 }
@@ -56,50 +49,29 @@ function Today({ progress }: { progress: Progress }) {
 }
 
 function Coming({ coming }: { coming: Progress["coming"] }) {
-  const total = coming.reduce((sum, d) => sum + d.cards, 0);
   return (
     <Block id="prog-coming" title="Coming">
-      {total === 0 ? <p className="bk-prog-line">{NOTHING_COMING}</p> : (
-        <>
-          <p className="bk-prog-line">{comingLine(total)}</p>
-          <Bars label="Cards due, by day" unit="Cards" {...comingBars(coming)} />
-          <p className="bk-note">{COMING_NOTE}</p>
-        </>
-      )}
+      {coming.some((d) => d.cards > 0) ? <Bars label="Cards due, by day" unit="Cards" {...comingBars(coming)} /> : <p className="bk-prog-line">{NOTHING_COMING}</p>}
     </Block>
   );
 }
 
-function Stages({ stages }: { stages: Progress["stages"] }) {
-  const rows = stageRows(stages);
+function Stages({ stages, className }: { stages: Progress["stages"]; className?: string }) {
+  const { bar, numbers } = stageParts(stages);
   return (
-    <Block id="prog-stages" title="Where your cards are">
-      <p className="bk-prog-line">{startedLine(stages)}</p>
-      {rows.length > 0 && (
-        <dl className="bk-stages">
-          {rows.map(({ key, cards, share }) => (
-            <div key={key}>
-              <dt>{STAGE_LABEL[key]}</dt>
-              <dd>{formatCount(cards)}</dd>
-              <dd className="bk-stage-track" aria-hidden="true">{cards > 0 && <span style={{ width: `${share * 100}%` }} />}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+    <Block id="prog-stages" title="Where your cards are" className={className}>
+      <div className="bk-stage-bar" aria-hidden="true">{bar.map(({ key, share }) => <span key={key} className={`is-${key}`} style={{ width: `${share * 100}%` }} />)}</div>
+      <dl className="bk-stages">
+        {numbers.map(({ key, cards }) => <div key={key} className={`is-${key}`}><dt>{STAGE_LABEL[key]}</dt><dd>{formatCount(cards)}</dd></div>)}
+      </dl>
     </Block>
   );
 }
 
 function Done({ done }: { done: Progress["done"] }) {
-  const ms = done.reduce((sum, d) => sum + d.ms, 0);
   return (
     <Block id="prog-done" title="What you did">
-      {!done.some((d) => d.cards > 0) ? <p className="bk-prog-line">{NOTHING_DONE}</p> : (
-        <>
-          <p className="bk-prog-line">{studyTimeLine(ms)}</p>
-          <Bars label="Cards done, by day" unit="Cards and time" {...doneBars(done)} />
-        </>
-      )}
+      {done.some((d) => d.cards > 0) ? <Bars label="Cards done, by day" unit="Cards and time" {...doneBars(done)} /> : <p className="bk-prog-line">{NOTHING_DONE}</p>}
     </Block>
   );
 }
@@ -128,6 +100,7 @@ export function ProgressScreen({ id }: { id?: number }) {
 
   const cards = deck ? deck.cards : decks.reduce((sum, d) => sum + d.cards, 0);
   const progress = shown && shown.id === id ? shown.progress : null;
+  const percent = progress && recallPercent(progress.recall);
   return (
     <>
       <Band cover={deck?.cover ?? "mist"}>
@@ -164,8 +137,9 @@ export function ProgressScreen({ id }: { id?: number }) {
             <Today progress={progress} />
             <Done done={progress.done} />
             <Coming coming={progress.coming} />
-            <Stages stages={progress.stages} />
-            <Recall recall={progress.recall} />
+            {/* With too few reviews a percentage says nothing, so it is not there. */}
+            <Stages stages={progress.stages} className={percent === null ? "bk-prog-wide" : ""} />
+            {percent !== null && <Recall percent={percent} reviews={progress.recall.reviews} />}
           </div>
         )}
       </main>
