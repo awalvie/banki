@@ -37,6 +37,18 @@ describe("addList", () => {
     expect(await engine.addList({ cards: cards("house\thus"), deck: { id: deck.id } })).toMatchObject({ added: 0, skipped: 1 });
   });
 
+  it("says before which cards are new, as addList then does", async () => {
+    const { engine } = await testApp(START);
+    const deck = await engine.createDeck("Norsk");
+    await engine.addCard(deck.id, { front: "hus", back: "house" });
+    const list = cards("hus\thouse\nsky\tcloud\nsky\tcloud");
+    const { fresh, there } = (await engine.listCheck(deck.id))(list);
+    expect(fresh.map((c) => c.front)).toEqual(["sky"]);
+    expect(there.map((c) => c.front)).toEqual(["hus", "sky"]);
+    expect((await engine.listCheck(null))(list).fresh.map((c) => c.front)).toEqual(["hus", "sky"]);
+    expect(await engine.addList({ cards: list, deck: { id: deck.id } })).toMatchObject({ added: 1, skipped: 2 });
+  });
+
   it("writes nothing, not even a deck, when every card is there", async () => {
     const { engine } = await testApp(START);
     const deck = await engine.createDeck("Norsk");

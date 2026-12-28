@@ -48,14 +48,14 @@
 
 .bk-search[data-empty] .bk-search-clear { display: none; }
 
-/* The checkbox column hangs into the gutter, so the text stands on the title's left edge. */
-.bk-table { --hang: var(--space-8); width: calc(100% + var(--hang)); margin-left: calc(-1 * var(--hang)); border-collapse: collapse; table-layout: fixed; outline: none; }
+/* Soft rows, as in `card-rows.css`. The checkbox column hangs into the gutter, outside the rows. */
+.bk-table { --hang: var(--space-8); width: calc(100% + var(--hang)); margin-left: calc(-1 * var(--hang)); border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; outline: none; }
 
 /* With room beside the column, more air between the box and the text. */
 @media (min-width: 1140px) { .bk-table { --hang: calc(var(--space-8) + var(--space-2)); } }
 
 .bk-table th {
-  text-align: left; padding: var(--space-3) var(--space-4); color: var(--text-muted-strong);
+  text-align: left; padding: var(--space-3) var(--space-5); color: var(--text-muted-strong);
   font: 700 var(--text-xs) / 1 var(--font-ui); letter-spacing: 0.02em; outline: none;
 }
 
@@ -67,9 +67,7 @@
 
 .bk-table th.bk-th-check { width: var(--hang); padding: 0; }
 
-.bk-td.bk-td-check { padding: 0; }
-
-.bk-td.bk-td-check + .bk-td, .bk-table th.bk-th-check + th { padding-left: 0; }
+.bk-td.bk-td-check { padding: 0; background: none; }
 
 .bk-td-check .bk-check, .bk-th-check .bk-check { justify-items: end; padding-right: calc(var(--hang) - var(--space-8) + var(--space-1)); }
 
@@ -85,15 +83,20 @@
 
 .bk-tr { cursor: pointer; outline: none; }
 
-.bk-td { padding: var(--space-4); border-top: 1px solid var(--line); outline: none; overflow-wrap: anywhere; }
+.bk-td { padding: var(--space-4) var(--space-5); background: var(--bg-sunk); outline: none; overflow-wrap: anywhere; }
 
 .bk-td-front { font: 700 var(--text-lg) / 1.2 var(--font-display); }
 
 .bk-td-next { color: var(--text-muted-strong); font-size: var(--text-sm); }
 
-.bk-tr[data-hovered] .bk-td, .bk-tr[data-focus-visible] .bk-td, .bk-tr[data-selected] .bk-td { background: var(--bg-sunk); }
+.bk-tr:first-child .bk-td-front { border-start-start-radius: var(--radius-md); }
+.bk-tr:first-child .bk-td-next { border-start-end-radius: var(--radius-md); }
+.bk-tr:last-child .bk-td-front { border-end-start-radius: var(--radius-md); }
+.bk-tr:last-child .bk-td-next { border-end-end-radius: var(--radius-md); }
 
-.bk-tr[data-focus-visible] .bk-td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
+.bk-tr:is([data-hovered], [data-focus-visible], [data-selected]) .bk-td:not(.bk-td-check) { background: color-mix(in srgb, var(--bg-sunk), var(--text) 7%); }
+
+.bk-tr[data-focus-visible] .bk-td-front { box-shadow: inset 3px 0 0 var(--focus); }
 
 .bk-count { margin: 0; color: var(--text-muted-strong); font-size: var(--text-xs); }
 

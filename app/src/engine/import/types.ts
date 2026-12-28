@@ -27,7 +27,24 @@ export interface ImportOptions {
    * The cards that are here stay where they are and follow the rules of `update`, so there is no question to ask.
    */
   into?: number;
+  /** Save nothing: the result says what the import would do (`cards`). A deck that would be made has id 0. */
+  look?: boolean;
 }
+
+/** A card as its two sides show (HTML). */
+export type CardText = { front: string; back: string };
+
+/** The cards an import brings, for the person to check first. At most `MAX_LOOK` of each. */
+export interface CardsFound {
+  added: CardText[];
+  /** The note changes. `was`: the sides before. */
+  changed: (CardText & { was: CardText })[];
+  /** Only the progress changes: the file's is newer. */
+  progress: CardText[];
+  /** How many cards `progress` stands for. The others of `UpdateCounts.updated` are in `changed`. */
+  progressCount: number;
+}
+export const MAX_LOOK = 1000;
 
 /** What one deck of the file brought in. */
 export interface ImportedDeck {
@@ -57,6 +74,8 @@ export interface ImportResult {
   made?: ImportMade;
   /** Set after `ifHere: "update"` and `into`: what the update did, in cards. */
   update?: UpdateCounts;
+  /** Set by `look`. */
+  cards?: CardsFound;
 }
 
 /** The rows and files an import added. */

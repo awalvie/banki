@@ -29,7 +29,7 @@ const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
  * It runs where the store lives, so in the browser it runs inside the store's Web Worker, off the main thread.
  */
 export function makeImporter({ store, clock, openFile, checkRoom }: Context): Importer {
-  return async (bytes, { onProgress, signal, ifHere, into }) => {
+  return async (bytes, { onProgress, signal, ifHere, into, look }) => {
     await checkRoom?.(bytes.byteLength);
     // Also sets the hour a day starts, which the dates of the cards need: this can run in a worker.
     const settings = await loadSettings(store);
@@ -63,6 +63,11 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
       },
     });
     if (!existing && !ifHere) await refuseDecksThatAreHere(store, plan.noteDecks);
+
+    if (look) {
+      const decks = plan.decks.map(({ key, ...d }) => ({ ...d, id: d.id ?? 0 }));
+      return { hasScheduling: collection.hasScheduling, decks, update: plan.update, cards: plan.cards };
+    }
 
     // "Keep both" gives new guids, so it cannot meet a note in a deleted deck.
     const aside = ifHere === "keepBoth" ? [] : await setAside(store, collection.notes.map((n) => n.guid));

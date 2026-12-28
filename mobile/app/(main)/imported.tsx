@@ -40,7 +40,7 @@ export default function Imported() {
         ) : update ? (
           <>
             <View style={{ flexDirection: "row", gap: s.space5, marginVertical: s.space2 }}>
-              {([["updated", update.updated], ["added", update.added], ["kept", update.kept]] as const).map(([label, n]) => (
+              {([["new", update.added], ["changed", update.updated], ["the same", update.kept]] as const).filter(([, n]) => n > 0).map(([label, n]) => (
                 <View key={label} style={{ alignItems: "center", gap: s.space1 }}>
                   <Text style={{ fontFamily: font.displayBlack, fontSize: s.text2xl, color: c.text }}>{formatCount(n)}</Text>
                   <Text style={{ fontFamily: font.ui, fontSize: s.textSm, color: c.textMutedStrong }}>{label}</Text>

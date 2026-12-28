@@ -77,6 +77,14 @@ async function click(page, text, sel) {
   await sleep(600);
 }
 
+/** The check before an import: the cards, then the main button. */
+async function confirmImport(page, state, name) {
+  await page.waitForSelector('.bk-check-actions', { timeout: 60000 });
+  await sleep(300);
+  if (state) await state(name);
+  await page.click('.bk-check-actions .btn:last-child');
+}
+
 // Imports a file. A deck that is already here asks first: `onAsk` is the button to press (and `ask` names the state).
 async function importFile(page, file, { onAsk = 'Keep both', ask, state } = {}) {
   await click(page, 'Import', 'nav a, nav button, [role=tab], a, button');
@@ -87,6 +95,8 @@ async function importFile(page, file, { onAsk = 'Keep both', ask, state } = {}) 
   if (/already here/.test(await page.evaluate(() => document.body.innerText))) {
     if (ask && state) await state(ask);
     await click(page, onAsk);
+    // An update shows its cards first.
+    if (onAsk === 'Update it') await confirmImport(page, state, 'import check of an update');
     await waitText(/is in\.|are in\.|updated\.|Imported|Updated/);
   }
 }
@@ -526,8 +536,7 @@ async function walkList({ page, base, state }) {
   await sleep(300);
   await option.click();
   await sleep(600);
-  await click(page, 'Add 6 cards');
-  await says(page, 'Nothing new');
+  await says(page, '6 already there');
   await state('list all there already');
   // Import from the deck itself: the cards go in it, with no deck to choose.
   await deckByName(page, base, 'Norsk words');
@@ -542,6 +551,14 @@ async function walkList({ page, base, state }) {
   await page.keyboard.press('z');
   await says(page, 'Add 2 cards');
   await paste(page, '');
+  await toastsGone(page);
+  // An Anki file into that deck: the cards first, then the import, and Undo takes it back.
+  await (await page.$('.bk-list input[type=file]')).uploadFile(fx('hard.apkg'));
+  await confirmImport(page, state, 'deck import check of an Anki file');
+  await says(page, 'updated.');
+  await state('deck import of an Anki file');
+  await click(page, 'Undo import');
+  await toastsGone(page);
 }
 
 // Export, the page to print, the line for a front that is here already, and find and replace.
@@ -1300,7 +1317,7 @@ export default async function walk({ page, base, mode, vp, state }) {
   await importFile(page, fx('basic-no-scheduling.apkg'), { ask: 'import deck already here', state });
   await state('import result no history');
   await importFile(page, fx('reimport-v1.apkg'));
-  await importFile(page, fx('reimport-v2.apkg'), { onAsk: 'Update it' });
+  await importFile(page, fx('reimport-v2.apkg'), { onAsk: 'Update it', state });
   await state('import result update');
 
   await click(page, 'Back to decks');

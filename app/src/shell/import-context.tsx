@@ -12,7 +12,9 @@ export type ImportPhase =
   /** `error` is the name of the error (`NotAnAnkiDeck`, `AlreadyHere` ...), `message` its text. */
   | { name: "failed"; error: string; message: string; /** The deck the file was for. */ into?: number }
   /** The deck is in banki already. The dialog asks what to do with `file`. */
-  | { name: "here"; file: File; deck: string };
+  | { name: "here"; file: File; deck: string }
+  /** The cards go in a deck that is here. The person sees them first, and nothing is saved before `confirm`. */
+  | { name: "check"; file: File; ifHere?: ImportOptions["ifHere"]; into?: number; found: ImportResult };
 
 type ImportState = {
   phase: ImportPhase;
@@ -20,8 +22,10 @@ type ImportState = {
   result: (ImportResult & { keptBoth?: boolean }) | null;
   /** `into`: the deck the cards go in. Not set: the decks of the file. */
   start: (file: File, ifHere?: ImportOptions["ifHere"], into?: number) => void;
+  /** Imports the file of the `check` phase. */
+  confirm: () => void;
   cancel: () => void;
-  /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog. */
+  /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog and of the check. */
   reset: () => void;
   /** Lets go of the result, when its import was taken back. */
   forget: () => void;
@@ -42,15 +46,15 @@ const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? fa
  * and the Import screen shows how far it got.
  */
 export function ImportProvider({ children }: { children: ReactNode }) {
-  const { change } = useEngine();
+  const { change, engine } = useEngine();
   const [phase, setPhase] = useState<ImportPhase>({ name: "ready" });
   const [result, setResult] = useState<(ImportResult & { keptBoth?: boolean }) | null>(null);
   const running = useRef<AbortController | null>(null);
   // Set the moment the import reports its write. From then on Cancel does nothing.
   const writing = useRef(false);
 
-  const start = useCallback(
-    async (file: File, ifHere?: ImportOptions["ifHere"], into?: number) => {
+  const run = useCallback(
+    async (file: File, ifHere?: ImportOptions["ifHere"], into?: number, sure = false) => {
       if (running.current) return;
       // A list is read on its own screen, where you see it before anything is saved.
       if (isListFile(file.name)) {
@@ -65,17 +69,22 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       keepOnDevice();
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const done = await change((engine) =>
-          engine.importApkg(bytes, {
-            signal: abort.signal,
-            ifHere,
-            into,
-            onProgress: (progress) => {
-              if (progress.step === "writing") writing.current = true;
-              setPhase((p) => (p.name === "working" ? { ...p, progress } : p));
-            },
-          }),
-        );
+        const options: ImportOptions = {
+          signal: abort.signal,
+          ifHere,
+          into,
+          onProgress: (progress) => {
+            if (progress.step === "writing") writing.current = true;
+            setPhase((p) => (p.name === "working" ? { ...p, progress } : p));
+          },
+        };
+        // The file is read again after the check: the decks can change while it is on the screen.
+        if (!sure && engine && (ifHere === "update" || into !== undefined)) {
+          const found = await engine.lookApkg(bytes, options);
+          abort.signal.throwIfAborted();
+          return setPhase({ name: "check", file, ifHere, into, found });
+        }
+        const done = await change((engine) => engine.importApkg(bytes, options));
         setResult({ ...done, keptBoth: ifHere === "keepBoth" });
         setPhase({ name: "ready" });
         replace({ name: "imported" });
@@ -90,11 +99,12 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         running.current = null;
       }
     },
-    [change],
+    [change, engine],
   );
+  const start = useCallback((file: File, ifHere?: ImportOptions["ifHere"], into?: number) => void run(file, ifHere, into), [run]);
 
-  // A failure or the "already here" question is cleared: a running import goes on when the screen is left.
-  const reset = useCallback(() => setPhase((p) => (p.name === "failed" || p.name === "here" ? { name: "ready" } : p)), []);
+  // A failure or a question is cleared: a running import goes on when the screen is left.
+  const reset = useCallback(() => setPhase((p) => (p.name === "failed" || p.name === "here" || p.name === "check" ? { name: "ready" } : p)), []);
 
   // A file dropped anywhere on the app starts an import. The Import screen's own drop zone handles its drop first.
   useEffect(() => {
@@ -119,6 +129,9 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     phase,
     result,
     start,
+    confirm: () => {
+      if (phase.name === "check") void run(phase.file, phase.ifHere, phase.into, true);
+    },
     cancel: () => {
       if (!writing.current) running.current?.abort();
     },

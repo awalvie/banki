@@ -18,24 +18,7 @@
 
 .bk-list-none { margin: 0; color: var(--text-muted); }
 
-.bk-preview { display: grid; gap: var(--space-2); }
-
-.bk-preview-head, .bk-preview li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: baseline; }
-
-/* Swap sits at the end of the heads, and takes no column from the cards. */
-.bk-preview-head { position: relative; align-items: center; min-height: var(--hit-min); color: var(--text-muted-strong); font: 700 var(--text-sm) / 1 var(--font-display); }
-
-.bk-preview-head .bk-textaction { position: absolute; right: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-sm); }
-
-.bk-preview ul, .bk-skipped ul { list-style: none; margin: 0; padding: 0; }
-
-.bk-preview li { padding: var(--space-2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-
-.bk-preview-front { font: 700 var(--text-md) / var(--leading-long) var(--font-display); }
-
-.bk-preview-back { color: var(--text-muted); }
-
-.bk-preview img { max-width: 100%; max-height: var(--space-16); }
+.bk-skipped ul { list-style: none; margin: 0; padding: 0; }
 
 .bk-skipped { color: var(--text-muted); font-size: var(--text-sm); }
 

@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RACButton, DropZone, FileTrigger, type DropZoneProps } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
 import { Band } from "./Band";
+import { previewText } from "./card-html";
+import { CardRows, type CardRow } from "./card-rows";
 import { Clamp } from "./clamp";
-import { cardCount, formatCount, pathLabel } from "./format";
+import { backPreview, cardCount, formatCount, pathLabel } from "./format";
 import { EXPORT_HELP_TEXT, EXPORT_HELP_URL, importFailure, importingFill, importingLine, importSummary, NOT_SAVED_LINE, SHARED_DECKS_URL, UNDO_IMPORT } from "./import-text";
 import { useEngine } from "./engine-context";
 import { useImport, type ImportPhase } from "./import-context";
 import { failedLine } from "./failed";
-import type { ImportMade } from "../engine";
+import { mediaRefs, type CardText, type ImportMade } from "../engine";
 import { defineKeys, useKeys } from "./keys";
 import { useNoDrop } from "./media";
 import { go, href, replace } from "./route";
@@ -109,8 +111,68 @@ function Working({ phase }: { phase: Extract<ImportPhase, { name: "working" }> }
   );
 }
 
+/** One side of a card in the check, with its old text when that is not the same. */
+const side = (now: string, was: string) => <>{was !== now && <del>{was || "–"}</del>}{now}</>;
+const words = (card: CardText) => {
+  const front = previewText(card.front, 200);
+  return { front, back: backPreview(front, previewText(card.back, 200), 200) };
+};
+const mediaOf = (card: CardText) => {
+  const { images, sounds } = mediaRefs(card.front + card.back);
+  return [...images, "", ...sounds].join("\n");
+};
+/** What changes when the words stay the same. */
+const unseen = (card: CardText, was: CardText) =>
+  mediaOf(card) !== mediaOf(was) ? "Sound or picture" : card.front !== was.front || card.back !== was.back ? "Formatting" : "Hidden field";
+const changedRow = (card: CardText & { was: CardText }): CardRow => {
+  const [now, was] = [words(card), words(card.was)];
+  const same = now.front === was.front && now.back === was.back;
+  return { front: side(now.front, was.front), back: <>{side(now.back, was.back)}{same && <small>{unseen(card, card.was)}</small>}</> };
+};
+
+const RowsHead = ({ label, n }: { label: string; n: number }) => <h2>{label}<span>{formatCount(n)}</span></h2>;
+
+/** What comes in, before anything is saved. */
+function Check({ phase, onCancel }: { phase: Extract<ImportPhase, { name: "check" }>; onCancel: () => void }) {
+  const { confirm } = useImport();
+  const { found } = phase;
+  const { added, updated, kept } = found.update!;
+  const { first, only, listed, notes } = importSummary(found);
+  const { cards } = found;
+  const newRows = useMemo(() => cards!.added.map(words), [cards]);
+  const changedRows = useMemo(() => cards!.changed.map(changedRow), [cards]);
+  const progressRows = useMemo(() => cards!.progress.map(words), [cards]);
+  const changed = updated - cards!.progressCount;
+  const none = added + updated === 0;
+  const cta = added === 0 ? `Change ${cardCount(updated)}` : updated === 0 ? `Add ${cardCount(added)}` : `Add ${formatCount(added)}, change ${formatCount(updated)}`;
+  const lines = [kept > 0 && `${formatCount(kept)} the same`, ...notes].filter(Boolean);
+  return (
+    <div className="bk-check-import">
+      <h2 className="bk-h2 bk-check-title">
+        {only && first && <span aria-hidden="true">{first.emoji}</span>}
+        <span data-uicheck-user>{only ? pathLabel(only.name) : `${formatCount(listed.length)} decks`}</span>
+      </h2>
+      {none && <p className="bk-check-line" role="status">Nothing new.</p>}
+      {added > 0 && <CardRows label="New cards" head={<RowsHead label="New" n={added} />} rows={newRows} total={added} />}
+      {changed > 0 && <CardRows label="Changed cards" head={<RowsHead label="Changed" n={changed} />} rows={changedRows} total={changed} />}
+      {cards!.progressCount > 0 && <CardRows label="Cards with newer progress" head={<RowsHead label="Progress" n={cards!.progressCount} />} rows={progressRows} total={cards!.progressCount} />}
+      {lines.length > 0 && <p className="bk-check-line">{lines.join(" · ")}</p>}
+      <div className="bk-actions bk-check-actions">
+        <Button variant="secondary" autoFocus={none} onPress={onCancel}>{none ? "Back" : "Cancel"}</Button>
+        {!none && <Button autoFocus onPress={confirm}>{cta}</Button>}
+      </div>
+    </div>
+  );
+}
+
 export function ImportScreen() {
   const { phase, cancel, reset } = useImport();
+  /** Out of the check: to the import of the deck you came from, or to the drop zone. */
+  const leaveCheck = () => {
+    if (phase.name !== "check") return;
+    if (phase.into !== undefined) replace({ name: "list", deck: phase.into });
+    reset();
+  };
   // An error belongs to one visit: coming back to the screen shows a fresh drop zone.
   useEffect(() => reset, [reset]);
   // A cancel takes the Cancel button away: hand focus to the choose-file button.
@@ -119,13 +181,13 @@ export function ImportScreen() {
     if (was.current === "working" && phase.name === "ready") document.querySelector<HTMLElement>(".bk-dz button")?.focus();
     was.current = phase.name;
   }, [phase.name]);
-  useKeys(IMPORT_KEYS, { Escape: () => (phase.name === "working" ? cancel() : go({ name: "decks" })) });
+  useKeys(IMPORT_KEYS, { Escape: () => (phase.name === "working" ? cancel() : phase.name === "check" ? leaveCheck() : go({ name: "decks" })) });
   return (
     <>
       <Band cover="mist"><h1 className="bk-h1">Import from Anki</h1></Band>
       <main className="bk-page bk-import">
         {/* While the question is open, nothing else shows behind it. */}
-        {phase.name === "working" ? <Working phase={phase} /> : phase.name === "here" ? null : <Ready failed={phase.name === "failed" ? phase : null} />}
+        {phase.name === "working" ? <Working phase={phase} /> : phase.name === "here" ? null : phase.name === "check" ? <Check phase={phase} onCancel={leaveCheck} /> : <Ready failed={phase.name === "failed" ? phase : null} />}
         {phase.name === "here" && <HereDialog phase={phase} />}
       </main>
     </>
@@ -207,9 +269,9 @@ export function ImportedScreen() {
       ) : update ? (
         <>
           <dl className="bk-bignums">
-            {update.updated > 0 && stat(update.updated, "updated")}
-            {update.added > 0 && stat(update.added, "added")}
-            {update.kept > 0 && stat(update.kept, "kept")}
+            {update.added > 0 && stat(update.added, "new")}
+            {update.updated > 0 && stat(update.updated, "changed")}
+            {update.kept > 0 && stat(update.kept, "the same")}
           </dl>
           <p className="bk-kept">Your progress stays.</p>
         </>

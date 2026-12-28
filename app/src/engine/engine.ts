@@ -1,4 +1,4 @@
-import { addList, type AddedList, type ListInput } from "./add-list";
+import { addList, checkList, type AddedList, type ListCheck, type ListInput } from "./add-list";
 import { uuid } from "./crypto";
 import { deckRows, type DeckRowOfCard } from "./deck-sheet";
 import { previewReplace, replaceText, type Replaced, type ReplacePlan, type Replacement } from "./replace";
@@ -190,6 +190,8 @@ export interface Engine {
   soundName(wanted: string, bytes: Uint8Array, pending?: NewPicture[]): Promise<string>;
   /** The cards of a list (see `parseList`), all or nothing, in one deck. A card the deck has already is not added. Throws like `addCard` and `createDeck`. */
   addList(input: ListInput): Promise<AddedList>;
+  /** Which cards of a list `addList` would add to this deck: the function sorts a list. null for a new deck. */
+  listCheck(deckId: number | null): Promise<ListCheck>;
   getCard(id: number): Promise<Card | null>;
   /** Star or unstar these cards (ADR 0011). */
   setStarred(cardIds: number[], starred: boolean): Promise<StarredCards>;
@@ -245,6 +247,8 @@ export interface Engine {
    * Throws `NotAnAnkiDeck`, `BrokenFile`, `TooLarge`, `TooOld`, `AlreadyHere` (unless `ifHere` says what to do), `OutOfRoom`, `StorageBlocked`, or the signal's abort error.
    */
   importApkg(bytes: Uint8Array, options?: ImportOptions): Promise<ImportResult>;
+  /** What `importApkg` would do with the same options. Saves nothing, and throws the same errors. */
+  lookApkg(bytes: Uint8Array, options?: Omit<ImportOptions, "look">): Promise<ImportResult>;
   /** A new import that no card of was reviewed yet can be taken back. */
   canUndoImport(made: ImportMade): Promise<boolean>;
   /** Takes a new import back (see `undoImport`). false: a card was reviewed, and nothing changed. */
@@ -724,6 +728,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         input,
       ),
 
+    listCheck: async (deckId) => checkList(cleanText, deckId === null ? [] : await engine.listCards(deckId)),
+
     getCard,
 
     async listCards(deckId, query = "", { after = 0, limit = -1, ...filter } = {}) {
@@ -809,6 +815,8 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
 
     // An import and a restore can change any card.
     importApkg: (bytes, options = {}) => importer(bytes, options).finally(() => forget()),
+
+    lookApkg: (bytes, options = {}) => importer(bytes, { ...options, look: true }),
 
     canUndoImport: (made) => canUndoImport(store, made),
     // A new card can take the id of a deleted one.

@@ -1,0 +1,30 @@
+/* Soft rows on the ground, one group: the first and the last have the round corners. The card table of a deck looks the same. */
+.bk-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+
+.bk-rows-head, .bk-rows li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); padding-inline: var(--space-5); }
+
+/* An action sits at the end of the heads, and takes no column from the cards. */
+.bk-rows-head { position: relative; align-items: center; min-height: var(--hit-min); color: var(--text-muted-strong); font: 700 var(--text-sm) / 1 var(--font-display); }
+
+.bk-rows-head .bk-textaction { position: absolute; right: var(--space-5); color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-sm); }
+
+.bk-rows-head h2 { grid-column: 1 / -1; margin: 0; color: var(--text); font: 800 var(--text-lg) / 1.2 var(--font-display); }
+
+.bk-rows-head h2 span { margin-left: var(--space-2); color: var(--text-muted-strong); font-weight: 700; }
+
+.bk-rows ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; list-style: none; margin: 0; padding: 0; border-radius: var(--radius-md); overflow: hidden; }
+
+.bk-rows li { align-items: baseline; padding-block: var(--space-4); background: var(--bg-sunk); overflow-wrap: anywhere; }
+
+.bk-rows-front { font: 700 var(--text-md) / var(--leading-long) var(--font-display); }
+
+.bk-rows-back { color: var(--text-muted-strong); line-height: var(--leading-long); }
+
+.bk-rows img { max-width: 100%; max-height: var(--space-16); }
+
+/* The text before a change. */
+.bk-rows del { display: block; color: var(--text-muted); font-weight: 400; font-size: var(--text-sm); }
+
+.bk-rows small { display: block; color: var(--text-muted-strong); font-size: var(--text-xs); }
+
+.bk-rows-more { justify-self: center; }

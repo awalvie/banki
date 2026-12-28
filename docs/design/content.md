@@ -77,7 +77,8 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
   - Out of room: **banki ran out of room.** "Free some space on this device and try again. Nothing was saved." _(new)_
   - Storage blocked: **banki can't use storage here.** "Allow this site to store data in your browser settings, then try again." _(new)_ A failed save or rating shows the same two storage lines (out of room, blocked) as its toast, in place of the usual one.
   - Already here (dialog): **Norsk ord is already here.** Under it: "**Update it** keeps your progress. **Keep both** adds a copy." One 50/50 row: **Keep both** · **Update it**; close the sheet to cancel. On a phone it is a bottom sheet. _(new)_
-  - Result after **Update it**: **Updated Norsk ord.** with the counts "updated", "added", "kept" and "Text from the file where it was newer. Your newer progress stays." _(new)_
+  - Check before the cards go in a deck that is here _(new)_: the deck's emoji and name, **New** 42, **Changed** 120 (old text crossed out; when the words are the same: "Sound or picture", "Formatting" or "Hidden field") and **Progress** 46 (the file's is newer), each with its cards, **37 more**, "24 the same". Buttons **Cancel** · **Add 42 cards** ("Change 166 cards", "Add 42, change 166"). With nothing: "Nothing new." and **Back**.
+  - Result after it: **Norsk ord updated.** with the counts "new", "changed", "the same" (none of 0) and "Your progress stays." _(new)_
   - Result note after **Update it**, when some cards were skipped: "2 cards were left alone: the card type is not the same as in banki." (one: "1 card was left alone ...") _(new)_
 
 ## 5. Deck
@@ -249,7 +250,7 @@ All strings below are new.
 - Import screen, under the drop zone: link **Paste a list or open a CSV**.
 - Screen: back link **Import**, title **Paste a list**. Field label **One card per line**, placeholder "huske - to remember" / "kanskje - maybe". Button **Open a file**, then the file name.
 - File errors: "This file isn't text. Save your sheet as CSV and open that." · "This file is too big for a list. Split it in two."
-- Preview: heads **Front** · **Back**, button **Swap**, "and 37 more".
+- Preview: only the cards that come in. Heads **Front** · **Back**, button **Swap**, button **37 more** _(new)_. Cards the deck has: "3 already there" (opens the list). All of them there: "Nothing new." and no Add button _(new)_.
 - No card found: "No cards yet. Put a tab, comma, semicolon or \" - \" between front and back."
 - Lines that make no card: "1 line makes no card" · "3 lines make no card", then "Line 3, no back" and the line. Reasons: "no front", "no back", "column names", "a comment".
 - Deck: field **Deck** (first choice **New deck**), field **Name**, "A deck needs a name." An Anki file with several decks: "The file names 3 decks. All cards go in this one."

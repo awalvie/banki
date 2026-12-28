@@ -14,7 +14,7 @@ import { answersOf, changesSchedule } from "./answers";
 import { cardKey, type Existing, type ExistingCard } from "./existing";
 import { cardSides, type SideType } from "../sides";
 import { noteKindOf, type NoteKind } from "./note-kind";
-import type { ImportedDeck, UpdateCounts } from "./types";
+import { MAX_LOOK, type CardsFound, type ImportedDeck, type UpdateCounts } from "./types";
 
 const CARD_BATCH = 1000;
 
@@ -29,6 +29,8 @@ export interface Plan {
   media: string[];
   /** Set for an update. */
   update?: UpdateCounts;
+  /** The cards it adds and changes, as they show. */
+  cards: CardsFound;
 }
 
 export interface PlanContext {
@@ -284,6 +286,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
   const cardUpdates: RowUpdate[] = [];
   const guids = new Map<number, string>();
   const counts: UpdateCounts = { updated: 0, added: 0, kept: 0, skipped: 0 };
+  const found: CardsFound = { added: [], changed: [], progress: [], progressCount: 0 };
   const textChanged = new Set<string>();
   const skipped = new Set<string>();
   /** The media names the notes that are written use. */
@@ -340,7 +343,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     const deckId = decks[at].known?.id ?? sql("(SELECT id FROM deck WHERE import_key = ?)", deckKey(ctx.importKey, at));
     let sideType = sideTypes.get(type.id);
     if (!sideType) sideTypes.set(type.id, (sideType = { cloze: type.kind === "cloze", fields: type.fields, templates: type.templates, originalStockKind: type.source.originalStockKind }));
-    const { shown } = cardSides(sideType, card.template, note.fields, note.tags.length > 0);
+    const { shown, front, back } = cardSides(sideType, card.template, note.fields, note.tags.length > 0);
     // For a note that is here, its stored text can differ from the file's, so that flag is worked out later (`shows.ts`).
     const row: Row = { ...cardRow(card, guid, deckId, memory, log), shows: existing?.notes.has(note.guid) ? -1 : Number(shown) };
     const banki = existing?.cards.get(cardKey(note.guid, card.template));
@@ -349,12 +352,21 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     if (banki === undefined) {
       cardRows.push(row);
       counts.added++;
+      if (found.added.length < MAX_LOOK) found.added.push({ front, back });
     } else {
       // Anki never updates a card; banki takes the file's progress when it is newer than its own (see `isNewer`).
       const newer = isNewer(card, row, log, banki);
       if (newer) cardUpdates.push({ set: Object.fromEntries(PROGRESS.map((c) => [c, row[c]])), where: { note_id: row.note_id, ord: card.template } });
-      if (newer || textChanged.has(note.guid)) counts.updated++;
-      else counts.kept++;
+      if (newer || textChanged.has(note.guid)) {
+        counts.updated++;
+        if (!textChanged.has(note.guid)) {
+          found.progressCount++;
+          if (found.progress.length < MAX_LOOK) found.progress.push({ front, back });
+        } else if (found.changed.length < MAX_LOOK) {
+          const old = cardSides(sideType, card.template, JSON.parse(existing!.notes.get(note.guid)!.fields) as string[], note.tags.length > 0);
+          found.changed.push({ front, back, was: { front: old.front, back: old.back } });
+        }
+      } else counts.kept++;
       fresh = newer ? log.filter((r) => r.id > banki.latestReview) : [];
     }
     for (const r of fresh) {
@@ -401,6 +413,7 @@ export async function planImport(col: ReadCollection, ctx: PlanContext): Promise
     media: written.map(([name]) => name),
     noteDecks,
     update: existing && counts,
+    cards: found,
     // The result names the decks that hold the file's cards. A deck that is gone gives its place to the deck with its cards, once.
     decks: decks.flatMap((d, i) => (d.skip || (gone.has(i) && decks.some((o, j) => j !== i && o.known?.id === d.known!.id && (j < i || !gone.has(j)))) ? [] : [{
       id: d.known?.id, key: deckKey(ctx.importKey, i), name: d.path, emoji: d.emoji, cover: d.cover, cards: stats[i].cards, withHistory: stats[i].withHistory,

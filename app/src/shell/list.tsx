@@ -1,11 +1,13 @@
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button as RACButton, FileTrigger, Input, Label, TextArea, TextField } from "react-aria-components";
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { Stage } from "../components/Stage";
-import { MAX_NAME, parseList, type AddedList, type CoverId, type EmojiId, type ParsedList, type SkipReason } from "../engine";
+import { MAX_NAME, parseList, type AddedList, type CoverId, type EmojiId, type ListCard, type ListCheck, type ParsedList, type SkipReason } from "../engine";
 import { Band } from "./Band";
 import { CardContent } from "./CardContent";
+import { previewText } from "./card-html";
+import { CardRows } from "./card-rows";
 import { Clamp } from "./clamp";
 import { DeckGone } from "./deck-gone";
 import { DeckPath } from "./deck-path";
@@ -34,9 +36,10 @@ export const LIST_KEYS = defineKeys(
 const FILE_TYPES = [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"];
 /** An Anki file goes to the import. */
 const ANKI_FILE = /\.(apkg|colpkg)$/i;
-const SHOWN_CARDS = 4;
 const NEW_DECK = "New deck";
 const SHOWN_SKIPPED = 100;
+/** Rows past this are only counted. */
+const MAX_ROWS = 1000;
 const WHY: Record<SkipReason, string> = { "no-front": "no front", "no-back": "no back", header: "column names", comment: "a comment" };
 
 /** The cards a list makes, the sides swapped if asked. */
@@ -48,26 +51,29 @@ const read = ({ text, file, swapped }: ListDraft): ParsedList => {
 /** The name a new deck gets: what you typed, else the name the file gives, else the file's own. */
 const deckName = (draft: ListDraft, list: ParsedList) => draft.name ?? (list.deckName ?? draft.file.replace(/\.[^.]*$/, "")).slice(0, MAX_NAME);
 
-/** The first cards, as they will look. */
-function Preview({ list, onSwap }: { list: ParsedList; onSwap: () => void }) {
-  const more = list.cards.length - SHOWN_CARDS;
+/** The cards that come in, as they will look. */
+function Preview({ cards, onSwap }: { cards: ListCard[]; onSwap: () => void }) {
   return (
-    <section className="bk-preview" aria-label="Preview">
-      <div className="bk-preview-head">
-        <span>Front</span>
-        <span>Back</span>
-        <RACButton className="bk-textaction" onPress={onSwap}>Swap</RACButton>
-      </div>
+    <CardRows
+      label="Preview" total={cards.length}
+      head={<><span>Front</span><span>Back</span><RACButton className="bk-textaction" onPress={onSwap}>Swap</RACButton></>}
+      rows={cards.slice(0, MAX_ROWS).map((card) => ({ front: <CardContent html={card.front} />, back: <CardContent html={card.back} /> }))}
+    />
+  );
+}
+
+/** The cards of the list that the deck has already. They are not added. */
+function There({ cards }: { cards: ListCard[] }) {
+  if (cards.length === 0) return null;
+  const more = cards.length - SHOWN_SKIPPED;
+  return (
+    <details className="bk-skipped">
+      <summary>{formatCount(cards.length)} already there</summary>
       <ul data-uicheck-user>
-        {list.cards.slice(0, SHOWN_CARDS).map((card, i) => (
-          <li key={i}>
-            <CardContent className="bk-preview-front" html={card.front} />
-            <CardContent className="bk-preview-back" html={card.back} />
-          </li>
-        ))}
+        {cards.slice(0, SHOWN_SKIPPED).map((c, i) => <li key={i}><code>{previewText(c.front, 80)}</code></li>)}
       </ul>
       {more > 0 && <p className="bk-note">and {formatCount(more)} more</p>}
-    </section>
+    </details>
   );
 }
 
@@ -118,7 +124,7 @@ function Added({ done, toDeck, onUndo }: { done: Done; /** You came from the dec
 /** `into`: the deck the cards go in. Without it, the screen asks. */
 export function ListScreen({ into }: { into?: number }) {
   const draft = useDraft();
-  const { flat, engine, status } = useEngine();
+  const { flat, engine, status, changes } = useEngine();
   const { start } = useImport();
   const write = useWrite();
   const noDrop = useNoDrop();
@@ -133,6 +139,16 @@ export function ListScreen({ into }: { into?: number }) {
 
   const target = flat.find((d) => d.id === (into ?? draft.deck));
   const name = deckName(draft, list);
+  // What the deck has already, so you see only the cards that come in.
+  const targetId = target?.id ?? null;
+  const [check, setCheck] = useState<{ id: number | null; sort: ListCheck } | null>(null);
+  useEffect(() => {
+    if (!engine) return;
+    let live = true;
+    engine.listCheck(targetId).then((sort) => live && setCheck({ id: targetId, sort }), (e) => console.error(e));
+    return () => { live = false; };
+  }, [engine, targetId, changes]);
+  const { fresh, there } = useMemo(() => (check && check.id === targetId ? check.sort(list.cards) : { fresh: list.cards, there: [] }), [check, targetId, list]);
   const unnamed = !target && name.trim() === "";
   const empty = draft.text.trim() === "";
 
@@ -203,10 +219,12 @@ export function ListScreen({ into }: { into?: number }) {
           {draft.failed && <p className="bk-list-failed" role="alert">{draft.failed}</p>}
         </div>
 
-        {!empty && list.cards.length > 0 && <Preview list={list} onSwap={() => setDraft({ swapped: !draft.swapped })} />}
+        {!empty && fresh.length > 0 && <Preview cards={fresh} onSwap={() => setDraft({ swapped: !draft.swapped })} />}
         {!empty && list.cards.length === 0 && (
           <p className="bk-list-none" role="status">No cards yet. Put a tab, comma, semicolon or " - " between front and back.</p>
         )}
+        {!empty && list.cards.length > 0 && fresh.length === 0 && <p className="bk-list-none" role="status">Nothing new.</p>}
+        {!empty && <There cards={there} />}
         {!empty && <Skipped skipped={list.skipped} />}
 
         {!empty && list.cards.length > 0 && (
@@ -227,9 +245,9 @@ export function ListScreen({ into }: { into?: number }) {
               </TextField>
             )}
             {list.deckCount > 1 && <p className="bk-note">The file names {formatCount(list.deckCount)} decks. All cards go in this one.</p>}
-            <div className="bk-actions">
-              <Button isDisabled={busy || !engine} onPress={() => void add()}>{busy ? "Adding…" : `Add ${cardCount(list.cards.length)}`}</Button>
-            </div>
+            {fresh.length > 0 && <div className="bk-actions">
+              <Button isDisabled={busy || !engine} onPress={() => void add()}>{busy ? "Adding…" : `Add ${cardCount(fresh.length)}`}</Button>
+            </div>}
           </div>
         )}
       </main>

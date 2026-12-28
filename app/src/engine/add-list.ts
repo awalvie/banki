@@ -34,20 +34,32 @@ type Context = {
 
 const sameAs = (front: string, back: string) => JSON.stringify([front, back]);
 
+/** Sorts the cards of a list: the ones that are new to the deck, and the ones it has (or that the list has twice). */
+export type ListCheck = (cards: ListCard[]) => { fresh: ListCard[]; there: ListCard[] };
+
+export function checkList(cleanText: Context["cleanText"], inDeck: { front: string; back: string }[]): ListCheck {
+  const here = inDeck.map((c) => sameAs(c.front, c.back));
+  return (cards) => {
+    const seen = new Set(here);
+    const fresh: ListCard[] = [];
+    const there: ListCard[] = [];
+    for (const card of cards) {
+      const clean = cleanText(card);
+      const same = sameAs(clean.front, clean.back);
+      (seen.has(same) ? there : fresh).push({ ...card, ...clean });
+      seen.add(same);
+    }
+    return { fresh, there };
+  };
+}
+
 export async function addList({ store, now, cleanText, cleanName, cardsIn, newDeck, changed }: Context, { cards, deck }: ListInput): Promise<AddedList> {
   const id = "id" in deck ? deck.id : null;
   if (id !== null && (await store.all("SELECT 1 FROM live_deck WHERE id = ?", [id])).length === 0) throw new Error("There is no deck with that id.");
   const name = "name" in deck ? cleanName(deck.name) : "";
 
-  const here = new Set(id === null ? [] : (await cardsIn(id)).map((c) => sameAs(c.front, c.back)));
-  const rows: { guid: string; fields: string; tags: string }[] = [];
-  for (const card of cards) {
-    const { front, back } = cleanText(card);
-    const same = sameAs(front, back);
-    if (here.has(same)) continue;
-    here.add(same);
-    rows.push({ guid: uuid(), fields: same, tags: JSON.stringify(card.tags) });
-  }
+  const { fresh } = checkList(cleanText, id === null ? [] : await cardsIn(id))(cards);
+  const rows = fresh.map((card) => ({ guid: uuid(), fields: sameAs(card.front, card.back), tags: JSON.stringify(card.tags) }));
   const skipped = cards.length - rows.length;
   if (rows.length === 0) {
     if (id === null) throw new Error("A list needs a card.");
