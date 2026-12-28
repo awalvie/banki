@@ -52,7 +52,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
 
   const onDrop = async ({ items }: Parameters<NonNullable<DropZoneProps["onDrop"]>>[0]) => {
     const item = items.find((i) => i.kind === "file");
-    if (item?.kind === "file") start(await item.getFile());
+    if (item?.kind === "file") start(await item.getFile(), undefined, failed?.into);
   };
 
   return (
@@ -61,7 +61,7 @@ function Ready({ failed }: { failed: Extract<ImportPhase, { name: "failed" }> | 
         <BoxArt />
         <p className="bk-dz-text" role={error ? "alert" : undefined}>{error ? error.title : noDrop ? "Add an Anki deck" : "Drop your Anki file here"}</p>
         {error && <p className="bk-dz-sub">{error.line}</p>}
-        <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0])}>
+        <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && start(files[0], undefined, failed?.into)}>
           <Button>{error ? "Try another file" : "Choose a file"}</Button>
         </FileTrigger>
       </DropZone>
@@ -207,9 +207,9 @@ export function ImportedScreen() {
       ) : update ? (
         <>
           <dl className="bk-bignums">
-            {stat(update.updated, "updated")}
-            {stat(update.added, "added")}
-            {stat(update.kept, "kept")}
+            {update.updated > 0 && stat(update.updated, "updated")}
+            {update.added > 0 && stat(update.added, "added")}
+            {update.kept > 0 && stat(update.kept, "kept")}
           </dl>
           <p className="bk-kept">Your progress stays.</p>
         </>

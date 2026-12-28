@@ -46,5 +46,7 @@ describe("the import", () => {
     expect(location.hash).toBe("#/import/list");
     expect(phase()).toEqual({ name: "ready" });
     expect(change).not.toHaveBeenCalled();
+    await act(async () => now.start(file, undefined, 3));
+    expect(location.hash).toBe("#/deck/3/import");
   });
 });

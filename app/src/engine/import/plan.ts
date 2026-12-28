@@ -53,6 +53,8 @@ export interface PlanContext {
   mediaHere?: Map<string, MediaFile>;
   /** Set for an update: what banki holds. Notes, cards and decks that are there are changed, not made again. */
   existing?: Existing;
+  /** Put every new card in this deck, and make no deck. Needs `existing`. */
+  into?: Existing["decks"][number];
 }
 
 const hex = async (bytes: Uint8Array) =>
@@ -234,17 +236,19 @@ const storedKind = (r: ReadReview) =>
  * The fields stay as Anki wrote them, HTML and all: a later export needs them. Cleaning is for render time.
  */
 export async function planImport(col: ReadCollection, ctx: PlanContext): Promise<Plan> {
-  const { existing } = ctx;
-  const flat = flattenDecks(col.decks);
+  const { existing, into } = ctx;
+  const fileDecks = flattenDecks(col.decks);
+  // With one deck to go in, the decks of the file count as that deck.
+  const flat: PlannedDeck[] = into ? [{ ankiId: null, name: into.name, path: into.path, parent: null }] : fileDecks;
   const avoid = ctx.keepBoth?.deckNames ?? (existing ? undefined : ctx.taken);
   const pathOf = avoid ? keepBothNames(flat.map((d) => d.path), avoid) : (path: string) => path;
-  const deckIndex = new Map(flat.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, i] as const])));
+  const deckIndex = new Map(fileDecks.flatMap((d, i) => (d.ankiId === null ? [] : [[d.ankiId, into ? 0 : i] as const])));
 
   const noteTypes = new Map(col.noteTypes.map((t) => [t.id, t]));
   const notes = new Map(col.notes.map((n) => [n.id, n]));
 
   // An update puts a deck of the file in the deck that is here for it, if there is one.
-  const { known, gone } = existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : { known: flat.map(() => undefined), gone: new Map<number, undefined>() };
+  const { known, gone } = into ? { known: [into], gone: new Map<number, undefined>() } : existing ? placeDecks(flat, col.cards, notes, deckIndex, existing) : { known: flat.map(() => undefined), gone: new Map<number, undefined>() };
   // Only the decks that are not here yet are made. They take the covers and the emoji in order.
   const made = flat.filter((_, i) => !known[i] && !gone.has(i));
   const decks = flat.map((d, i) => {

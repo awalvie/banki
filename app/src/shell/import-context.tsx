@@ -4,13 +4,13 @@ import { useEngine } from "./engine-context";
 import { logUnexpected } from "./failed";
 import { keepOnDevice } from "./keep-on-device";
 import { isListFile, openListFile } from "./list-draft";
-import { go, replace } from "./route";
+import { go, parseRoute, replace } from "./route";
 
 export type ImportPhase =
   | { name: "ready" }
   | { name: "working"; file: string; progress: ImportProgress | null }
   /** `error` is the name of the error (`NotAnAnkiDeck`, `AlreadyHere` ...), `message` its text. */
-  | { name: "failed"; error: string; message: string }
+  | { name: "failed"; error: string; message: string; /** The deck the file was for. */ into?: number }
   /** The deck is in banki already. The dialog asks what to do with `file`. */
   | { name: "here"; file: File; deck: string };
 
@@ -18,7 +18,8 @@ type ImportState = {
   phase: ImportPhase;
   /** What the last import brought in. null until one is done. */
   result: (ImportResult & { keptBoth?: boolean }) | null;
-  start: (file: File, ifHere?: ImportOptions["ifHere"]) => void;
+  /** `into`: the deck the cards go in. Not set: the decks of the file. */
+  start: (file: File, ifHere?: ImportOptions["ifHere"], into?: number) => void;
   cancel: () => void;
   /** Clears a failure and goes back to Ready. Also Cancel in the "already here" dialog. */
   reset: () => void;
@@ -49,12 +50,12 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   const writing = useRef(false);
 
   const start = useCallback(
-    async (file: File, ifHere?: ImportOptions["ifHere"]) => {
+    async (file: File, ifHere?: ImportOptions["ifHere"], into?: number) => {
       if (running.current) return;
       // A list is read on its own screen, where you see it before anything is saved.
       if (isListFile(file.name)) {
         await openListFile(file);
-        return go({ name: "list" });
+        return go({ name: "list", deck: into });
       }
       const abort = new AbortController();
       running.current = abort;
@@ -68,6 +69,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
           engine.importApkg(bytes, {
             signal: abort.signal,
             ifHere,
+            into,
             onProgress: (progress) => {
               if (progress.step === "writing") writing.current = true;
               setPhase((p) => (p.name === "working" ? { ...p, progress } : p));
@@ -83,7 +85,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
         const error = e instanceof Error ? e : new Error(String(e));
         if (abort.signal.aborted) setPhase({ name: "ready" });
         else if (error instanceof AlreadyHere) setPhase({ name: "here", file, deck: error.deck });
-        else setPhase({ name: "failed", error: error.name, message: error.message });
+        else setPhase({ name: "failed", error: error.name, message: error.message, into });
       } finally {
         running.current = null;
       }
@@ -101,7 +103,9 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       const file = e.dataTransfer?.files[0];
       if (e.defaultPrevented || !hasFiles(e) || !file) return;
       e.preventDefault();
-      start(file);
+      // On the import of a deck, and for a list on a deck's own page, the cards are for that deck.
+      const route = parseRoute(location.hash);
+      start(file, undefined, route.name === "list" ? route.deck : route.name === "deck" && isListFile(file.name) ? route.id : undefined);
     };
     window.addEventListener("dragover", over);
     window.addEventListener("drop", drop);

@@ -44,6 +44,11 @@ describe("buildCommands", () => {
     expect(find("add-card", build({ decks: [] }))).toBeUndefined();
   });
 
+  it("imports to the current deck, and shows no row without one", () => {
+    expect(find("import-to", build({ targetId: 2 }))).toMatchObject({ label: "Import to World capitals", action: { kind: "go", route: { name: "list", deck: 2 } } });
+    expect(find("import-to")).toBeUndefined();
+  });
+
   it("exports the current deck, and shows no row without one", () => {
     const row = find("export", build({ targetId: 3 }));
     expect(row?.label).toBe("Export Norsk ord › Verb to Anki");

@@ -19,7 +19,7 @@ function Mark() {
 /** Left sidebar on wide windows, top bar and bottom tabs on phones. Same items in both. */
 export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d: NavDialog) => void; onSearch: () => void }) {
   const { dot } = useBackupHint();
-  const here = route.name === "import" || route.name === "imported" || route.name === "list" ? "import" : route.name === "progress" || route.name === "settings" ? route.name : "decks";
+  const here = route.name === "import" || route.name === "imported" || (route.name === "list" && route.deck === undefined) ? "import" : route.name === "progress" || route.name === "settings" ? route.name : "decks";
 
   const link = (id: "decks" | "progress" | "import" | "settings", label: string, icon: ReactNode, className = "") => (
     <a className={`bk-nav-item ${className}`} href={href({ name: id })} aria-current={here === id ? "page" : undefined} aria-label={label}>

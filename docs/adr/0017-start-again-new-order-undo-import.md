@@ -38,6 +38,7 @@ Each deck has **As added** or **Mixed**, like its number of new cards a day. A s
 - It is not offered after a card of the import was rated or started again in banki, so no review is lost.
 - It changes nothing that the import did to deleted decks to make room (a new name or note id).
 - **Update it** has no undo. It changes notes and schedules that were there. An undo needs a copy of each old row before the write. That is possible, but it is more code and more risk than the case is worth now.
+- **An import to a deck** (`into`) can be taken back when no note of the file was here before: it only added cards.
 - The offer is on the result screen only. It is gone after a reload.
 
 30,000 cards with 30,000 log rows: the undo takes under 0.2 s in SQLite in memory (Node). The import takes 1.9 s.

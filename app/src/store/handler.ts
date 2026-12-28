@@ -48,6 +48,7 @@ export function createHandler(ready: Promise<Backend>, post: (reply: Reply, tran
         return importer(msg.bytes, {
           signal: cancel.signal,
           ifHere: msg.ifHere,
+          into: msg.into,
           onProgress: async (progress) => {
             post({ id: msg.id, progress });
             if (progress.step === "writing") await goAhead(msg.id, cancel.signal);

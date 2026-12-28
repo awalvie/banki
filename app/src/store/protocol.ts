@@ -12,7 +12,7 @@ export type Request =
   | { id: number; op: "run"; sql: string; params?: SqlValue[] }
   | { id: number; op: "all"; sql: string; params?: SqlValue[] }
   | { id: number; op: "batch"; statements: Statement[] }
-  | { id: number; op: "import"; bytes: Uint8Array; ifHere?: ImportOptions["ifHere"] }
+  | { id: number; op: "import"; bytes: Uint8Array; ifHere?: ImportOptions["ifHere"]; into?: number }
   | { id: number; op: "backup" }
   | { id: number; op: "restore"; bytes: Uint8Array }
   | { id: number; op: "export"; deckId: number }

@@ -248,7 +248,8 @@
 
   .bk-search .bk-search-clear { width: var(--hit-min); height: var(--hit-min); }
 
-  .bk-bar > .btn { flex: 1 1 0; }
+  /* Three in a row at 320px, each on one line. With large text, fewer. */
+  .bk-bar > .btn { flex: 1 1 0; min-width: max-content; padding-inline: var(--space-3); }
 
   .bk-bar.is-selecting { top: calc(56px + env(safe-area-inset-top)); }
 

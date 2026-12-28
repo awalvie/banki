@@ -83,7 +83,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
     },
   };
 
-  const importer: Importer = async (bytes, { onProgress, signal, ifHere }) => {
+  const importer: Importer = async (bytes, { onProgress, signal, ifHere, into }) => {
     signal?.throwIfAborted();
     let target = 0;
     const cancel = () => tell({ op: "cancel", target });
@@ -99,7 +99,7 @@ export async function connect(worker: WorkerLike): Promise<{ store: Store; mode:
       signal?.addEventListener("abort", cancel, { once: true });
     };
     try {
-      return await call<"import">({ op: "import", bytes, ifHere }, { transfer: [bytes.buffer], progress, onSent });
+      return await call<"import">({ op: "import", bytes, ifHere, into }, { transfer: [bytes.buffer], progress, onSent });
     } finally {
       signal?.removeEventListener("abort", cancel);
     }

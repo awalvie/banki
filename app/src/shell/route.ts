@@ -9,7 +9,7 @@ export type Route =
   /** Progress of one deck and its sub-decks, or of all decks. */
   | { name: "progress"; id?: number }
   /** Paste a list, or open a CSV. */
-  | { name: "list" }
+  | { name: "list"; /** The deck the cards go in. Not set: you choose it there. */ deck?: number }
   /** The result of an import. */
   | { name: "imported" }
   | { name: "deck"; id: number; /** The card editor: `new` to add, or a card id to edit. */ card?: "new" | number }
@@ -35,6 +35,7 @@ export function parseRoute(hash: string): Route {
       return id === null ? { name } : { name, id };
     case "deck": {
       if (id === null) return { name: "decks" };
+      if (sub === "import") return { name: "list", deck: id };
       if (sub === "add") return { name, id, card: "new" };
       const card = toId(subArg);
       return sub === "card" && card !== null ? { name, id, card } : { name, id };
@@ -73,7 +74,7 @@ export function href(route: Route): string {
     case "done":
       return `#/${route.name}`;
     case "list":
-      return "#/import/list";
+      return route.deck === undefined ? "#/import/list" : `#/deck/${route.deck}/import`;
     case "progress":
       return route.id === undefined ? "#/progress" : `#/progress/${route.id}`;
     case "review":

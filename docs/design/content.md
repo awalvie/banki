@@ -256,6 +256,7 @@ All strings below are new.
 - Button **Add 42 cards** ("Add 1 card"), **Adding…** while it saves. Error toast "banki couldn't add the list."
 - Result: **Norsk words is in.** (new deck) · **Norsk ord has more cards.** · **Nothing new for Norsk ord.** A sub-deck has its own name only, or its path when two decks have that name. One line: "42 cards added · 3 already there". Buttons **Study now** · **Back to decks**, then **Undo**.
 - Toasts after Undo: "List taken back." · "List taken back. 1 card you studied or changed stays." · "List taken back. 2 cards you studied or changed stay." Error: "banki couldn't take the list back."
+- From a deck _(new)_: button **Import** on the deck page, also with no cards. Screen: back link with the deck's name, title **Import**, no deck field. Result: **Back to deck**. Ctrl+K: **Import to Norsk ord**. Shortcuts dialog, Deck: I Import cards.
 - Shortcuts dialog, Paste a list: Ctrl+Enter Add the cards · Z Undo, after you add · Esc Back · Enter Study now, after you add
 
 ## 16. Move cards and decks (new)

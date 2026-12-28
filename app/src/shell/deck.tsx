@@ -90,7 +90,7 @@ export function EditCard({ deckId, cardId }: { deckId: number; cardId: number })
 export const DECK_KEYS = defineKeys(
   "Deck",
   [
-    ["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["Ctrl+a", ["Ctrl+A", "Select all cards"]],
+    ["/", ["/", "Search cards"]], ["s", ["S", "Study"]], ["n", ["N", "Add card"]], ["i", ["I", "Import cards"]], ["Ctrl+a", ["Ctrl+A", "Select all cards"]],
     ["f", ["F", "Star card"]], ["m", ["M / Del", "Move or delete selected"]], ["Delete", null], ["Escape", ["Esc", "Clear, then back"]],
   ],
   [["Up / Down", "Move"], ["Enter", "Edit card"], ["Space / Shift+↓", "Select cards"]],
@@ -231,6 +231,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
     "/": toSearch,
     s: () => void study(id),
     n: () => go({ name: "deck", id, card: "new" }),
+    i: () => go({ name: "list", deck: id }),
     // In the search field, Ctrl+A selects the text.
     "Ctrl+a": (e) => {
       if ((e.target as Element).closest('input:not([type="checkbox"]), textarea')) return;
@@ -249,6 +250,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
   const now = Date.now();
   const tag = (c: Card) => cardTag(c, now);
   const add = () => go({ name: "deck", id, card: "new" });
+  const bring = () => go({ name: "list", deck: id });
   const open = (cardId: number) => go({ name: "deck", id, card: cardId });
   const closeEditor = () => leave({ name: "deck", id });
 
@@ -270,7 +272,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
         {deck.cards === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No cards yet.</h2>
-            <div className="bk-actions"><Button onPress={add}>Add card</Button></div>
+            <div className="bk-actions"><Button onPress={add}>Add card</Button><Button variant="secondary" onPress={bring}>Import</Button></div>
           </section>
         ) : (
           <>
@@ -291,6 +293,7 @@ export function DeckScreen({ id, editing }: { id: number; editing?: "new" | numb
                   </RACButton>
                 </SearchField>
                 <Button size="sm" variant="secondary" onPress={add}>Add card</Button>
+                <Button size="sm" variant="secondary" onPress={bring}>Import</Button>
                 <Button size="sm" onPress={() => void study(id)}>Study</Button>
               </>
               )}

@@ -29,7 +29,7 @@ const yieldToMessages = () => new Promise<void>((done) => setTimeout(done, 0));
  * It runs where the store lives, so in the browser it runs inside the store's Web Worker, off the main thread.
  */
 export function makeImporter({ store, clock, openFile, checkRoom }: Context): Importer {
-  return async (bytes, { onProgress, signal, ifHere }) => {
+  return async (bytes, { onProgress, signal, ifHere, into }) => {
     await checkRoom?.(bytes.byteLength);
     // Also sets the hour a day starts, which the dates of the cards need: this can run in a worker.
     const settings = await loadSettings(store);
@@ -42,6 +42,9 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     // The new decks carry this key, so they are found again by it, whatever ids they got and whoever else writes.
     const importKey = uuid();
     const topNames = (await store.all<{ name: string }>("SELECT name FROM live_deck WHERE parent_id IS NULL")).map((d) => d.name);
+    const existing = ifHere === "update" || into !== undefined ? await loadExisting(store, collection) : undefined;
+    const target = existing?.decks.find((d) => d.id === into);
+    if (into !== undefined && !target) throw new Error("There is no deck with that id.");
     const plan = await planImport(collection, {
       now,
       importKey,
@@ -49,7 +52,8 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
       keepBoth: ifHere === "keepBoth" ? { deckNames: topNames } : undefined,
       taken: topNames,
       mediaHere: await readMedia(store, [...collection.media.keys()]),
-      existing: ifHere === "update" ? await loadExisting(store, collection) : undefined,
+      existing,
+      into: target,
       replay: await replayMemory(),
       settings,
       tick: async (done, total) => {
@@ -58,7 +62,7 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
         await onProgress?.({ step: "planning", done, total });
       },
     });
-    if (!ifHere) await refuseDecksThatAreHere(store, plan.noteDecks);
+    if (!existing && !ifHere) await refuseDecksThatAreHere(store, plan.noteDecks);
 
     // "Keep both" gives new guids, so it cannot meet a note in a deleted deck.
     const aside = ifHere === "keepBoth" ? [] : await setAside(store, collection.notes.map((n) => n.guid));
@@ -71,8 +75,10 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
     await store.batch(statements);
 
     const decks = await decksWritten(store, plan.decks);
-    // An update changed rows that were there, so it cannot be taken back (ADR 0017).
-    const added = plan.update ? undefined : await madeBy(store, decks.map((d) => d.id), plan.media);
+    // An update that changed rows that were there cannot be taken back (ADR 0017).
+    const added = !existing ? await madeBy(store, decks.map((d) => d.id), plan.media)
+      : target && existing.notes.size === 0 ? { decks: [], cards: await cardsOf(store, collection.notes.map((n) => n.guid)), media: plan.media }
+      : undefined;
     return { hasScheduling: collection.hasScheduling, decks, made: added, update: plan.update };
   };
 }
@@ -81,6 +87,12 @@ export function makeImporter({ store, clock, openFile, checkRoom }: Context): Im
 async function madeBy(store: Store, decks: number[], media: string[]): Promise<ImportMade> {
   const cards = await store.all<{ id: number }>("SELECT id FROM card WHERE deck_id IN (SELECT value FROM json_each(?))", [JSON.stringify(decks)]);
   return { decks, cards: cards.map((c) => c.id), media };
+}
+
+/** The cards of these notes. */
+async function cardsOf(store: Store, guids: string[]): Promise<number[]> {
+  const cards = await store.all<{ id: number }>("SELECT card.id FROM card JOIN note ON note.id = card.note_id WHERE note.guid IN (SELECT value FROM json_each(?))", [JSON.stringify(guids)]);
+  return cards.map((c) => c.id);
 }
 
 /**

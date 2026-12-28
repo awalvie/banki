@@ -406,6 +406,24 @@ try {
   await at('^#/review/');
   step('a list: from Import to review with the keyboard only, and Z takes it back');
 
+  await open();
+  await press('ArrowDown');
+  await press('Enter');
+  await at('^#/deck/\\d+$');
+  await sees('Add card');
+  await press('i');
+  await at('^#/deck/\\d+/import$');
+  await until('the list field has focus', () => document.activeElement?.tagName === 'TEXTAREA');
+  await page.keyboard.type('stjerne - star');
+  await sees('Add 1 card');
+  await press('Enter', 'Control');
+  await sees('has more cards.');
+  await press('z');
+  await sees('List taken back.');
+  await press('Escape');
+  await at('^#/deck/\\d+$');
+  step('I on a deck imports to that deck, and Esc goes back to it');
+
   // Anki's type cards: the field has the focus, Enter shows the answer, and the number keys rate at once.
   await open();
   await press('i');

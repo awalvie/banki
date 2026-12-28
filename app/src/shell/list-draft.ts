@@ -43,9 +43,10 @@ export const useDraft = () =>
 
 export const isListFile = (name: string) => /\.(csv|tsv|txt)$/i.test(name);
 
-/** Puts a file's text in the list, as a new list. */
+/** Puts a file's text in the list, as a new list. The deck you chose stays. */
 export async function openListFile(file: File) {
-  if (file.size > MAX_LIST_BYTES) return setDraft({ ...EMPTY, failed: "This file is too big for a list. Split it in two." });
+  const fresh = { ...EMPTY, deck: draft.deck };
+  if (file.size > MAX_LIST_BYTES) return setDraft({ ...fresh, failed: "This file is too big for a list. Split it in two." });
   const text = decodeList(new Uint8Array(await file.arrayBuffer()));
-  setDraft(text === null ? { ...EMPTY, failed: "This file isn't text. Save your sheet as CSV and open that." } : { ...EMPTY, text, file: file.name });
+  setDraft(text === null ? { ...fresh, failed: "This file isn't text. Save your sheet as CSV and open that." } : { ...fresh, text, file: file.name });
 }

@@ -34,7 +34,7 @@ function Screen({ route, theme, onDialog }: { route: Route; theme: Theme; onDial
     case "settings": return <SettingsScreen theme={theme} onDialog={onDialog} />;
     case "import": return <ImportScreen />;
     case "imported": return <ImportedScreen />;
-    case "list": return <ListScreen />;
+    case "list": return <ListScreen key={route.deck} into={route.deck} />;
     case "progress": return <ProgressScreen id={route.id} />;
     case "deck": return <DeckScreen id={route.id} editing={route.card} />;
     case "review": return <Review id={route.id} onShortcuts={() => onDialog("shortcuts")} />;

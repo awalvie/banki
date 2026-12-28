@@ -12,6 +12,8 @@ describe("parseRoute", () => {
     expect(parseRoute("#/imported")).toEqual({ name: "imported" });
     expect(parseRoute("#/import/list")).toEqual({ name: "list" });
     expect(href({ name: "list" })).toBe("#/import/list");
+    expect(parseRoute("#/deck/3/import")).toEqual({ name: "list", deck: 3 });
+    expect(href({ name: "list", deck: 3 })).toBe("#/deck/3/import");
     expect(parseRoute("#/deck/3")).toEqual({ name: "deck", id: 3 });
     expect(parseRoute("#/review/12")).toEqual({ name: "review", id: 12 });
     expect(parseRoute("#/done")).toEqual({ name: "done" });

@@ -529,6 +529,19 @@ async function walkList({ page, base, state }) {
   await click(page, 'Add 6 cards');
   await says(page, 'Nothing new');
   await state('list all there already');
+  // Import from the deck itself: the cards go in it, with no deck to choose.
+  await deckByName(page, base, 'Norsk words');
+  await click(page, 'Import', '.bk-bar button');
+  await state('deck import empty');
+  await paste(page, 'sol - sun\nmåne - moon');
+  await says(page, 'Add 2 cards');
+  await state('deck import preview');
+  await ctrlEnter(page);
+  await says(page, 'has more cards.');
+  await state('deck import added');
+  await page.keyboard.press('z');
+  await says(page, 'Add 2 cards');
+  await paste(page, '');
 }
 
 // Export, the page to print, the line for a front that is here already, and find and replace.

@@ -7,10 +7,12 @@ import { MAX_NAME, parseList, type AddedList, type CoverId, type EmojiId, type P
 import { Band } from "./Band";
 import { CardContent } from "./CardContent";
 import { Clamp } from "./clamp";
+import { DeckGone } from "./deck-gone";
 import { DeckPath } from "./deck-path";
 import { MoveSheet } from "./deck-picker";
 import { useEngine } from "./engine-context";
 import { cardCount, deckLabel, formatCount, pathLabel } from "./format";
+import { useImport } from "./import-context";
 import { keepOnDevice } from "./keep-on-device";
 import { defineKeys, useKeys } from "./keys";
 import { clearDraft, openListFile, setDraft, useDraft, type ListDraft } from "./list-draft";
@@ -30,6 +32,8 @@ export const LIST_KEYS = defineKeys(
 );
 
 const FILE_TYPES = [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"];
+/** An Anki file goes to the import. */
+const ANKI_FILE = /\.(apkg|colpkg)$/i;
 const SHOWN_CARDS = 4;
 const NEW_DECK = "New deck";
 const SHOWN_SKIPPED = 100;
@@ -90,7 +94,7 @@ function Skipped({ skipped }: { skipped: ParsedList["skipped"] }) {
 type Done = { added: AddedList; name: string; emoji: EmojiId; cover: CoverId; isNew: boolean; draft: ListDraft };
 
 /** The result, laid out as the result of an Anki import. */
-function Added({ done, onUndo }: { done: Done; onUndo: () => void }) {
+function Added({ done, toDeck, onUndo }: { done: Done; /** You came from the deck, so the way back is the deck. */ toDeck: boolean; onUndo: () => void }) {
   const { added, skipped, deckId } = done.added;
   const [before, after] = added === 0 ? ["Nothing new for ", "."] : ["", done.isNew ? " is in." : " has more cards."];
   const line = [added > 0 && `${cardCount(added)} added`, skipped > 0 && `${formatCount(skipped)} already there`].filter(Boolean).join(" · ");
@@ -104,16 +108,18 @@ function Added({ done, onUndo }: { done: Done; onUndo: () => void }) {
       <div className="bk-actions is-center">
         {/* As on the import result: Enter studies. */}
         <Button autoFocus onPress={() => go({ name: "review", id: deckId })}>Study now</Button>
-        <Button variant="secondary" onPress={() => go({ name: "decks" })}>Back to decks</Button>
+        <Button variant="secondary" onPress={() => go(toDeck ? { name: "deck", id: deckId } : { name: "decks" })}>{toDeck ? "Back to deck" : "Back to decks"}</Button>
       </div>
       {added > 0 && <RACButton className="bk-textaction bk-list-undo" onPress={onUndo}>Undo</RACButton>}
     </Stage>
   );
 }
 
-export function ListScreen() {
+/** `into`: the deck the cards go in. Without it, the screen asks. */
+export function ListScreen({ into }: { into?: number }) {
   const draft = useDraft();
-  const { flat, engine } = useEngine();
+  const { flat, engine, status } = useEngine();
+  const { start } = useImport();
   const write = useWrite();
   const noDrop = useNoDrop();
   // A long list is read after the keystroke shows.
@@ -125,13 +131,13 @@ export function ListScreen() {
   const nameField = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
 
-  const target = flat.find((d) => d.id === draft.deck);
+  const target = flat.find((d) => d.id === (into ?? draft.deck));
   const name = deckName(draft, list);
   const unnamed = !target && name.trim() === "";
   const empty = draft.text.trim() === "";
 
   const add = async () => {
-    if (busy || done || !engine) return;
+    if (busy || done || !engine || (into !== undefined && !target)) return;
     const now = read(draft);
     if (now.cards.length === 0) return;
     const called = deckName(draft, now).trim();
@@ -166,19 +172,20 @@ export function ListScreen() {
   useKeys(LIST_KEYS, {
     "Ctrl+Enter": (e) => { e.preventDefault(); void add(); },
     z: () => void undo(),
-    Escape: () => go({ name: done ? "decks" : "import" }),
+    Escape: () => go(into !== undefined ? { name: "deck", id: into } : { name: done ? "decks" : "import" }),
   });
 
-  if (done) return <Added done={done} onUndo={() => void undo()} />;
+  if (into !== undefined && !target) return status === "loading" ? null : <DeckGone />;
+  if (done) return <Added done={done} toDeck={into !== undefined} onUndo={() => void undo()} />;
 
   return (
     <>
-      <Band cover="mist">
-        <a className="bk-back" href={href({ name: "import" })}>
+      <Band cover={into === undefined ? "mist" : target!.cover}>
+        <a className="bk-back" href={href(into === undefined ? { name: "import" } : { name: "deck", id: into })}>
           <IconBack />
-          Import
+          {into === undefined ? "Import" : <span data-uicheck-user>{target!.name}</span>}
         </a>
-        <h1 className="bk-h1 bk-list-title">Paste a list</h1>
+        <h1 className="bk-h1 bk-list-title">{into === undefined ? "Paste a list" : "Import"}</h1>
       </Band>
       <main className="bk-page bk-list">
         <div className="bk-form">
@@ -188,7 +195,7 @@ export function ListScreen() {
             <TextArea rows={5} autoFocus={!noDrop && empty} spellCheck="false" placeholder={"huske - to remember\nkanskje - maybe"} />
           </TextField>
           <div className="bk-list-file">
-            <FileTrigger acceptedFileTypes={FILE_TYPES} onSelect={(files) => files?.[0] && void openListFile(files[0])}>
+            <FileTrigger acceptedFileTypes={[...FILE_TYPES, ".apkg", ".colpkg"]} onSelect={(files) => files?.[0] && (ANKI_FILE.test(files[0].name) ? start(files[0], undefined, into) : void openListFile(files[0]))}>
               <Button variant="secondary" size="sm">Open a file</Button>
             </FileTrigger>
             {draft.file && <span className="bk-note" data-uicheck-user>{draft.file}</span>}
@@ -204,13 +211,13 @@ export function ListScreen() {
 
         {!empty && list.cards.length > 0 && (
           <div className="bk-form bk-list-where">
-            <div className="bk-field">
+            {into === undefined && <div className="bk-field">
               <span className="bk-label" aria-hidden="true">Deck</span>
               <RACButton className="bk-select" aria-label={`Deck: ${target ? pathLabel(target.path) : NEW_DECK}`} aria-haspopup="dialog" onPress={() => setPicking(true)}>
                 {target ? <span><span aria-hidden="true">{target.emoji}</span><DeckPath text={pathLabel(target.path)} /></span> : <span>{NEW_DECK}</span>}
                 <IconCaret />
               </RACButton>
-            </div>
+            </div>}
             {picking && <MoveSheet title="Deck" decks={flat} top={NEW_DECK} onClose={() => setPicking(false)} onPick={(to) => { setPicking(false); setDraft({ deck: to?.id ?? null }); }} />}
             {!target && (
               <TextField className="bk-field" value={name} onChange={(typed) => setDraft({ name: typed })} maxLength={MAX_NAME} isInvalid={tried && unnamed}>

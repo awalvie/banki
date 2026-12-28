@@ -43,6 +43,7 @@ export function matchScore(search: string, words: string[]): number {
 export function currentDeckId(route: Route, focused: number | null): number | null {
   if (route.name === "deck" || route.name === "review") return route.id;
   if (route.name === "progress") return route.id ?? null;
+  if (route.name === "list") return route.deck ?? null;
   return route.name === "decks" ? focused : null;
 }
 
@@ -67,6 +68,9 @@ export function buildCommands({ decks, targetId, theme, canInstall = false }: { 
       : []),
     ...(addTo
       ? [{ id: "add-card", label: `Add card to ${pathLabel(addTo.path)}`, group: "do", keywords: ["new", "card"], action: { kind: "go", route: { name: "deck", id: addTo.id, card: "new" } } } satisfies MenuCommand]
+      : []),
+    ...(current
+      ? [{ id: "import-to", label: `Import to ${pathLabel(current.path)}`, group: "do", keywords: ["add", "words", "list", "csv", "paste"], action: { kind: "go", route: { name: "list", deck: current.id } } } satisfies MenuCommand]
       : []),
     ...(current
       ? [{ id: "export", label: `Export ${pathLabel(current.path)} to Anki`, group: "do", keywords: ["apkg", "download", "save"], action: { kind: "export", deck: { id: current.id, name: current.name } } } satisfies MenuCommand]

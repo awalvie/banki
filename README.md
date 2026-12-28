@@ -18,7 +18,7 @@
 ## What it does
 
 - Imports Anki decks (`.apkg`, `.colpkg`) with media and review history, and can undo it
-- Makes a deck from a pasted list, a CSV or a text export
+- Adds words to a deck, or makes a new one, from a pasted list, a CSV or a text export
 - Reviews with FSRS
 - Type the answer, and read cards aloud with a voice of your device (web)
 - Sub-decks, and moving cards and decks

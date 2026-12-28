@@ -22,6 +22,11 @@ export interface ImportOptions {
    * `keepBoth`: import the file as new decks, with new note ids.
    */
   ifHere?: "update" | "keepBoth";
+  /**
+   * The id of a deck here: every card of the file that banki does not have goes in it, and no deck is made.
+   * The cards that are here stay where they are and follow the rules of `update`, so there is no question to ask.
+   */
+  into?: number;
 }
 
 /** What one deck of the file brought in. */
@@ -48,9 +53,9 @@ export interface ImportResult {
   decks: ImportedDeck[];
   /** false when the file was exported without scheduling: all cards are new. */
   hasScheduling: boolean;
-  /** What a new import added, so it can be taken back (`undoImport`). Not set after `ifHere: "update"`. */
+  /** What a new import added, so it can be taken back (`undoImport`). Not set when it changed notes that were here. */
   made?: ImportMade;
-  /** Set after `ifHere: "update"`: what the update did, in cards. */
+  /** Set after `ifHere: "update"` and `into`: what the update did, in cards. */
   update?: UpdateCounts;
 }
 
