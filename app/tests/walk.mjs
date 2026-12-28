@@ -553,7 +553,12 @@ async function walkList({ page, base, state }) {
   await paste(page, '');
   await toastsGone(page);
   // An Anki file into that deck: the cards first, then the import, and Undo takes it back.
+  // The first file is in another deck already, so there is nothing to confirm.
   await (await page.$('.bk-list input[type=file]')).uploadFile(fx('hard.apkg'));
+  await says(page, 'Nothing new.');
+  await state('deck import check with nothing new');
+  await click(page, 'Back', '.bk-check-actions .btn');
+  await (await page.waitForSelector('.bk-list input[type=file]')).uploadFile(fx('suspended.apkg'));
   await confirmImport(page, state, 'deck import check of an Anki file');
   await says(page, 'updated.');
   await state('deck import of an Anki file');
