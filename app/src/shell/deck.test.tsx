@@ -40,7 +40,7 @@ describe("the editor on a deck", () => {
     root = createRoot(document.body.appendChild(document.createElement("div")));
     rerender = () => root!.render(<EditCard deckId={1} cardId={1} />);
     await act(async () => rerender());
-    const remove = [...document.querySelectorAll("button")].find((b) => b.textContent === "Delete card")!;
+    const remove = [...document.querySelectorAll("button")].find((b) => b.textContent === "Delete")!;
     await act(async () => remove.click());
     expect(leave).toHaveBeenCalledTimes(1);
     expect(leave).toHaveBeenCalledWith({ name: "deck", id: 1 });

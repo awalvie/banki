@@ -283,7 +283,7 @@ async function run(mode, host) {
   await openCard(computer, 'Verb', front[1]);
   await retype(computer, 1, 'not saved yet');
   await openCard(phone, 'Verb', front[1]);
-  await press(phone, 'Delete card');
+  await press(phone, 'Delete');
   await sent(phone);
   await computer.evaluate(() => window.dispatchEvent(new Event('online')));
   await sleep(1500);
@@ -301,7 +301,7 @@ async function run(mode, host) {
   await closed(computer);
   await sleep(1100);
   await openCard(phone, 'Verb', front[2]);
-  await press(phone, 'Delete card');
+  await press(phone, 'Delete');
   await offline(false, computer);
   await sent(computer);
   await offline(false, phone);

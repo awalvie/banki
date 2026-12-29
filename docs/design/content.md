@@ -92,7 +92,7 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
 - Deck picker: "Norsk ord"
 - Fields: **Front** · **Back**
 - Buttons: **Save** (Ctrl+Enter) · **Save and add another** · **Cancel**
-- Edit only: **Delete card** · "Last seen 2 days ago · next review in 5 days"
+- Edit only: **Delete** · "Last seen 2 days ago · next review in 5 days"
 
 ## 6. App shell (new)
 
@@ -130,10 +130,10 @@ All strings below are new. They were not in the design flow.
 - No match: **No cards match ‘glemme’.** Button **Clear search**
 - Count under the table, only while a search filters it: "5 of 1,240 cards" (cards found, then all cards in the deck)
 - Next review column: **new** · **today** · **in 1 day** · **in 3 days**
-- Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete card**
+- Editor: titles **Add card** · **Edit card**. Fields **Deck** (add only, the current deck is chosen) · **Front** · **Back**. Buttons **Save** · **Save and add another** · **Cancel**. Edit only: **Delete**
 - Empty field: "Write something on the front." · "Write something on the back." It shows after you leave the empty field or try to save. _(new)_
 - A card with formatting shows its tags. Under the field: "Keep the <…> marks to keep the formatting." Images between its words show under the field. _(new)_
-- Edit only, and the read-only sheet: **Pause card** / **Unpause card**, above Delete card. Toasts "Card paused." / "Card unpaused." with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
+- Edit only, and the read-only sheet: **Pause** / **Unpause**, in the action bar. Toasts "Card paused." / "Card unpaused." with **Undo**. Errors: "banki couldn't pause the card." · "banki couldn't unpause the card." _(new)_
 - Paused chip on the deck page, only when there are paused cards: "Paused · 12". It shows only those cards. With it on: **Unpause all 12** (one card: **Unpause 1 card**). Toast "12 cards unpaused." ("1 card unpaused.") with **Undo**. Errors: "banki couldn't unpause the cards." · "banki couldn't pause the cards." _(new)_
 - Edit note: "New card, not seen yet." · "Due today." · "Next review in 5 days." · "Next review in 1 day." · "Paused, so it stays out of review." _(new)_
 - Close with unsaved changes: **Discard this card?** (add) · **Discard your changes?** (edit). Buttons **Keep editing** (main) · **Discard** (danger)
@@ -324,7 +324,7 @@ All strings below are new. The web and the phone app.
 All strings below are new. Sample: deck "Ferie" with the sample cards; "huske" has the tags `verb` and `norsk::a1`.
 
 - Review: a star button on the corner of the card. Screen reader: "Star", on or off. F is its key.
-- Card editor: field **Tags**, placeholder "Spaces between tags". **Star card** / **Unstar card** above Pause card. The read-only sheet has the Tags field too, with **Save tags** after a change.
+- Card editor: field **Tags**, placeholder "Spaces between tags". **Star** / **Unstar** in the action bar. The read-only sheet has the Tags field too, with **Save tags** after a change.
 - Star toasts, each with **Undo**: "Card starred." · "Star removed." · "3 cards starred." · "Stars removed from 3 cards.". Error: "banki couldn't change the star."
 - A starred card row: a small star, read out as "Starred".
 - Selection bar: **Star** (**Unstar** when every selected card is starred) · **Tags**.
@@ -369,7 +369,7 @@ All strings below are new. Web only.
 All strings below are new. Sample: title "Huset", note "house".
 
 - Add card sheet, one quiet button: **Hide parts of a picture**. It is not there while the card has a sound or a recording.
-- Box editor: sheet title **Hide parts of a picture** (a new one) or **Edit card**. **Deck**, then **Choose a picture** and "Or paste one, or drop it here." (touch: "Or paste one.") With a picture: **Add box** · **Remove box** · **Undo**, one line, the check **Hide the other boxes too** (on for a new picture), **Title above the picture**, **Note on the answer**, **Tags**, then **Cancel** · **Save and add another** · **Save**. A card that is here also has **Star card**, **Pause card** and **Delete card**.
+- Box editor: sheet title **Hide parts of a picture** (a new one) or **Edit card**. **Deck**, then **Choose a picture** and "Or paste one, or drop it here." (touch: "Or paste one.") With a picture: **Add box** · **Remove box** · **Undo**, one line, the check **Hide the other boxes too** (on for a new picture), **Title above the picture**, **Note on the answer**, **Tags**, then **Cancel** · **Save and add another** · **Save**. A card that is here also has the action bar: **Star** · **Pause** · **History** · **Start again** · **Delete**.
 - The line: "Draw a box over each part to hide." · "2 cards, one for each box." Save with no box: "Draw at least one box."
 - Toasts: "2 cards saved." ("1 card saved.") · "Card saved." · "Box removed, with its card." · "2 boxes removed, with their cards.", both with **Undo**. Errors are the card editor's.
 - Card rows and search: the title, or "Picture" with no title; second, "Box 1 of 2".
@@ -451,12 +451,12 @@ Undo an import, on the result of a new import:
 - "You reviewed a card of this import, so it stays." · "banki couldn't undo the import."
 
 History of a card, in the card editor:
-- Quiet button **History**, closed at first. A card with no history has none.
+- **History** in the action bar, closed at first. A card with no history has none.
 - One line for each entry, newest first: the date (**18 Dec**, with the year when it is not this one) and **Good, next in 5 days** (also **next in 10 min**, **next in 2 hours**). A row from Anki has the rating only. **Started again**. **Due date set by hand**.
 - More than 5 entries: **Show all 14**
 
 Start again:
-- In the card editor: **Start this card again**. Toast **Card starts again.** with **Undo**.
+- In the card editor: **Start again**. Toast **Card starts again.** with **Undo**.
 - In the selection bar, beside Pause: **Start again**. Toast **3 cards start again.** / **1 card starts again.** with **Undo**.
 - Nothing to change: **Those cards are new already.** / **That card is new already.**
 - Errors: "banki couldn't start the card again." · "banki couldn't put the cards back."
@@ -468,7 +468,7 @@ Start again:
 - Session ended: **Sign in again** (nav, command menu, Settings).
 - Sign in sheet: title **Sign in** (or **New login**). The bar **Sign in** · **New login**. Fields **Name** · **Password**. The button in the field: **Show password**. Buttons **Cancel** · **Sign in** (or **Create**); **Signing in…** while it works. With a set name, also the text button **Sign out**.
 - State sheet: title is the login name. One line: **Synced 14:02** (with the date when it is not today) · **3 to send** · **Syncing…** · **No connection** · **Sync failed** · **Reload to sync**. Under a problem, also "3 to send" when something waits.
-- Buttons: **Sync now** (**Syncing…**; with an old banki, **Reload**) · **Change password** · **Sign out** (**Signing out…**) · **Delete login**.
+- Buttons: **Sync now** (**Syncing…**; with an old banki, **Reload**) · **Password** · **Sign out** (**Signing out…**) · **Delete**.
 - Change password: fields **Old password** · **New password**, buttons **Cancel** · **Change**. Toast "Password changed."
 - Delete login: title **Delete login**, "This device keeps its decks.", field **Password**, buttons **Cancel** · **Delete**. Toast "Login deleted."
 - Sign out question: title **Sign out?**, "3 changes are not sent." ("1 change is not sent.") or, with nothing to send and the session ended, "The decks leave this device." Buttons **Cancel** · **Back up** · **Sign out anyway** (or **Sign out**).

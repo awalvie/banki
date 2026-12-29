@@ -13,8 +13,9 @@ import {
 import { CardContent } from "./CardContent";
 import { movedText } from "./card-actions";
 import { DeckSelect } from "./deck-picker";
-import { CardHistory, StartAgainButton, useStartAgain } from "./card-history";
-import { EDITOR_KEYS, PauseButton, StarButton, useDelete, usePause, useStarCard, type EditorProps } from "./editor";
+import { CardActions } from "./action-bar";
+import { useStartAgain } from "./card-history";
+import { EDITOR_KEYS, useDelete, usePause, useStarCard, type EditorProps } from "./editor";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { openField, saveField } from "./field-text";
@@ -425,13 +426,7 @@ function Boxes({ deckId, card, onClose, startDeck, header: typedHeader = "", ext
           <Button isDisabled={!hasPicture || busy} onPress={() => void save(false)}>Save</Button>
         </div>
         {card && (
-          <div className="bk-editor-more">
-            <StarButton {...star} />
-            <PauseButton {...pause} />
-            <CardHistory cardId={card.id} />
-            <StartAgainButton {...restart} />
-            <RACButton className="bk-textaction is-danger" isDisabled={busy || deleting.busy} onPress={() => void deleting.remove()}>Delete card</RACButton>
-          </div>
+          <CardActions card={card} star={star} pause={pause} restart={restart} remove={{ ...deleting, busy: busy || deleting.busy }} />
         )}
       </div>
     </Sheet>

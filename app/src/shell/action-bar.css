@@ -1,0 +1,14 @@
+/* The quiet actions at the foot of a sheet: one bar, as the Sign in switch, an icon over a word. */
+.bk-actionbar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); background: var(--bg); }
+:root[data-theme="dark"] .bk-actionbar { background: var(--bg-sunk); }
+.bk-action {
+  flex: 1 1 auto; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 60px; min-width: var(--hit-min); padding: var(--space-2) var(--space-1);
+  border: 0; border-radius: calc(var(--radius-md) - var(--space-1)); background: none; color: var(--text); cursor: pointer; outline: none;
+  font: 600 var(--text-xs) / 1.2 var(--font-ui); white-space: nowrap;
+}
+.bk-action[data-hovered], .bk-action[aria-expanded="true"] { background: var(--control-hover); }
+.bk-action[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: -2px; }
+.bk-action[data-disabled] { opacity: 0.45; cursor: default; }
+.bk-action.is-danger { color: var(--danger-text); }
+
+.bk-card-actions { display: grid; gap: var(--space-4); margin-top: var(--space-2); }

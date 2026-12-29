@@ -189,10 +189,10 @@ async function walkSync({ page, base, state }) {
   await state('decks signed in');
   await account();
   await state('sync sheet');
-  await click(page, 'Change password', '[role=dialog] button');
+  await click(page, 'Password', '[role=dialog] button');
   await state('change password');
   await click(page, 'Cancel', '[role=dialog] button');
-  await click(page, 'Delete login', '[role=dialog] button');
+  await click(page, 'Delete', '[role=dialog] button');
   await state('delete login');
   await click(page, 'Cancel', '[role=dialog] button');
   await pressDown(page, 'Escape');
@@ -566,7 +566,7 @@ async function walkTemplates({ page, base, state }) {
 // Pause and unpause: from the editor, the deck filter, and the editor of a cloze card.
 async function walkPause({ page, base, state }) {
   await openRow(page, 'huske');
-  await click(page, 'Pause card');
+  await click(page, 'Pause', '[role=dialog] button');
   await toastsGone(page);
   await state('deck with a paused card');
   await click(page, 'Paused', '.bk-chip');
@@ -585,7 +585,7 @@ async function walkPause({ page, base, state }) {
   await sleep(800);
   await openRow(page, 'Jeg');
   await state('cloze editor imported');
-  await click(page, 'Pause card');
+  await click(page, 'Pause', '[role=dialog] button');
   await toastsGone(page);
   await openRow(page, 'Jeg');
   await state('cloze editor paused');
@@ -927,9 +927,9 @@ async function walkHistory({ page, base, state }) {
   await sleep(600);
   await openRow(page, 'huske');
   await click(page, 'History', '[role=dialog] button');
-  await scrollTo(page, 'Start this card again', '[role=dialog] button');
+  await scrollTo(page, 'Start again', '[role=dialog] button');
   await state('card history');
-  await click(page, 'Start this card again', '[role=dialog] button');
+  await click(page, 'Start again', '[role=dialog] button');
   await toastsGone(page);
   await state('card started again');
   await page.goto(base, { waitUntil: 'networkidle0' });
@@ -1265,7 +1265,7 @@ async function walkFilters({ page, base, vp, state }) {
   await deckRow(page, 'Ferie');
   await openRow(page, 'huske');
   await tagsField('verb norsk::a1');
-  await click(page, 'Star card');
+  await click(page, 'Star', '[role=dialog] button');
   await toastsGone(page);
   await state('card editor tags and star');
   await click(page, 'Save');

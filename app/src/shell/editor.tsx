@@ -7,7 +7,8 @@ import { Button } from "../components/Button";
 import { blankNumbers, canEdit, clozeSpans, NO_BLANKS, nextBlank, parseTags, type Card, type ClozeNote, type MovedCards } from "../engine";
 import { BLANK_KEYS, Blanks, markedBlanks } from "./blanks";
 import { blankCards, cardCount, goingLine, removedLine } from "./blank-words";
-import { CardHistory, StartAgainButton, useStartAgain } from "./card-history";
+import { CardActions } from "./action-bar";
+import { useStartAgain } from "./card-history";
 import { useEngine } from "./engine-context";
 import { failedLine } from "./failed";
 import { FORMATTED_LINE, formFields, nextNote, type FormField } from "./editor-words";
@@ -135,10 +136,6 @@ export function usePause(card: Card | undefined, after: () => void) {
   return { paused, busy, toggle };
 }
 
-export function PauseButton({ paused, busy, toggle }: ReturnType<typeof usePause>) {
-  return <RACButton className="bk-textaction" isDisabled={busy} onPress={() => void toggle()}>{paused ? "Unpause card" : "Pause card"}</RACButton>;
-}
-
 /** Star card / Unstar card. It keeps its own `starred`, as `usePause` does: the card may be an older copy. */
 export function useStarCard(card: Card | undefined) {
   const { engine } = useEngine();
@@ -148,10 +145,6 @@ export function useStarCard(card: Card | undefined) {
     if (now) setStarred(now.starred);
   });
   return { starred, toggle: () => void (card && star([card.id], !starred)) };
-}
-
-export function StarButton({ starred, toggle }: ReturnType<typeof useStarCard>) {
-  return <RACButton className="bk-textaction" onPress={toggle}>{starred ? "Unstar card" : "Star card"}</RACButton>;
 }
 
 /** A card banki cannot edit: its text, no fields, no keys, one line why. */
@@ -212,7 +205,7 @@ function ReadOnlyCard({ card, onClose }: { card: Card; onClose: () => void }) {
           {tagsChanged && <Button variant="secondary" onPress={() => void saveTags()}>Save tags</Button>}
           <Button onPress={onClose}>Close</Button>
         </div>
-        <div className="bk-editor-more"><StarButton {...star} /><PauseButton {...pause} /><CardHistory cardId={card.id} /><StartAgainButton {...restart} /></div>
+        <CardActions card={card} star={star} pause={pause} restart={restart} />
       </div>
     </Sheet>
   );
@@ -570,13 +563,7 @@ function CardForm({ deckId, card, note, onClose, onHide }: EditorProps & { note?
           <Button isDisabled={!canSave} onPress={() => void save(false)}>Save</Button>
         </div>
         {card && (
-          <div className="bk-editor-more">
-            <StarButton {...star} />
-            <PauseButton {...pause} />
-            <CardHistory cardId={card.id} />
-            <StartAgainButton {...restart} />
-            <RACButton className="bk-textaction is-danger" isDisabled={busy || deleting.busy} onPress={() => void deleting.remove()}>Delete card</RACButton>
-          </div>
+          <CardActions card={card} star={star} pause={pause} restart={restart} remove={{ ...deleting, busy: busy || deleting.busy }} />
         )}
       </div>
     </Sheet>

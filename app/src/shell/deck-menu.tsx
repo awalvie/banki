@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Key } from "react";
+import { useEffect, useRef, useState, type Key, type ReactNode } from "react";
 import { Button as RACButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { toast } from "sonner";
 import { relatives, type DeckNode, type FlatDeck } from "../engine";
@@ -11,7 +11,7 @@ import { StudyDialog } from "./study-dialog";
 import { ExportSheet } from "./export-menu";
 import { failedLine } from "./failed";
 import { useEngine } from "./engine-context";
-import { IconDots } from "./icons";
+import { IconDecks, IconDots, IconExport, IconMove, IconPencil, IconPicture, IconPlus, IconProgress, IconSpeak, IconTrash } from "./icons";
 import { useNarrow } from "./media";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
@@ -19,16 +19,20 @@ import { Sheet } from "./Sheet";
 /** The web has more kinds of export than the phone, so its row says only "Export". */
 const labelOf = (it: DeckMenuItem) => (it.id === "export" ? "Export" : it.label);
 
+const ICONS: Record<DeckMenuItem["id"], ReactNode> = {
+  subDeck: <IconPlus />, move: <IconMove />, rename: <IconPencil />, cover: <IconPicture />, perDay: <IconDecks />, study: <IconSpeak />, export: <IconExport />, delete: <IconTrash />,
+};
+
 /** The rows of the menu. `canMove`: there is a place to move the deck to. */
 const items = (canMove: boolean) =>
   DECK_MENU.map((group, i) => (
-    <MenuSection key={i}>
+    <MenuSection key={i} className="bk-menu-group">
       {i > 0 && <Separator className="bk-sep" />}
       {/* Only the web has Progress, so it is not in the menu that the phone app shares. */}
-      {group.some((it) => it.id === "export") && <MenuItem id="progress" textValue="Progress" className="bk-item">Progress</MenuItem>}
+      {group.some((it) => it.id === "export") && <MenuItem id="progress" textValue="Progress" className="bk-item"><span className="bk-lead" aria-hidden="true"><IconProgress /></span>Progress</MenuItem>}
       {group.filter((it) => canMove || it.id !== "move").map((it) => (
         <MenuItem key={it.id} id={it.id} textValue={labelOf(it)} className={`bk-item${it.danger ? " is-danger" : ""}`}>
-          {labelOf(it)}
+          <span className="bk-lead" aria-hidden="true">{ICONS[it.id]}</span>{labelOf(it)}
         </MenuItem>
       ))}
     </MenuSection>

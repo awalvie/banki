@@ -1,5 +1,5 @@
 import { Command } from "cmdk";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Card } from "../engine";
 import { useCardHits } from "./card-hits";
 import { previewText } from "./card-html";
@@ -7,10 +7,16 @@ import { GROUP_HEADINGS, matchScore, type CommandGroup, type MenuCommand } from 
 import { DeckPath } from "./deck-path";
 import { useEngine } from "./engine-context";
 import { deckLabel, rowBack, rowFront } from "./format";
+import { IconBackup, IconDecks, IconExport, IconImport, IconKeys, IconPhone, IconPlus, IconProgress, IconSettings, IconTheme, IconUser } from "./icons";
 import { watchMore } from "./more-below";
 import { Sheet } from "./Sheet";
 
 const GROUPS = Object.keys(GROUP_HEADINGS).filter((g) => g !== "cards") as CommandGroup[];
+
+const ICONS: Record<string, ReactNode> = {
+  import: <IconImport />, progress: <IconProgress />, "deck-progress": <IconProgress />, "add-card": <IconPlus />, "import-to": <IconImport />, export: <IconExport />,
+  backup: <IconBackup />, account: <IconUser />, settings: <IconSettings />, theme: <IconTheme />, shortcuts: <IconKeys />, install: <IconPhone />,
+};
 
 /** Card rows are found by the engine, not by cmdk. The low score keeps their group under the others. */
 const score = (value: string, search: string, keywords: string[] = []) => (value.startsWith("card-") ? 0.001 : matchScore(search, keywords));
@@ -32,8 +38,7 @@ function Menu({ commands, onRun }: { commands: MenuCommand[]; onRun: (c: MenuCom
           <Command.Group key={group} heading={GROUP_HEADINGS[group]} className="bk-cmd-group">
             {commands.filter((c) => c.group === group).map((c) => (
               <Command.Item key={c.id} value={c.id} keywords={[c.label, ...(c.keywords ?? [])]} disabled={!c.action} className="bk-cmd-item" onSelect={() => onRun(c)}>
-                {/* The emoji of a deck stands beside its name, not on a line of its own. */}
-                {c.group === "decks" && <span className="bk-cmd-emoji">{c.label.slice(0, c.label.indexOf(" "))} </span>}
+                <span className="bk-lead" aria-hidden="true">{c.group === "decks" ? c.label.slice(0, c.label.indexOf(" ")) : ICONS[c.id]}</span>
                 <DeckPath text={c.group === "decks" ? c.label.slice(c.label.indexOf(" ") + 1) : c.label} />
                 {c.note && <span className="bk-cmd-note">{c.note}</span>}
               </Command.Item>
@@ -47,6 +52,7 @@ function Menu({ commands, onRun }: { commands: MenuCommand[]; onRun: (c: MenuCom
               const deck = flat.find((d) => d.id === card.deckId);
               return (
                 <Command.Item key={card.id} value={`card-${card.id}`} className="bk-cmd-item bk-cmd-card" onSelect={() => open(card)}>
+                  <span className="bk-lead" aria-hidden="true">{deck?.emoji ?? <IconDecks />}</span>
                   <span className="bk-cmd-front" data-uicheck-user>{front}</span>
                   <span className="bk-cmd-back" data-uicheck-user>{rowBack(card, front, previewText(card.back))}</span>
                   {deck && <span className="bk-cmd-note bk-cmd-deck"><DeckPath text={deckLabel(flat, deck)} lines={1} /></span>}

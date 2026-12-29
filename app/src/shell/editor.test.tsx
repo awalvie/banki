@@ -196,10 +196,10 @@ describe("the card editor", () => {
     change.mockImplementation(async (run) => run({ setPaused }));
     const onClose = vi.fn();
     await show(card({ kind: "cloze" }), onClose);
-    await act(async () => button("Pause card").click());
+    await act(async () => button("Pause").click());
     expect(setPaused).toHaveBeenCalledWith([1], true);
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(button("Unpause card")).toBeDefined();
+    expect(button("Unpause")).toBeDefined();
   });
 
   it("stays open on Pause card when you have typed something", async () => {
@@ -207,7 +207,7 @@ describe("the card editor", () => {
     const onClose = vi.fn();
     await show(card({}), onClose);
     await type(areas()[0], "new");
-    await act(async () => button("Pause card").click());
+    await act(async () => button("Pause").click());
     expect(onClose).not.toHaveBeenCalled();
     expect(areas()[0].value).toBe("new");
     expect(document.body.textContent).toContain("Paused, so it stays out of review.");

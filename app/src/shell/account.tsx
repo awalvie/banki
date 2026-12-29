@@ -4,7 +4,8 @@ import { Button as RACButton, Input, Label, Radio, RadioGroup, TextField, Toggle
 import { toast } from "sonner";
 import { Button } from "../components/Button";
 import { MAX_NAME_LENGTH } from "../engine/sync/wire";
-import { IconEye, IconEyeOff } from "./icons";
+import { Action, ActionBar } from "./action-bar";
+import { IconEye, IconEyeOff, IconKey, IconSignOut, IconTrash } from "./icons";
 import { Sheet } from "./Sheet";
 import { useSync } from "./sync-context";
 import { errorLine, syncState, toSend, type Mark } from "./sync-words";
@@ -226,11 +227,11 @@ function Account() {
               ? <Button onPress={() => location.reload()}>Reload</Button>
               : <Button isDisabled={timer.busy || leaving} onPress={syncNow}>{timer.busy ? "Syncing…" : "Sync now"}</Button>}
           </div>
-          <div className="bk-account-more">
-            <RACButton className="bk-textaction" isDisabled={leaving} onPress={() => setView("password")}>Change password</RACButton>
-            <RACButton className="bk-textaction" isDisabled={leaving} onPress={() => void leave()}>{leaving ? "Signing out…" : "Sign out"}</RACButton>
-            <RACButton className="bk-textaction is-danger" isDisabled={leaving} onPress={() => setView("delete")}>Delete login</RACButton>
-          </div>
+          <ActionBar label="Login">
+            <Action icon={<IconKey />} isDisabled={leaving} onPress={() => setView("password")}>Password</Action>
+            <Action icon={<IconSignOut />} isDisabled={leaving} onPress={() => void leave()}>{leaving ? "Signing out…" : "Sign out"}</Action>
+            <Action icon={<IconTrash />} isDanger isDisabled={leaving} onPress={() => setView("delete")}>Delete</Action>
+          </ActionBar>
         </div>
       )}
     </Sheet>
