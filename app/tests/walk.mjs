@@ -1408,29 +1408,15 @@ async function walkStoreError({ page, base, state }) {
   await state('decks did not open');
 }
 
-export default async function walk({ page, base, mode, vp, state }) {
-  await page.goto(base, { waitUntil: 'networkidle0' });
-  await sleep(800);
-
-  if (mode.name !== 'default') {
-    // The owner's path: first visit, then one import, in each plain-http mode.
-    await state('first visit');
-    await importFile(page, fx('basic-new.apkg'));
-    await state('import result');
-    await click(page, 'Back to decks');
-    await state('decks');
-    await click(page, 'Progress', 'nav a, a');
-    await state('progress');
-    return;
-  }
-
+async function walkEmpty({ page, base, state }) {
   await state('decks empty');
   await click(page, 'Progress', 'nav a, a');
   await state('progress with no decks');
   await page.goto(base, { waitUntil: 'networkidle0' });
+}
 
-  await walkSync({ page, base, state });
-
+// Import, the deck page, one study run and Backup.
+async function walkStart({ page, base, state }) {
   await click(page, 'Import');
   await state('import');
   await (await page.waitForSelector('input[type=file]')).uploadFile(PICTURE);
@@ -1523,46 +1509,28 @@ export default async function walk({ page, base, mode, vp, state }) {
   await click(page, 'Backup');
   await state('backup');
   await pressDown(page, 'Escape');
+  if (editorFailed) throw new Error('A card row did not open the card editor.');
+}
 
-  await walkSettings({ page, state });
-
+async function walkShortcuts({ page, base, state }) {
+  await page.goto(`${base}#/decks`, { waitUntil: 'networkidle0' });
+  await sleep(600);
   await page.keyboard.press('?');
   await sleep(500);
   await state('shortcuts');
   await click(page, 'All shortcuts');
   await state('shortcuts all');
   await pressDown(page, 'Escape');
+}
 
-  // Cards that are hard to fit: the start of each must be in reach.
-  await walkHardCards({ page, base, vp, state });
-  await walkPictures({ page, base, state });
-  await walkOcclusion({ page, base, state });
-  await walkCloze({ page, base, state });
+async function walkNewDeck({ page, base, state }) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await sleep(600);
-
   const newDeck = (await byText(page, '+ New deck')) || (await byText(page, 'New deck'));
   if (newDeck) { await newDeck.click(); await sleep(500); await state('new deck'); await pressDown(page, 'Escape'); }
-  await walkEditor({ page, base, state });
-  await walkPause({ page, base, state });
-  await walkTemplates({ page, base, state });
-  await walkMaths({ page, base, state });
-  await walkMove({ page, base, state });
-  await walkHistory({ page, base, state });
+}
 
-  await walkCannotShow({ page, base, state });
-  await page.goto(base, { waitUntil: 'networkidle0' });
-  await sleep(600);
-  await walkList({ page, base, state });
-  await walkTools({ page, base, vp, state });
-
-  await installStates(page, base, state);
-  await walkFind({ page, base, state });
-  await walkAhead({ page, base, state });
-  await walkProgress({ page, base, vp, state });
-  await walkFilters({ page, base, vp, state });
-  await walkStudy({ page, base, state });
-
+async function walkOtherTabs({ page, base, state }) {
   // Decks in IndexedDB beside the ones in OPFS, as an older banki's second tab left them.
   const load = async () => {
     await page.goto('about:blank');
@@ -1584,8 +1552,87 @@ export default async function walk({ page, base, mode, vp, state }) {
   await toHash(page, '#/settings');
   await state('settings in another tab');
   await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
+}
 
-  await walkBigCollection({ page, base, vp, state });
-  await walkStoreError({ page, base, state });
-  if (editorFailed) throw new Error('A card row did not open the card editor.');
+async function walkInstall({ page, base, state }) {
+  await installStates(page, base, state);
+  // Its last toast stays until a reload.
+  await page.goto('about:blank');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+}
+
+// The walk in its order. Each part starts on a page it opens itself. `needs`: parts whose decks it uses.
+// `empty`: it starts with no decks. The last part breaks the store, so nothing can come after it.
+const PARTS = {
+  empty: { run: walkEmpty, empty: true },
+  sync: { run: walkSync, empty: true },
+  start: { run: walkStart, empty: true },
+  settings: { run: walkSettings },
+  shortcuts: { run: walkShortcuts },
+  hard: { run: walkHardCards },
+  pictures: { run: walkPictures },
+  occlusion: { run: walkOcclusion },
+  cloze: { run: walkCloze, needs: ['occlusion'] },
+  'new-deck': { run: walkNewDeck },
+  editor: { run: walkEditor },
+  pause: { run: walkPause, needs: ['editor'] },
+  find: { run: walkFind, needs: ['pictures', 'editor'] },
+  templates: { run: walkTemplates },
+  maths: { run: walkMaths },
+  move: { run: walkMove },
+  history: { run: walkHistory },
+  'cannot-show': { run: walkCannotShow },
+  list: { run: walkList },
+  tools: { run: walkTools, needs: ['maths', 'list'] },
+  install: { run: walkInstall },
+  ahead: { run: walkAhead },
+  progress: { run: walkProgress },
+  filters: { run: walkFilters },
+  study: { run: walkStudy },
+  'other-tabs': { run: walkOtherTabs },
+  big: { run: walkBigCollection },
+  'store-error': { run: walkStoreError },
+};
+export const partNames = Object.keys(PARTS);
+/** The audit runs these two at the same time, each in a browser of its own. Together they are the whole walk. */
+export const halves = [partNames.slice(0, partNames.indexOf('templates')), partNames.slice(partNames.indexOf('templates'))];
+
+/** The decks of `walkStart` and `walkHardCards`, for a run that leaves those out. */
+async function seed(page, base) {
+  for (const file of ['subdecks.apkg', 'basic-new.apkg', 'hard.apkg']) await importFile(page, fx(file));
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+}
+
+export default async function walk({ page, base, mode, vp, state, parts = process.env.WALK_PARTS?.split(',') }) {
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(800);
+
+  if (mode.name !== 'default') {
+    // The owner's path: first visit, then one import, in each plain-http mode.
+    await state('first visit');
+    await importFile(page, fx('basic-new.apkg'));
+    await state('import result');
+    await click(page, 'Back to decks');
+    await state('decks');
+    await click(page, 'Progress', 'nav a, a');
+    await state('progress');
+    return;
+  }
+
+  // `WALK_PARTS`: only these, with no check in the parts that they need.
+  const wanted = parts ?? partNames;
+  const unknown = wanted.filter((name) => !PARTS[name]);
+  if (unknown.length) throw new Error(`no such part: ${unknown.join(', ')}; there are ${partNames.join(', ')}`);
+  const needed = new Set(wanted);
+  for (const name of [...partNames].reverse()) if (needed.has(name)) PARTS[name].needs?.forEach((n) => needed.add(n));
+  let seeded = needed.has('start') && needed.has('hard');
+  for (const name of partNames.filter((n) => needed.has(n))) {
+    if (!seeded && !PARTS[name].empty) {
+      await seed(page, base);
+      seeded = true;
+    }
+    await PARTS[name].run({ page, base, vp, state: wanted.includes(name) ? state : async () => {} });
+  }
 }

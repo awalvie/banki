@@ -1,7 +1,8 @@
-// Runs uicheck in parallel: `node app/tests/ui.mjs audit|shots <uicheck flake> [--dark] [--quick]`, from the repo root.
+// Runs uicheck in parallel: `node app/tests/ui.mjs audit|shots <uicheck flake> [--dark] [--quick] [--only <part>,...]`, from the repo root.
 // It builds the app once, serves it on a free port, and starts one browser for each part of the walk,
 // at most 3 at a time (UI_JOBS changes that), at the lowest priority, on a quarter of the threads.
 // --quick (audit): phone and desktop, light, default mode only.
+// --only (audit): only these parts of the walk (`PARTS` in walk.mjs), default mode only: `--quick --only sync,list`.
 // So two runs (in two worktrees, say) do not get in each other's way.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,10 +13,12 @@ import { lowPriority, pool } from './checks.mjs';
 
 const [tool, uicheck, ...args] = process.argv.slice(2);
 const quick = args.includes('--quick');
-const flags = args.filter((a) => a !== '--quick');
-const jobs = Number(process.env.UI_JOBS) || 3;
-if (!['audit', 'shots'].includes(tool) || !uicheck) {
-  console.error('usage: ui.mjs audit|shots <uicheck flake> [--dark] [--quick]');
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+const flags = args.filter((a) => a !== '--quick' && a !== '--only' && a !== only);
+// The quick audit has four parts. They wait more than they work, and the threads are capped anyway.
+const jobs = Number(process.env.UI_JOBS) || (quick ? 4 : 3);
+if (!['audit', 'shots'].includes(tool) || !uicheck || (args.includes('--only') && (!only || tool !== 'audit'))) {
+  console.error('usage: ui.mjs audit|shots <uicheck flake> [--dark] [--quick] [--only <part>,...]');
   process.exit(2);
 }
 lowPriority();
@@ -49,12 +52,17 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 
 // Each part: its own config file next to uicheck.json (uicheck reads paths from there), without a server of its own.
 // The audit also splits by the walk's modes. Shots do not: one contact sheet shows every mode.
-const { modes } = await import(path.resolve(cfg.walk));
-const all = cfg.audit.viewports.flatMap((vp) => (tool === 'audit' ? ['light', 'dark'].flatMap((scheme) => modes.map((m) => ({ vp, scheme, mode: m.name }))) : [{ vp }]));
+const { modes, halves, partNames } = await import(path.resolve(cfg.walk));
+const all = cfg.audit.viewports.flatMap((vp) => (tool === 'audit' ? ['light', 'dark'].flatMap((scheme) => modes.flatMap((m) => (m.name === 'default' ? (only ? [only.split(',')] : halves).map((walk, i) => ({ vp, scheme, mode: m.name, walk, half: only ? undefined : i + 1 })) : only ? [] : [{ vp, scheme, mode: m.name }]))) : [{ vp }]));
 const parts = quick && tool === 'audit' ? all.filter((p) => ['phone', 'desktop'].includes(p.vp.name) && p.scheme === 'light' && p.mode === 'default') : all;
+const unknown = (only?.split(',') ?? []).filter((n) => !partNames.includes(n));
+if (unknown.length) {
+  console.error(`no such part: ${unknown.join(', ')}. There are: ${partNames.join(', ')}`);
+  process.exit(2);
+}
 if (!parts.length) throw new Error('ui.mjs: no part of the walk to run');
-const run = ({ vp, scheme, mode }) => new Promise((resolve) => {
-  const name = [vp.name, scheme, mode].filter(Boolean).join('-');
+const run = ({ vp, scheme, mode, walk, half }) => new Promise((resolve) => {
+  const name = [vp.name, scheme, mode, half].filter(Boolean).join('-');
   const file = path.join(dir, `.uicheck-${process.pid}-${name}.json`);
   const out = `.uicheck-${process.pid}-${name}-shots`;
   temp.push(file);
@@ -62,7 +70,7 @@ const run = ({ vp, scheme, mode }) => new Promise((resolve) => {
   const { server: _, ...rest } = cfg;
   fs.writeFileSync(file, JSON.stringify({ ...rest, baseUrl: `http://localhost:${port}`, shots: { dir: out }, audit: { ...cfg.audit, viewports: [vp], ...(scheme && { schemes: [scheme] }) } }));
   let text = '';
-  const child = spawn(checker, [file, ...flags, ...(mode ? ['--mode', mode] : [])]);
+  const child = spawn(checker, [file, ...flags, ...(mode ? ['--mode', mode] : [])], { env: { ...process.env, ...(walk && { WALK_PARTS: walk.join(',') }) } });
   child.stdout.on('data', (d) => (text += d));
   child.stderr.on('data', (d) => (text += d));
   child.on('close', (code) => resolve({ name, out, code, text }));

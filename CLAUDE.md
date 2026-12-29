@@ -10,9 +10,9 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Serve the built app: `nix run` (banki's own server in `server/`, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). `BANKI_DATA` turns on logins and sync (ADR 0018). Deploy: the owner's dotfiles build `packages.default` in Docker.
 - Server (`server/`, Node 22, no npm packages, no build step): `just check-server` type-checks and tests it. Use `import type`, `.ts` endings, and no enums or parameter properties: Node strips the types.
 - Land a branch: `just land <branch> <issue>`. Deploy: `just deploy`.
-- UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
-- `just offline` and `just tabs` drive a real browser: work with no network, and two tabs, storage and the security policy.
-- `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once. At most 3 browsers run at once (`UI_JOBS` changes it). `just audit --quick` uses phone and desktop, light, default mode.
+- UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there, in a part that also works alone.
+- `just offline`, `just tabs` and `just sync` drive a real browser: work with no network; two tabs, storage and the security policy; two devices on one login.
+- `just audit` and `just shots` run in parallel on a free port (`app/tests/ui.mjs`), so several worktrees can run them at once. At most 3 browsers run at once, 4 with `--quick` (`UI_JOBS` changes it). `just audit --quick` uses phone and desktop, light, default mode. After a small change, check only the parts it touches: `just audit --quick --only sync,list` (names: `PARTS` in `walk.mjs`).
 - `just shots`: one PNG per screen and a contact sheet per viewport in `shots/`. Look at every sheet at full size before you hand over UI work.
 - Android app (`mobile/`, Expo, shares `app/src/engine`): `just check` also type-checks and tests it; `just check-mobile` does only that. `just android` (debug APK), `just android-release x86_64` (APK with the JS inside). These two use `nix develop .#android`.
 

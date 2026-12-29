@@ -1,5 +1,5 @@
 // Sync and logins in a real browser, against banki's own server: `just sync`. A "computer" and a "phone" (two browser
-// contexts) use one login. It runs once on localhost (OPFS) and once on plain http through a host name (IndexedDB),
+// contexts) use one login. It runs on localhost (OPFS) and on plain http through a host name (IndexedDB),
 // each with a server and a data folder of its own. It builds into a temp folder and stops all that it starts.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -397,14 +397,15 @@ async function run(mode, host) {
 }
 
 let failed = 0;
-for (const [mode, host] of [['OPFS', 'localhost'], ['IndexedDB', 'banki.test']]) {
+// Both at once: they share only the browser.
+await Promise.all([['OPFS', 'localhost'], ['IndexedDB', 'banki.test']].map(async ([mode, host]) => {
   try {
     await run(mode, host);
   } catch (e) {
     failed++;
     console.log(`FAIL ${mode}\n     ${e.message}`);
   }
-}
+}));
 clearTimeout(watchdog);
 await stop();
 process.exit(failed ? 1 : 0);

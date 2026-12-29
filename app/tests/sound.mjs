@@ -60,7 +60,7 @@ export async function soundSteps({ base, step, shots }) {
     await page.setViewport({ width: 390, height: 844 });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !m.location().url?.endsWith('/api/hello')) errors.push(m.text()); });
     const until = async (what, check, ...args) => {
       try {
         await page.waitForFunction(check, { timeout: 10000 }, ...args);

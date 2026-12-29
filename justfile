@@ -119,7 +119,7 @@ verify-export:
 # uicheck: shared UI checks. Change this one line to switch to `github:awalvie/uicheck`.
 uicheck := env("UICHECK", "path:/home/awalvie/code/lamp/uicheck")
 
-# Check the UI: static checks, then the browser checks. `--quick`: phone and desktop, light, default mode only
+# Check the UI: static checks, then the browser checks. `--quick`: phone and desktop, light, default mode only. `--only sync,list`: only these parts
 audit *flags:
     #!/usr/bin/env bash
     set -uo pipefail
