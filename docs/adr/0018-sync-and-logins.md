@@ -95,7 +95,7 @@ Decided while the engine was built, so that all devices get the same result.
 ## When
 
 - At the start, when the page comes back to the front, when the network comes back, a few seconds after a change, and each minute while banki is open.
-- **During a review** banki only sends. New rows come in when the review ends, so a card never changes under a person's hand.
+- **During a review** banki sends, and gets only the pictures and sound that miss. New rows come in when the review ends, so a card never changes under a person's hand.
 - A restore replaces the decks on every device. The question before it says so.
 
 ## The server

@@ -189,6 +189,8 @@ export async function sync(store: Store, { api, sendOnly, signal }: SyncOptions,
   // Before the first merge, nothing goes out: a deck that is on the server too would be made twice.
   if (sendOnly) {
     if (!(await readState(store)).first) await push(store, api, signal);
+    // Files change no card, so they come in during a review too: the card on screen can need one.
+    await files(store, api, hooks.onFiles, signal);
     return result();
   }
 

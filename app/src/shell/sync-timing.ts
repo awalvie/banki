@@ -1,7 +1,7 @@
 /*
  * When to sync (ADR 0018, "When"). One sync at a time. A few seconds after the last change, each minute while the
  * page is in view, and when it comes back. A failure makes the next try wait longer. While the screen holds what
- * comes in (a review, an open card editor), banki only sends.
+ * comes in (a review, an open card editor), banki only sends, and gets pictures and sound.
  */
 import { Offline, SignedOut, WrongFormat } from "../engine/sync/api";
 

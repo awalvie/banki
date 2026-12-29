@@ -114,6 +114,18 @@ describe("files of the cards", () => {
     expect(files).toBe(1);
   });
 
+  it("come in during a review too", async () => {
+    const { server, a, b, deck } = await pair();
+    await a.engine.addCard(deck.id, { front: 'x <img src="p1.png">', back: "y" }, { pictures: [picture("p1.png", 1)] });
+    await a.sync(server);
+    // The review starts after the rows came in, and before the files did.
+    const api = server.api();
+    await expect(b.engine.sync({ api: { ...api, getMedia: () => Promise.reject(new Offline()) } })).rejects.toThrow(Offline);
+    expect(await b.store.all("SELECT 1 FROM media")).toEqual([]);
+    await b.sync(server, { sendOnly: true });
+    expect(await b.store.all("SELECT name FROM media")).toEqual([{ name: "p1.png" }]);
+  });
+
   it("go on where they stopped", async () => {
     const { server, a, b, deck } = await pair();
     for (const n of [1, 2, 3]) await a.engine.addCard(deck.id, { front: `x${n} <img src="p${n}.png">`, back: "y" }, { pictures: [picture(`p${n}.png`, n)] });

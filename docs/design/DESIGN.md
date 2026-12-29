@@ -126,7 +126,7 @@ Only where the server has sync (`api/hello` answers), or with a login on the dev
 - **After a sign out** the screens start anew: no toast, list draft, import result or backup date of the person before stays.
 - **First sync of a device:** Decks says **Getting your decks…** and not "No decks yet."
 - **The backup hint.** Signed in, there is no dot on Backup and no "Keep a backup" line: the server has the decks too, and rows from a sync would light the dot for ever on a device that never saved a file. It comes back when the session ends or the login is deleted. A restore while signed in says that it replaces the decks on every device.
-- **What a sync brings in** shows at once, at most one read of the screens in a second. In a review and in a card editor banki only sends: a card does not change under a person's hand, and typed text is not lost.
+- **What a sync brings in** shows at once, at most one read of the screens in a second. In a review and in a card editor banki only sends, and gets pictures and sound: a card does not change under a person's hand, and typed text is not lost.
 - A review run that was left reads again after such a sync: a card or a deck that another device deleted drops out, and the run goes on. A picture or a video that comes after its card shows without a reload.
 
 ## Keys and focus
