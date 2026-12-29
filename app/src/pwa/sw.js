@@ -59,6 +59,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || !request.url.startsWith(scope)) return;
   const path = request.url.split(/[?#]/)[0];
+  // Sync and logins (ADR 0018): never kept, never answered from here.
+  if (path === `${scope}api` || path.startsWith(`${scope}api/`)) return;
   if (request.mode === "navigate") {
     // Only the app's own page and its licence texts. Any other address goes to the server.
     if (path === scope || path === `${scope}index.html`) event.respondWith(kept(INDEX).then((hit) => hit ?? fetch(request)));

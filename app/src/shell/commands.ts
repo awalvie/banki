@@ -4,7 +4,7 @@ import type { Route } from "./route";
 import type { ThemePref } from "./theme";
 
 /** What a command does. */
-export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "install" } | { kind: "export"; deck: { id: number; name: string } };
+export type Action = { kind: "go"; route: Route } | { kind: "theme" } | { kind: "shortcuts" } | { kind: "backup" } | { kind: "install" } | { kind: "account" } | { kind: "export"; deck: { id: number; name: string } };
 
 export type CommandGroup = "decks" | "do" | "cards";
 
@@ -51,7 +51,7 @@ export function currentDeckId(route: Route, focused: number | null): number | nu
  * The commands in the command menu.
  * "Add card" goes to the deck in `targetId`, else to the first deck. "Export" is only for the deck in `targetId`.
  */
-export function buildCommands({ decks, targetId, theme, canInstall = false }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref; /** The browser offers to install banki. */ canInstall?: boolean }): MenuCommand[] {
+export function buildCommands({ decks, targetId, theme, canInstall = false, account }: { decks: FlatDeck[]; targetId: number | null; theme: ThemePref; /** The browser offers to install banki. */ canInstall?: boolean; /** What the way to sync is called. Not set: banki has no sync here. */ account?: "Sign in" | "Sign in again" | "Sync" }): MenuCommand[] {
   const goTo: MenuCommand[] = decks.map((d) => ({
     id: `deck-${d.id}`,
     label: `${d.emoji} ${pathLabel(d.path)}`,
@@ -76,6 +76,7 @@ export function buildCommands({ decks, targetId, theme, canInstall = false }: { 
       ? [{ id: "export", label: `Export ${pathLabel(current.path)} to Anki`, group: "do", keywords: ["apkg", "download", "save"], action: { kind: "export", deck: { id: current.id, name: current.name } } } satisfies MenuCommand]
       : []),
     { id: "backup", label: "Back up", group: "do", keywords: ["backup", "save", "restore", "export"], action: { kind: "backup" } },
+    ...(account ? [{ id: "account", label: account, group: "do", keywords: ["sync", "login", "account", "password", "sign out"], action: { kind: "account" } } satisfies MenuCommand] : []),
     { id: "settings", label: "Settings", group: "do", keywords: ["options", "about", "day", "sound", "new cards", "remember"], action: { kind: "go", route: { name: "settings" } } },
     { id: "theme", label: "Change theme", group: "do", keywords: ["dark", "light"], note: THEME_NAME[theme], action: { kind: "theme" } },
     { id: "shortcuts", label: "Keyboard shortcuts", group: "do", keywords: ["keys"], action: { kind: "shortcuts" } },

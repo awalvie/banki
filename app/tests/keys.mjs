@@ -41,7 +41,8 @@ try {
   await page.setViewport({ width: 1280, height: 800 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // This server is a static host: the request that asks for a banki server fails, as it should.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url?.endsWith('/api/hello')) errors.push(m.text()); });
 
   /** Waits until `check` (run in the page) is true. On failure says where focus and the page were. */
   const until = async (what, check, ...args) => {

@@ -90,7 +90,8 @@ const expect = (ok, what) => { if (!ok) throw new Error(what); };
 async function open(context, { url = base, script } = {}) {
   const page = await context.newPage();
   page.problems = [];
-  page.on('console', (m) => m.type() === 'error' && page.problems.push(m.text()));
+  // These servers are static hosts: the one request that asks for a banki server fails, as it should.
+  page.on('console', (m) => m.type() === 'error' && !m.location().url?.endsWith('/api/hello') && page.problems.push(m.text()));
   page.on('pageerror', (e) => page.problems.push(e?.message ?? String(e)));
   if (script) await page.evaluateOnNewDocument(script);
   await page.goto(url);

@@ -460,3 +460,20 @@ Start again:
 - In the selection bar, beside Pause: **Start again**. Toast **3 cards start again.** / **1 card starts again.** with **Undo**.
 - Nothing to change: **Those cards are new already.** / **That card is new already.**
 - Errors: "banki couldn't start the card again." · "banki couldn't put the cards back."
+
+## 30. Sync and logins (web)
+
+- Signed out: **Sign in** (nav, command menu, Settings, empty Decks).
+- Signed in: the nav shows the login name. Screen readers: the name and the state, "kari, Synced 14:02". The command menu and Settings: **Sync**.
+- Session ended: **Sign in again** (nav, command menu, Settings).
+- Sign in sheet: title **Sign in** (or **New login**). The bar **Sign in** · **New login**. Fields **Name** · **Password**. The button in the field: **Show password**. Buttons **Cancel** · **Sign in** (or **Create**); **Signing in…** while it works. With a set name, also the text button **Sign out**.
+- State sheet: title is the login name. One line: **Synced 14:02** (with the date when it is not today) · **3 to send** · **Syncing…** · **No connection** · **Sync failed** · **Reload to sync**. Under a problem, also "3 to send" when something waits.
+- Buttons: **Sync now** (**Syncing…**; with an old banki, **Reload**) · **Change password** · **Sign out** (**Signing out…**) · **Delete login**.
+- Change password: fields **Old password** · **New password**, buttons **Cancel** · **Change**. Toast "Password changed."
+- Delete login: title **Delete login**, "This device keeps its decks.", field **Password**, buttons **Cancel** · **Delete**. Toast "Login deleted."
+- Sign out question: title **Sign out?**, "3 changes are not sent." ("1 change is not sent.") or, with nothing to send and the session ended, "The decks leave this device." Buttons **Cancel** · **Back up** · **Sign out anyway** (or **Sign out**).
+- Error lines: "Wrong name or password." · "Wrong password." · "That name is taken." · "Pick another name." · "8 characters or more." · "Too many tries. Wait 15 minutes." · "New logins are off." · "No connection." · "Sign out first." (the decks are of another login) · "No backup, so not signed in." · "Sign in again." · "Too big to send." · "Reload banki." · "That didn't work."
+- Sign out failed: toast "banki couldn't sign out."
+- Empty Decks during the first sync: **Getting your decks…**
+- Restore question while signed in: "This replaces the decks on every device."
+

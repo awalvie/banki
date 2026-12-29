@@ -80,6 +80,18 @@ export const noteBackup = (now: number) => {
   set("saved");
 };
 
+/** The decks of a login went with its sign out, and what is known about their backup goes too. */
+export const forgetBackup = () => {
+  savedAt = null;
+  try {
+    localStorage.removeItem(AT_KEY);
+  } catch {
+    // Not stored.
+  }
+  startCount(Date.now());
+  set(null);
+};
+
 /** Data changed. Only a state that had a backup moves to `changed`. */
 export const noteChange = () => {
   if (state === "saved") set("changed");

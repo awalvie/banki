@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createEngine, flatDecks, type CardFilter, type DeckNode, type Engine, type FlatDeck, type Run } from "../engine";
 import { openAppStore } from "../store/client";
 import type { StoreMode } from "../store/protocol";
@@ -25,6 +25,12 @@ type EngineState = {
   change: <T>(run: (engine: Engine) => Promise<T>) => Promise<T>;
   /** Counts the writes. A screen that lists cards reads them again when this changes. */
   changes: number;
+  /** Calls `listener` after each write through `change`, ratings too. Gives back a function that stops it. */
+  onWrite: (listener: () => void) => () => void;
+  /** Read the decks and every list again: rows came from elsewhere. */
+  refresh: () => Promise<void>;
+  /** Drop the review run, when its decks are taken away. */
+  forgetRun: () => void;
   /** Read the deck counts again. Ratings and a new day change them, and neither is a write that `change` sees. */
   refreshDecks: () => Promise<void>;
   /**
@@ -119,7 +125,20 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     const result = await run(engine);
     setDecks(await engine.listDecks());
     setChanges((n) => n + 1);
+    writes.current.forEach((listener) => listener());
     return result;
+  }, [engine]);
+
+  const writes = useRef(new Set<() => void>());
+  const onWrite = useCallback((listener: () => void) => {
+    writes.current.add(listener);
+    return () => void writes.current.delete(listener);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!engine) return;
+    setDecks(await engine.listDecks());
+    setChanges((n) => n + 1);
   }, [engine]);
 
   const refreshDecks = useCallback(async () => {
@@ -156,7 +175,9 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     }
   }, [engine]);
 
+  const forgetRun = useCallback(() => setRun(null), []);
+
   const flat = useMemo(() => flatDecks(decks), [decks]);
-  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, refreshDecks, restore, saveStray, run, startRun };
+  const value: EngineState = { status: open.status, decks, flat, mode: open.status === "ready" ? open.mode : null, engine, change, changes, onWrite, refresh, forgetRun, refreshDecks, restore, saveStray, run, startRun };
   return <EngineContext.Provider value={value}>{children}</EngineContext.Provider>;
 }

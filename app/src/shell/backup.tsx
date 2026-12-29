@@ -11,6 +11,8 @@ import { backupFileName, backupTimeText } from "./format";
 import { isSqlite, NotABackup } from "../engine";
 import { go } from "./route";
 import { Sheet } from "./Sheet";
+import { useSync } from "./sync-context";
+import { keptLogin } from "./sync-steps";
 
 /**
  * The two quiet hints, from one rule. The nav dot shows while there are decks and no backup holds their latest
@@ -20,7 +22,10 @@ import { Sheet } from "./Sheet";
 export function useBackupHint() {
   const { decks, mode } = useEngine();
   const state = useBackupState();
-  const unsaved = decks.length > 0 && state !== "saved";
+  const { login, timer } = useSync();
+  // Signed in, the server has the decks too, so no hint. With the session ended, this device is on its own again.
+  const onServer = login !== null && timer.problem !== "signed-out";
+  const unsaved = decks.length > 0 && state !== "saved" && !onServer;
   return { dot: unsaved, changed: unsaved && state === "changed", line: unsaved && state === null && mode !== null && mode !== "memory" };
 }
 
@@ -79,10 +84,12 @@ export function RestoreButton({ restore, isDisabled }: { restore: ReturnType<typ
 
 /** The question before a restore replaces the data. */
 export function RestoreConfirm({ restore }: { restore: ReturnType<typeof useRestore> }) {
+  // Also on the error screen, where the store did not say who is signed in.
+  const everywhere = useSync().login !== null || keptLogin() !== null;
   return (
     <Sheet isOpen={restore.picked !== null} onClose={() => !restore.busy && restore.cancel()} title="Restore from backup?" alert>
       <div className="bk-form">
-        <p className="bk-dialog-body">This replaces what is here now.</p>
+        <p className="bk-dialog-body">{everywhere ? "This replaces the decks on every device." : "This replaces what is here now."}</p>
         <div className="bk-dialog-actions is-danger">
           <Button variant="secondary" isDisabled={restore.busy} onPress={restore.cancel}>Cancel</Button>
           <Button isDisabled={restore.busy} onPress={() => void restore.confirm()}>{restore.busy ? "Restoring…" : "Restore"}</Button>

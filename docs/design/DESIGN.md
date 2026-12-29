@@ -114,6 +114,20 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 - **Deck covers.** Each deck has a drawing (used on the review strip and in the deck list) and an emoji the user picks.
 - **Buttons.** Primary: accent fill, pill. Secondary (one style everywhere): 2px inset ink ring, pill. Danger: `--danger-fill`, pill, only for a button that throws work away. Quiet: `--control` fill, radius 20. Focus: one thin ring on `:focus-visible` only; no autofocus on page load.
 
+## Sync and logins (web, ADR 0018)
+
+Only where the server has sync (`api/hello` answers), or with a login on the device. Else nothing shows.
+
+- **The way in.** Signed out: **Sign in** in the nav (sidebar foot; on a phone a pill in the top bar), in the command menu, in Settings, and on the empty Decks screen, where a new phone lands.
+- **Signed in:** the nav shows the login name and a state mark. The shape says the state, not only the colour: a tick (all is on the server), a full dot (waits to be sent), a ring (no connection, a failure or an old banki), "!" (the session ended; the entry is then **Sign in again**).
+- **One sheet** for everything of the login. Its title and body change in place: sign in, state, change password, delete login, sign out. The state is one line. No sentences that explain.
+- **Sign in and New login** are two halves of one bar. It is not there when the server takes no new logins, or when the name is set (a session that ended).
+- **Sign out asks only when something can be lost:** changes that cannot be sent, or a session that ended (banki cannot know what the server has). Else it syncs and signs out at once.
+- **After a sign out** the screens start anew: no toast, list draft, import result or backup date of the person before stays.
+- **First sync of a device:** Decks says **Getting your decks…** and not "No decks yet."
+- **The backup hint.** Signed in, there is no dot on Backup and no "Keep a backup" line: the server has the decks too, and rows from a sync would light the dot for ever on a device that never saved a file. It comes back when the session ends or the login is deleted. A restore while signed in says that it replaces the decks on every device.
+- **What a sync brings in** shows at once, at most one read of the screens in a second. In a review and in a card editor banki only sends: a card does not change under a person's hand, and typed text is not lost.
+
 ## Keys and focus
 
 - **Letters are screen keys.** The deck list and the card lists have no type-ahead, so S, N and I never jump to a name.
@@ -131,7 +145,7 @@ Dark mode: one deep blue-grey, outlined quiet buttons, a softer yellow accent, a
 
 The clickable flow prototype shows every screen and state (branch `prototype/flow`, open `app/dist/index.html?flow`). Behaviour and copy are in `docs/prd.md`.
 
-- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Search, Decks, Progress, Import, Backup, and Settings and shortcuts at the foot. Search opens the command menu, for a hand with no Ctrl+K. Narrow: a 56px top bar with the mark (its name stops growing with large text) and the Search and Settings buttons, and a bottom tab bar (Decks, Progress, Import, Backup, icon and label) with the active tab as one pill. Review and Done hide the nav.
+- **Navigation.** Wide: a deep-teal sidebar with the banki mark (text on the hill's baseline), Search, Decks, Progress, Import, Backup, and Settings and shortcuts at the foot. Search opens the command menu, for a hand with no Ctrl+K. Narrow: a 56px top bar with the mark (its name stops growing with large text), the account pill where there is sync, and the Search and Settings buttons, and a bottom tab bar (Decks, Progress, Import, Backup, icon and label) with the active tab as one pill. Review and Done hide the nav.
 - **Page header band.** Decks, Deck, Progress, Import and Settings open with a drawn landscape band; the title sits on plain sky, never on the hills. The band is as tall as its text: equal space above and below the title block, the hills right under it. The hills grow with window width.
 - **Decks.** Title and "18 due today" on the band. A plain list: emoji tile · name and counts · **Study**. Tapping a row opens the deck. Due count is a bold accent pill; "Nothing due" is muted and the same height. "+ New deck" is a slim dashed row under the list. **Create** opens the card editor in the new deck at once; Esc leaves you on the deck page. Empty state: "No decks yet." with **Import from Anki**.
 - **Deck.** Back link, emoji and name, "1,240 cards · 37 due". Toolbar row: search, **Add card**, **Study**, ⋯ (new sub-deck, move, rename, cover, new cards a day, Export, delete). **New cards a day** also has **Order of new cards**: **As added** or **Mixed** (ADR 0017). Table: Front · Back · Next review (right-aligned), rows open the card editor. A **Paused · 12** chip shows under the toolbar when there are paused cards. It filters the table, and then **Unpause all** sits beside it.

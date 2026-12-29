@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { DrawingDefs } from "../components/Drawings";
+import { AccountSheet } from "./account";
 import { BackupDialog } from "./backup";
 import { CommandMenu } from "./command-menu";
 import { buildCommands, currentDeckId, type MenuCommand } from "./commands";
@@ -17,6 +18,7 @@ import { useKeys } from "./keys";
 import { ListScreen } from "./list";
 import { ProgressScreen } from "./progress";
 import { SettingsScreen } from "./settings";
+import { SyncProvider, useSync } from "./sync-context";
 import { EVERYWHERE_KEYS, SHORTCUTS, shortcutsHere } from "./shortcuts";
 import { PrintScreen } from "./print";
 import { usePwa, useUpdateToast } from "./pwa";
@@ -56,10 +58,14 @@ function Frame() {
   const [commands, setCommands] = useState<MenuCommand[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const { install } = usePwa();
+  const { available, login, timer, open: openAccount, hold } = useSync();
+  // A card does not change under your hand: in a review and in a card editor, banki only sends.
+  const holds = route.name === "review" || (route.name === "deck" && route.card !== undefined);
+  useEffect(() => hold(holds), [hold, holds]);
   // Never over a review, and not over the card editor: a reload would lose what is typed there.
   useUpdateToast(route.name === "review" || (route.name === "deck" && route.card !== undefined));
   const openMenu = () => {
-    setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref, canInstall: !!install }));
+    setCommands(buildCommands({ decks: flat, targetId: currentDeckId(route, focusedDeckId(focused)), theme: theme.pref, canInstall: !!install, account: !available ? undefined : !login ? "Sign in" : timer.problem === "signed-out" ? "Sign in again" : "Sync" }));
     setMenuOpen(true);
   };
   useKeys(EVERYWHERE_KEYS, {
@@ -81,6 +87,7 @@ function Frame() {
     else if (action?.kind === "shortcuts") setNavDialog("shortcuts");
     else if (action?.kind === "backup") setNavDialog("backup");
     else if (action?.kind === "install") install?.();
+    else if (action?.kind === "account") openAccount();
     else if (action?.kind === "export" && engine) void exportDeck(engine, action.deck);
   };
 
@@ -95,6 +102,7 @@ function Frame() {
           <div className="bk-content">{screen}</div>
         </div>
       )}
+      <AccountSheet />
       <BackupDialog isOpen={navDialog === "backup"} onClose={() => setNavDialog(null)} />
       {navDialog === "about" && <AboutDialog onClose={() => setNavDialog(null)} />}
       <ShortcutsDialog groups={SHORTCUTS} here={shortcutsHere(route)} isOpen={navDialog === "shortcuts"} onClose={() => setNavDialog(null)} />
@@ -103,14 +111,24 @@ function Frame() {
   );
 }
 
+/** The screens. They start anew after a sign out. */
+function Screens() {
+  const { epoch } = useSync();
+  return (
+    <ImportProvider key={epoch}>
+      <FocusedDeckProvider>
+        <Frame />
+      </FocusedDeckProvider>
+    </ImportProvider>
+  );
+}
+
 export function Shell() {
   return (
     <EngineProvider>
-      <ImportProvider>
-        <FocusedDeckProvider>
-          <Frame />
-        </FocusedDeckProvider>
-      </ImportProvider>
+      <SyncProvider>
+        <Screens />
+      </SyncProvider>
     </EngineProvider>
   );
 }

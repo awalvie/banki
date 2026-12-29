@@ -1,0 +1,31 @@
+/* Sign in or New login: two halves of one bar. */
+.bk-switch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--bg); }
+:root[data-theme="dark"] .bk-switch { background: var(--bg-sunk); }
+.bk-switch-item {
+  display: flex; align-items: center; justify-content: center; min-height: var(--control-h-sm); padding: 0 var(--space-3); border-radius: var(--radius-pill);
+  cursor: pointer; outline: none; text-align: center; font: 700 var(--text-sm) / 1.2 var(--font-display);
+}
+.bk-switch-item[data-selected] { background: var(--text); color: var(--bg); }
+.bk-switch-item[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The eye stands in the field, at its right end. */
+.bk-password { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.bk-form .bk-password input { padding-right: calc(var(--hit-min) + var(--space-2)); }
+.bk-form .bk-password .bk-icon.bk-eye { position: absolute; right: var(--space-1); bottom: calc((var(--control-h) - var(--hit-min)) / 2); width: var(--hit-min); height: var(--hit-min); background: none; box-shadow: none; color: var(--text-muted); }
+.bk-form .bk-password .bk-icon.bk-eye[data-hovered] { background: var(--control-hover); }
+
+/* A name that is set reads as set. */
+.bk-field input[readonly] { color: var(--text-muted); }
+
+.bk-account-more { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--space-6); }
+.bk-account-more .bk-textaction { min-height: var(--hit-min); }
+
+.bk-sync-state { display: flex; align-items: center; gap: var(--space-3); margin: 0; font: 700 var(--text-lg) / 1.2 var(--font-display); }
+
+/* The state mark. The shape says it too, not only the colour: a tick, a dot, a ring and a "!". */
+.bk-mark-state { position: relative; display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.bk-mark-state.is-ok { background: var(--stage-long); }
+.bk-mark-state.is-ok::after { content: ""; position: absolute; width: 3px; height: 6px; margin-top: -2px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.bk-mark-state.is-waiting { background: var(--progress); }
+.bk-mark-state.is-off { box-shadow: inset 0 0 0 3px var(--progress); }
+.bk-mark-state.is-ended { width: 16px; height: 16px; background: var(--danger-fill); color: var(--on-danger); font: 800 12px / 1 var(--font-display); }

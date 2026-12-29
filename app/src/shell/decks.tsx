@@ -15,6 +15,7 @@ import { go, href } from "./route";
 import { formatCount, todayLine } from "./format";
 import { useFreshCounts } from "./fresh";
 import { useStudy } from "./study";
+import { useSync } from "./sync-context";
 import { NOT_SAVED_LINE } from "./import-text";
 import { keepOnDevice } from "./keep-on-device";
 
@@ -29,6 +30,9 @@ export function Decks() {
   const study = useStudy();
   const [naming, setNaming] = useState(false);
   const ready = status === "ready";
+  const { available, login, timer, open } = useSync();
+  // A device that just signed in has no decks until the first sync brings them.
+  const coming = login !== null && timer.syncedAt === null && timer.problem === null;
   const { line: keepBackup } = useBackupHint();
   const restore = useRestore(() => undefined);
   const dueToday = decks.reduce((n, d) => n + d.due, 0);
@@ -100,6 +104,10 @@ export function Decks() {
             </div>
             <RestoreConfirm restore={restore} />
           </section>
+        ) : ready && decks.length === 0 && coming ? (
+          <section className="bk-empty">
+            <h2 className="bk-h2" role="status">Getting your decks…</h2>
+          </section>
         ) : ready && decks.length === 0 ? (
           <section className="bk-empty">
             <h2 className="bk-h2">No decks yet.</h2>
@@ -107,6 +115,7 @@ export function Decks() {
             <div className="bk-actions">
               <Button onPress={() => go({ name: "import" })}>Import from Anki</Button>
               <Button variant="secondary" onPress={() => setNaming(true)}>Start a new deck</Button>
+              {available && !login && <Button variant="secondary" onPress={open}>Sign in</Button>}
             </div>
           </section>
         ) : ready ? (

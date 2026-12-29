@@ -48,7 +48,8 @@ let browser = null;
 const errors = [];
 const watch = (page, name) => {
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()} ${m.location().url ?? ''}`); });
+  // This server is a static host: the request that asks for a banki server fails, as it should.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url?.endsWith('/api/hello')) errors.push(`${name}: ${m.text()} ${m.location().url ?? ''}`); });
   return page;
 };
 const text = (page) => page.evaluate(() => document.body.innerText);

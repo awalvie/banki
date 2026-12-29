@@ -12,6 +12,7 @@ import type { NavDialog } from "./nav";
 import { go } from "./route";
 import { AIM_NOTE, hourName, THEMES } from "./settings-words";
 import type { Theme, ThemePref } from "./theme";
+import { useSync } from "./sync-context";
 import { useWrite } from "./use-write";
 import "./settings.css";
 
@@ -78,6 +79,7 @@ export function SettingsScreen({ theme, onDialog }: { theme: Theme; onDialog: (d
   const { engine, status, changes } = useEngine();
   const write = useWrite();
   const narrow = useNarrow();
+  const { available, login, timer, open } = useSync();
   const [saved, setSaved] = useState<Settings | null>(null);
 
   // Read again after every write: a restore brings other choices.
@@ -115,6 +117,7 @@ export function SettingsScreen({ theme, onDialog }: { theme: Theme; onDialog: (d
         {/* With no store (another tab has the decks, or an error) theme and About still work. Decks says why. */}
         {status === "ready" && saved && <><Study saved={saved} save={save} /><NewDecks saved={saved} save={save} /></>}
         <div className="bk-actions">
+          {available && <Button variant="secondary" onPress={open}>{!login ? "Sign in" : timer.problem === "signed-out" ? "Sign in again" : "Sync"}</Button>}
           <Button variant="secondary" onPress={() => onDialog("backup")}>Backup</Button>
           <Button variant="secondary" onPress={() => onDialog("about")}>About banki</Button>
           {!narrow && <Button variant="secondary" onPress={() => onDialog("shortcuts")}>Keyboard shortcuts</Button>}

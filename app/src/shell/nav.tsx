@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { useBackupHint } from "./backup";
 import { KeyHint } from "./card-media";
-import { IconBackup, IconDecks, IconImport, IconKeys, IconProgress, IconSearch, IconSettings } from "./icons";
+import { IconBackup, IconDecks, IconImport, IconKeys, IconProgress, IconSearch, IconSettings, IconUser } from "./icons";
 import { href, type Route } from "./route";
+import { SyncMark } from "./account";
+import { useSync } from "./sync-context";
+import { syncState } from "./sync-words";
 
 export type NavDialog = "backup" | "shortcuts" | "about" | null;
 
@@ -13,6 +16,23 @@ function Mark() {
       <img className="bk-mark-icon" src="favicon.svg" width="32" height="32" alt="" />
       <span className="bk-mark-text">banki</span>
     </span>
+  );
+}
+
+/** The way to sync: "Sign in", or the login's name and how sync stands. Not there where banki has no server. */
+function AccountItem() {
+  const { available, login, timer, unsent, open } = useSync();
+  if (!available) return null;
+  const state = login && syncState(timer, unsent);
+  const ended = state?.mark === "ended";
+  // The narrowest phones have no room for "again": the "!" says it.
+  const text = !login ? "Sign in" : ended ? <>Sign in<span className="bk-nav-again">{" "}again</span></> : login.name || "Sync";
+  return (
+    <RACButton className="bk-nav-item bk-nav-account" aria-label={!login ? "Sign in" : ended ? "Sign in again" : `${login.name}, ${state!.words}`} onPress={open}>
+      <span className="bk-nav-icon bk-nav-user"><IconUser /></span>
+      <span className="bk-nav-label">{text}</span>
+      {state && <SyncMark mark={state.mark} />}
+    </RACButton>
   );
 }
 
@@ -47,6 +67,7 @@ export function Nav({ route, onDialog, onSearch }: { route: Route; onDialog: (d:
           {action("Backup", <IconBackup />, () => onDialog("backup"), "", dot)}
         </div>
         <div className="bk-nav-foot">
+          <AccountItem />
           {link("settings", "Settings", <IconSettings />, "bk-nav-settings")}
           {action("Keyboard shortcuts", <IconKeys />, () => onDialog("shortcuts"), "bk-nav-keys", false, ["?"], "Shortcuts")}
         </div>
