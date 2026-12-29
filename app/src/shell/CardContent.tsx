@@ -23,7 +23,7 @@ export function CardContent({ html, className, silent, inReview = false }: { htm
   const { html: text, sounds } = useMemo(() => takeSounds(ankiMathjax(html)), [html]);
   const clean = useMemo(() => cleanCardHtml(text), [text]);
   const { engine } = useEngine();
-  const { urls, loaded } = useImageUrls(useMemo(() => imageNames(clean), [clean]), engine?.media);
+  const { urls, loaded } = useImageUrls(useMemo(() => imageNames(clean), [clean]), engine?.media, engine?.onMediaChange);
   const markup = useMemo(() => withMedia(clean, urls, loaded), [clean, urls, loaded]);
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -34,7 +34,7 @@ export function CardContent({ html, className, silent, inReview = false }: { htm
   return (
     <div className={className}>
       <div ref={body} />
-      <CardMedia names={silent ? [] : sounds} media={engine?.media} onToggle={(name) => void toggle(name)} Button={MediaPress} big={inReview} keys={inReview} />
+      <CardMedia names={silent ? [] : sounds} media={engine?.media} onFiles={engine?.onMediaChange} onToggle={(name) => void toggle(name)} Button={MediaPress} big={inReview} keys={inReview} />
     </div>
   );
 }

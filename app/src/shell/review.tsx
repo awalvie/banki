@@ -44,7 +44,7 @@ export const REVIEW_KEYS = defineKeys("Review", [
 const ReviewContent = (props: { html: string; className?: string }) => <CardContent {...props} inReview />;
 
 export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => void }) {
-  const { run, flat, status } = useEngine();
+  const { run, flat, status, changes } = useEngine();
   const study = useStudy();
   const write = useWrite();
   const deck = flat.find((d) => d.id === id);
@@ -61,11 +61,18 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
     else if (!card) replace({ name: "done" });
   }, [status, deck, runIsHere, card, id, study]);
 
-  // The card may have changed since the run read it: Ctrl+K opens a card's editor, and Back comes here again.
+  // The card may have changed since the run read it: Ctrl+K opens a card's editor, and Back comes here again. A
+  // sync can also delete or edit it (`changes`). A card that is gone, also with its deck, drops out of the run.
   const [, setRead] = useState(0);
   useEffect(() => {
-    if (runIsHere) void run.refresh().then(() => setRead((n) => n + 1), (e) => console.error(e));
-  }, []);
+    if (!runIsHere) return;
+    const was = run.current()?.id;
+    void run.refresh().then(() => {
+      // The next card starts on its question.
+      if (run.current()?.id !== was) setAnswerShown(false);
+      setRead((n) => n + 1);
+    }, (e) => console.error(e));
+  }, [changes]);
 
   // A sound and a voice end with their card: on the next card, after a rating, and on leaving Review.
   const answered = run?.summary().answers;

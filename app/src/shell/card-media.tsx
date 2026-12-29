@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { isVideoName, type Engine } from "../engine";
 import { IconPause, IconPlay } from "./icons";
+import { useNewFiles } from "./image-urls";
 import { canPlaySound, objectUrl, setSpeed, soundState, speedAfter, watchSound } from "./sound-player";
 import "./card-media.css";
 
@@ -12,12 +13,13 @@ export type MediaButton = ComponentType<{ className: string; label: string; onPr
 /** A clear picture of one dot. Without a poster, Android's WebView draws a large grey play icon. */
 const NO_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-type VideoProps = { name: string; media: Engine["media"] | undefined; playing: boolean; onToggle: () => void; Button: MediaButton };
+type VideoProps = { name: string; media: Engine["media"] | undefined; onFiles?: Engine["onMediaChange"]; playing: boolean; onToggle: () => void; Button: MediaButton };
 
 /** A video on a card: a box the size of a picture, with play and pause. It never takes the whole screen. */
-function Video({ name, media, playing, onToggle, Button }: VideoProps) {
+function Video({ name, media, onFiles, playing, onToggle, Button }: VideoProps) {
   const [url, setUrl] = useState("");
   const [line, setLine] = useState("");
+  const again = useNewFiles(onFiles, url === "");
   useEffect(() => {
     let live = true;
     let made = "";
@@ -38,7 +40,7 @@ function Video({ name, media, playing, onToggle, Button }: VideoProps) {
       if (made) URL.revokeObjectURL(made);
       setUrl("");
     };
-  }, [name, media]);
+  }, [name, media, again]);
 
   if (line) return <p className="bk-note">{line}</p>;
   // The poster hides the first frame until something plays or seeks. The `#t` in the address seeks to it.
@@ -56,6 +58,8 @@ export const KeyHint = ({ name }: { name: string }) => <span className="bk-keyhi
 type MediaProps = {
   names: string[];
   media: Engine["media"] | undefined;
+  /** Says that a sync brought files (web). */
+  onFiles?: Engine["onMediaChange"];
   onToggle: (name: string) => void;
   Button: MediaButton;
   /** In Review: play buttons with a word on them, big enough to hit without a look. */
@@ -65,7 +69,7 @@ type MediaProps = {
 };
 
 /** What `[sound:...]` marks become: a video box for each video, a play button for each sound, and the speed. */
-export function CardMedia({ names, media, onToggle, Button, big = false, keys = false }: MediaProps) {
+export function CardMedia({ names, media, onFiles, onToggle, Button, big = false, keys = false }: MediaProps) {
   const { playing, speed, failed } = useSyncExternalStore(watchSound, soundState);
   if (names.length === 0) return null;
   const videos = names.filter(isVideoName);
@@ -76,7 +80,7 @@ export function CardMedia({ names, media, onToggle, Button, big = false, keys = 
   return (
     // A press here must not show the answer.
     <div onClick={(e) => e.stopPropagation()}>
-      {videos.map((name, i) => <Video key={`${i}-${name}`} name={name} media={media} playing={playing === name} onToggle={() => onToggle(name)} Button={Button} />)}
+      {videos.map((name, i) => <Video key={`${i}-${name}`} name={name} media={media} onFiles={onFiles} playing={playing === name} onToggle={() => onToggle(name)} Button={Button} />)}
       {sounds.filter((name) => !playable.includes(name)).map((name, i) => <p key={`${i}-${name}`} className="bk-note">banki can't play {name} here.</p>)}
       {playable.length + videos.length > 0 && (
         <div className="bk-sounds">

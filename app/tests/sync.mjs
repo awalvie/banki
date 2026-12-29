@@ -42,8 +42,15 @@ const stop = async () => {
 };
 const watchdog = setTimeout(() => { console.error('sync: took too long'); void stop().then(() => process.exit(1)); }, 240_000);
 
-// Keeps the store worker, so the test can read what banki keeps.
+// Keeps the store worker, so the test can read what banki keeps. And it can hold back files that come in:
+// `window.__release` lets them go.
 const HOOK = `(() => {
+  const fetched = window.fetch.bind(window);
+  const held = new Promise((done) => { window.__release = done; });
+  window.fetch = (url, init) => {
+    const file = String(url).startsWith('api/media/') && (init?.method ?? 'GET') === 'GET';
+    return file && window.__holdFiles ? held.then(() => fetched(url, init)) : fetched(url, init);
+  };
   const Real = window.Worker;
   window.Worker = class extends Real { constructor(url, opts) { super(url, opts); window.__store = this; } };
   let id = 1e9;
@@ -206,10 +213,22 @@ async function run(mode, host) {
   await until('a backup file', async () => fs.readdirSync(downloads).some((f) => f.endsWith('.banki')));
   step(`${mode}: decks with a picture, a new login, and the backup file first`);
 
+  await phone.evaluate(() => { window.__holdFiles = true; });
   await press(phone, 'Sign in');
   await signIn(phone, 'kari', PASSWORD);
   await closed(phone);
   await phone.waitForSelector('.bk-row', { timeout: 30_000 });
+  // The cards are here and the picture is not. It shows on the same page when it comes.
+  const [{ id }] = await all(phone, "SELECT id FROM deck WHERE name = 'Norsk ord'");
+  await to(phone, `#/print/${id}`);
+  await phone.waitForFunction(() => document.querySelector('table, .bk-face, .bk-print') !== null, { timeout: 15_000 });
+  const pictures = () => phone.evaluate(() => [...document.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth > 0 && !i.closest('nav')).length);
+  await sleep(1000);
+  const without = await pictures();
+  await phone.evaluate(() => { window.__holdFiles = false; window.__samePage = true; window.__release(); });
+  await until('the picture shows without a reload', async () => (await pictures()) > without);
+  expect(await phone.evaluate(() => window.__samePage), 'the page was loaded again');
+  await to(phone, '#/decks');
   await until('the phone has the files', async () => (await all(phone, 'SELECT COUNT(*) AS n FROM media'))[0].n > 0);
   const first = await decks(computer);
   await until('the same decks', async () => (await decks(phone)) === first, [phone]);

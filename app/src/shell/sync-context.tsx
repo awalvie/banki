@@ -125,7 +125,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [engine, sync, api, count]);
 
   // What a sync writes shows while it still runs: the decks of a first sign in do not wait for their pictures.
-  // Files that come in get a signal of their own in the engine: listen to it here too, with `refreshSoon`.
+  // Files that come in have a signal of their own (`onMediaChange`): only the cards that miss one read again.
   useEffect(() => engine?.onContentChange(() => (busy.current ? refreshSoon() : sync.changed())), [engine, sync, refreshSoon]);
   useEffect(() => onWrite(() => {
     sync.changed();
