@@ -4,9 +4,10 @@
 //   BANKI_DATA     the folder for the logins, decks and media. Not set: no sync.
 //   BANKI_SIGNUP   "off": no new logins
 // `banki password <name>` sets a new password for a login.
+// `banki restored` is for an older copy of the data folder that was put back: the devices then send all they have again.
 import fs from "node:fs";
 import type { AddressInfo } from "node:net";
-import { openData, databaseFile } from "./db.ts";
+import { openData, databaseFile, renewServer, type Data } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { createApp } from "./http.ts";
 import { clearTemporary } from "./media.ts";
@@ -51,11 +52,22 @@ async function ask(prompt: string): Promise<string> {
   });
 }
 
-async function password(name: string): Promise<void> {
+function existingData(): Data {
   const dir = process.env.BANKI_DATA;
   if (!dir) stopWith("set BANKI_DATA to the data folder");
   if (!fs.existsSync(databaseFile(dir))) stopWith("there is no data in BANKI_DATA");
-  const data = openData(dir);
+  return openData(dir);
+}
+
+function restored(): void {
+  const data = existingData();
+  renewServer(data);
+  data.db.close();
+  console.log("banki: done. Start the server again: each device then sends what this copy does not have");
+}
+
+async function password(name: string): Promise<void> {
+  const data = existingData();
   const first = await ask("New password: ");
   if (process.stdin.isTTY && (await ask("Again: ")) !== first) stopWith("the two passwords are not the same");
   try {
@@ -95,4 +107,5 @@ process.umask(0o077);
 const [command, ...args] = process.argv.slice(2);
 if (command === undefined) serve();
 else if (command === "password" && args.length === 1) await password(args[0]!);
-else stopWith("usage: banki [password <name>]");
+else if (command === "restored" && args.length === 0) restored();
+else stopWith("usage: banki [password <name> | restored]");

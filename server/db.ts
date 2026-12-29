@@ -46,7 +46,7 @@ const MIGRATIONS = [
    );`,
 ];
 
-export type Data = { db: DatabaseSync; dir: string; /** Made once with the data folder. */ server: string };
+export type Data = { db: DatabaseSync; dir: string; /** Made with the data folder, and again by `banki restored`. */ server: string };
 
 /** Runs `work` in one transaction. `work` must not be async: nothing else may run in between. */
 export function transaction<T>(db: DatabaseSync, work: () => T): T {
@@ -62,6 +62,11 @@ export function transaction<T>(db: DatabaseSync, work: () => T): T {
 }
 
 export const databaseFile = (dir: string) => path.join(dir, "banki.db");
+
+/** For `banki restored`: with a new id, every device sends all it has again. A server that runs keeps its old id. */
+export function renewServer({ db }: Data): void {
+  db.prepare("UPDATE meta SET value = ? WHERE key = 'server'").run(randomUUID());
+}
 
 export function openData(dir: string): Data {
   fs.mkdirSync(path.join(dir, "media", "tmp"), { recursive: true });

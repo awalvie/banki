@@ -1,4 +1,4 @@
-// The server as a program: restart, stop and the `password` command.
+// The server as a program: restart, stop and the commands.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
@@ -85,7 +85,28 @@ test("banki password sets a new password and ends the sessions", async (t) => {
   await server.stop();
 });
 
+test("banki restored gives the server a new id and keeps the data", async (t) => {
+  const dir = folder(t);
+  const env = { BANKI_ROOT: webRoot(dir), BANKI_DATA: path.join(dir, "data") };
+  assert.match((await output(banki(env, "restored"))).text, /no data/);
+  const first = await serve(t, env);
+  const c = client(first.url);
+  const made = await c.signUp("Ann");
+  await c.push([note("a", 0)]);
+  await first.stop();
+  const done = await output(banki(env, "restored"));
+  assert.equal(done.code, 0, done.text);
+
+  const second = await serve(t, env);
+  const again = client(second.url);
+  again.cookie = c.cookie;
+  const hello = await again.send("hello");
+  assert.notEqual(hello.body.server, made.body.server);
+  assert.deepEqual([hello.body.user, hello.body.seq], [made.body.user, 1]);
+  await second.stop();
+});
+
 test("usage", async () => {
-  for (const args of [["password"], ["password", "a", "b"], ["serve"]]) assert.match((await output(banki({}, ...args))).text, /usage/);
+  for (const args of [["password"], ["password", "a", "b"], ["restored", "a"], ["serve"]]) assert.match((await output(banki({}, ...args))).text, /usage/);
   assert.match((await output(banki({}))).text, /BANKI_ROOT/);
 });

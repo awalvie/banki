@@ -665,12 +665,10 @@ it("sees an older copy put back when its only trace of the server is rows that w
 });
 
 /*
- * A limit of the rule "a new server id, or a lower `seq`" (ADR 0018). An older copy of the data is put back. One
- * device sends everything again, so `seq` passes what a second device saw before that one looks: the second never
- * learns of the loss. It does not send what was lost, and does not get rows that reuse the old numbers.
- * The server or the wire format has to change for this. Take `.fails` off then.
+ * One device sends its changes to the older copy, so `seq` passes what a second device saw before that one looks.
+ * The second cannot tell from `seq` alone. `banki restored` gives the copy a new id, and that it does see (ADR 0018).
  */
-it.fails("sees an older copy put back also after another device sent everything again", async () => {
+it("sees an older copy with a new id also after another device sent its changes", async () => {
   const { server, a, b } = await pair();
   const copy = server.copyData();
   // `b` has an answer that only it and the server have.
@@ -678,6 +676,7 @@ it.fails("sees an older copy put back also after another device sent everything 
   await rate(b, "hund");
   await b.sync(server);
   server.putBack(copy);
+  server.id = "server-1-restored";
   // `a` adds cards, so that the numbers of the server pass what `b` saw.
   for (const front of ["en", "to", "tre", "fire", "fem"]) await a.engine.addCard((await deckNamed(a.engine, "Norsk")).id, { front, back: "n" });
   await a.sync(server);

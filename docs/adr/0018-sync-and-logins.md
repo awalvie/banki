@@ -103,7 +103,7 @@ Decided while the engine was built, so that all devices get the same result.
 - One Node process, TypeScript, no packages from npm: `node:http`, `node:sqlite`, `node:crypto`. It takes the place of Caddy and serves the same files with the same headers.
 - One SQLite file and one folder of media in `BANKI_DATA`.
 - `GET /api/hello` gives `{ banki: 1, format, server, signup, user }`. A new `server` id, or a `seq` lower than the device has seen, means that the server lost data: the device then sends everything again.
-- **A limit:** an older copy of the data folder is put back, and one device sends everything again, so that `seq` passes what a second device saw before it looks. The second device cannot know of the loss. This needs a change of the server or the wire format, and is not made yet.
+- **After an older copy of the data folder is put back:** run `banki restored` before the server starts. It gives the server a new id. Without it, one device can push `seq` past what a second device saw before that one looks, and the second then never learns of the loss. A marker row from each device would show it with no command, but it is more protocol for a rare event.
 - `format` is a number. A device with an older format does not sync, and asks for a reload.
 
 ## Alternatives

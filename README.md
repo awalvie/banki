@@ -57,9 +57,10 @@ Sync is off until you give the server a data folder. banki has no hosted server:
 ```sh
 BANKI_DATA=~/banki-data nix run github:awalvie/banki
 BANKI_DATA=~/banki-data nix run github:awalvie/banki -- password <name>   # new password for a login
+BANKI_DATA=~/banki-data nix run github:awalvie/banki -- restored          # after you put back a backup, before the start
 ```
 
-- `BANKI_DATA`: the folder for logins, decks and media. Back it up
+- `BANKI_DATA`: the folder for logins, decks and media. Back it up while banki is stopped
 - `BANKI_SIGNUP=off`: no new logins. Until then, all who can open the address can sign up
 - **Plain `http`: the password can be read on the way.** Use `https`, or an encrypted network such as a tailnet
 - Behind a proxy: keep the `Host` header, and send `X-Forwarded-Proto` and `X-Forwarded-For`
