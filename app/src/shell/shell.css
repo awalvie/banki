@@ -478,10 +478,13 @@ body:has(.bk-overlay) .bk-root [data-sonner-toast].bk-update { visibility: hidde
 .bk-nav .bk-mark-text { font-size: min(var(--text-xl), 6vw); }
 
 
-/* In the top bar the account is a pill with words: the name is cut before it pushes the buttons out. 226px is what the mark and the two buttons take. */
-.bk-nav-account { min-width: 0; max-width: min(9rem, 100vw - 226px); min-height: 0; height: var(--hit-min); padding: 0 var(--space-3); gap: var(--space-2); border-radius: var(--radius-pill); font-size: min(var(--text-sm), 4.6vw); box-shadow: inset 0 0 0 1.5px var(--side-active); }
+/* In the top bar the account is a pill with words: the name is cut before it pushes the buttons out. 234px is what the mark and the two buttons take. */
+.bk-nav-account { min-width: 0; max-width: min(9rem, 100vw - 234px); min-height: 0; height: var(--hit-min); padding: 0 var(--space-3); gap: var(--space-2); border-radius: var(--radius-pill); font-size: min(var(--text-sm), 4.6vw); box-shadow: inset 0 0 0 1.5px var(--side-active); }
 .bk-nav-account .bk-nav-user { display: none; }
-.bk-nav-account { margin: 0 var(--space-1); }
+.bk-nav-account { margin: 0 var(--space-2); }
+@media (max-width: 359px) {
+  .bk-nav-account { padding: 0 var(--space-2); }
+}
 .bk-nav-foot { min-width: 0; }
 
 .bk-nav-search, .bk-nav-settings { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; }

@@ -173,8 +173,18 @@ async function walkSync({ page, base, state }) {
   await synced();
   await state('decks signed in with no decks');
 
-  await importFile(page, fx('basic-new.apkg'));
+  const newDeck = async (title) => {
+    await click(page, 'New deck');
+    await page.keyboard.type(title);
+    await pressDown(page, 'Enter');
+    await sleep(800);
+    await pressDown(page, 'Escape');
+    await toHash(page, '#/decks');
+  };
+  await importFile(page, fx('subdecks.apkg'));
   await click(page, 'Back to decks');
+  // Enough rows to fill the page: uicheck does not see the rows (display: contents) and calls a short list a floating block.
+  for (const title of ['Byen', 'Mat', 'Skogen']) await newDeck(title);
   await synced();
   await state('decks signed in');
   await account();
@@ -190,12 +200,7 @@ async function walkSync({ page, base, state }) {
 
   // No connection, with a new deck that waits.
   await page.evaluate(() => { window.__offline = true; });
-  await click(page, 'New deck');
-  await page.keyboard.type('Huset');
-  await pressDown(page, 'Enter');
-  await sleep(800);
-  await pressDown(page, 'Escape');
-  await toHash(page, '#/decks');
+  await newDeck('Huset');
   await page.waitForFunction(() => /No connection/.test(document.querySelector('.bk-nav-account').getAttribute('aria-label')), { timeout: 15000 });
   await state('decks with no connection');
   await account();
