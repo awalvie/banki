@@ -95,6 +95,25 @@ describe("files of the cards", () => {
     expect(await file(b, "a.png")).toEqual(picture("a.png").bytes);
   });
 
+  it("say so with their own signal, not as a change of the cards", async () => {
+    const { server, a, b, deck } = await pair();
+    for (const n of [1, 2, 3]) await a.engine.addCard(deck.id, { front: `x${n} <img src="p${n}.png">`, back: "y" }, { pictures: [picture(`p${n}.png`, n)] });
+    await a.sync(server);
+    await b.sync(server);
+    await b.store.run("DELETE FROM media");
+    await b.store.run("UPDATE sync_state SET media = 1");
+    let [files, content] = [0, 0];
+    const stop = b.engine.onMediaChange(() => files++);
+    b.engine.onContentChange(() => content++);
+    await b.sync(server);
+    expect([files, content]).toEqual([1, 0]);
+    stop();
+    await b.store.run("DELETE FROM media");
+    await b.store.run("UPDATE sync_state SET media = 1");
+    await b.sync(server);
+    expect(files).toBe(1);
+  });
+
   it("go on where they stopped", async () => {
     const { server, a, b, deck } = await pair();
     for (const n of [1, 2, 3]) await a.engine.addCard(deck.id, { front: `x${n} <img src="p${n}.png">`, back: "y" }, { pictures: [picture(`p${n}.png`, n)] });

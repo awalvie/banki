@@ -32,6 +32,13 @@ type Item = {
   hold?: boolean;
 };
 
+/** Adds to the list at `key`. A new list for each entry would take minutes for a big collection. */
+function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+}
+
 const news = (it: Item) => !!it.remote && (!it.local || it.remote.seq > it.local.base);
 const alive = (it: Item | undefined) => !!it?.out && !it.out.deleted;
 const localData = (it: Item) => (it.local && !it.local.deleted ? it.local.data : null);
@@ -128,7 +135,7 @@ function matchDecks(items: Items): [from: string, to: string][] {
   for (const it of [...items.deck.values()].sort((a, b) => (a.key < b.key ? -1 : 1))) {
     if (!it.local || it.local.base !== 0 || it.remote || localData(it)?.deleted_at !== null) continue;
     const full = path(mine, it.key);
-    if (full !== null) free.set(full, [...(free.get(full) ?? []), it.key]);
+    if (full !== null) add(free, full, it.key);
   }
   const renames: [string, string][] = [];
   for (const it of [...items.deck.values()].sort((a, b) => (a.key < b.key ? -1 : 1))) {
@@ -166,12 +173,7 @@ function settleTree(items: Items, full: boolean) {
     if (!family) families.set(guid, (family = { guid, cards: [] }));
     family.cards.push(key);
   }
-  for (const [key, it] of items.review) {
-    const { card } = parseReviewKey(key);
-    let list = reviewsOf.get(card);
-    if (!list) reviewsOf.set(card, (list = []));
-    list.push(it);
-  }
+  for (const [key, it] of items.review) add(reviewsOf, parseReviewKey(key).card, it);
   const noteOf = (card: string) => items.note.get(parseCardKey(card).guid);
   const hasOtherCard = (card: string) => families.get(parseCardKey(card).guid)!.cards.some((other) => other !== card && alive(items.card.get(other)));
   /** The newest change of a card: of the card, its schedule, its answers, and the text on it. */
@@ -183,10 +185,10 @@ function settleTree(items: Items, full: boolean) {
   const index = () => {
     cardsIn.clear();
     decksIn.clear();
-    for (const [key, it] of items.card) if (alive(it)) cardsIn.set(it.out!.data!.deck as string, [...(cardsIn.get(it.out!.data!.deck as string) ?? []), key]);
+    for (const [key, it] of items.card) if (alive(it)) add(cardsIn, it.out!.data!.deck as string, key);
     for (const [key, it] of items.deck) {
       const parent = alive(it) ? (it.out!.data!.parent as string | null) : null;
-      if (parent !== null) decksIn.set(parent, [...(decksIn.get(parent) ?? []), key]);
+      if (parent !== null) add(decksIn, parent, key);
     }
   };
   /** The newest change of a deck: of itself, of its cards and of the decks below it. */
@@ -213,6 +215,13 @@ function settleTree(items: Items, full: boolean) {
     if (!it || !alive(it)) return;
     it.out = { deleted: true, data: null, changed: at, base: baseOf(it), dirty: true };
     moved = true;
+  };
+  /**
+   * What hangs on a deleted card goes, but not what changed after the delete: a device that still has the card
+   * brings it back for that. Until then it waits.
+   */
+  const killOlder = (card: string, at: number) => {
+    for (const it of [items.schedule.get(card), ...(reviewsOf.get(card) ?? [])]) if (time(it) <= at) kill(it, at);
   };
   const killCard = (card: string, at: number) => {
     kill(items.card.get(card), at);
@@ -252,10 +261,7 @@ function settleTree(items: Items, full: boolean) {
         // A delete that went everywhere leaves no data: then nothing can bring the card back.
         const canReturn = source(card) !== null || (!full && !!card.local?.deleted && card.local.dirty);
         if (newest > card.out.changed && canReturn) revive(card, newest);
-        else if (newest > 0) {
-          kill(items.schedule.get(key), card.out.changed);
-          for (const review of reviewsOf.get(key) ?? []) kill(review, card.out.changed);
-        }
+        else if (newest > 0) killOlder(key, card.out.changed);
       }
     }
     for (const [uid, deck] of items.deck) {
@@ -279,7 +285,9 @@ function settleTree(items: Items, full: boolean) {
   for (const [key, card] of items.card) {
     const schedule = items.schedule.get(key);
     if (card.hold) continue;
-    if (!alive(card)) kill(schedule, card.out?.changed ?? 0);
+    if (!alive(card)) {
+      if (card.out && time(schedule) <= card.out.changed) kill(schedule, card.out.changed);
+    }
     else if (schedule && !alive(schedule)) revive(schedule, card.out!.changed);
     // A card that is new here comes with its schedule, so that the schedule here shows every answer here.
     if (alive(card) && !localData(card) && !alive(schedule)) card.hold = true;
@@ -327,7 +335,7 @@ function settleTree(items: Items, full: boolean) {
         for (const card of cards.filter((c) => localData(c) !== null)) {
           hold(card);
           hold(items.schedule.get(card.key));
-          for (const review of items.review.values()) if (parseReviewKey(review.key).card === card.key) hold(review);
+          for (const review of reviewsOf.get(card.key) ?? []) hold(review);
         }
       }
     }
@@ -353,11 +361,16 @@ function settleTree(items: Items, full: boolean) {
     deck.out = { ...deck.out!, data: { ...deck.out!.data!, deleted_at: deletedAt }, changed: at, dirty: true };
   };
   index();
+  /** The decks that come back, with the time each was deleted. */
+  const back = new Map<string, number>();
   const restore = (uid: string, at: number) => {
     const seen = new Set<string>();
     for (let next: string | null = uid; next !== null && !seen.has(next); next = items.deck.get(next)?.out?.data?.parent as string | null) {
       seen.add(next);
-      if (gone(next) !== null) change(next, null, at);
+      const deletedAt = gone(next);
+      if (deletedAt === null) continue;
+      back.set(next, deletedAt);
+      change(next, null, at);
     }
   };
   for (let again = true; again; ) {
@@ -380,6 +393,24 @@ function settleTree(items: Items, full: boolean) {
       }
     }
   }
+
+  // As with an Undo (`keepUndeleted`): what is in a deck that comes back counts as changed, just after the delete,
+  // so that it wins over a device that dropped the deck for good.
+  const keep = (it: Item | undefined, deletedAt: number) => {
+    if (!alive(it) || it!.hold) return;
+    it!.out = { ...it!.out!, changed: Math.max(it!.out!.changed, deletedAt + 1), base: baseOf(it!), dirty: true };
+  };
+  index();
+  const keepDeck = (uid: string, deletedAt: number, seen: Set<string>) => {
+    if (seen.has(uid)) return;
+    seen.add(uid);
+    keep(items.deck.get(uid), deletedAt);
+    for (const card of cardsIn.get(uid) ?? []) {
+      for (const it of [noteOf(card), items.card.get(card), items.schedule.get(card), ...(reviewsOf.get(card) ?? [])]) keep(it, deletedAt);
+    }
+    for (const below of decksIn.get(uid) ?? []) keepDeck(below, deletedAt, seen);
+  };
+  for (const [uid, deletedAt] of back) keepDeck(uid, deletedAt, new Set());
 }
 
 /** Two moves can make a loop of decks, and two sub-decks can get one name. */
@@ -444,12 +475,7 @@ function giveAgain(scheduler: Scheduler, s: Schedule, answer: Answer, aim: Aim):
  */
 async function settleSchedules(items: Items, aim: Aim) {
   const answers = new Map<string, Item[]>();
-  for (const [key, it] of items.review) {
-    const { card } = parseReviewKey(key);
-    let list = answers.get(card);
-    if (!list) answers.set(card, (list = []));
-    list.push(it);
-  }
+  for (const [key, it] of items.review) add(answers, parseReviewKey(key).card, it);
   let scheduler: Scheduler | null = null;
   for (const [key, it] of items.schedule) {
     const card = items.card.get(key);
@@ -649,7 +675,7 @@ function write(items: Items, renames: [string, string][]): { statements: Stateme
   for (const row of marks) {
     const id = row.local_id;
     const shape = typeof id === "object" && id !== null && "params" in id ? id.params.length : -1;
-    shapes.set(shape, [...(shapes.get(shape) ?? []), row]);
+    add(shapes, shape, row);
   }
   for (const rows of shapes.values()) {
     for (const { sql: insert, params } of insertRows("sync_row", rows)) {

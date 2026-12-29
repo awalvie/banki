@@ -289,6 +289,11 @@ export interface Engine {
   clear(): Promise<void>;
   /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
   onContentChange(listener: () => void): () => void;
+  /**
+   * Calls `listener` when a sync got pictures or sound: at the end, and every few seconds of a long fetch. No card
+   * changed: a screen only reads the files that it did not find. Gives back a function that stops it.
+   */
+  onMediaChange(listener: () => void): () => void;
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
@@ -534,6 +539,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
   };
 
   const listeners = new Set<() => void>();
+  const mediaListeners = new Set<() => void>();
   const contentChanged = () => {
     listeners.forEach((l) => l());
   };
@@ -570,7 +576,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         options.signal?.addEventListener("abort", abort, { once: true });
         try {
           if (options.signal?.aborted) abort();
-          return await sync(store, { ...options, signal: controller.signal }, { onWrite: synced, maxName: MAX_NAME });
+          return await sync(store, { ...options, signal: controller.signal }, { onWrite: synced, onFiles: () => mediaListeners.forEach((l) => l()), maxName: MAX_NAME });
         } finally {
           options.signal?.removeEventListener("abort", abort);
           stop = null;
@@ -711,6 +717,7 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     },
 
     async undeleteDeck(id) {
+      await store.batch(syncState.keepUndeleted(id));
       const rows = await store.all<DeckRow>(
         `WITH RECURSIVE same(id, parent_id) AS (SELECT id, parent_id FROM deck WHERE deleted_at = (SELECT deleted_at FROM deck WHERE id = ?)),
            ${subtree("tree", "same")}, ${ancestors()}
@@ -956,6 +963,11 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     onContentChange(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+
+    onMediaChange(listener) {
+      mediaListeners.add(listener);
+      return () => void mediaListeners.delete(listener);
     },
   };
 

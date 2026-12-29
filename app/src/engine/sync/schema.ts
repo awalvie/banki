@@ -29,7 +29,8 @@ const gone = (where: string, old = "NULL") => `UPDATE sync_row SET deleted = 1, 
   WHERE ${where};`;
 
 const deckGone = (deck: string) => `(SELECT deleted_at FROM deck WHERE id = ${deck})`;
-const cardGone = (card: string) => `(SELECT deck.deleted_at FROM card JOIN deck ON deck.id = card.deck_id WHERE card.id = ${card})`;
+/** The aliases matter: `card` is often a column of the statement around this, and must not be hidden. */
+const cardGone = (card: string) => `(SELECT d.deleted_at FROM card c JOIN deck d ON d.id = c.deck_id WHERE c.id = ${card})`;
 /** A note is in a deleted deck when all its cards are. */
 const noteGone = (note: string) => `(SELECT CASE WHEN COUNT(*) = COUNT(deck.deleted_at) THEN MAX(deck.deleted_at) END
     FROM card JOIN deck ON deck.id = card.deck_id WHERE card.note_id = ${note})`;

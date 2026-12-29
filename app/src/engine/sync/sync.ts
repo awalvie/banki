@@ -19,8 +19,10 @@ export type SyncOptions = {
 export type SyncResult = { unsent: number };
 
 type Hooks = {
-  /** Rows or files were written. `content`: decks, cards' words or choices changed. */
+  /** Rows were written. `content`: decks, cards' words or choices changed. */
   onWrite: (content: boolean) => Promise<void>;
+  /** Pictures or sound came in. */
+  onFiles: () => void;
   maxName: number;
 };
 
@@ -28,6 +30,8 @@ type Hooks = {
 const ROUNDS = 8;
 /** Tries of one merge while a person keeps writing. */
 const TRIES = 20;
+/** How often a long fetch of files says that some came in. */
+const FILES_EVERY_MS = 3000;
 /** Room left under the server's limit for one push. */
 const PUSH_BYTES = MAX_PUSH_BYTES - 64 * 1024;
 
@@ -123,6 +127,25 @@ async function push(store: Store, api: SyncApi, signal?: AbortSignal): Promise<n
 
 const dirtyRows = async (store: Store) => (await store.all<{ n: number }>("SELECT COUNT(*) AS n FROM sync_row WHERE dirty"))[0].n;
 
+/** Gets the files, and says so now and then and at the end, also when it stops half way. */
+async function files(store: Store, api: SyncApi, onFiles: () => void, signal?: AbortSignal): Promise<void> {
+  let waiting = false;
+  let told = Date.now();
+  const tell = () => {
+    waiting = false;
+    told = Date.now();
+    onFiles();
+  };
+  try {
+    await fetchMedia(store, api, () => {
+      waiting = true;
+      if (Date.now() - told >= FILES_EVERY_MS) tell();
+    }, signal);
+  } finally {
+    if (waiting) tell();
+  }
+}
+
 /** Merges what waits. A local write that comes in makes it start again. False: the writes did not stop. */
 async function merge(store: Store, api: SyncApi, all: boolean, { onWrite, maxName }: Hooks, signal?: AbortSignal): Promise<boolean> {
   let full = all;
@@ -155,8 +178,10 @@ export async function sync(store: Store, { api, sendOnly, signal }: SyncOptions,
   const hello = await api.hello(signal);
   if (!hello.user || hello.user.id !== state.user_id) throw new SignedOut();
   if (hello.format !== SYNC_FORMAT) throw new WrongFormat();
-  // A new server, or one with less than this device has seen, lost data.
-  const [{ seen }] = await store.all<{ seen: number }>("SELECT MAX(seq, COALESCE((SELECT MAX(base) FROM sync_row), 0)) AS seen FROM sync_state");
+  // A new server, or one with less than this device has seen, lost data. Rows that still wait count too.
+  const [{ seen }] = await store.all<{ seen: number }>(
+    "SELECT MAX(seq, COALESCE((SELECT MAX(base) FROM sync_row), 0), COALESCE((SELECT MAX(seq) FROM sync_waiting), 0)) AS seen FROM sync_state",
+  );
   if (hello.server !== state.server || hello.seq < seen) await sendAllAgain(store, hello.server);
 
   const changed = () => hooks.onWrite(true);
@@ -182,6 +207,6 @@ export async function sync(store: Store, { api, sendOnly, signal }: SyncOptions,
     refused = await push(store, api, signal);
     if (refused === 0 && (await dirtyRows(store)) === 0) break;
   }
-  await fetchMedia(store, api, changed, signal);
+  await files(store, api, hooks.onFiles, signal);
   return result();
 }

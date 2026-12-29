@@ -26,6 +26,19 @@ export class Server {
     this.names.clear();
   }
 
+  /** The data folder as it is now, to put back later. */
+  copyData() {
+    return { seq: this.seq, rows: new Map(this.rows), files: new Map(this.files), names: new Map(this.names) };
+  }
+
+  /** An older copy of the data folder is put back. The id stays. */
+  putBack(copied: ReturnType<Server["copyData"]>) {
+    this.seq = copied.seq;
+    this.rows = new Map(copied.rows);
+    this.files = new Map(copied.files);
+    this.names = new Map(copied.names);
+  }
+
   /** `fail`: makes a call fail, before the server takes the request or after. */
   api({ user = "u1", fail = () => null as "before" | "after" | null, pageSize = MAX_PAGE } = {}): SyncApi {
     const call = async <T>(work: () => T): Promise<T> => {

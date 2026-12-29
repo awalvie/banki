@@ -103,7 +103,7 @@ export async function sendMedia(store: Store, api: SyncApi, onRename: () => Prom
 }
 
 /** Gets the files that notes name and that are not here. It can stop and go on: what is here is not asked for again. */
-export async function fetchMedia(store: Store, api: SyncApi, onFile: () => Promise<void>, signal?: AbortSignal): Promise<void> {
+export async function fetchMedia(store: Store, api: SyncApi, onFile: () => void, signal?: AbortSignal): Promise<void> {
   if (!(await readState(store)).media) return;
   const here = new Set((await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name));
   const missing = [...(await namesInUse(store, "1", []))].filter((name) => !here.has(name) && safeMediaName(name) === name);
@@ -120,7 +120,7 @@ export async function fetchMedia(store: Store, api: SyncApi, onFile: () => Promi
         { sql: "INSERT OR IGNORE INTO media (name, bytes) SELECT ?, ? FROM sync_state WHERE enabled", params: [name, bytes] },
         { sql: "INSERT OR REPLACE INTO sync_media (name, hash) SELECT ?, ? WHERE changes() > 0", params: [name, hash] },
       ]);
-      await onFile();
+      onFile();
     }
   }
   await store.run("UPDATE sync_state SET media = 0");

@@ -78,6 +78,9 @@ Decided while the engine was built, so that all devices get the same result.
 - An edit of the text brings a deleted card back only when the note has no other card. A card comes back only while this device or the server still has its data. A delete that all devices know stays.
 - A new card waits until its schedule is here. While a row waits, the deck and the note above it are not deleted.
 - A deck that is deleted for good has the time of the first delete, not the time of the purge.
+- An Undo of a deck delete counts as a change of all that is in the deck, just after the delete. So it wins over a device that dropped the deck for good before it heard of the Undo, and a later change still wins over the Undo. The same is true when a changed card brings a deck back.
+- A delete is never stamped before the last change of the row that it deletes, also on a device with a slow clock.
+- A device that has no data of a deleted card keeps newer answers on it waiting, until a device that has the card brings it back.
 - A restore gives a deck of the file the uid of the deck here with the same full name. A row that this device never got stays after a restore.
 - A file of more than 100 MB stays on its device.
 
@@ -100,6 +103,7 @@ Decided while the engine was built, so that all devices get the same result.
 - One Node process, TypeScript, no packages from npm: `node:http`, `node:sqlite`, `node:crypto`. It takes the place of Caddy and serves the same files with the same headers.
 - One SQLite file and one folder of media in `BANKI_DATA`.
 - `GET /api/hello` gives `{ banki: 1, format, server, signup, user }`. A new `server` id, or a `seq` lower than the device has seen, means that the server lost data: the device then sends everything again.
+- **A limit:** an older copy of the data folder is put back, and one device sends everything again, so that `seq` passes what a second device saw before it looks. The second device cannot know of the loss. This needs a change of the server or the wire format, and is not made yet.
 - `format` is a number. A device with an older format does not sync, and asks for a reload.
 
 ## Alternatives

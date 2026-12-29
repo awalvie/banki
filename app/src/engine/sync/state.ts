@@ -72,3 +72,29 @@ export const sendAllAgain = (store: Store, server: string): Promise<void> =>
     { sql: "DELETE FROM sync_media" },
     { sql: "UPDATE sync_state SET server = ?, seq = 0, media = 1, changes = changes + 1 WHERE enabled", params: [server] },
   ]);
+
+/**
+ * For an Undo of a deck delete: everything in the decks that come back counts as changed, just after the delete.
+ * Another device can drop such a deck for good before it hears of the Undo, and those deletes are dated at the
+ * delete. So the Undo wins over them, and a change that a person made later still wins over the Undo.
+ * Run it before the decks are brought back. `id`: the deck that was deleted.
+ */
+export const keepUndeleted = (id: number): Statement[] => {
+  const decks = `WITH RECURSIVE same(id) AS (SELECT id FROM deck WHERE deleted_at = (SELECT deleted_at FROM deck WHERE id = ?)),
+    tree(id) AS (SELECT id FROM same UNION SELECT deck.id FROM deck JOIN tree ON deck.parent_id = tree.id),
+    above(id) AS (SELECT parent_id FROM deck WHERE id IN (SELECT id FROM same) UNION SELECT deck.parent_id FROM deck JOIN above ON deck.id = above.id)`;
+  const cards = "SELECT id FROM card WHERE deck_id IN (SELECT id FROM tree)";
+  return [
+    {
+      sql: `${decks}
+        UPDATE sync_row SET changed = MAX(changed, (SELECT deleted_at FROM deck WHERE id = ?) + 1), dirty = 1, n = n + 1
+        WHERE NOT deleted AND (SELECT enabled FROM sync_state) AND (
+          (kind = 'deck' AND (local_id IN (SELECT id FROM tree) OR local_id IN (SELECT id FROM above)))
+          OR (kind = 'note' AND local_id IN (SELECT note_id FROM card WHERE deck_id IN (SELECT id FROM tree)))
+          OR (kind IN ('card', 'schedule') AND local_id IN (${cards}))
+          OR (kind = 'review' AND local_id IN (SELECT id FROM review WHERE card_id IN (${cards}))))`,
+      params: [id, id],
+    },
+    { sql: "UPDATE sync_state SET changes = changes + 1" },
+  ];
+};

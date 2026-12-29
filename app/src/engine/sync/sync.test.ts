@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { broken, Device, rowsOf, Server, serverRows, START } from "../../test/sync";
 import { flatDecks, type Engine } from "../engine";
+import { Offline } from "./api";
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;
@@ -581,4 +582,107 @@ describe("the engine", () => {
     ]);
     expect((await d.store.all("SELECT uid FROM deck WHERE uid IS NULL"))).toEqual([]);
   });
+});
+
+it("stamps a change with its own time, also when the first card here is in a deleted deck", async () => {
+  const d = await Device.make();
+  const gone = await d.engine.createDeck("Gone");
+  await d.engine.addCard(gone.id, { front: "first", back: "x" });
+  const deck = await d.engine.createDeck("Norsk");
+  await d.engine.addCard(deck.id, { front: "hund", back: "dog" });
+  await d.signIn(new Server());
+  await d.engine.deleteDeck(gone.id);
+  await d.tick(START + DAY);
+  await rate(d, "hund");
+  const changed = await d.store.all<{ changed: number }>("SELECT changed FROM sync_row WHERE kind IN ('review', 'schedule') AND guid = (SELECT guid FROM note WHERE json_extract(fields, '$[0]') = 'hund')");
+  expect(changed).toHaveLength(2);
+  for (const row of changed) expect(row.changed).toBeGreaterThanOrEqual(START + DAY);
+});
+
+// Device `b` got the delete, not the Undo, and drops the deck for good at its next start.
+for (const first of ["a", "b"] as const) {
+  it(`an Undo of a deck delete wins over another device that dropped the deck (${first} syncs first)`, async () => {
+    const { server, a, b } = await pair();
+    const sub = await a.engine.createDeck("Verb", (await deckNamed(a.engine, "Norsk")).id);
+    await a.engine.addCard(sub.id, { front: "ga", back: "go" });
+    await rate(a, "hund");
+    await settle(server, a, b);
+    await later([a, b]);
+    const norsk = await deckNamed(a.engine, "Norsk");
+    await a.engine.deleteDeck(norsk.id);
+    await a.sync(server);
+    await b.sync(server);
+    await later([a, b]);
+    await a.engine.undeleteDeck(norsk.id);
+    await later([a, b], 2 * 60 * MINUTE);
+    await b.restart();
+    for (const d of first === "a" ? [a, b] : [b, a]) await d.sync(server);
+    await settle(server, a, b);
+    expect(await fronts(b.engine)).toEqual(["ga", "hund"]);
+    expect((await b.store.all("SELECT 1 FROM review")).length).toBe(1);
+  });
+}
+
+it("a card rated after its deck was deleted brings the whole deck back, also past a device that dropped it", async () => {
+  const { server, a, b } = await pair();
+  await a.engine.addCard((await deckNamed(a.engine, "Norsk")).id, { front: "katt", back: "cat" });
+  const c = await Device.make();
+  await c.signIn(server);
+  await settle(server, a, b, c);
+  await later([a, b, c]);
+  await a.engine.deleteDeck((await deckNamed(a.engine, "Norsk")).id);
+  await a.sync(server);
+  await c.sync(server);
+  await later([a, b, c]);
+  await rate(b, "hund");
+  await b.sync(server);
+  await later([a, b, c], 2 * 60 * MINUTE);
+  await c.restart();
+  await c.sync(server);
+  await settle(server, a, b, c);
+  expect(await fronts(c.engine)).toEqual(["hund", "katt"]);
+});
+
+it("sees an older copy put back when its only trace of the server is rows that wait", async () => {
+  const { server, a } = await pair();
+  const c = await Device.make();
+  await c.signIn(server);
+  // The first rows come in, and the sync stops before it merges them.
+  let pages = 0;
+  const api = server.api({ pageSize: 2 });
+  await expect(c.engine.sync({ api: { ...api, rows: (after, limit) => (pages++ === 0 ? api.rows(after, limit) : Promise.reject(new Offline())) } })).rejects.toThrow(Offline);
+  server.rows.clear();
+  server.seq = 0;
+  // `c` looks at the server before anybody writes again.
+  let calls = 0;
+  await expect(c.sync(server, { fail: () => (calls++ === 0 ? null : "before") })).rejects.toThrow(Offline);
+  // The deck changes, and gets one of the old numbers, which `c` would not ask for again.
+  await later([a, c]);
+  await a.engine.renameDeck((await deckNamed(a.engine, "Norsk")).id, "Nynorsk");
+  await a.sync(server);
+  await settle(server, a, c);
+  expect((await decks(c.engine)).map((d) => d.path)).toEqual(["Nynorsk"]);
+});
+
+/*
+ * A limit of the rule "a new server id, or a lower `seq`" (ADR 0018). An older copy of the data is put back. One
+ * device sends everything again, so `seq` passes what a second device saw before that one looks: the second never
+ * learns of the loss. It does not send what was lost, and does not get rows that reuse the old numbers.
+ * The server or the wire format has to change for this. Take `.fails` off then.
+ */
+it.fails("sees an older copy put back also after another device sent everything again", async () => {
+  const { server, a, b } = await pair();
+  const copy = server.copyData();
+  // `b` has an answer that only it and the server have.
+  await later([a, b]);
+  await rate(b, "hund");
+  await b.sync(server);
+  server.putBack(copy);
+  // `a` adds cards, so that the numbers of the server pass what `b` saw.
+  for (const front of ["en", "to", "tre", "fire", "fem"]) await a.engine.addCard((await deckNamed(a.engine, "Norsk")).id, { front, back: "n" });
+  await a.sync(server);
+  await a.sync(server);
+  await b.sync(server);
+  await a.sync(server);
+  expect(await rowsOf(b.store)).toEqual(serverRows(server));
 });
