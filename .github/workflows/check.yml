@@ -20,4 +20,5 @@ jobs:
       - run: nix develop -c just offline
       - run: nix develop -c just tabs
       - run: nix develop -c just keys
+      - run: nix develop -c just sync
       - run: nix develop -c just audit

@@ -6,6 +6,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { lowPriority, pool } from './checks.mjs';
 
@@ -35,8 +36,10 @@ const freePort = () => new Promise((resolve, reject) => {
 const checker = bin(`${uicheck}#${tool}`);
 const app = bin('.');
 const port = await freePort();
-const server = spawn(app, { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
-const temp = [];
+// With a data folder, so the walk sees sync and logins too.
+const data = fs.mkdtempSync(path.join(os.tmpdir(), 'banki-ui-data-'));
+const server = spawn(app, { env: { ...process.env, PORT: String(port), BANKI_DATA: data }, stdio: 'ignore' });
+const temp = [data];
 const clean = () => {
   server.kill();
   for (const f of temp) fs.rmSync(f, { recursive: true, force: true });

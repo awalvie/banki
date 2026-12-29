@@ -78,6 +78,10 @@ tabs: deps
 keys: deps
     cd app && node tests/keys.mjs
 
+# Sync and logins: a computer and a phone on a real server, in a real browser. Builds into a temp folder.
+sync: deps
+    cd app && node tests/sync.mjs
+
 # Make the PNG icons in app/public from the mark
 icons:
     #!/usr/bin/env bash

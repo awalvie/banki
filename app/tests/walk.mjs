@@ -117,6 +117,126 @@ async function aboutState(page, state, name) {
   await toHash(page, '#/decks');
 }
 
+// A banki server that a test can cut off, or make refuse one request, with nothing in the console. The app takes
+// `fetch` when it starts, so this goes in before it.
+const API_SWITCHES = `(() => {
+  const real = window.fetch.bind(window);
+  window.fetch = (url, options) => {
+    if (String(url).startsWith('api/')) {
+      if (window.__offline) return Promise.reject(new TypeError('offline'));
+      const refused = window.__refuse;
+      if (refused && options?.method === 'POST') {
+        window.__refuse = null;
+        return Promise.resolve(new Response(JSON.stringify({ error: refused[1] }), { status: refused[0] }));
+      }
+    }
+    return real(url, options);
+  };
+})();`;
+
+// Sync and logins: each sheet and state of the account. `just audit` runs a server with a data folder (ui.mjs).
+// It ends signed out, with no decks, as it started.
+async function walkSync({ page, base, state }) {
+  const switches = await page.evaluateOnNewDocument(API_SWITCHES);
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+  // A server with no data folder has no sync: nothing to walk.
+  if (!(await page.$('.bk-nav-account'))) throw new Error('no way to sync: the server has no BANKI_DATA');
+  const account = async () => {
+    await page.click('.bk-nav-account');
+    await sleep(700);
+  };
+  const type = async (selector, value) => {
+    await page.click(selector, { count: 3 });
+    await page.keyboard.press('Backspace');
+    await page.type(selector, value);
+  };
+  const closed = () => page.waitForSelector('[role=dialog], [role=alertdialog]', { hidden: true, timeout: 15000 });
+  const synced = () => page.waitForFunction(() => /Synced/.test(document.querySelector('.bk-nav-account')?.getAttribute('aria-label') ?? ''), { timeout: 30000 });
+  const name = `Kari ${Math.floor(Math.random() * 1e6)}`;
+
+  await account();
+  await state('sign in');
+  await click(page, 'New login', '.bk-switch-item');
+  await type('[name=username]', name);
+  await type('[name=password]', 'solskinn-1');
+  await state('new login');
+  await page.evaluate(() => { window.__refuse = [409, 'taken']; });
+  await page.keyboard.press('Enter');
+  await says(page, 'That name is taken.');
+  await state('new login refused');
+  await page.click('[aria-label="Show password"]');
+  await state('password shown');
+  await page.keyboard.press('Tab');
+  await page.click('[type=submit]');
+  await closed();
+  await synced();
+  await state('decks signed in with no decks');
+
+  await importFile(page, fx('basic-new.apkg'));
+  await click(page, 'Back to decks');
+  await synced();
+  await state('decks signed in');
+  await account();
+  await state('sync sheet');
+  await click(page, 'Change password', '[role=dialog] button');
+  await state('change password');
+  await click(page, 'Cancel', '[role=dialog] button');
+  await click(page, 'Delete login', '[role=dialog] button');
+  await state('delete login');
+  await click(page, 'Cancel', '[role=dialog] button');
+  await pressDown(page, 'Escape');
+  await closed();
+
+  // No connection, with a new deck that waits.
+  await page.evaluate(() => { window.__offline = true; });
+  await click(page, 'New deck');
+  await page.keyboard.type('Huset');
+  await pressDown(page, 'Enter');
+  await sleep(800);
+  await pressDown(page, 'Escape');
+  await toHash(page, '#/decks');
+  await page.waitForFunction(() => /No connection/.test(document.querySelector('.bk-nav-account').getAttribute('aria-label')), { timeout: 15000 });
+  await state('decks with no connection');
+  await account();
+  await state('sync sheet with no connection');
+  await click(page, 'Sign out', '[role=dialog] button');
+  await says(page, 'not sent.');
+  await state('sign out question');
+  await click(page, 'Cancel', '[role=alertdialog] button');
+  await pressDown(page, 'Escape');
+  await closed();
+  await page.evaluate(() => { window.__offline = false; window.dispatchEvent(new Event('online')); });
+  await synced();
+  await toHash(page, '#/settings');
+  await state('settings signed in');
+  await toHash(page, '#/decks');
+
+  // The session ends on the server.
+  await page.evaluate(() => fetch('api/logout', { method: 'POST', headers: { 'X-Banki': '1' } }));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(() => document.querySelector('.bk-nav-account').getAttribute('aria-label') === 'Sign in again', { timeout: 15000 });
+  await state('decks with the session ended');
+  await account();
+  await state('sign in again');
+  await page.evaluate(() => { window.__refuse = [401, 'wrong']; });
+  await type('[name=password]', 'solskinn-2');
+  await page.keyboard.press('Enter');
+  await says(page, 'Wrong name or password.');
+  await state('sign in refused');
+  await type('[name=password]', 'solskinn-1');
+  await page.keyboard.press('Enter');
+  await closed();
+  await synced();
+  await account();
+  await click(page, 'Sign out', '[role=dialog] button');
+  await closed();
+  await says(page, 'No decks yet.');
+  await page.removeScriptToEvaluateOnNewDocument(switches.identifier);
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await sleep(600);
+}
+
 // The Settings page, its list of hours and About. Leaves every choice as it was, and ends on Decks.
 async function walkSettings({ page, state }) {
   await toHash(page, '#/settings');
@@ -1302,6 +1422,9 @@ export default async function walk({ page, base, mode, vp, state }) {
   await state('decks empty');
   await click(page, 'Progress', 'nav a, a');
   await state('progress with no decks');
+  await page.goto(base, { waitUntil: 'networkidle0' });
+
+  await walkSync({ page, base, state });
 
   await click(page, 'Import');
   await state('import');
