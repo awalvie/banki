@@ -13,7 +13,7 @@ Decided 2026-12-29. The owner studies on a phone and a computer, and each showed
 
 - **Sign up** is open to everybody who can open the address. `BANKI_SIGNUP=off` closes it. A new login sees no other person's decks.
 - **Password:** 8 characters or more, kept as scrypt with its own salt. Compare in constant time. A wrong name and a wrong password give the same answer and take the same time.
-- **Too many tries:** after 10 wrong passwords for a name or an address in 15 minutes, the server answers 429.
+- **Too many tries:** after 10 wrong passwords for a name or an address in 15 minutes, the server answers 429. When the other end is a private address (a proxy or Docker), the address is the last one in `X-Forwarded-For`.
 - **Session:** a random 256-bit token in a cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` on https). The server keeps only its SHA-256. It ends after 180 days with no use.
 - **Change the password:** needs the old one, and ends the other sessions.
 - **Delete the login:** needs the password, and deletes its decks from the server. The device keeps its copy.
@@ -72,6 +72,7 @@ A sync that stops anywhere can start again. The same request twice does no harm.
 ## Pictures and sound
 
 - The bytes travel apart from the rows, by SHA-256, after the cards. A card can be studied before its picture is there.
+- A login can read only the bytes that it sent itself. To know the hash of another person's file is not enough.
 - A device asks for the names that its notes use and that it does not have. It sends its files before the notes that use them.
 - **One name, two files:** the first on the server keeps the name. The other device gives its file a new name (as an import does) and changes its notes.
 - A device cleans up its own unused files. That is not a change, and does not travel.
