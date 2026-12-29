@@ -77,8 +77,8 @@
             x86_64-linux.android = androidShell;
           };
 
-      # The built web app plus a tiny server. `nix run` serves it on port 8080
-      # (set PORT to change it). The app keeps its data in the browser, not here.
+      # The built web app plus banki's own server (server/, ADR 0018). `nix run` serves it on port 8080
+      # (set PORT to change it). With BANKI_DATA set to a folder, it has logins and sync.
       packages = forAllSystems (
         pkgs:
         let
@@ -98,35 +98,26 @@
             npmDepsHash = "sha256-jdVhrgng1g+SBW2txQDnK5p/LXXsUnQ/Ov8PYH0Mzr0=";
             installPhase = "cp -r dist $out";
           };
-          # Browsers must check for a new copy on every visit (no-cache), or a
-          # phone keeps an old index.html after a deploy.
-          caddyfile = pkgs.writeText "Caddyfile" ''
-            {
-              admin off
-              auto_https off
-              persist_config off
-            }
-            :{$PORT:8080} {
-              root * {$BANKI_ROOT}
-              header Cache-Control "no-cache"
-              file_server
-            }
-          '';
-          banki = pkgs.writeShellApplication {
-            name = "banki";
-            # Store files all date from 1970 and Caddy's ETag uses the date and
-            # size, so serve a copy dated now: then each deploy has new ETags.
-            text = ''
-              bb=${pkgs.busybox}/bin
-              root=$("$bb/mktemp" -d)
-              "$bb/cp" -r ${web}/. "$root"
-              "$bb/chmod" -R u+w "$root"
-              "$bb/find" "$root" -exec "$bb/touch" {} +
-              state=$("$bb/mktemp" -d)
-              export BANKI_ROOT="$root" XDG_DATA_HOME="$state" XDG_CONFIG_HOME="$state"
-              exec ${pkgs.caddy}/bin/caddy run --adapter caddyfile --config ${caddyfile}
-            '';
+          # The server has no npm packages and no build step: Node runs the TypeScript. It takes one file
+          # from the app, so both keep their places.
+          sources = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [
+              (pkgs.lib.fileset.fileFilter (
+                file: file.hasExt "ts" && !pkgs.lib.hasSuffix ".test.ts" file.name && file.name != "testing.ts"
+              ) ./server)
+              ./app/src/engine/sync/wire.ts
+            ];
           };
+          server = pkgs.runCommand "banki-server" { } ''
+            cp -r ${sources} $out
+            chmod u+w $out
+            echo '{ "type": "module" }' > $out/package.json
+          '';
+          banki = pkgs.writeShellScriptBin "banki" ''
+            export BANKI_ROOT=${web}
+            exec ${pkgs.nodejs-slim_22}/bin/node --disable-warning=ExperimentalWarning ${server}/server/main.ts "$@"
+          '';
         in
         {
           inherit banki web;

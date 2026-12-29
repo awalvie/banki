@@ -35,12 +35,12 @@
 - Exports decks back to Anki (2.1.50+), or as CSV
 - Prints a deck
 - Finds and replaces text in many cards, and says when a card is there already
-- Works offline, no account, data stays on your device
+- Works offline, data stays on your device. No account needed
 - Installs as an app (from `https` or `localhost`)
+- Syncs your devices through your own server, with a login (see [Sync](#sync))
 
 ## Not yet
 
-- Sync
 - Phone app
 
 ## Run
@@ -49,6 +49,20 @@
 nix run github:awalvie/banki   # http://localhost:8080, set PORT to change
 nix develop && just dev        # develop
 ```
+
+## Sync
+
+Sync is off until you give the server a data folder. banki has no hosted server: you run your own.
+
+```sh
+BANKI_DATA=~/banki-data nix run github:awalvie/banki
+BANKI_DATA=~/banki-data nix run github:awalvie/banki -- password <name>   # new password for a login
+```
+
+- `BANKI_DATA`: the folder for logins, decks and media. Back it up
+- `BANKI_SIGNUP=off`: no new logins. Until then, all who can open the address can sign up
+- **Plain `http`: the password can be read on the way.** Use `https`, or an encrypted network such as a tailnet
+- Behind a proxy: keep the `Host` header, and send `X-Forwarded-Proto` and `X-Forwarded-For`
 
 ## Thanks
 

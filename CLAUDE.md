@@ -7,7 +7,8 @@ An open source, offline-first flashcard app that imports Anki decks with their p
 - Dev shell: `nix develop`. Run node and npm only inside it.
 - App: `just install`, `just dev`, `just build`, `just check` (type-check, tests and build). `dev`, `build` and `check` run `npm ci` first when the lock file changed.
 - While you work: `just quick` checks only what your change can break. It starts no browser: `just quick --ui` does. Once, at the end: `just full` runs every check, but not one that passed on the same files before (`just full --force` runs all). `just land` uses `just full`. CI runs everything. Both take turns with other worktrees, and run one check at a time, at low priority, on a quarter of the threads (`CHECK_CPUS` changes it). See `app/tests/checks.mjs`.
-- Serve the built app: `nix run` (Caddy, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). Deploy: the owner's dotfiles build `packages.default` in Docker.
+- Serve the built app: `nix run` (banki's own server in `server/`, port 8080, or set `PORT`; sends `Cache-Control: no-cache`). `BANKI_DATA` turns on logins and sync (ADR 0018). Deploy: the owner's dotfiles build `packages.default` in Docker.
+- Server (`server/`, Node 22, no npm packages, no build step): `just check-server` type-checks and tests it. Use `import type`, `.ts` endings, and no enums or parameter properties: Node strips the types.
 - Land a branch: `just land <branch> <issue>`. Deploy: `just deploy`.
 - UI work: run `just audit`; bugs that are universal go into uicheck's `CATALOG.md` with a check. `app/tests/walk.mjs` drives every screen, in the three modes the owner meets (secure, plain-http IndexedDB, plain-http memory). A new screen needs a state there.
 - `just offline` and `just tabs` drive a real browser: work with no network, and two tabs, storage and the security policy.

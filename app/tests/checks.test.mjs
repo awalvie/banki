@@ -139,6 +139,12 @@ const ran = (...changed) => plan(changed, TESTS, 'BASE').run.map((s) => s.name);
 const ranUi = (...changed) => plan(changed, TESTS, 'BASE', true).run.map((s) => s.name);
 const step = (name, ...changed) => plan(changed, TESTS, 'BASE').run.find((s) => s.name === name);
 
+test('a server file runs the server checks, and no app tests', () => {
+  assert.deepEqual(ran('server/rows.ts'), ['format', 'server']);
+  assert.ok(ran('app/src/engine/sync/wire.ts').includes('server'));
+  assert.ok(!ran('app/src/engine/day.ts').includes('server'));
+});
+
 test('docs run the format check only', () => {
   assert.deepEqual(ran('docs/design/DESIGN.md', 'README.md', 'docs/screenshots/desktop.png'), ['format']);
 });

@@ -20,7 +20,7 @@ build: deps
 mobile-deps:
     cd mobile && if [ ! node_modules/.package-lock.json -nt package-lock.json ]; then npm ci; fi
 
-# Type-check, test and build the web app, and type-check and test the Android app, side by side
+# Type-check, test and build the web app, and type-check and test the server and the Android app, side by side
 check: deps mobile-deps
     #!/usr/bin/env bash
     set -uo pipefail
@@ -30,8 +30,9 @@ check: deps mobile-deps
     (cd mobile && npm run typecheck) & mobile_types=$!
     (cd mobile && npm test) & mobile_tests=$!
     node --test app/tests/checks.test.mjs & own=$!
+    just check-server & server=$!
     rc=0
-    for p in $types $tests $build $mobile_types $mobile_tests $own; do wait $p || rc=1; done
+    for p in $types $tests $build $mobile_types $mobile_tests $own $server; do wait $p || rc=1; done
     exit $rc
 
 # Check only what your change can break (compared with master). Use it while you work. `--ui` adds the browser checks.
@@ -45,6 +46,11 @@ full *flags:
 # Type-check and test the Android app only
 check-mobile: mobile-deps
     cd mobile && npm run typecheck && npm test
+
+# Type-check and test the server only
+check-server: deps
+    app/node_modules/.bin/tsc -p server/tsconfig.json
+    node --disable-warning=ExperimentalWarning --test "server/*.test.ts"
 
 # Build a debug APK into mobile/android/app/build/outputs/apk/debug. No Expo account, no cloud.
 android:

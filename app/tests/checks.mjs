@@ -90,6 +90,9 @@ const APP_SETUP = /^(app\/(package(-lock)?\.json|tsconfig\.json|vitest\.config\.
 const APP_SOURCE = /^app\/(src\/|public\/|index\.html$)/;
 const PHONE_PARTS = /^(mobile\/|app\/src\/(engine|shell)\/|app\/src\/styles\/tokens\.css$|app\/tests\/fixtures\/)/;
 const UI = /^(app\/(src\/(components|shell|styles|pwa)\/|src\/.*\.(tsx|css)$|public\/|index\.html$|vite\.config\.ts$|package-lock\.json$|tests\/(walk|ui)\.mjs$)|uicheck\.json$)/;
+const SERVER = /^server\//;
+// The server, and what it takes from the app.
+const SERVER_PARTS = /^(server\/|app\/src\/engine\/sync\/wire\.ts$|flake\.(nix|lock)$)/;
 const NOTHING = /^(\.gitignore|\.editorconfig)$/;
 /** A test that opens files by path. `vitest --changed` follows imports only, so it misses these files. */
 export const READS_FILES = /readFileSync|readFile\(|readdirSync|new URL\(/;
@@ -108,7 +111,7 @@ export function plan(changed, tests, base, browser = false) {
     else if (more.browser && !browser) skip.push({ name, why: `needs a browser, run \`just quick --ui\`: ${why(files)}` });
     else run.push({ name, cmd, why: why(files), ...more });
   };
-  const known = [APP_SETUP, APP_SOURCE, PHONE, UI, NOTHING, DOCS, /^app\/tests\//, /^justfile$/];
+  const known = [APP_SETUP, APP_SOURCE, PHONE, SERVER, UI, NOTHING, DOCS, /^app\/tests\//, /^justfile$/];
   const unknown = changed.filter((f) => !known.some((k) => k.test(f)));
   const setup = [...hit(APP_SETUP), ...unknown];
   const source = hit(APP_SOURCE);
@@ -129,6 +132,7 @@ export function plan(changed, tests, base, browser = false) {
   }
 
   step('phone', [...hit(PHONE_PARTS), ...setup], 'no phone, engine, shell, token or fixture file changed', ['just', 'check-mobile']);
+  step('server', hit(SERVER_PARTS), 'no server or wire file changed', ['just', 'check-server']);
   step('own tests', hit(/^(justfile|app\/tests\/checks(\.test)?\.mjs)$/), 'the check runner did not change', ['node', '--test', 'app/tests/checks.test.mjs']);
 
   const ui = hit(UI).filter((f) => !UNIT_TESTS.test(f));
@@ -294,9 +298,9 @@ async function outside(root, kind) {
   }
 }
 
-/** New files in app/ and new .nix files: nix builds only what git knows. */
+/** New files in app/ and server/ and new .nix files: nix builds only what git knows. */
 function tellGit(root) {
-  const files = untracked(root).filter((f) => /^app\/|\.nix$/.test(f) && !f.startsWith('app/tests/checks'));
+  const files = untracked(root).filter((f) => /^(app|server)\/|\.nix$/.test(f) && !f.startsWith('app/tests/checks'));
   if (!files.length) return;
   git(root, 'add', '--intent-to-add', '--', ...files);
   console.log(`git add -N (nix sees only files that git knows): ${files.join(', ')}`);
