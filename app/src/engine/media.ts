@@ -101,7 +101,7 @@ export async function readMedia(store: Store, names: string[]): Promise<Map<stri
 }
 
 /** The names of the files that the notes which `stays` picks use, in their fields, templates and CSS. */
-async function namesInUse(store: Store, stays: string, params: number[]): Promise<Set<string>> {
+export async function namesInUse(store: Store, stays: string, params: number[]): Promise<Set<string>> {
   const notes = await store.all<{ fields: string }>(`SELECT fields FROM note WHERE ${stays}`, params);
   // Each note type once: many notes share one.
   const types = await store.all<{ source: string }>(`SELECT DISTINCT source FROM note WHERE source IS NOT NULL AND ${stays}`, params);
@@ -150,9 +150,12 @@ export async function purgeStatements(store: Store, cutoff: number): Promise<Sta
     [cutoff],
   );
   const unused = (await store.all<{ name: string }>("SELECT name FROM media")).map((r) => r.name).filter((name) => !name.startsWith("_") && !used.has(name));
+  // Sync dates these deletes at the time the person deleted the deck, not now: a card changed since then stays (ADR 0018).
   return [
+    { sql: "UPDATE sync_state SET delete_at = (SELECT MIN(deleted_at) FROM deck WHERE deleted_at < ?) WHERE enabled", params: [cutoff] },
     { sql: "DELETE FROM deck WHERE deleted_at < ?", params: [cutoff] },
     ...(unused.length > 0 ? [{ sql: "DELETE FROM media WHERE name IN (SELECT value FROM json_each(?))", params: [JSON.stringify(unused)] }] : []),
+    { sql: "UPDATE sync_state SET delete_at = NULL WHERE enabled" },
     // Last, so it also clears the row the deck delete just made.
     { sql: "DELETE FROM pending_cleanup" },
   ];

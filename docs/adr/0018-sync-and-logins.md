@@ -69,6 +69,18 @@ A sync that stops anywhere can start again. The same request twice does no harm.
 - **Two sub-decks with one name in one deck:** the one with the greater uid gets "(2)".
 - **First sign-in with decks on both sides:** decks match by full name, notes by `guid`, cards by `guid` and `ord`. So the same Anki file on two devices gives one set of decks.
 
+## Details of the merge
+
+Decided while the engine was built, so that all devices get the same result.
+
+- A `schedule` row also has `seen`: the times of its last 32 answers. It says which answers that schedule knows.
+- Answers given again follow the rules of a new answer. So a second answer on one day, on a card that is not due, does not move the card (ADR 0011). An answer from Anki has no `before`: then the newest schedule wins.
+- An edit of the text brings a deleted card back only when the note has no other card. A card comes back only while this device or the server still has its data. A delete that all devices know stays.
+- A new card waits until its schedule is here. While a row waits, the deck and the note above it are not deleted.
+- A deck that is deleted for good has the time of the first delete, not the time of the purge.
+- A restore gives a deck of the file the uid of the deck here with the same full name. A row that this device never got stays after a restore.
+- A file of more than 100 MB stays on its device.
+
 ## Pictures and sound
 
 - The bytes travel apart from the rows, by SHA-256, after the cards. A card can be studied before its picture is there.

@@ -172,7 +172,7 @@ describe("a backup file that is made up", () => {
 
   it("refuses a view where a table should be", () => refusedFile(["DROP TABLE review", "CREATE VIEW review AS SELECT 1 AS id"]));
   it("refuses a table that is missing", () => refusedFile(["DROP TABLE media"]));
-  it("refuses a table that lacks a column", () => refusedFile(["ALTER TABLE card DROP COLUMN flags"]));
+  it("refuses a table that lacks a column", () => refusedFile(["DROP TRIGGER sync_card_update", "ALTER TABLE card DROP COLUMN flags"]));
   it("refuses a file with a damaged schema page", async () => {
     const { file } = await crafted([]);
     const { store, engine } = await filled();

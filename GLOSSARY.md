@@ -68,6 +68,14 @@ _Avoid_: Cram, extra study
 **Due** and **New cards** still to review in this **Review** run of a **Deck**.
 _Avoid_: Remaining, queue
 
+**Login**:
+A name and a password on the server that serves banki. Each **Login** has its own **Decks** there (ADR 0018).
+_Avoid_: Account, profile
+
+**Sync**:
+Sends the changes of this device to the server and gets the changes of the other devices, so that each device of a **Login** has the same **Decks**.
+_Avoid_: Cloud save, upload
+
 **Backup**:
 One file with every **Deck**, **Card**, its progress and media, that banki can restore. It is a SQLite file (ADR 0002).
 _Avoid_: Export, sync

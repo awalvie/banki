@@ -65,14 +65,14 @@ const hex = async (bytes: Uint8Array) =>
 const MAX_MEDIA_NAME = 120;
 
 /** foo.jpg becomes foo-<sha1>.jpg. Anki's `add_hash_suffix_to_file_stem` (`rslib/src/media/files.rs` L219-226), without its byte-exact truncation. */
-const withHash = (name: string, hash: string) => {
+export const withHash = (name: string, hash: string) => {
   const dot = name.lastIndexOf(".");
   const [stem, ext] = dot === -1 ? [name, ""] : [name.slice(0, dot), name.slice(dot + 1).slice(0, 10)];
   return `${stem.slice(0, MAX_MEDIA_NAME - 41 - ext.length - 2)}-${hash}.${ext}`;
 };
 
 /** Anki leaves the files whose name starts with `_` or `latex-` as they are when the name is taken (`apkg/import/media.rs` L143-145). */
-const isStatic = (name: string) => name.startsWith("_") || name.startsWith("latex-");
+export const isStatic = (name: string) => name.startsWith("_") || name.startsWith("latex-");
 
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 

@@ -778,6 +778,9 @@ describe("flat deck names from before sub-decks", () => {
   const flatDatabase = async (names: string[]) => {
     const { store, clock } = await setup();
     // Back to version 13: before the names were split. What came after is taken off.
+    for (const { name } of await store.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync\\_%' ESCAPE '\\'")) await store.run(`DROP TRIGGER ${name}`);
+    await store.run("DROP VIEW sync_guard; DROP VIEW sync_empty; DROP TABLE sync_state; DROP TABLE sync_row; DROP TABLE sync_waiting; DROP TABLE sync_media");
+    await store.run("DROP INDEX deck_uid; ALTER TABLE deck DROP COLUMN uid");
     await store.run("DROP TRIGGER note_reshows; DROP INDEX card_shows_unknown; DROP TABLE shown_rules; ALTER TABLE card DROP COLUMN shows");
     await store.run("ALTER TABLE deck DROP COLUMN study_options; DROP TABLE setting; ALTER TABLE deck DROP COLUMN new_mixed");
     for (const [i, name] of names.entries()) {

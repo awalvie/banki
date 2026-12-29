@@ -170,6 +170,18 @@ const updateSchedule = (e: Entry, from: Schedule, to: Schedule): Statement => {
 const RATING_ROW = "id = ? AND card_id = ? AND reviewed_at = ? AND before = ?";
 const ratingRow = (d: Done): SqlValue[] => [d.reviewId, d.entry.id, d.reviewedAt, JSON.stringify(d.before)];
 
+/**
+ * The schedule each rating gives. For a card that is not due, Hard, Good and Easy never make it due sooner
+ * than it was, and practice leaves it as it is (ADR 0011). Sync gives answers again with this too.
+ */
+export function outcomesOf(scheduler: Scheduler, s: Schedule, now: number, aim: Aim): Record<Rating, Schedule> {
+  const out = scheduler.outcomes(s, now, aim);
+  if (notDue(s, now)) {
+    for (const rating of RATINGS.slice(1)) out[rating] = isPractice(s, rating, now) ? s : { ...out[rating], due: Math.max(out[rating].due!, s.due!) };
+  }
+  return out;
+}
+
 const isLearning = (state: Schedule["state"]) => state === "learning" || state === "relearning";
 
 export function createReviews({ store, clock, scheduler, aim, getCard }: { store: Store; clock: Clock; scheduler: Scheduler; /** The aim of the next rating (`settings.ts`). */ aim: () => Aim; getCard: (id: number) => Promise<Card | null> }) {
@@ -186,13 +198,7 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
    * The schedule each rating gives. For a card that is not due, Hard, Good and Easy never make it due sooner
    * than it was, and practice leaves it as it is (ADR 0011).
    */
-  const outcomes = (s: Schedule, now: number) => {
-    const out = scheduler.outcomes(s, now, aim());
-    if (notDue(s, now)) {
-      for (const rating of RATINGS.slice(1)) out[rating] = isPractice(s, rating, now) ? s : { ...out[rating], due: Math.max(out[rating].due!, s.due!) };
-    }
-    return out;
-  };
+  const outcomes = (s: Schedule, now: number) => outcomesOf(scheduler, s, now, aim());
 
   /**
    * `ahead`: the run also reviews cards that are due tomorrow. `picked`: it reviews cards that the person

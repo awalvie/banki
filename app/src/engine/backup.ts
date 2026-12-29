@@ -1,6 +1,6 @@
 import { insertRows, type Row } from "./rows";
 import { migrate, SCHEMA_VERSION } from "./schema";
-import type { FileStore, Store } from "./store";
+import type { FileStore, SqlValue, Store } from "./store";
 
 /** The file is not a banki backup: not SQLite, or a SQLite file that banki did not make (an Anki collection, for example). */
 export class NotABackup extends Error {
@@ -111,6 +111,42 @@ async function checkTables(source: Store, mayLack: boolean) {
   }
 }
 
+type DeckName = { id: SqlValue; uid: SqlValue; name: SqlValue; parent_id: SqlValue };
+
+/** The full name of each deck, "Norsk::Verb", by its id. */
+function fullNames(decks: DeckName[]): Map<SqlValue, string> {
+  const byId = new Map(decks.map((d) => [d.id, d]));
+  const name = (d: DeckName, seen = new Set<SqlValue>()): string => {
+    const parent = seen.has(d.id) ? undefined : byId.get(d.parent_id);
+    return parent ? `${name(parent, seen.add(d.id))}::${d.name}` : String(d.name);
+  };
+  return new Map(decks.map((d) => [d.id, name(d)]));
+}
+
+/**
+ * Sync tells decks apart by uid (ADR 0018). A deck of the file whose uid is not here, but whose full name is,
+ * takes the uid here, so a restore does not make a second copy of it on the other devices. This is for a backup
+ * from before decks had a uid, and for one made before a sign-in.
+ */
+async function keepUids(store: Store, restored: Row[]): Promise<void> {
+  const here = await store.all<DeckName & { deleted_at: number | null }>("SELECT id, uid, name, parent_id, deleted_at FROM deck");
+  const known = new Set(here.map((d) => d.uid));
+  const taken = new Set(restored.map((d) => d.uid as SqlValue));
+  const names = fullNames(here);
+  const free = new Map<string, SqlValue[]>();
+  for (const d of here) {
+    if (d.deleted_at !== null || taken.has(d.uid)) continue;
+    const full = names.get(d.id)!;
+    free.set(full, [...(free.get(full) ?? []), d.uid]);
+  }
+  const theirs = fullNames(restored as unknown as DeckName[]);
+  for (const row of restored) {
+    if (known.has(row.uid as SqlValue)) continue;
+    const uid = free.get(theirs.get(row.id as SqlValue)!)?.shift();
+    if (uid !== undefined) row.uid = uid;
+  }
+}
+
 export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context): Backup {
   return {
 
@@ -168,6 +204,8 @@ export function makeBackup({ store, openFile, checkRoom, replaceStore }: Context
         await source.close();
         if (reference !== store) await reference.close();
       }
+
+      if (readable) await keepUids(store, rows.find((r) => r.table === "deck")!.rows);
 
       // Only a good backup gets this far, so the old file is never thrown away for a bad one.
       if (!readable && replaceStore) {

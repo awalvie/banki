@@ -25,6 +25,8 @@ import { migrate } from "./schema";
 import { checkShownRules, settleShows } from "./shows";
 import { ancestors, subtree } from "./tree-sql";
 import type { SqlValue, Store } from "./store";
+import * as syncState from "./sync/state";
+import { sync, type SyncOptions, type SyncResult } from "./sync/sync";
 
 export type Clock = { now(): number };
 
@@ -32,6 +34,8 @@ export type { Run } from "./review";
 export type { Progress } from "./progress";
 export type { Rating } from "./schedule";
 export type { Aim, Settings } from "./settings";
+export type { SyncOptions, SyncResult } from "./sync/sync";
+export type { SyncApi } from "./sync/api";
 export type { CardFilter, DeckFilters, StarredCards, TaggedCards } from "./organise";
 export type { MediaFile, NewPicture, PictureExt } from "./media";
 
@@ -271,12 +275,24 @@ export interface Engine {
   getSettings(): Promise<Settings>;
   /** Save some of them. A new aim moves no due time. A new hour of the day keeps each card on its study day. */
   setSettings(change: Partial<Settings>): Promise<Settings>;
+  /** Starts sync for a login that signed in. `server` is the id from `hello`. Throws `OtherLogin` when the decks here belong to another login. */
+  syncOn(user: string, server: string): Promise<void>;
+  /** Stops sync and keeps the decks. */
+  syncOff(): Promise<void>;
+  /** The login that the decks here belong to, or null with sync off. */
+  syncLogin(): Promise<string | null>;
+  /** One sync (ADR 0018). Calls run one after another. With sync off it does nothing. Throws `SignedOut`, `Offline`, `WrongFormat`, `ServerError`, or the abort error. */
+  sync(options: SyncOptions): Promise<SyncResult>;
+  /** How many changes wait to be sent. */
+  unsent(): Promise<number>;
+  /** Removes every deck, card, file and choice from this device and stops sync, for sign out. Nothing is sent. */
+  clear(): Promise<void>;
   /** Calls `listener` after every write that adds, edits or deletes decks or cards (also Undo of a delete, import and restore), but not after a rating. Gives back a function that stops it. */
   onContentChange(listener: () => void): () => void;
 }
 
 /** The writes that change decks or cards. A review rating is not one. */
-const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "startAgain", "setStarred", "changeTags", "deleteCard", "importApkg", "undoImport", "restore", "replaceText", "setSettings"] as const;
+const CONTENT_WRITES = ["createDeck", "moveDeck", "moveCards", "deleteCards", "renameDeck", "setCover", "setNewPerDay", "setNewOrder", "setStudyOptions", "deleteDeck", "undeleteDeck", "addCard", "addOcclusion", "editOcclusion", "addCloze", "editCloze", "editCard", "setPaused", "unpauseAll", "startAgain", "setStarred", "changeTags", "deleteCard", "importApkg", "undoImport", "restore", "replaceText", "setSettings", "clear"] as const;
 
 /** Built-in drawings. */
 export const COVERS: CoverId[] = ["sun", "mist", "peach"];
@@ -522,7 +538,54 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
     listeners.forEach((l) => l());
   };
 
+  /** A sync runs alone. `clear` and `syncOff` stop it first. */
+  let syncing: Promise<unknown> = Promise.resolve();
+  let stop: AbortController | null = null;
+  const stopSync = async () => {
+    stop?.abort();
+    await syncing;
+  };
+  const synced = async (content: boolean) => {
+    if (!content) return;
+    // A new row can take the id of a deleted one, and the choices can come from another device.
+    forget();
+    settings = await loadSettings(store);
+    contentChanged();
+  };
+
   const engine: Engine = {
+    syncOn: (user, server) => syncState.turnOn(store, user, server),
+    async syncOff() {
+      await stopSync();
+      await syncState.turnOff(store);
+    },
+    async syncLogin() {
+      const [row] = await store.all<{ user_id: string | null }>("SELECT user_id FROM sync_state WHERE enabled");
+      return row?.user_id ?? null;
+    },
+    sync(options) {
+      const run = syncing.then(async () => {
+        const controller = (stop = new AbortController());
+        const abort = () => controller.abort(options.signal?.reason);
+        options.signal?.addEventListener("abort", abort, { once: true });
+        try {
+          if (options.signal?.aborted) abort();
+          return await sync(store, { ...options, signal: controller.signal }, { onWrite: synced, maxName: MAX_NAME });
+        } finally {
+          options.signal?.removeEventListener("abort", abort);
+          stop = null;
+        }
+      });
+      syncing = run.catch(() => {});
+      return run;
+    },
+    unsent: () => syncState.unsent(store),
+    async clear() {
+      await stopSync();
+      await syncState.clear(store);
+      forget();
+      settings = await loadSettings(store);
+    },
     startRun: reviews.startRun,
     studyMore: reviews.studyMore,
     studyAhead: reviews.studyAhead,

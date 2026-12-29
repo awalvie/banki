@@ -1,4 +1,5 @@
 import type { Store } from "./store";
+import { SYNC_MIGRATION } from "./sync/schema";
 
 /** Each item moves the database one version up. Never edit an old item: add a new one. */
 export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
@@ -134,6 +135,8 @@ export const MIGRATIONS: (string | ((store: Store) => Promise<void>))[] = [
   `DROP VIEW live_deck;
    ALTER TABLE deck ADD COLUMN new_mixed INTEGER NOT NULL DEFAULT 0;
    CREATE VIEW live_deck AS SELECT * FROM deck WHERE deleted_at IS NULL`,
+  // Sync (ADR 0018): a uid for each deck, and the tables and triggers that note each change. The view is made again.
+  SYNC_MIGRATION,
 ];
 
 /**
