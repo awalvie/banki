@@ -11,14 +11,14 @@
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
 </p>
 
-<p align="center"><img src="docs/screenshots/phones.png" alt="Decks, a card, and its answer on a phone" width="760"></p>
+<p align="center"><img src="docs/screenshots/phones.png" alt="Decks, a card with its answer, and the card editor on a phone" width="760"></p>
 
 <p align="center"><img src="docs/screenshots/desktop.png" alt="The deck list on desktop" width="760"></p>
 
 ## What it does
 
 - Imports Anki decks (`.apkg`, `.colpkg`) with media and review history, and can undo it
-- Adds words to a deck, or makes a new one, from a pasted list, a CSV or a text export
+- Adds words to a deck, or makes a new one, from a pasted list, a CSV, a text export or an Anki file. Shows the cards before it adds them
 - Reviews with FSRS
 - Type the answer, and read cards aloud with a voice of your device (web)
 - Sub-decks, and moving cards and decks
@@ -29,11 +29,12 @@
 - History of a card, and starting it again
 - Stars, tags and filters, and a review of just the cards you filter
 - Pictures in cards: paste, drop or choose
-- Sound and video: play and pause, slower speed, record or add sound (web)
+- Sound and video: plays by itself if you like, slower speed, record or add sound (web)
 - Hides parts of a picture: one card per box, as Anki's image occlusion
 - Backs up and restores everything as one file
 - Exports decks back to Anki (2.1.50+), or as CSV
 - Prints a deck
+- Finds any deck, card or command with Ctrl+K, and has keyboard shortcuts for the rest (web)
 - Finds and replaces text in many cards, and says when a card is there already
 - Works offline, data stays on your device. No account needed
 - Installs as an app (from `https` or `localhost`)
