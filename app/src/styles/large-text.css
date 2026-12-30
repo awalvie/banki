@@ -48,7 +48,8 @@
 
 }
 
-/* A low phone at the usual text size (320x568): Cancel and Save of the editor stay side by side, so the row is low. */
-@media (min-width: 18em) and (max-width: 22em) and (max-height: 640px) {
+/* Cancel and Save of the editor stay side by side while both words fit (390px at 200%), so the stuck row is low and
+   the form shows over it. */
+@media (min-width: 12em) and (max-width: 22em) {
   .bk-dialog-actions.bk-editor-actions:not(.is-stack) { grid-template-columns: 1fr 1fr; }
 }
