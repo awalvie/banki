@@ -160,7 +160,7 @@ All strings below are new. They were not in the design flow.
 - Toast after Undo: "Undid Good on huske." (rating, then the card's front as plain text, cut to 40 characters) · "That card is gone, so nothing was brought back." when the card was deleted since
 - On a phone, Review shows toasts at the top, so they never cover the rate buttons
 - Done after only Skips (no card rated): title **Nothing to review here.** _(new)_, no line, no Study 10 more. **Back to decks** stays.
-- Done for today: the title names the deck ("Verb is done for today."), then one line: the count line and, after it on the same line, "Next card due tomorrow." · "Next card due at 14:30." · "Next card due in 3 days." (none when no card will come).
+- Done for today: the title names the deck ("Verb is done for today."), then one line: the count line and, after it on the same line, "Next card due tomorrow." · "Next card due at 14:30." · "Next card due in 3 days." (none when no card will come). New cards that wait come tomorrow.
 - Done for today line: "47 cards in 14 minutes." · "1 card in 1 minute." Each card counts once, even when it came back in the run. The time is the sum of the answer times, each capped at 60 seconds, and at least 1 minute. No line when no card was rated.
 - "35 left" counts the answers still to give, so a card that comes back (Again, or a learning step) counts again.
 - New cards a day counts only banki's own answers. Anki answers from before an import do not use up today's limit.

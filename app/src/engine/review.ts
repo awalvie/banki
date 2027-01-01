@@ -48,7 +48,7 @@ export interface Run {
   rate(rating: Rating): Promise<void>;
   /**
    * The person knows this card already: it leaves the run and comes back after `KNOWN_DAYS` (ADR 0019). It is no
-   * rating: `summary` does not count it. Else as `rate`.
+   * rating: `summary` does not count it. For a new card, the next new card of its deck comes into the run. Else as `rate`.
    */
   know(): Promise<void>;
   /**
@@ -157,7 +157,7 @@ const kindOf = (s: Schedule, rating: Rating, now: number) => {
  */
 type Entry = { id: number; guid: string; ord: number; learnAt: number | null };
 type Shown = { entry: Entry; card: Card; schedule: Schedule; shownAt: number };
-type Done = { entry: Entry; rating: Said; before: Schedule; after: Schedule; reviewId: number; reviewedAt: number; ms: number };
+type Done = { entry: Entry; rating: Said; before: Schedule; after: Schedule; reviewId: number; reviewedAt: number; ms: number; /** The new card that came in for it (`know`). */ instead?: Entry };
 
 const SCHEDULE_KEYS = SCHEDULE_COLUMNS.split(", ") as (keyof Schedule)[];
 const SAME_CARD = "card.id = ? AND card.ord = ? AND card.note_id = (SELECT id FROM note WHERE guid = ?)";
@@ -218,6 +218,8 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
     const done: Done[] = [];
     let skipped = 0;
     const dropped: Entry[] = [];
+    /** Every card that was in the run, so that a card that was skipped or undone does not come in again. */
+    const seen = new Set(queue.map((e) => e.id));
     // One write at a time. A call that comes while one runs does nothing: a double key press must not rate two cards.
     let working = false;
     // `refresh` only reads, so a write does not get lost behind it: the write waits for the read.
@@ -313,8 +315,14 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
           [card.id, now, before, ...saved.params],
         );
         if (id === null) return readAgain(entry);
-        done.push({ entry, rating, before: schedule, after, reviewId: id, reviewedAt: now, ms });
+        // A new card that is known takes no place of today's, so the next one takes its place. Not in a run of chosen cards.
+        const [instead] = rating === "known" && schedule.state === "new" && !picked && !ahead ? await newCards(card.deckId, 1, [...seen]) : [];
+        done.push({ entry, rating, before: schedule, after, reviewId: id, reviewedAt: now, ms, instead });
         remove(card.id);
+        if (instead) {
+          seen.add(instead.id);
+          queue.push(instead);
+        }
         if (stillDue(after, now)) {
           let learnAt = after.due!;
           // As Anki: with only learning cards left, the card just rated waits behind the next one, not to show twice in a row.
@@ -364,6 +372,11 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
           // Only now: a write that failed keeps the Undo.
           done.pop();
           remove(entry.id);
+          // The card is back in its place, so the one that came in for it goes, unless it was answered too.
+          if (last.instead && queue.includes(last.instead)) {
+            remove(last.instead.id);
+            seen.delete(last.instead.id);
+          }
           if (there) {
             // After an update import the schedule is not `before`, so the card's place comes from the store.
             const [current] = await entries(SAME_CARD, sameCard(entry));
@@ -419,8 +432,8 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
   };
 
   /** New cards of a deck that are not paused and that banki can show, in the deck's order. */
-  const newCards = (deckId: number, limit: number) =>
-    entries(`card.deck_id = ? AND ${NEW_CARD} ORDER BY ${NEW_LINE} LIMIT ?`, [deckId, limit]);
+  const newCards = (deckId: number, limit: number, /** Ids to leave out. */ except: number[] = []) =>
+    entries(`card.deck_id = ? AND ${NEW_CARD} AND card.id NOT IN (SELECT value FROM json_each(?)) ORDER BY ${NEW_LINE} LIMIT ?`, [deckId, JSON.stringify(except), limit]);
 
   /** What a normal run of a deck holds now. */
   const todays = async (deckId: number): Promise<Entry[]> => {

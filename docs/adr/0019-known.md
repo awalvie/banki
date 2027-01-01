@@ -9,6 +9,8 @@ An imported deck has words that a person knows already. Without this, such a car
 - **Why 180 days.** It is our choice, not a measured number. It is long enough to be out of the way.
 - **The memory** is the one that Anki gives a card with that interval and no log (`memoryFromInterval`, ease 2.5): the stability is 180 days. A card that has a stronger memory or a later due time keeps it.
 - **It is not a rating.** It does not count in Progress or on Done, and it takes no place of today's new cards.
+- **The next new card comes in** for a new card that is known, in the same run. So 10 new cards a day are 10 cards to learn, also in a deck that starts with easy words. Undo takes it out again. A run of chosen cards ("Study these") brings in none.
+- **Done** says "Next card due tomorrow." while new cards wait. Before, it named the next review only, and that is 180 days away when every card was known.
 - **Undo** puts the old schedule back, as for a rating.
 - **The log** gets a row of the kind `known`, rating 0, with the old schedule in `before`.
 - **Sync** gives it again in its place in time, as a rating.

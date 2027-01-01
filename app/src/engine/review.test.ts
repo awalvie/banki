@@ -45,7 +45,11 @@ describe("next due", () => {
     const { engine, deck, add } = await setup();
     expect(await engine.nextDue(deck.id)).toBeNull();
     await add(2);
+    // New cards that wait come tomorrow.
+    expect(await engine.nextDue(deck.id)).toBe(at(19, 4));
+    await engine.setNewPerDay(deck.id, 0);
     expect(await engine.nextDue(deck.id)).toBeNull();
+    await engine.setNewPerDay(deck.id, 10);
     const run = await engine.startRun(deck.id);
     await rateAll(run, "easy");
     const due = await engine.nextDue(deck.id);
@@ -653,6 +657,43 @@ describe("a card that is known already", () => {
     await engine.setNewPerDay(deck.id, 2);
     await (await engine.startRun(deck.id)).know();
     expect((await engine.startRun(deck.id)).cardsLeft()).toBe(2);
+  });
+
+  it("brings in the next new card for each one that is known, until the day's number is learned", async () => {
+    const { engine, clock, deck, add } = await setup();
+    await add(5);
+    await engine.setNewPerDay(deck.id, 2);
+    const run = await engine.startRun(deck.id);
+    await run.know(); // f0, and f2 comes in
+    expect([run.current()?.front, run.cardsLeft()]).toEqual(["f1", 2]);
+    await run.know(); // f1, and f3 comes in
+    expect(await rateAll(run, "easy")).toEqual(["f2", "f3"]);
+    // f4 waits for tomorrow, and Done says so.
+    expect((await engine.startRun(deck.id)).cardsLeft()).toBe(0);
+    expect(daysAhead((await engine.nextDue(deck.id))!, clock.now())).toBe(1);
+  });
+
+  it("takes the card that came in out again with Undo, and brings in no card that was skipped", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    await engine.setNewPerDay(deck.id, 2);
+    const run = await engine.startRun(deck.id);
+    await run.know();
+    await run.undo();
+    expect([run.current()?.front, run.cardsLeft()]).toEqual(["f0", 2]);
+    await run.skip();
+    await run.know(); // f1: f2 comes in, not f0
+    expect([run.current()?.front, run.cardsLeft()]).toEqual(["f2", 1]);
+    await run.know();
+    expect(run.current()).toBeNull();
+  });
+
+  it("brings in no card in a run of chosen cards", async () => {
+    const { engine, deck, add } = await setup();
+    await add(3);
+    const run = await engine.studyThese(deck.id, "f0", {});
+    await run.know();
+    expect(run.current()).toBeNull();
   });
 
   it("goes back exactly with Undo", async () => {

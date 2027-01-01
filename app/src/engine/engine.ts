@@ -4,6 +4,7 @@ import { deckRows, type DeckRowOfCard } from "./deck-sheet";
 import { previewReplace, replaceText, type Replaced, type ReplacePlan, type Replacement } from "./replace";
 import type { Backup } from "./backup";
 import type { Exporter } from "./export/export-apkg";
+import { nextDayStart } from "./day";
 import { deckCounts, createReviews, newToday, type Run } from "./review";
 import { createScheduler, type Rating } from "./schedule";
 import { loadSettings, newDeckOptions, saveSettings, type Settings } from "./settings";
@@ -221,7 +222,7 @@ export interface Engine {
   startAgain(cardIds: number[]): Promise<RestartedCards>;
   /** Unpause every paused card of a deck and its sub-decks. Gives their ids, so it can be taken back. */
   unpauseAll(deckId: number): Promise<number[]>;
-  /** When the next card of the deck and its sub-decks comes due after now (ms), or null when none will. A paused or new card never does. */
+  /** When the next card of the deck and its sub-decks comes after now (ms), or null when none will. A paused card never does. New cards that wait come with the next day. */
   nextDue(deckId: number): Promise<number | null>;
   /** Change the text or the tags. The schedule stays. A linked card (two-way) changes all the cards of its note. */
   /** `pictures`: the new files that the text names. */
@@ -828,7 +829,13 @@ export async function createEngine({ store, clock, importer, backup, exporter }:
         `SELECT MIN(card.due) AS due FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${IN_TREE} AND card.suspended = 0 AND card.shows = 1 AND card.state != 'new' AND card.due > ?`,
         [deckId, clock.now()],
       );
-      return row?.due ?? null;
+      const due = row?.due ?? null;
+      const waiting = await store.all(
+        `SELECT 1 FROM card JOIN live_deck ON live_deck.id = card.deck_id WHERE ${IN_TREE} AND card.suspended = 0 AND card.shows = 1 AND card.state = 'new' AND live_deck.new_per_day > 0 LIMIT 1`,
+        [deckId],
+      );
+      const tomorrow = nextDayStart(clock.now());
+      return waiting.length > 0 && (due === null || due > tomorrow) ? tomorrow : due;
     },
 
     async editCard(id, change, pictures = []) {
