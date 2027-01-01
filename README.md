@@ -20,7 +20,7 @@
 - Imports Anki decks (`.apkg`, `.colpkg`) with media and review history, and can undo it
 - Adds words to a deck, or makes a new one, from a pasted list, a CSV, a text export or an Anki file. Shows the cards before it adds them
 - Reviews with FSRS
-- **Known** sends a card you already know away for 6 months
+- **I know this already** sends a card away for 6 months
 - Type the answer, and read cards aloud with a voice of your device (web)
 - Sub-decks, and moving cards and decks
 - Shows what is coming and how well you remember

@@ -49,7 +49,7 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
   - **Hard** · 6m · key 2
   - **Good** · 10m · key 3
   - **Easy** · 4d · key 4
-- Last in the row, before and after the flip: **Known** · 6mo · key K. Undo says "Undid Known on huske."
+- Under the rate buttons, after the flip: **I know this already** · key K. Undo says "huske is back."
 - Small actions: **Edit card** (E) · **Undo** (Z)
 - The intervals are the real ones from the scheduler (see section 9).
 

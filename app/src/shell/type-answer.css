@@ -12,7 +12,7 @@
 
 /* The field and the gap make the panel taller, before the flip and after it. */
 @media (min-width: 760px) and (min-height: 500px) {
-  .bk-stage:has(.bk-type, .bk-compared) { --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h) + var(--control-h) + var(--space-3)); }
+  .bk-stage:has(.bk-type, .bk-compared) { --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h) + var(--know-h) + var(--control-h) + var(--space-3)); }
 }
 
 /* A phone's keyboard is open: the screen is what is left over it, with no drawing, and the card takes what it can. */

@@ -98,11 +98,8 @@ export const doneLine = (cards: number, ms: number) => `${plural(cards, "card")}
 
 export const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
-/** The button for a card that the person knows already. */
-export const KNOW = "Known";
-
-/** The toast after Undo: `Undid Good on huske`. */
-export const undoneText = (rating: Said, front: string) => `Undid ${rating === "known" ? KNOW : RATING_LABEL[rating]} on ${front}${/[.!?…]$/.test(front) ? "" : "."}`;
+/** The toast after Undo: `Undid Good on huske.`, or `huske is back.` after "I know this already". */
+export const undoneText = (rating: Said, front: string) => rating === "known" ? `${front} is back.` : `Undid ${RATING_LABEL[rating]} on ${front}${/[.!?…]$/.test(front) ? "" : "."}`;
 
 /** The name of a backup file, from the local date: `banki-backup-2026-12-18.banki`. */
 export function backupFileName(now: number): string {

@@ -28,7 +28,7 @@
   .bk-deck-title .bk-h1 { -webkit-line-clamp: 3; line-clamp: 3; padding-right: 0; font-size: var(--text-xl); }
   .bk-bar .bk-search { flex: 1 1 100%; }
 
-  /* Review: the tools on one line with the emoji, the name and the count under them.
+  /* Review: the tools on one line with the emoji, the name and the count under them. The rate buttons 2 by 2.
      The page grows and scrolls when this is taller than the window, so nothing sits on top of anything. The strip goes. */
   .bk-stage:has(> .bk-review) { height: auto; min-height: 100dvh; }
   .bk-panel.bk-review { grid-template-rows: auto minmax(min-content, 1fr) auto; align-content: stretch; }
@@ -37,6 +37,7 @@
   .bk-top { flex-wrap: wrap; }
   .bk-top .bk-top-text { order: 1; flex: 1 0 100%; }
   .bk-root .bk-top .bk-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .rate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rate-btn, .bk-show { height: auto; min-height: var(--rate-h); }
 
   /* Import result: nothing is cut, and each count sits under its name. */
@@ -45,14 +46,6 @@
   .bk-arrive-name { font-size: var(--text-lg); }
   .bk-arrive-name .bk-name { --lines: 3; }
 
-}
-
-/* The rate buttons 2 by 2, and Known under them. A 320px phone with the usual text size (20em) keeps one row. */
-@media (max-width: 18em) {
-  .rate, .bk-ask { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rate-known, .bk-ask > .bk-show { grid-column: span 2; }
-  .rate-btn { padding-block: var(--space-2); }
-  .rate-label { font-size: var(--text-md); }
 }
 
 /* Cancel and Save of the editor stay side by side while both words fit (390px at 200%), so the stuck row is low and

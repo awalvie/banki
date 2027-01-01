@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button as RACButton, ToggleButton } from "react-aria-components";
 import { toast } from "sonner";
-import { KnownButton, RateButtons } from "../components/RateButtons";
+import { RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { answerToType, canShow, compareAnswer, showsAnswer, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
@@ -31,7 +31,7 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["2", null],
   ["3", null],
   ["4", null],
-  ["k", ["K", "Known already"]],
+  ["k", ["K", "I know this already"]],
   ["z", ["Z", "Undo"]],
   ["e", ["E", "Edit card"]],
   ["f", ["F", "Star card"]],
@@ -109,9 +109,10 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
     if ((await write(() => run.rate(rating).then(() => true), FAILED.rate)) === true) next();
   };
 
-  /** The card needs no study: it leaves the run, from either side. */
+  /** The card needs no study: it leaves the run. As with a rating, the answer shows first. */
   const know = async () => {
     if (!run || !playable) return;
+    if (!answerShown) return show();
     if ((await write(() => run.know().then(() => true), FAILED.know)) === true) next();
   };
 
@@ -222,21 +223,24 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
         <ToggleButton className="bk-icon bk-star" aria-label="Star" isSelected={card.starred} onChange={star}><IconStar filled={card.starred} /></ToggleButton>
       </div>
 
-      {!playable ? (
-        <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
-      ) : answerShown && intervals ? (
-        <div className="bk-rates">
-          {result && <Compared result={result} answer={showsAnswer(card!, toType!.answer) ? undefined : toType!.answer} />}
-          <RateButtons intervals={intervals} onRate={(r) => void rate(r)}><KnownButton onPress={() => void know()} /></RateButtons>
-        </div>
-      ) : toType ? (
-        <TypeAnswer key={shownCard} value={typed} onChange={(text) => setTyping({ card: shownCard, text })} onShow={show} lang={(card.mirrored ? options?.speakFront : options?.speakBack)?.replaceAll("_", "-")} known={<KnownButton hint={false} onPress={() => void know()} />} />
-      ) : (
-        <div className="bk-ask">
+      <div className="bk-foot">
+        {!playable ? (
+          <RACButton className="bk-show is-skip" onPress={() => void skip()}>Skip<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
+        ) : answerShown && intervals ? (
+          <div className="bk-rates">
+            {result && <Compared result={result} answer={showsAnswer(card!, toType!.answer) ? undefined : toType!.answer} />}
+            <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
+          </div>
+        ) : toType ? (
+          <TypeAnswer key={shownCard} value={typed} onChange={(text) => setTyping({ card: shownCard, text })} onShow={show} lang={(card.mirrored ? options?.speakFront : options?.speakBack)?.replaceAll("_", "-")} />
+        ) : (
           <RACButton className="bk-show" onPress={show}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
-          <KnownButton onPress={() => void know()} />
-        </div>
-      )}
+        )}
+        {/* After the answer (ADR 0019). Its room is there before, so the card and the buttons do not move. */}
+        {playable && (answerShown
+          ? <RACButton className="bk-know" onPress={() => void know()}>I know this already<kbd className="bk-keyhint" aria-hidden="true">K</kbd></RACButton>
+          : <span className="bk-know is-held" aria-hidden="true" />)}
+      </div>
 
       {/* There all the time: a screen reader says what changes in it. */}
       <p className="bk-sr bk-said" role="status">{result ? comparisonWords(result, typed, toType!.answer) : ""}</p>

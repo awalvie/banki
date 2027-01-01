@@ -34,6 +34,17 @@
 /* A small key cap in the colour of its button (the list of keys has the same shape: .bk-cap). */
 .bk-keyhint { position: absolute; box-sizing: border-box; min-width: 1.5rem; padding: 0 var(--space-2) 2px; border-radius: var(--space-2); font: 600 var(--text-xs) / 1.6 var(--font-ui); text-align: center; background: color-mix(in srgb, currentColor 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent), inset 0 -3px 0 color-mix(in srgb, currentColor 35%, transparent); }
 .bk-show .bk-keyhint { top: 50%; right: var(--space-4); transform: translateY(-50%); }
+/* The foot of the panel: the main buttons, and "I know this already" as a quiet line under them. */
+.bk-foot { display: grid; gap: var(--space-2); min-width: 0; }
+.bk-know {
+  justify-self: center; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--hit-min); max-width: 100%; margin-bottom: calc(-1 * var(--space-3));
+  padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-muted-strong);
+  font: 700 var(--text-md) / var(--leading-tight) var(--font-display); cursor: pointer; outline: none;
+}
+.bk-know.is-held { visibility: hidden; }
+.bk-know .bk-keyhint { position: static; }
+.bk-know[data-hovered], .bk-know[data-pressed] { background: var(--control-hover); color: var(--text); }
+.bk-know[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* Skip: the size and place of Show answer, in the secondary style. */
 .bk-show.is-skip { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 .bk-show.is-skip[data-hovered] { background: var(--control-hover); filter: none; }
@@ -55,7 +66,8 @@
  */
 @media (min-width: 760px) and (min-height: 500px) {
   .bk-stage:has(> .bk-review) {
-    --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h)); /* the panel without the face: the header is as tall as the emoji */
+    --know-h: var(--space-6);
+    --chrome: calc(2 * var(--space-8) + var(--hit-min) + 2 * var(--space-6) + var(--rate-h) + var(--know-h)); /* the panel without the face: the header is as tall as the emoji */
     --sky: clamp(var(--space-8), 100dvh - var(--chrome) - var(--face-h) - var(--space-8), 17dvh);
     --face-max: max(var(--face-h), 100dvh - var(--sky) - var(--space-8) - var(--chrome));
     --card-img-max: min(40vh, var(--face-max) - var(--space-16) - 2 * var(--space-8) - var(--space-3));
@@ -65,6 +77,7 @@
   .bk-stage:has(> .bk-review)::before, .bk-stage:has(> .bk-review)::after { content: ""; flex: 1 1 0; }
   .bk-stage:has(> .bk-review)::before { min-height: var(--sky); }
   .bk-stage:has(> .bk-review)::after { min-height: var(--space-8); }
+  .bk-know { min-height: var(--space-8); margin-bottom: calc(-1 * var(--space-4)); }
   /* --grow: what code or a table needs, set by use-card-fit.ts. */
   .bk-panel.bk-review { flex: none; width: min(var(--panel-w-max), 100%, var(--panel-w) + var(--grow, 0px)); }
   .bk-card > .bk-face { height: auto; min-height: calc(var(--face-h) - var(--star-row)); max-height: calc(var(--face-max) - var(--star-row)); }
@@ -103,6 +116,10 @@
   .bk-panel.bk-review { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: var(--space-2); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); }
   .bk-review > .bk-strip { display: none; }
   .bk-review > * { min-width: 0; }
+  /* No room for a line more: it goes beside the buttons. */
+  .bk-know.is-held { display: none; }
+  .bk-foot:has(> .bk-know:not(.is-held)) { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .bk-know { min-height: var(--rate-h); margin-bottom: 0; padding-inline: var(--space-3); }
   /* Too low to give up a row: the text keeps clear of the star at the sides. */
   .bk-card { --star-row: 0px; }
   .bk-card > .bk-face { height: auto; min-height: 0; padding: var(--space-3) var(--space-12); }
