@@ -42,9 +42,9 @@ const PACKAGE_VERSION_LATEST = 3;
 const TYPE = { new: 0, learning: 1, review: 2, relearning: 3 } as const;
 const QUEUE = { new: 0, learn: 1, review: 2, suspended: -1 } as const;
 /** `RevlogReviewKind` (`rslib/src/revlog/mod.rs` L65-80). The reverse of the reader's list in `apkg/collection.ts`. */
-const REVIEW_KIND: Record<string, number> = { learn: 0, review: 1, relearn: 2, filtered: 3, cram: 3, manual: 4, reset: 4, rescheduled: 5, unknown: 1 };
+const REVIEW_KIND: Record<string, number> = { learn: 0, review: 1, relearn: 2, filtered: 3, cram: 3, manual: 4, known: 4, reset: 4, rescheduled: 5, unknown: 1 };
 /** Anki marks a reset and a cram review with ease factor 0 (`rslib/src/revlog/mod.rs` L101-129). A set-due row and a rescheduling row have the card's factor. The old kind `manual` (from before banki kept the difference) is a set-due row. */
-const FACTOR_KINDS = new Set(["manual", "filtered", "rescheduled"]);
+const FACTOR_KINDS = new Set(["manual", "known", "filtered", "rescheduled"]);
 
 type DeckRow = { id: number; path: string };
 type CardRow = {

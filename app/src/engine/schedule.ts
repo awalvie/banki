@@ -1,5 +1,5 @@
 import { DefaultScheduler, Rating as Fsrs, State, type Grade } from "ts-fsrs";
-import { daysAhead, fromStudyTime, toStudyTime } from "./day";
+import { dayStartAfter, daysAhead, fromStudyTime, toStudyTime } from "./day";
 import { AIMS, DEFAULT_SETTINGS, type Aim } from "./settings";
 import type { CardState } from "./engine";
 
@@ -40,6 +40,28 @@ export function memoryFromInterval(days: number, ease: number): Memory {
   const stability = days;
   const difficulty = 11 - (ease - 1) / (Math.exp(W8) * stability ** -W9 * Math.expm1((1 - SM2_RETENTION) * W10));
   return { stability, difficulty: Math.min(10, Math.max(1, difficulty)) };
+}
+
+/** A card that the person knows already comes back after this many days, to check. About 6 months (ADR 0019). */
+export const KNOWN_DAYS = 180;
+
+/**
+ * The schedule of a card that the person knows already, as Anki's "Set due date" gives it: a review card with that
+ * interval. It never comes sooner, and never with a weaker memory, than it had.
+ */
+export function knownSchedule(s: Schedule, now: number): Schedule {
+  const memory = memoryFromInterval(KNOWN_DAYS, START_EASE);
+  const due = dayStartAfter(now, KNOWN_DAYS);
+  return {
+    ...s,
+    state: "review",
+    due: s.state === "review" && s.due !== null ? Math.max(s.due, due) : due,
+    stability: Math.max(s.stability ?? 0, memory.stability),
+    difficulty: s.difficulty ?? memory.difficulty,
+    step: 0,
+    last_review: now,
+    modified_at: now,
+  };
 }
 
 /**

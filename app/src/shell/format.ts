@@ -1,4 +1,4 @@
-import { daysAhead, type Card, type Rating } from "../engine";
+import { daysAhead, type Card, type Rating, type Said } from "../engine";
 
 /** When a card is next reviewed: as data, so the text is made in one place (`nextReviewText`). */
 export type NextReview = { kind: "paused" } | { kind: "new" } | { kind: "today" } | { kind: "days"; days: number };
@@ -98,8 +98,11 @@ export const doneLine = (cards: number, ms: number) => `${plural(cards, "card")}
 
 export const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
+/** The button for a card that the person knows already. */
+export const KNOW = "Known";
+
 /** The toast after Undo: `Undid Good on huske`. */
-export const undoneText = (rating: Rating, front: string) => `Undid ${RATING_LABEL[rating]} on ${front}${/[.!?…]$/.test(front) ? "" : "."}`;
+export const undoneText = (rating: Said, front: string) => `Undid ${rating === "known" ? KNOW : RATING_LABEL[rating]} on ${front}${/[.!?…]$/.test(front) ? "" : "."}`;
 
 /** The name of a backup file, from the local date: `banki-backup-2026-12-18.banki`. */
 export function backupFileName(now: number): string {

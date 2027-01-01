@@ -30,7 +30,7 @@ import { sync, type SyncOptions, type SyncResult } from "./sync/sync";
 
 export type Clock = { now(): number };
 
-export type { Run } from "./review";
+export type { Run, Said } from "./review";
 export type { Progress } from "./progress";
 export type { Rating } from "./schedule";
 export type { Aim, Settings } from "./settings";

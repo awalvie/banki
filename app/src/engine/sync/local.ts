@@ -29,9 +29,9 @@ export const CARD_COLUMNS = ["position", "suspended", "flags", "created_at", "an
 export const SCHEDULE_COLUMN_LIST = ["state", "due", "stability", "difficulty", "reps", "lapses", "step", "last_review", "modified_at"];
 export const REVIEW_COLUMNS = ["rating", "duration_ms", "before"];
 
-/** Answers that move a schedule: a rating that counts, and a start again. */
-export const ANSWER_SQL = "((review.rating > 0 AND review.kind != 'cram') OR review.kind = 'reset')";
-export const isAnswer = (rating: unknown, kind: string) => (Number(rating) > 0 && kind !== "cram") || kind === "reset";
+/** Answers that move a schedule: a rating that counts, a start again, and a card that was known already. */
+export const ANSWER_SQL = "((review.rating > 0 AND review.kind != 'cram') OR review.kind IN ('reset', 'known'))";
+export const isAnswer = (rating: unknown, kind: string) => (Number(rating) > 0 && kind !== "cram") || kind === "reset" || kind === "known";
 /** A schedule travels with the times of its newest answers, this many, so the other side sees which it has. */
 export const SEEN = 32;
 

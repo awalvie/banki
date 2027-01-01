@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button as RACButton, ToggleButton } from "react-aria-components";
 import { toast } from "sonner";
-import { RateButtons } from "../components/RateButtons";
+import { KnownButton, RateButtons } from "../components/RateButtons";
 import { Stage } from "../components/Stage";
 import { answerToType, canShow, compareAnswer, showsAnswer, type Rating } from "../engine";
 import { CardContent } from "./CardContent";
@@ -31,6 +31,7 @@ export const REVIEW_KEYS = defineKeys("Review", [
   ["2", null],
   ["3", null],
   ["4", null],
+  ["k", ["K", "Known already"]],
   ["z", ["Z", "Undo"]],
   ["e", ["E", "Edit card"]],
   ["f", ["F", "Star card"]],
@@ -108,6 +109,12 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
     if ((await write(() => run.rate(rating).then(() => true), FAILED.rate)) === true) next();
   };
 
+  /** The card needs no study: it leaves the run, from either side. */
+  const know = async () => {
+    if (!run || !playable) return;
+    if ((await write(() => run.know().then(() => true), FAILED.know)) === true) next();
+  };
+
   const skip = async () => {
     if (!run) return;
     if ((await write(() => run.skip().then(() => true), FAILED.skip)) === true) next();
@@ -164,6 +171,7 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
     "2": () => void rate("hard"),
     "3": () => void rate("good"),
     "4": () => void rate("easy"),
+    k: () => void know(),
     z: () => void undo(),
     e: edit,
     f: star,
@@ -219,12 +227,15 @@ export function Review({ id, onShortcuts }: { id: number; onShortcuts: () => voi
       ) : answerShown && intervals ? (
         <div className="bk-rates">
           {result && <Compared result={result} answer={showsAnswer(card!, toType!.answer) ? undefined : toType!.answer} />}
-          <RateButtons intervals={intervals} onRate={(r) => void rate(r)} />
+          <RateButtons intervals={intervals} onRate={(r) => void rate(r)}><KnownButton onPress={() => void know()} /></RateButtons>
         </div>
       ) : toType ? (
-        <TypeAnswer key={shownCard} value={typed} onChange={(text) => setTyping({ card: shownCard, text })} onShow={show} lang={(card.mirrored ? options?.speakFront : options?.speakBack)?.replaceAll("_", "-")} />
+        <TypeAnswer key={shownCard} value={typed} onChange={(text) => setTyping({ card: shownCard, text })} onShow={show} lang={(card.mirrored ? options?.speakFront : options?.speakBack)?.replaceAll("_", "-")} known={<KnownButton hint={false} onPress={() => void know()} />} />
       ) : (
-        <RACButton className="bk-show" onPress={show}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
+        <div className="bk-ask">
+          <RACButton className="bk-show" onPress={show}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Space</kbd></RACButton>
+          <KnownButton onPress={() => void know()} />
+        </div>
       )}
 
       {/* There all the time: a screen reader says what changes in it. */}

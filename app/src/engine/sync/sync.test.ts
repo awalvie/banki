@@ -211,6 +211,21 @@ describe("merge rules", () => {
     expect(await answers(a)).toBe(3);
   });
 
+  it("gives a card that was known already its place in time", async () => {
+    const { server, a, b } = await pair();
+    await later([a, b]);
+    const [hund] = [(await card(a.engine, "hund"))!];
+    const run = await a.engine.startRun(hund.deckId);
+    while (run.current()!.id !== hund.id) await run.skip();
+    await run.know();
+    await later([a, b], DAY);
+    await rate(b, "hund", "again");
+    await settle(server, a, b);
+    // Known first, then forgotten: a lapse of a known card, not the first answer of a new one.
+    expect(await sched(a, "hund")).toMatchObject({ state: "relearning", lapses: 1 });
+    expect(await answers(a)).toBe(2);
+  });
+
   it("takes an undone rating off both sides", async () => {
     const { server, a, b } = await pair();
     await later([a, b]);

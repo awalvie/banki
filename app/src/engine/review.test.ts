@@ -1,8 +1,11 @@
 import { DefaultScheduler, Rating } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
-import { memoryStore, testBackup, testExporter, testImporter } from "../test/memory-store";
+import { memoryStore, openFile, testBackup, testExporter, testImporter } from "../test/memory-store";
 import { createEngine } from "./engine";
+import { readApkg } from "./apkg/read-apkg";
+import { daysAhead } from "./day";
 import { SCHEDULE_COLUMNS } from "./review";
+import { KNOWN_DAYS, knownSchedule, type Schedule } from "./schedule";
 import type { Clock, Rating as Grade } from "./engine";
 
 const MIN = 60_000;
@@ -623,5 +626,61 @@ describe("putBack", () => {
     await engine.setPaused([id], false);
     await run.putBack();
     expect(run.cardsLeft()).toBe(1);
+  });
+});
+
+describe("a card that is known already", () => {
+  it("leaves the run with no rating, and comes back after 180 days", async () => {
+    const { engine, store, clock, deck, add } = await setup();
+    await add(2);
+    const run = await engine.startRun(deck.id);
+    const { id } = run.current()!;
+    await run.know();
+    expect(run.current()?.front).toBe("f1");
+    expect(run.cardsLeft()).toBe(1);
+    expect(run.summary()).toMatchObject({ cards: 0, answers: 0, ms: 0 });
+    const card = (await engine.getCard(id))!;
+    expect(card.state).toBe("review");
+    expect(daysAhead(card.due!, clock.now())).toBe(KNOWN_DAYS);
+    expect(await store.all("SELECT rating, kind FROM review")).toEqual([{ rating: 0, kind: "known" }]);
+    expect((await engine.progress()).stages).toMatchObject({ new: 1, long: 1 });
+    expect(await engine.cardHistory(id)).toEqual([{ at: clock.now(), what: "known" }]);
+  });
+
+  it("takes no place of today's new cards", async () => {
+    const { engine, deck, add } = await setup();
+    await add(4);
+    await engine.setNewPerDay(deck.id, 2);
+    await (await engine.startRun(deck.id)).know();
+    expect((await engine.startRun(deck.id)).cardsLeft()).toBe(2);
+  });
+
+  it("goes back exactly with Undo", async () => {
+    const { engine, store, deck, add } = await setup();
+    await add(1);
+    const run = await engine.startRun(deck.id);
+    const { id } = run.current()!;
+    const before = await scheduleOf(store, id);
+    await run.know();
+    expect(run.current()).toBeNull();
+    expect(await run.undo()).toMatchObject({ rating: "known", card: { id } });
+    expect(run.current()?.id).toBe(id);
+    expect(await scheduleOf(store, id)).toEqual(before);
+    expect(await store.all("SELECT 1 FROM review")).toEqual([]);
+  });
+
+  it("never brings a card back sooner than it was due, or with a weaker memory", () => {
+    const now = at(18, 10);
+    const far: Schedule = { state: "review", due: now + 400 * DAY, stability: 500, difficulty: 3, reps: 9, lapses: 1, step: 0, last_review: now - DAY, modified_at: now - DAY };
+    expect(knownSchedule(far, now)).toEqual({ ...far, last_review: now, modified_at: now });
+  });
+
+  it("goes to Anki as a review card with that interval, and as a change by hand", async () => {
+    const { engine, deck, add } = await setup();
+    await add(1);
+    await (await engine.startRun(deck.id)).know();
+    const out = await readApkg(await engine.exportApkg(deck.id), { openStore: openFile });
+    expect(out.cards[0]).toMatchObject({ state: "review", interval: KNOWN_DAYS });
+    expect(out.reviews.map((r) => [r.kind, r.rating, r.factor > 0])).toEqual([["manual", 0, true]]);
   });
 });

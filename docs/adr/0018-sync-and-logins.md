@@ -62,7 +62,7 @@ A sync that stops anywhere can start again. The same request twice does no harm.
 - **Changed on one side:** that side.
 - **Deck, note, card, setting, changed on both:** the newest `changed`. A tie: the greater JSON text, so that all devices choose the same.
 - **Reviews:** all of them stay, from both sides. An undone rating goes on both.
-- **Schedule, changed on both:** take the first answer that only one side has. Start from the schedule in its `before`, and give all the answers after it again, in order of time, by the same scheduler. `cram` rows change nothing, and a `reset` row makes the card new. If only one side has answers of its own, its schedule wins. If neither has, the newest does.
+- **Schedule, changed on both:** take the first answer that only one side has. Start from the schedule in its `before`, and give all the answers after it again, in order of time, by the same scheduler. `cram` rows change nothing, a `reset` row makes the card new, and a `known` row gives the schedule of ADR 0019. If only one side has answers of its own, its schedule wins. If neither has, the newest does.
 - **Deleted on one side, changed on the other:** the newest wins. If the change wins, the device that has the row sends all that it needs again: deck, note, card, schedule and reviews.
 - **A deck in its Undo hour** is a deck with `deleted_at`. A card changed after that time brings the deck back.
 - **Two moves that make a loop of decks:** the deck that moved last goes to the top.

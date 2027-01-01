@@ -10,6 +10,8 @@ export type HistoryEntry = { at: number } & (
   | { what: "rated"; rating: Rating; /** null: the log does not say. */ next: NextStep | null }
   /** Start again, or Anki's "Forget". */
   | { what: "restarted" }
+  /** The person knew the card already (`Run.know`). */
+  | { what: "known" }
   /** Anki's "Set due date". */
   | { what: "byHand" }
 );
@@ -41,6 +43,7 @@ export async function cardHistory(store: Store, cardId: number): Promise<History
         return [{ at, what: "rated", rating: RATINGS[row.rating - 1], next: after && after.last_review === at ? stepOf(after, at) : null }];
       }
       if (row.kind === "reset") return [{ at, what: "restarted" }];
+      if (row.kind === "known") return [{ at, what: "known" }];
       return row.kind === "manual" ? [{ at, what: "byHand" }] : [];
     })
     .reverse();

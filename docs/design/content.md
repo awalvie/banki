@@ -49,6 +49,7 @@ Sample cards with maths (deck "Maths", `maths.apkg`):
   - **Hard** · 6m · key 2
   - **Good** · 10m · key 3
   - **Easy** · 4d · key 4
+- Last in the row, before and after the flip: **Known** · 6mo · key K. Undo says "Undid Known on huske."
 - Small actions: **Edit card** (E) · **Undo** (Z)
 - The intervals are the real ones from the scheduler (see section 9).
 
@@ -452,7 +453,7 @@ Undo an import, on the result of a new import:
 
 History of a card, in the card editor:
 - **History** in the action bar, closed at first. A card with no history has none.
-- One line for each entry, newest first: the date (**18 Dec**, with the year when it is not this one) and **Good, next in 5 days** (also **next in 10 min**, **next in 2 hours**). A row from Anki has the rating only. **Started again**. **Due date set by hand**.
+- One line for each entry, newest first: the date (**18 Dec**, with the year when it is not this one) and **Good, next in 5 days** (also **next in 10 min**, **next in 2 hours**). A row from Anki has the rating only. **Started again**. **Known already**. **Due date set by hand**.
 - More than 5 entries: **Show all 14**
 
 Start again:

@@ -16,6 +16,7 @@ const stepText = (next: NextStep) => {
 
 export const entryText = (entry: HistoryEntry) => {
   if (entry.what === "restarted") return "Started again";
+  if (entry.what === "known") return "Known already";
   if (entry.what === "byHand") return "Due date set by hand";
   return `${RATING_LABEL[entry.rating]}${entry.next ? `, next in ${stepText(entry.next)}` : ""}`;
 };

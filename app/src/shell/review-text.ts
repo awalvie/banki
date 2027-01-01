@@ -11,6 +11,7 @@ export const CARD_GONE = "That card is gone, so nothing was brought back.";
 export const FAILED = {
   start: "banki couldn't start the review.",
   rate: "banki couldn't save that rating.",
+  know: "banki couldn't save that.",
   skip: "banki couldn't skip that card.",
   undo: "banki couldn't take that back.",
   read: "banki couldn't read the card.",

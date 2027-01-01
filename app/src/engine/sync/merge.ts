@@ -6,7 +6,7 @@
  * together: a card needs its note and its deck, a deck its parent, a schedule its answers. Where a rule changes a
  * row, the row is marked changed here, so it goes to the server and the other devices take it.
  */
-import { createScheduler, RATINGS, type Schedule, type Scheduler } from "../schedule";
+import { createScheduler, knownSchedule, RATINGS, type Schedule, type Scheduler } from "../schedule";
 import { outcomesOf } from "../review";
 import { loadSettings, type Aim, AIMS } from "../settings";
 import { insertRows, sql, updateRows, type Row as SqlRow, type RowUpdate, type Sql } from "../rows";
@@ -466,6 +466,7 @@ const answerOf = (key: string, data: Data | null): Answer | null => {
 /** The schedule after one more answer, by the same rules as at the time of the answer. */
 function giveAgain(scheduler: Scheduler, s: Schedule, answer: Answer, aim: Aim): Schedule {
   if (answer.kind === "reset") return { ...s, state: "new", due: null, stability: null, difficulty: null, step: 0, last_review: null, modified_at: answer.time };
+  if (answer.kind === "known") return knownSchedule(s, answer.time);
   return outcomesOf(scheduler, s, answer.time, aim)[RATINGS[answer.rating - 1]!];
 }
 

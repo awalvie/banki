@@ -2,13 +2,16 @@ import { canShow } from "./card-kind";
 import type { Card, Clock } from "./engine";
 import { daysAhead, dayStart, nextDayStart } from "./day";
 import { settleShows } from "./shows";
-import { RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
+import { knownSchedule, RATINGS, type Rating, type Schedule, type Scheduler } from "./schedule";
 import type { Aim } from "./settings";
 import { subtree } from "./tree-sql";
 import type { SqlValue, Statement, Store } from "./store";
 
 /** Cards in (re)learning that fall due this soon show now, when no other card is waiting. */
 const LEARN_AHEAD_MS = 20 * 60_000;
+/** What a person can say of a card in a run: a rating, or that they know it already. */
+export type Said = Rating | "known";
+
 /** Time spent on one card counts for at most this long. A card left open is not a long review. */
 const MAX_ANSWER_MS = 60_000;
 const DAY = 86_400_000;
@@ -44,12 +47,17 @@ export interface Run {
    */
   rate(rating: Rating): Promise<void>;
   /**
-   * Take back the last rating, back to the start of the run. null when there is none.
+   * The person knows this card already: it leaves the run and comes back after `KNOWN_DAYS` (ADR 0019). It is no
+   * rating: `summary` does not count it. Else as `rate`.
+   */
+  know(): Promise<void>;
+  /**
+   * Take back the last rating or `know`, back to the start of the run. null when there is none.
    * `card` is null when that card or its review was removed since: there is nothing to restore.
    * A schedule that changed since the rating (an update import) stays; only the review goes.
    * A write that fails keeps the Undo.
    */
-  undo(): Promise<{ rating: Rating; card: Card | null } | null>;
+  undo(): Promise<{ rating: Said; card: Card | null } | null>;
   /** Leave the current card for later: no rating, no change. It is not shown again in this run. */
   skip(): Promise<void>;
   /** Read the current card again, after an edit. A card that is gone or paused is dropped. */
@@ -98,11 +106,12 @@ const isPractice = (s: Schedule, rating: Rating, now: number) =>
 /**
  * The first review of a new card is the day it was introduced. Undo deletes that row, so it gives the card back.
  * A card that was started again and seen once more that day counts once.
+ * A card that the person knew already has no rating there, so it takes no place.
  * Only banki's own answers count (`before` is set): Anki answers from before an import do not use up today's limit.
  */
 const introducedToday = (deck: string) =>
   `(SELECT COUNT(DISTINCT introduced.id) FROM review JOIN card introduced ON introduced.id = review.card_id
-    WHERE introduced.deck_id = ${deck} AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
+    WHERE introduced.deck_id = ${deck} AND review.rating > 0 AND review.reviewed_at >= ? AND json_extract(review.before, '$.state') = 'new')`;
 
 /**
  * The place of a card in a mixed deck: a number that only its id gives, so the order is the same at every read and no
@@ -148,7 +157,7 @@ const kindOf = (s: Schedule, rating: Rating, now: number) => {
  */
 type Entry = { id: number; guid: string; ord: number; learnAt: number | null };
 type Shown = { entry: Entry; card: Card; schedule: Schedule; shownAt: number };
-type Done = { entry: Entry; rating: Rating; before: Schedule; after: Schedule; reviewId: number; reviewedAt: number; ms: number };
+type Done = { entry: Entry; rating: Said; before: Schedule; after: Schedule; reviewId: number; reviewedAt: number; ms: number };
 
 const SCHEDULE_KEYS = SCHEDULE_COLUMNS.split(", ") as (keyof Schedule)[];
 const SAME_CARD = "card.id = ? AND card.ord = ? AND card.note_id = (SELECT id FROM note WHERE guid = ?)";
@@ -265,6 +274,7 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
     };
     await load();
 
+    const rated = () => done.filter((d) => d.rating !== "known");
     const stillDue = (s: Schedule, now: number) => isLearning(s.state) && s.due !== null && s.due < now + LEARN_AHEAD_MS;
 
     /** The card changed under the run. It stays, at its new place, only when it is still to review. */
@@ -275,6 +285,45 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
       await settleShows(store);
       queue.unshift(...(await entries(`${SAME_CARD} AND (${NEW_CARD} OR (${due.sql}) OR (${early.sql}))`, [...sameCard(entry), ...due.params, ...early.params])));
       await load(null);
+    };
+
+    const say = (rating: Said): Promise<void> => {
+      const asked = shown;
+      return exclusive(async () => {
+        // The card that was on screen at the press is gone: a read took it away.
+        if (asked && shown?.entry !== asked.entry) return;
+        if (!shown) throw new Error("There is no card to rate.");
+        const { entry, card, schedule, shownAt } = shown;
+        if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
+        const now = clock.now();
+        const after = rating === "known" ? knownSchedule(schedule, now) : outcomes(schedule, now)[rating];
+        const ms = rating === "known" ? 0 : Math.min(Math.max(0, now - shownAt), MAX_ANSWER_MS);
+        const before = JSON.stringify(schedule);
+        // One transaction. No row is written when the card is not the one that was shown.
+        await store.batch([
+          updateSchedule(entry, schedule, after),
+          {
+            sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0",
+            params: [card.id, now, rating === "known" ? 0 : RATINGS.indexOf(rating) + 1, rating === "known" ? "known" : kindOf(schedule, rating, now), ms, before],
+          },
+        ]);
+        const saved = unchanged(entry, after);
+        const [{ id }] = await store.all<{ id: number | null }>(
+          `SELECT MAX(id) AS id FROM review WHERE card_id = ? AND reviewed_at = ? AND before = ? AND EXISTS (SELECT 1 FROM card WHERE ${saved.sql})`,
+          [card.id, now, before, ...saved.params],
+        );
+        if (id === null) return readAgain(entry);
+        done.push({ entry, rating, before: schedule, after, reviewId: id, reviewedAt: now, ms });
+        remove(card.id);
+        if (stillDue(after, now)) {
+          let learnAt = after.due!;
+          // As Anki: with only learning cards left, the card just rated waits behind the next one, not to show twice in a row.
+          const [next] = learning();
+          if (queue.every((e) => e.learnAt !== null) && next && next.learnAt! >= learnAt && next.learnAt! + 1000 < now + LEARN_AHEAD_MS) learnAt = next.learnAt! + 1000;
+          queue.push({ ...entry, learnAt });
+        }
+        await load(null);
+      }, undefined);
     };
 
     return {
@@ -291,47 +340,11 @@ export function createReviews({ store, clock, scheduler, aim, getCard }: { store
         const gap = (r: Rating) => (out[r].state === "review" ? daysAhead(out[r].due!, now) * DAY : out[r].due! - now);
         return { again: gap("again"), hard: gap("hard"), good: gap("good"), easy: gap("easy") };
       },
-      summary: () => ({ cards: new Set(done.map((d) => d.entry.id)).size, answers: done.length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
+      summary: () => ({ cards: new Set(rated().map((d) => d.entry.id)).size, answers: rated().length, ms: done.reduce((sum, d) => sum + d.ms, 0), skipped }),
       canUndo: () => done.length > 0,
 
-      rate(rating) {
-        const asked = shown;
-        return exclusive(async () => {
-          // The card that was on screen at the press is gone: a read took it away.
-          if (asked && shown?.entry !== asked.entry) return;
-          if (!shown) throw new Error("There is no card to rate.");
-          const { entry, card, schedule, shownAt } = shown;
-          if (!canShow(card)) throw new Error("banki cannot show this kind of card yet.");
-          const now = clock.now();
-          const after = outcomes(schedule, now)[rating];
-          const ms = Math.min(Math.max(0, now - shownAt), MAX_ANSWER_MS);
-          const before = JSON.stringify(schedule);
-          // One transaction. No row is written when the card is not the one that was shown.
-          await store.batch([
-            updateSchedule(entry, schedule, after),
-            {
-              sql: "INSERT INTO review (card_id, reviewed_at, rating, kind, duration_ms, before) SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0",
-              params: [card.id, now, RATINGS.indexOf(rating) + 1, kindOf(schedule, rating, now), ms, before],
-            },
-          ]);
-          const saved = unchanged(entry, after);
-          const [{ id }] = await store.all<{ id: number | null }>(
-            `SELECT MAX(id) AS id FROM review WHERE card_id = ? AND reviewed_at = ? AND before = ? AND EXISTS (SELECT 1 FROM card WHERE ${saved.sql})`,
-            [card.id, now, before, ...saved.params],
-          );
-          if (id === null) return readAgain(entry);
-          done.push({ entry, rating, before: schedule, after, reviewId: id, reviewedAt: now, ms });
-          remove(card.id);
-          if (stillDue(after, now)) {
-            let learnAt = after.due!;
-            // As Anki: with only learning cards left, the card just rated waits behind the next one, not to show twice in a row.
-            const [next] = learning();
-            if (queue.every((e) => e.learnAt !== null) && next && next.learnAt! >= learnAt && next.learnAt! + 1000 < now + LEARN_AHEAD_MS) learnAt = next.learnAt! + 1000;
-            queue.push({ ...entry, learnAt });
-          }
-          await load(null);
-        }, undefined);
-      },
+      rate: say,
+      know: () => say("known"),
 
       undo: () =>
         exclusive(async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Input, TextField } from "react-aria-components";
 import { MAX_TYPED, type Comparison } from "../engine";
 import "./type-answer.css";
@@ -24,7 +24,7 @@ function useScreenKeyboard() {
  * The field to type the answer in, over Show answer. Enter shows the answer. On a device with a mouse it has the focus
  * when the card comes. When a phone's keyboard is open the screen is as tall as what is left, so the card stays in view.
  */
-export function TypeAnswer({ value, onChange, onShow, lang }: { value: string; onChange: (value: string) => void; onShow: () => void; lang?: string }) {
+export function TypeAnswer({ value, onChange, onShow, lang, known }: { value: string; onChange: (value: string) => void; onShow: () => void; lang?: string; /** The button after Show answer. */ known: ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
   const keyboard = useScreenKeyboard();
 
@@ -50,7 +50,10 @@ export function TypeAnswer({ value, onChange, onShow, lang }: { value: string; o
         <Input ref={input} placeholder="Type the answer" autoCapitalize="none" lang={lang} enterKeyHint="done" />
       </TextField>
       {/* A press keeps the focus in the field, so the keyboard does not close and move the button away. */}
-      <button type="submit" className="bk-show" onPointerDown={(e) => e.preventDefault()}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Enter</kbd></button>
+      <div className="bk-ask">
+        <button type="submit" className="bk-show" onPointerDown={(e) => e.preventDefault()}>Show answer<kbd className="bk-keyhint" aria-hidden="true">Enter</kbd></button>
+        {known}
+      </div>
     </form>
   );
 }

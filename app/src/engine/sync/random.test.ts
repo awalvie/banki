@@ -341,7 +341,8 @@ async function session(seed: number, mode: Mode = {}) {
       if (!card) return;
       const [key] = await keys(d, `card.id = ${card.id}`);
       const before = await reviewTimes(d);
-      await held.run.rate(one(["again", "hard", "good", "easy"] as const)!);
+      const said = one(["again", "hard", "good", "easy", "known"] as const)!;
+      await (said === "known" ? held.run.know() : held.run.rate(said));
       for (const at of await reviewTimes(d)) {
         if (before.has(at)) continue;
         held.times.push(at);

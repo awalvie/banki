@@ -33,7 +33,7 @@ function* chunks(guids: string[]) {
 }
 
 /** The stored kinds that change a schedule with no rating. The same rows as `changesSchedule` for a file. */
-const BY_HAND = "'manual', 'reset', 'rescheduled'";
+const BY_HAND = "'manual', 'reset', 'rescheduled', 'known'";
 
 /** Only cards in live decks count. A card in a deleted deck is not "here": see `setAside`. */
 export async function loadExisting(store: Store, col: ReadCollection): Promise<Existing> {
